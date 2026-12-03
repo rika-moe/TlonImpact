@@ -1,5 +1,3 @@
-"""The sync and async drivers share expression semantics and fuel accounting."""
-
 import asyncio
 from typing import Any
 

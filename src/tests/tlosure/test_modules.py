@@ -1,5 +1,3 @@
-"""Closed module packages preserve ordinary function composition and budgets."""
-
 import pytest
 
 from tlosure.builtins import ARITHMETIC_BUILTINS, CORE_BUILTINS, Builtin

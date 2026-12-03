@@ -1,5 +1,3 @@
-"""Real Operation tool projections preserve mailbox query and cursor semantics."""
-
 import pytest
 
 from tests.mail_helpers import make_office
@@ -101,8 +99,7 @@ class TestSearchMailsTool:
         result = await tool.execute_context({"query": "季度 分析"})
 
         assert result.success
-        # "季度"+"分析" AND: m1（正文含两者）与 m2（主题/正文各含其一）都命中，m3 不命中
-        assert [m["id"] for m in result.data["mails"]] == ["m2", "m1"]  # 新→旧
+        assert [m["id"] for m in result.data["mails"]] == ["m2", "m1"]
         assert result.data["mails"][0]["box"] == "sent"
         assert "content" not in result.data["mails"][0]
         assert "content_excerpt" in result.data["mails"][0]
@@ -161,7 +158,6 @@ class TestSearchMailsTool:
 
     @pytest.mark.asyncio
     async def test_only_own_mailbox(self, tlon_paths: TlonPaths, tmp_path):
-        # Bob 的邮箱里有命中邮件，但工具绑定的是 a-001 的邮箱。
         bobs = Mailbox(tlon_paths.mail_database_file(), "b-002")
         await bobs.append_inbox(_mail("b1", OWN, [BOB], "季度数据", "2026-09-06T10:00:00"))
         tool = _search_tool(tlon_paths)
@@ -195,9 +191,6 @@ class TestSearchMailsTool:
     async def test_external_flag_marks_untrusted_senders(
         self, tlon_paths: TlonPaths, mailbox: Mailbox
     ):
-        """mail-search results carry the derived trust flag
-        (docs/design/mail.md):
-        external senders are marked, internal ones are not."""
         await mailbox.append_inbox(
             _mail("ext1", "notifications@github.com", [OWN], "CI 红了", "2026-09-06T10:00:00")
         )
@@ -210,7 +203,6 @@ class TestSearchMailsTool:
         internal = await tool.execute_context({"query": "内部来信"})
         assert internal.data["mails"][0]["external"] is False
 
-        # mail_id lookup returns the full dict, flag included
         full = await tool.execute_context({"mail_id": "ext1"})
         assert full.data["mail"]["external"] is True
 
@@ -242,7 +234,6 @@ class TestCheckInboxTool:
     async def test_returns_unread_full_content_oldest_first(
         self, tlon_paths: TlonPaths, mailbox: Mailbox
     ):
-        # 新→旧 append，返回必须是旧→新（处理顺序）；已发出的不计未读。
         await _seed_mailbox(mailbox)
         tool = _check_inbox_tool(tlon_paths)
 
@@ -253,7 +244,7 @@ class TestCheckInboxTool:
         assert result.data["count"] == 2
         assert result.data["total_unread"] == 2
         first = result.data["mails"][0]
-        assert first["content"] == "请分析一下季度数据"  # 完整正文，不是节选
+        assert first["content"] == "请分析一下季度数据"
         assert first["subject"] == "季度汇报"
         assert first["from_address"] == BOB
         assert first["to"] == [OWN]
@@ -310,7 +301,6 @@ class TestCheckInboxTool:
         capped = await tool.execute_context({"limit": CHECK_INBOX_MAX_LIMIT})
         assert capped.data["count"] == CHECK_INBOX_MAX_LIMIT
         assert capped.data["total_unread"] == CHECK_INBOX_MAX_LIMIT + 10
-        # 截断保留最旧的（处理顺序），不是最新的
         assert capped.data["mails"][0]["id"] == "m00"
 
         defaulted = await tool.execute_context({})
@@ -321,7 +311,6 @@ class TestCheckInboxTool:
 
     @pytest.mark.asyncio
     async def test_only_own_mailbox(self, tlon_paths: TlonPaths):
-        # Bob 的邮箱里有未读，但工具绑定的是 a-001 的邮箱。
         bobs = Mailbox(tlon_paths.mail_database_file(), "b-002")
         await bobs.append_inbox(_mail("b1", OWN, [BOB], "季度数据", "2026-09-06T10:00:00"))
         tool = _check_inbox_tool(tlon_paths)
@@ -335,7 +324,7 @@ class TestCheckInboxTool:
 class TestMarkReadTool:
     @pytest.mark.asyncio
     async def test_batch_mark_reduces_unread(self, tlon_paths: TlonPaths, mailbox: Mailbox):
-        await _seed_mailbox(mailbox)  # 未读：m1, m3（m2 是 sent）
+        await _seed_mailbox(mailbox)
         tool = _mark_read_tool(tlon_paths)
 
         result = await tool.execute_context({"mail_ids": ["m1", "m3"]})
@@ -371,8 +360,7 @@ class TestMarkReadTool:
 
     @pytest.mark.asyncio
     async def test_sent_mail_id_is_not_found(self, tlon_paths: TlonPaths, mailbox: Mailbox):
-        """已发出的邮件不是收件箱未读，标读它不落 cursor。"""
-        await _seed_mailbox(mailbox)  # m2 在 sent
+        await _seed_mailbox(mailbox)
         tool = _mark_read_tool(tlon_paths)
 
         result = await tool.execute_context({"mail_ids": ["m2"]})
@@ -395,13 +383,11 @@ class TestMarkReadTool:
 
     @pytest.mark.asyncio
     async def test_only_own_mailbox(self, tlon_paths: TlonPaths, mailbox: Mailbox):
-        """工具绑定 a-001：标读 a-001 的 id 不影响 Bob 的未读。"""
         bobs = Mailbox(tlon_paths.mail_database_file(), "b-002")
         await bobs.append_inbox(_mail("b1", OWN, [BOB], "给 Bob 的信", "2026-09-06T10:00:00"))
         await mailbox.append_inbox(_mail("m1", BOB, [OWN], "给自己的信", "2026-09-06T10:00:00"))
         tool = _mark_read_tool(tlon_paths)
 
-        # a-001 的收件箱里没有 b1——not_found，且 Bob 的未读不变
         result = await tool.execute_context({"mail_ids": ["b1", "m1"]})
 
         assert result.data["not_found"] == ["b1"]

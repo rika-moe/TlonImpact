@@ -1,5 +1,3 @@
-"""Module-only admission keeps provenance separate from frozen execution."""
-
 import hashlib
 from pathlib import Path
 

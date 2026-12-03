@@ -1,5 +1,3 @@
-"""An agent authors a complete program through the real mail and HTTP boundaries."""
-
 import asyncio
 import json
 import sqlite3
@@ -195,8 +193,6 @@ async def test_agent_authors_reviewed_bundle_then_child_runs_frozen_sources(
                 await asyncio.sleep(0.02)
         run_id, frozen = snapshots[0]
         assert loads(frozen)["modules"]["work/text.tlon"] == child_modules["work/text.tlon"]
-        # Tampering with the trusted library cannot change its approval digest,
-        # copied instance, or the already committed source snapshot.
         (home / "prototypes" / proposed / "modules/work/text.tlon").write_text("(ns broken)")
         async with http.post(
             f"{base_url}/admin/config/agents",
@@ -220,4 +216,4 @@ async def test_agent_authors_reviewed_bundle_then_child_runs_frozen_sources(
                 ).fetchone()[0]
                 == frozen
             )
-    assert len(calls) == 4  # The child executes authored functions without another model call.
+    assert len(calls) == 4

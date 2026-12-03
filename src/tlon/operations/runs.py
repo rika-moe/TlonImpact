@@ -1,5 +1,3 @@
-"""Read prior member-owned program results without owning continuation policy."""
-
 import asyncio
 from typing import Any, Protocol
 
@@ -58,7 +56,6 @@ class RunReadPort(Protocol):
 def make_run_read_operations(
     logs: RunReadPort | None = None, member_id: str | None = None
 ) -> tuple[Operation, ...]:
-    """Expose member-owned execution records without any memory service."""
 
     async def read(context: CallContext, args: dict[str, Any]) -> dict[str, Any]:
         if logs is None or member_id is None:

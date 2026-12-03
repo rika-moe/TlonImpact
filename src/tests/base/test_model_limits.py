@@ -1,5 +1,3 @@
-"""Capability, complete-context and execution-resource caps share one model boundary."""
-
 import json
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock

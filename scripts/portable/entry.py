@@ -1,5 +1,3 @@
-"""Windowed frozen application's only entry point."""
-
 import sys
 
 sys.dont_write_bytecode = True

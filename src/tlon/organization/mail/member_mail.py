@@ -1,5 +1,3 @@
-"""Member-bound mail operations with a single submission policy."""
-
 import uuid
 from dataclasses import dataclass
 from typing import Any
@@ -20,7 +18,6 @@ CONTENT_EXCERPT_LENGTH = 500
 
 @dataclass
 class MailDraft:
-    """Mail intent; references resolve only within the sender's mailbox."""
 
     to: list[str]
     content: str
@@ -34,7 +31,6 @@ class MailDraft:
 
 
 class MemberMailService:
-    """Identity and mailbox bind at construction, outside business inputs."""
 
     def __init__(
         self,
@@ -139,7 +135,6 @@ class MemberMailService:
         return {"status": "accepted", **receipt.to_dict()}
 
     async def send(self, arguments: dict[str, Any], request_id: str) -> dict[str, Any]:
-        """Resolve sender-owned references and commit an ordinary mail."""
         return await self._deliver(
             MailDraft(
                 to=arguments["to"],
@@ -153,7 +148,6 @@ class MemberMailService:
         )
 
     async def forward(self, arguments: dict[str, Any], request_id: str) -> dict[str, Any]:
-        """Forward a mailbox-owned source with attribution."""
         return await self._deliver(
             MailDraft(
                 to=arguments["to"],
@@ -166,7 +160,6 @@ class MemberMailService:
         )
 
     async def check_inbox(self, arguments: dict[str, Any]) -> dict[str, Any]:
-        """Read full unread mails, without moving the read cursor."""
         mails = [
             {**mail.to_dict(), "external": is_external_address(mail.from_address)}
             for mail in await self._mailbox.unread()
@@ -175,7 +168,6 @@ class MemberMailService:
         return {"mails": selected, "count": len(selected), "total_unread": len(mails)}
 
     async def search(self, arguments: dict[str, Any]) -> dict[str, Any]:
-        """Search only this member's inbox and sent folder."""
         query = arguments.get("query", "").strip()
         mail_id = arguments.get("mail_id", "").strip()
         if not query and not mail_id:
@@ -233,7 +225,6 @@ class MemberMailService:
         return {"mails": summaries, "count": len(summaries), "query": query}
 
     async def mark_read(self, arguments: dict[str, Any]) -> dict[str, Any]:
-        """Move only this member's inbox cursor and report each id."""
         mail_ids = [mid.strip() for mid in arguments["mail_ids"] if mid.strip()]
         if not mail_ids:
             raise RejectedError("mail_ids 不能为空", {"outcome": "rejected"})

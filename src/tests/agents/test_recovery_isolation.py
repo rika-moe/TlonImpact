@@ -1,5 +1,3 @@
-"""Module roots preserve failed evidence and never replay unsafe unknown calls."""
-
 import asyncio
 from pathlib import Path
 from typing import Any

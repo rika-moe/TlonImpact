@@ -1,7 +1,3 @@
-/**
- * PROTOTYPES view styles. Colors come from tokens.css variables only
- * (alpha variants of the same neon hues, per components.css precedent).
- */
 
 .prototypes-view {
   min-width: 0;
@@ -39,7 +35,6 @@
   color: var(--neon-yellow);
 }
 
-/* Operation feedback. */
 .prototypes-notice {
   font-family: var(--font-mono);
   font-size: 12px;
@@ -58,7 +53,6 @@
   font-size: 12px;
 }
 
-/* ---------- two-pane body: lists | detail ---------- */
 
 .prototypes-body {
   display: grid;
@@ -89,7 +83,6 @@
   color: var(--neon-yellow);
 }
 
-/* ---------- prototype cards ---------- */
 
 .proto-card {
   background: var(--bg-2);
@@ -129,7 +122,6 @@
   white-space: nowrap;
 }
 
-/* Card head: display name + TRUSTED/STAGING badge. */
 .proto-card-head {
   display: flex;
   flex-wrap: wrap;
@@ -137,8 +129,6 @@
   gap: 8px;
 }
 
-/* List-card trust badge; same tone language as agents.css state-badge
- * (cyan = trusted, yellow = staging). */
 .proto-card-badge {
   margin-left: auto;
   font-family: var(--font-mono);
@@ -157,8 +147,6 @@
   box-shadow: none;
 }
 
-/* Detail-panel review red flags (e.g. staging + L2 execution declaration);
- * same warning tone as the staging badges. */
 .proto-redflags {
   display: flex;
   flex-wrap: wrap;
@@ -197,7 +185,6 @@
   -webkit-line-clamp: 2;
 }
 
-/* ---------- detail panel ---------- */
 
 .proto-detail {
   display: flex;
@@ -243,7 +230,6 @@
   overflow-wrap: anywhere;
 }
 
-/* Parameter badges: `name: type` pills, `*` marks required. */
 .proto-params {
   display: flex;
   flex-wrap: wrap;
@@ -269,7 +255,6 @@
   margin: 0;
 }
 
-/* ---------- modals ---------- */
 
 .proto-modal-overlay {
   padding: 16px;
@@ -308,7 +293,6 @@
   gap: 10px;
 }
 
-/* Create / edit forms. */
 .proto-form {
   display: flex;
   flex-direction: column;
@@ -338,7 +322,6 @@ textarea.proto-form-behavior {
   margin: 0;
 }
 
-/* ---------- arena (演武场) panel ---------- */
 .proto-arena {
   display: flex;
   flex-direction: column;

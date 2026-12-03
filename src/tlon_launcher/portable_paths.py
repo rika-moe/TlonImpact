@@ -1,5 +1,3 @@
-"""Portable process bootstrap; imports only the standard library."""
-
 from __future__ import annotations
 
 import importlib.util
@@ -51,24 +49,21 @@ def validate_drive(root: Path) -> None:
 
 
 def prepare_layout(executable: Path) -> PortableLayout:
-    """Ignore cwd/TLON_HOME and place all managed files beside the executable."""
     root = executable.absolute().parent
     validate_drive(root)
     _plain_directory(root)
     data = root / "data"
     _plain_directory(data)
-    # Resolve only after refusing root/data redirects; aliases share one lock identity.
     data = data.resolve()
     logs, control = data / "shared" / "logs", data / ".portable"
     for directory in (data / "shared", logs, control, data / "cache", data / "tmp"):
         _plain_directory(directory)
     with tempfile.TemporaryFile(dir=data):
-        pass  # Fail here instead of silently choosing a different data directory.
+        pass
     return PortableLayout(root, data, logs, control)
 
 
 def configure_environment(layout: PortableLayout) -> None:
-    """Run before importing dependencies that select persistent cache locations."""
     sys.dont_write_bytecode = True
     cache = layout.data / "cache"
     locations = {
@@ -98,10 +93,7 @@ def configure_environment(layout: PortableLayout) -> None:
 
 
 def seed_tokenizer_cache(layout: PortableLayout) -> None:
-    """Only the instance-lock owner seeds bundled tables before importing LiteLLM."""
     cache = layout.data / "cache"
-    # Finding the top-level package does not execute LiteLLM. Its bundled token
-    # tables seed the writable cache, retaining offline first-start behavior.
     spec = importlib.util.find_spec("litellm")
     if spec is not None and spec.origin:
         bundled = Path(spec.origin).parent / "litellm_core_utils" / "tokenizers"

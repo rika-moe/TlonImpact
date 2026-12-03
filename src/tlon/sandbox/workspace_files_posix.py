@@ -1,5 +1,3 @@
-"""Descriptor-relative access to one explicitly bound member workspace."""
-
 from __future__ import annotations
 
 import io
@@ -13,7 +11,6 @@ from pathlib import Path
 
 
 class WorkspaceFiles:
-    """Never follow links or reopen a checked path through the host namespace."""
 
     def __init__(self, root: Path) -> None:
         self.root = root
@@ -81,8 +78,6 @@ class WorkspaceFiles:
                     stream.write(data)
                     stream.flush()
                     os.fsync(stream.fileno())
-                # Replace the directory entry, never truncate a potentially
-                # substituted inode or follow a target link after checking it.
                 os.replace(temporary, parts[-1], src_dir_fd=parent, dst_dir_fd=parent)
                 os.fsync(parent)
             finally:

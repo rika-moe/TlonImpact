@@ -1,5 +1,3 @@
-"""Validate and read complete member programs without executing user code."""
-
 import hashlib
 import json
 from dataclasses import replace
@@ -15,12 +13,10 @@ from tlosure.modules import ModuleError, ModulePackage
 
 
 def program_builtins(builtins: dict[str, Builtin] | None = None) -> dict[str, Builtin]:
-    """Every member uses the same ordinary operation vocabulary."""
     return make_member_builtins() if builtins is None else dict(builtins)
 
 
 def program_module_sources(sources: dict[str, str]) -> dict[str, str]:
-    """Link host libraries explicitly; authors cannot replace the tlon namespace."""
     if any(path == "tlon.tlon" or path.startswith("tlon/") for path in sources):
         raise MemberSpecValidationError("module namespace tlon is reserved for host libraries")
     library = files("tlon").joinpath("resources", "stdlib")
@@ -62,7 +58,6 @@ def program_module_sources(sources: dict[str, str]) -> dict[str, str]:
 def validate_program_sources(
     behavior: str, modules: dict[str, str], builtins: dict[str, Builtin] | None = None
 ) -> MemberSpec:
-    """Admit a complete source package; no function bodies or effects run."""
     try:
         spec = MemberSpec.from_edn(loads(behavior))
         package = ModulePackage.from_sources(
@@ -76,7 +71,6 @@ def validate_program_sources(
 
 
 def read_module_sources(directory: Path) -> dict[str, str]:
-    """Read only regular source files below an explicit module root."""
     if directory.is_symlink():
         raise MemberSpecValidationError("module directory must not be a symlink")
     if not directory.exists():
@@ -96,13 +90,11 @@ def read_module_sources(directory: Path) -> dict[str, str]:
 
 
 def program_digest(behavior: str, modules: dict[str, str]) -> str:
-    """Bind approval to exact behavior and complete module content."""
     encoded = json.dumps([behavior, modules], sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
 
 
 def check_program_sources(behavior: str, modules: dict[str, Any]) -> dict[str, Any]:
-    """Return source diagnostics using staging admission without executing code."""
     from tlon.evolution.write_prototype import require_bundle
     from tlon.operations.schema import RejectedError
 

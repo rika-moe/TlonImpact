@@ -1,5 +1,3 @@
-"""Public member directory tool: thin, nonblocking, three-field projection."""
-
 import threading
 from typing import Any
 

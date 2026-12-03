@@ -1,5 +1,3 @@
-"""Cancellation owns teardown, including startup and repeated stop requests."""
-
 import asyncio
 import signal
 from collections.abc import Callable
@@ -61,7 +59,7 @@ async def test_stop_cancels_startup_and_does_not_interrupt_cleanup(
         serverapp.run_server(tlon_paths=TlonPaths(tmp_path), settings=Settings.from_env())
     )
     await asyncio.wait_for(entered.wait(), 3)
-    assert len(handlers) == 1  # Never replaces Runner's SIGINT handler.
+    assert len(handlers) == 1
     args = (signal.SIGTERM, None) if windows else ()
     handlers[0](*args)
     await asyncio.wait_for(cleaning.wait(), 3)

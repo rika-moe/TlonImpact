@@ -1,18 +1,3 @@
-"""Tests for _build_llm_config's member-level resolution (ADR 0016).
-
-There is no process-level fallback: an agent.yaml without a declared
-``llm.model_name`` is a hard error naming the member. Context
-window precedence (ADR 0012 phase 2): explicit agent.yaml value >
-litellm model registry (``get_model_info().max_input_tokens``) >
-DEFAULT_CONTEXT_WINDOW. The built config always carries a resolved int
-and a non-None model_name.
-
-Also covers the execution-device level gate (issue #26, L1 in #40): a member
-declaring ``docker.level: L0`` assembles without a DockerRuntime and without
-the seven device-dependent shell/filesystem tools; ``L1`` assembles the
-runtime and the filesystem five, but not the bash pair.
-"""
-
 import asyncio
 import threading
 from pathlib import Path
@@ -80,8 +65,6 @@ class TestContextWindowResolution:
 
 
 class TestModelNameRequired:
-    """ADR 0016: no declared ``llm.model_name`` is a hard assembly error
-    naming the member — no process-level fallback exists."""
 
     def test_missing_llm_section_raises(self) -> None:
         with pytest.raises(ValueError, match="member-1"):
@@ -101,12 +84,10 @@ class TestModelNameRequired:
         built = _build_llm_config(file_config, "member-1")
 
         assert built.model_name == "deepseek/deepseek-chat"
-        # the context window resolves against the declared model
         assert get_model_info.call_args.args[0] == "deepseek/deepseek-chat"
 
 
 class TestFileValuesTakeEffect:
-    """ADR 0016: the file's per-member knobs are the only source."""
 
     def test_per_member_knobs_and_api_base_pass_through(
         self, monkeypatch: pytest.MonkeyPatch
@@ -127,7 +108,6 @@ class TestFileValuesTakeEffect:
         assert built.api_base == "https://proxy.example/v1"
 
 
-# Shell execution is L2-only; every level has its own workspace file tools.
 BASH_TOOLS = frozenset({"shell-run", "shell-check"})
 FILE_TOOLS = frozenset(
     {
@@ -142,7 +122,6 @@ DEVICE_TOOLS = BASH_TOOLS | FILE_TOOLS
 
 
 class _FakeAgentInfo:
-    """AgentInfoProvider stand-in over a fixed config roster."""
 
     def __init__(self, configs: dict[str, AgentConfig]):
         self._configs = configs
@@ -160,7 +139,6 @@ def tlon_paths(tmp_path: Path) -> TlonPaths:
 
 
 class TestExecutionLevelAssembly:
-    """Workspace files are universal; execution devices remain level-bound."""
 
     async def _assemble(self, tlon_paths: TlonPaths, level: str) -> Any:
         config = AgentConfig(
@@ -196,7 +174,6 @@ class TestExecutionLevelAssembly:
         task = asyncio.create_task(self._assemble(tlon_paths, "L2"))
         try:
             await asyncio.wait_for(started.wait(), timeout=2)
-            # This coroutine can run while the synchronous probe is still blocked.
             assert not task.done()
             if cancel:
                 task.cancel()
@@ -231,10 +208,8 @@ class TestExecutionLevelAssembly:
         assert not hasattr(caps, "memory")
         names = set(caps.tool_executor.list_tools()) | {op.name for op in caps.operations}
         assert names & DEVICE_TOOLS == FILE_TOOLS
-        # 其余工具照常装配
         assert {"time-now", "run-read"} <= names
         assert not any(name.startswith("memory-") for name in names)
-        # Mail tools bind later in MemberRuntime, with its actual mailbox/PostOffice.
         assert "mail-send" not in names
 
         if caps.shell_service is not None:
@@ -249,7 +224,6 @@ class TestExecutionLevelAssembly:
 
         caps = await self._assemble(tlon_paths, "L1")
 
-        # L1 保留 workspace 外文件柜装配；自己的 workspace 不依赖它。
         assert caps.docker_runtime is not None
         names = set(caps.tool_executor.list_tools()) | {op.name for op in caps.operations}
         assert names >= FILE_TOOLS
@@ -278,7 +252,6 @@ class TestExecutionLevelAssembly:
 async def test_real_assembly_evolution_writes_use_injected_paths(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Exercise the assembled writer bindings, not hand-built test partials."""
 
     from tlon.agents.prototypes.staging import list_staging_prototypes
     from tlon.operations.adapters import OperationTool

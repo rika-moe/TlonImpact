@@ -1,5 +1,3 @@
-"""Packaged module programs boot, retain local routing and copy complete sources."""
-
 from pathlib import Path
 
 import pytest

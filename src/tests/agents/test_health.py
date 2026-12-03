@@ -1,11 +1,3 @@
-"""PublicHealthMonitor — social public-health facts (docs/design/mail.md).
-
-Pins the two fact lines: noise detection (AGENT_NOISY sliding window +
-cooldown) and the periodic orphan-mail scan
-(MAIL_ORPHAN_SCAN — old unanswered thread roots; fresh mail
-and answered threads excluded; report truncation).
-"""
-
 import asyncio
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -24,7 +16,6 @@ from tlon.organization.mail.store import MailStore
 
 
 class _AgentInfoStub(AgentInfoProvider):
-    """Read-only member enumeration for the monitor."""
 
     def __init__(self, agent_ids: list[str]):
         self._agents = {aid: AgentConfig(id=aid, name=aid) for aid in agent_ids}
@@ -124,11 +115,10 @@ class TestNoiseDetection:
         await monitor.initialize()
 
         await _send(bus, "agent-a")
-        await asyncio.sleep(0.1)  # let the window expire
+        await asyncio.sleep(0.1)
         await _send(bus, "agent-a")
         await _send(bus, "agent-a")
         await asyncio.sleep(0.1)
-        # window held only the last 2 mails: 2 <= threshold, no fact
         assert noisy == []
         await monitor.shutdown()
 
@@ -195,7 +185,6 @@ class TestOrphanScan:
             content="question",
         )
         await mailbox.append_sent(root)
-        # Alice's own follow-up in her inbox (e.g. self-cc) is not an answer
         own = _mail(
             old + timedelta(hours=1),
             from_address="alice@tlon.internal",

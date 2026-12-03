@@ -1,12 +1,3 @@
-"""AgentRegistry — the unified assembler (unified member model, ADR 0006).
-
-Pins the unified ``_start_agent``: one MemberRuntime for every member with
-the full capability set and the spec hash provenance in the AGENT_STARTED
-payload. Laziness/boot membership derive from the spec's ``:on`` rules (no
-role field); stopping/draining means sleeping — home directories are
-archived forever, never deleted.
-"""
-
 import asyncio
 from pathlib import Path
 
@@ -47,7 +38,6 @@ _MODULES = {
 
 
 class _StaticProvider(AgentInfoProvider):
-    """Read-only config provider backed by a dict."""
 
     def __init__(self, configs: dict[str, AgentConfig]):
         self._configs = configs
@@ -85,7 +75,6 @@ def _write_behavior(p: TlonPaths, agent_id: str, text: str) -> None:
 
 class TestRegistryStart:
     async def test_start_forwarding_member(self, bus, tmp_path, monkeypatch):
-        """The unified assembler starts a forwarding program."""
         p = TlonPaths(home=tmp_path)
         _write_behavior(p, "relay-1", RELAY_EDN)
 
@@ -124,7 +113,6 @@ class TestRegistryStart:
         assert member is not None
         assert member.get_state() == "waiting"
 
-        # AGENT_STARTED carries the spec provenance.
         await _wait_for(lambda: len(started) == 1)
         assert started[0].payload["agent_id"] == "relay-1"
         assert (
@@ -134,7 +122,6 @@ class TestRegistryStart:
         await registry.shutdown()
 
     async def test_unknown_agent_refused(self, bus, tmp_path, monkeypatch):
-        """A start request for an unregistered id is a no-op."""
         p = TlonPaths(home=tmp_path)
         registry = AgentRegistry(
             event_bus=bus,
@@ -158,7 +145,6 @@ class TestRegistryStart:
 
 
 class TestSpecDerivedLifecycle:
-    """Phase E: the boot set and the lazy set come from the spec's :on rules."""
 
     async def _make_registry(self, bus, tmp_path, monkeypatch, configs, behaviors):
         p = TlonPaths(home=tmp_path)
@@ -189,7 +175,7 @@ class TestSpecDerivedLifecycle:
             tmp_path,
             monkeypatch,
             configs,
-            {"booty-1": BOOTY_EDN, "sleepy-1": RELAY_EDN},  # sleepy-1: no :on :boot
+            {"booty-1": BOOTY_EDN, "sleepy-1": RELAY_EDN},
         )
 
         assert registry.boot_candidates() == ["booty-1"]
@@ -199,10 +185,6 @@ class TestSpecDerivedLifecycle:
         await registry.shutdown()
 
     async def test_spawned_with_boot_rule_not_lazy(self, bus, tmp_path, monkeypatch):
-        """Unified model (ADR 0006): laziness is spec-derived — a spawned
-        member (lineage markers set, no role) whose spec declares ``:on
-        :boot`` is a boot candidate and not lazy; there is no role
-        override."""
         configs = {
             "c-relay-a1b2c3d4": AgentConfig(
                 docker=DockerRuntimeConfig(network_mode="none"),
@@ -221,7 +203,6 @@ class TestSpecDerivedLifecycle:
         await registry.shutdown()
 
     async def test_unreadable_spec_is_lazy(self, bus, tmp_path, monkeypatch):
-        """A member whose spec cannot be loaded has no boot rule to declare."""
         configs = {
             "ghost-1": AgentConfig(
                 docker=DockerRuntimeConfig(network_mode="none"), id="ghost-1", name="无规约"
@@ -236,12 +217,8 @@ class TestSpecDerivedLifecycle:
 
 
 class TestRegistryQueries:
-    """The shared host-query implementation (Adam + script members)."""
 
     def test_non_string_input_reads_as_false(self, tmp_path):
-        """A missing payload key yields None: non-string input must read as
-        False without ever reaching into the registry — the guard semantics
-        the Adam/registry query merge () settles on."""
         registry = AgentRegistry(
             event_bus=EventBus(),
             agent_info_provider=_StaticProvider({}),
@@ -256,7 +233,6 @@ class TestRegistryQueries:
         assert registry.boot_candidates() == []
 
     def test_member_roster(self, tmp_path):
-        """DSL and tool query the same public delivery directory."""
         from tlon.organization.mail.guardian_provider import GuardianAgentInfoProvider
         from tlon.organization.mail.post_office import PostOffice
         from tlon.organization.mail.resolver import RecipientResolver
@@ -322,12 +298,6 @@ class TestRegistryQueries:
 
 
 class TestWakeOnMail:
-    """Phase E: the registry derives wake-on-mail from each member's spec.
-
-    Previously Adam's wake rule; the gate (registered, not running/waking,
-    spec subscribes ``:on :mail-delivered``) is now a spec-derived
-    mechanized policy in the registry.
-    """
 
     async def _sleeping_registry(self, bus, tmp_path, monkeypatch, agent_id, text, running=False):
         p = TlonPaths(home=tmp_path)
@@ -351,7 +321,6 @@ class TestWakeOnMail:
         )
         await registry.initialize()
         if running:
-            # Boot it first so the wake gate sees a live agent.
             await bus.publish(
                 Event(
                     type=EventType.AGENT_START_REQUEST,
@@ -387,7 +356,6 @@ class TestWakeOnMail:
         assert starts[0].payload.agent_id == "worker-1"
         assert starts[0].payload.reason == "wake"
 
-        # The wake actually assembles the member.
         await _wait_for(lambda: registry.get_agent("worker-1") is not None)
         await registry.shutdown()
 
@@ -400,12 +368,11 @@ class TestWakeOnMail:
 
         await self._deliver(bus, "worker-1")
         await asyncio.sleep(0.2)
-        assert len(starts) == 0  # already running — no wake request
+        assert len(starts) == 0
 
         await registry.shutdown()
 
     async def test_wake_skips_unsubscribed_spec(self, bus, tmp_path, monkeypatch):
-        """A spec without ``:on :mail-delivered`` is never woken by mail."""
         registry = await self._sleeping_registry(
             bus, tmp_path, monkeypatch, "quiet-1", BOOT_ONLY_EDN
         )
@@ -419,7 +386,6 @@ class TestWakeOnMail:
         await registry.shutdown()
 
     async def test_wake_joins_trace(self, bus, tmp_path, monkeypatch):
-        """The wake request carries the delivery event's trace triple."""
         registry = await self._sleeping_registry(bus, tmp_path, monkeypatch, "worker-1", RELAY_EDN)
         starts: list[Event] = []
         bus.subscribe(EventType.AGENT_START_REQUEST, lambda e: starts.append(e))
@@ -434,7 +400,6 @@ class TestWakeOnMail:
         await registry.shutdown()
 
     async def test_wake_scan_executes_matching_optout_rule(self, bus, tmp_path, monkeypatch):
-        """A queued opt-out mail selects the opt-out rule on wake."""
         p = TlonPaths(home=tmp_path)
         _write_behavior(p, "gu-yanxi-9", MIXED_MEMBER_EDN)
         registry = AgentRegistry(
@@ -462,7 +427,6 @@ class TestWakeOnMail:
         registry._post_office = PostOffice(bus, RecipientResolver(registry, p), p)
         await registry.initialize()
 
-        # The mail sat in the sleeping member's inbox while she was down.
         mailbox = Mailbox(p.mail_database_file(), "gu-yanxi-9")
         optout = Mail.create(
             from_address="user@tlon.internal",
@@ -476,7 +440,6 @@ class TestWakeOnMail:
 
         await self._deliver(bus, "gu-yanxi-9")
         await _wait_for(lambda: registry.get_agent("gu-yanxi-9") is not None)
-        # Wake → unread scan → auto-optout replies to the sender.
         await _wait_for(lambda: len(replies) == 1)
         assert replies[0].payload.content == "已为您处理退订"
         assert replies[0].payload.to == ["user@tlon.internal"]
@@ -485,10 +448,6 @@ class TestWakeOnMail:
 
 
 class TestMemberStopAndDrain:
-    """Unified member model (ADR 0006): stopping/draining means sleeping —
-    home directories are archived forever, never deleted; containers are
-    never force-removed; AGENT_STOPPED carries no role.
-    """
 
     async def _make_registry(
         self, bus, tmp_path, monkeypatch, configs: dict[str, AgentConfig], homes=()
@@ -518,8 +477,6 @@ class TestMemberStopAndDrain:
         await _wait_for(lambda: registry.get_agent(agent_id) is not None)
 
     async def test_stop_member_sleeps_and_keeps_home(self, bus, tmp_path, monkeypatch):
-        """Stopping a member puts it to sleep — home survives (archived),
-        AGENT_STOPPED is published without a role field."""
         agent_id = "c-relay-a1b2c3d4"
         configs = {
             agent_id: AgentConfig(
@@ -536,7 +493,7 @@ class TestMemberStopAndDrain:
         assert await registry.stop_member(agent_id, stopped_by="test") is True
 
         assert registry.get_agent(agent_id) is None
-        assert (p.tlon_home() / agent_id).exists()  # archived, never deleted
+        assert (p.tlon_home() / agent_id).exists()
         await _wait_for(lambda: len(stopped) == 1)
         assert stopped[0].payload["agent_id"] == agent_id
         assert stopped[0].payload["stopped_by"] == "test"
@@ -554,7 +511,6 @@ class TestMemberStopAndDrain:
         await registry.shutdown()
 
     async def test_idle_drain_sleeps_and_keeps_home(self, bus, tmp_path, monkeypatch):
-        """The idle drain sleeps any member — AGENT_SLEEPING, home survives."""
         agent_id = "c-relay-a1b2c3d4"
         configs = {
             agent_id: AgentConfig(
@@ -570,7 +526,7 @@ class TestMemberStopAndDrain:
         registry, p = await self._make_registry(
             bus, tmp_path, monkeypatch, configs, homes=(agent_id,)
         )
-        _write_behavior(p, agent_id, RELAY_EDN)  # no :on :boot → lazy
+        _write_behavior(p, agent_id, RELAY_EDN)
         await self._start(bus, registry, agent_id)
 
         sleeping: list[Event] = []
@@ -579,16 +535,13 @@ class TestMemberStopAndDrain:
         await registry._drain_agent(agent_id, reason="drain")
 
         assert registry.get_agent(agent_id) is None
-        assert (p.tlon_home() / agent_id).exists()  # archived, never deleted
+        assert (p.tlon_home() / agent_id).exists()
         await _wait_for(lambda: len(sleeping) == 1)
 
         await registry.shutdown()
 
 
 class TestPendingStop:
-    """stopAgent when_idle=true: a member with live work registers a
-    "stop when idle" intent instead of being rejected; the registry's
-    watcher fires the stop the moment the work drain."""
 
     async def _running_member(self, bus, tmp_path, monkeypatch, agent_id="worker-1"):
         p = TlonPaths(home=tmp_path)
@@ -619,8 +572,6 @@ class TestPendingStop:
             )
         )
         await _wait_for(lambda: registry.get_agent(agent_id) is not None)
-        # Fast poll for the watcher; a mutable live-run count stands in
-        # for the scheduler's run set.
         monkeypatch.setattr(AgentRegistry, "_PENDING_STOP_POLL_SECONDS", 0.05)
         work = {"count": 1}
         monkeypatch.setattr(
@@ -634,14 +585,13 @@ class TestPendingStop:
         registry, _ = await self._running_member(bus, tmp_path, monkeypatch)
 
         assert await registry.stop_member("worker-1", stopped_by="test", when_idle=True) is False
-        assert registry.get_agent("worker-1") is not None  # still running
+        assert registry.get_agent("worker-1") is not None
         assert registry._pending_stops == {"worker-1": "test"}
         assert len(registry._pending_stop_tasks) == 1
 
         await registry.shutdown()
 
     async def test_when_idle_repeated_registration_is_idempotent(self, bus, tmp_path, monkeypatch):
-        """Re-registering refreshes the audit stopped_by; one watcher only."""
         registry, _ = await self._running_member(bus, tmp_path, monkeypatch)
 
         assert await registry.stop_member("worker-1", stopped_by="first", when_idle=True) is False
@@ -660,7 +610,7 @@ class TestPendingStop:
         assert await registry.stop_member("worker-1", stopped_by="test", when_idle=True) is False
         assert registry.get_agent("worker-1") is not None
 
-        work["count"] = 0  # the last run completed
+        work["count"] = 0
         await _wait_for(lambda: registry.get_agent("worker-1") is None)
         assert registry._pending_stops == {}
         assert registry._pending_stop_tasks == {}
@@ -671,8 +621,6 @@ class TestPendingStop:
         await registry.shutdown()
 
     async def test_pending_stop_fulfilled_by_immediate_stop(self, bus, tmp_path, monkeypatch):
-        """An immediate stop once the member is idle fulfils the intent:
-        the watcher is cancelled and the registry stays clean."""
         registry, work = await self._running_member(bus, tmp_path, monkeypatch)
 
         assert await registry.stop_member("worker-1", stopped_by="test", when_idle=True) is False
@@ -685,8 +633,6 @@ class TestPendingStop:
         await registry.shutdown()
 
     async def test_when_idle_false_still_rejected(self, bus, tmp_path, monkeypatch):
-        """when_idle=false (and the omitted default) keep the old drain
-        rejection — no pending intent is registered."""
         registry, _ = await self._running_member(bus, tmp_path, monkeypatch)
 
         for kwargs in ({}, {"when_idle": False}):

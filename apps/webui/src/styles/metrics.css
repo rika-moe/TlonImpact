@@ -1,4 +1,3 @@
-/* METRICS view (src/views/MetricsView.tsx). Colors come from tokens.css only. */
 
 .metrics-toolbar {
   display: flex;
@@ -51,7 +50,6 @@
   color: var(--text);
 }
 
-/* Large mono number with the cyan glow (dashboard convention). */
 .metric-value {
   font-family: var(--font-mono);
   font-size: 18px;
@@ -61,7 +59,6 @@
   word-break: break-all;
 }
 
-/* Dim subtitle carrying the metric description and unit. */
 .metric-desc {
   font-family: var(--font-mono);
   font-size: 11px;
@@ -77,7 +74,6 @@
   word-break: break-all;
 }
 
-/* LLM USAGE panel: token totals + per agent/model rows above the grid. */
 .llm-usage-panel {
   margin-bottom: 16px;
 }
@@ -120,7 +116,6 @@
   text-shadow: var(--glow-cyan);
 }
 
-/* Long technical names and model IDs remain inside their cards. */
 .metrics-error,
 .metric-name,
 .metric-desc,

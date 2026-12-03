@@ -1,5 +1,3 @@
-"""Tests for TaskManager."""
-
 import shutil
 import tempfile
 
@@ -9,20 +7,16 @@ from tlon.tasks.models import TaskStatus
 
 
 class TestTaskManager:
-    """Test TaskManager functionality."""
 
     def setup_method(self):
-        """Set up test fixtures."""
         self.temp_dir = tempfile.mkdtemp()
         self._paths = TlonPaths(home=self.temp_dir)
         self.manager = TaskManager(agent_id="test-agent", tlon_paths=self._paths)
 
     def teardown_method(self):
-        """Clean up test fixtures."""
         shutil.rmtree(self.temp_dir, ignore_errors=True)
 
     def test_create_task(self):
-        """Test creating a task."""
         task = self.manager.create_task("Test Task", "Description")
 
         assert task.id == "t-001"
@@ -31,7 +25,6 @@ class TestTaskManager:
         assert "t-001" in self.manager.tasks
 
     def test_create_multiple_tasks(self):
-        """Test creating multiple tasks."""
         task1 = self.manager.create_task("Task 1")
         task2 = self.manager.create_task("Task 2")
         task3 = self.manager.create_task("Task 3")
@@ -41,7 +34,6 @@ class TestTaskManager:
         assert task3.id == "t-003"
 
     def test_get_task(self):
-        """Test getting a task by ID."""
         created = self.manager.create_task("Test")
         retrieved = self.manager.get_task("t-001")
 
@@ -49,13 +41,11 @@ class TestTaskManager:
         assert retrieved.id == created.id
 
     def test_get_task_not_found(self):
-        """Test getting a non-existent task."""
         task = self.manager.get_task("non-existent")
 
         assert task is None
 
     def test_list_tasks(self):
-        """Test listing all tasks."""
         self.manager.create_task("Task 1")
         self.manager.create_task("Task 2")
 
@@ -64,7 +54,6 @@ class TestTaskManager:
         assert len(tasks) == 2
 
     def test_list_tasks_with_filter(self):
-        """Test listing tasks with status filter."""
         self.manager.create_task("Task 1")
         task2 = self.manager.create_task("Task 2")
         self.manager.start_task(task2.id)
@@ -76,16 +65,14 @@ class TestTaskManager:
         assert len(doing_tasks) == 1
 
     def test_start_task(self):
-        """Test starting a task."""
         task = self.manager.create_task("Test")
 
         started, paused = self.manager.start_task(task.id)
 
         assert started.status == TaskStatus.DOING
-        assert paused is None  # No previous task to pause
+        assert paused is None
 
     def test_start_task_auto_pause(self):
-        """Test that starting a task auto-pauses current task."""
         task1 = self.manager.create_task("Task 1")
         task2 = self.manager.create_task("Task 2")
 
@@ -97,7 +84,6 @@ class TestTaskManager:
         assert self.manager.get_task(task1.id).status == TaskStatus.PAUSED
 
     def test_pause_task(self):
-        """Test pausing a task."""
         task = self.manager.create_task("Test")
         self.manager.start_task(task.id)
 
@@ -107,7 +93,6 @@ class TestTaskManager:
         assert paused.pause_count == 1
 
     def test_complete_task(self):
-        """Test completing a task."""
         task = self.manager.create_task("Test")
         self.manager.start_task(task.id)
 
@@ -117,7 +102,6 @@ class TestTaskManager:
         assert completed.result == "Result!"
 
     def test_remove_task(self):
-        """Test removing a completed task."""
         task = self.manager.create_task("Test")
         self.manager.start_task(task.id)
         self.manager.complete_task(task.id)
@@ -128,7 +112,6 @@ class TestTaskManager:
         assert task.id not in self.manager.tasks
 
     def test_remove_task_not_done(self):
-        """Test that non-done tasks cannot be removed."""
         task = self.manager.create_task("Test")
 
         removed = self.manager.remove_task(task.id)
@@ -137,7 +120,6 @@ class TestTaskManager:
         assert task.id in self.manager.tasks
 
     def test_get_current_task_doing(self):
-        """Test getting current task when one is doing."""
         task = self.manager.create_task("Test")
         self.manager.start_task(task.id)
 
@@ -147,7 +129,6 @@ class TestTaskManager:
         assert current.id == task.id
 
     def test_get_current_task_paused(self):
-        """Test getting current task when none doing but has paused."""
         task = self.manager.create_task("Test")
         self.manager.start_task(task.id)
         self.manager.pause_task(task.id)
@@ -158,7 +139,6 @@ class TestTaskManager:
         assert current.id == task.id
 
     def test_get_stats(self):
-        """Test getting task statistics."""
         self.manager.create_task("Task 1")
         task2 = self.manager.create_task("Task 2")
         self.manager.start_task(task2.id)
@@ -172,26 +152,20 @@ class TestTaskManager:
         assert stats["done"] == 0
 
     def test_save_and_load(self):
-        """Test persisting and loading tasks."""
-        # Create and modify tasks
         task = self.manager.create_task("Test")
         self.manager.start_task(task.id)
 
-        # Save
         self.manager.save()
 
-        # Create new manager and load
         new_manager = TaskManager(agent_id="test-agent", tlon_paths=self._paths)
         new_manager.load()
 
-        # Verify
         assert len(new_manager.tasks) == 1
         loaded = new_manager.get_task("t-001")
         assert loaded.title == "Test"
         assert loaded.status == TaskStatus.DOING
 
     def test_clear(self):
-        """Test clearing all tasks."""
         self.manager.create_task("Task 1")
         self.manager.create_task("Task 2")
 

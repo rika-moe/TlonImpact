@@ -1,5 +1,3 @@
-"""Read-only projections of original program execution records."""
-
 import json
 from dataclasses import dataclass, field
 from typing import Any
@@ -7,12 +5,6 @@ from typing import Any
 
 @dataclass
 class RunProjection:
-    """One completed run's reading view.
-
-    Rebuilt from the program run reading view:
-    the trigger content plus, per round, the LLM response content and a
-    one-line digest of each tool result, and the ``run/end`` reason.
-    """
 
     run_id: str
     trigger_content: str
@@ -24,13 +16,6 @@ class RunProjection:
 
 
 def build_run_projection(events: list[dict[str, Any]], run_id: str = "") -> RunProjection:
-    """Rebuild one run's reading view from its journal events.
-
-    The projection is: the real trigger content (from
-    ``run/start``), every round's LLM response content, a one-line
-    digest per tool result, and the ``run/end`` reason. The thread recap
-    uses this projection without resuming or modifying execution.
-    """
     trigger_content = ""
     llm_responses: list[str] = []
     tool_results: list[str] = []

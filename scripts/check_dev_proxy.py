@@ -1,17 +1,4 @@
 #!/usr/bin/env python3
-"""Dev-proxy drift guard: vite dev 代理清单必须覆盖全部 REST 路由前缀。
-
-`apps/webui/vite.config.ts` 的 ``API_PATHS`` 是手工维护的清单，曾经漏掉
-``/members``——dev 模式下 MailView 观察成员信箱必 404（issue #144）。
-本脚本把清单变成机器强制的规则：从
-``src/tlon_server/api/rest/app.py`` 的路由注册（AST）提取全部首段前缀，
-断言每个前缀要么在 ``API_PATHS`` 里、要么在下方的 ``EXCLUDED`` 里
-（附不代理的理由）；反向也校验——``API_PATHS`` 里的条目必须是真实
-路由前缀（防止清单腐烂）。
-
-新增路由时本脚本会红：代理它（加进 API_PATHS）或在 EXCLUDED 里写明
-不代理的理由，二选一，不许静默漂移。
-"""
 
 import ast
 import re
@@ -22,11 +9,8 @@ ROOT = Path(__file__).resolve().parent.parent
 REST_FILE = ROOT / "src/tlon_server/api/rest/app.py"
 VITE_CONFIG = ROOT / "apps/webui/vite.config.ts"
 
-#: aiohttp router registration methods whose first arg is a route path.
 _ROUTE_METHODS = {"add_get", "add_post", "add_patch", "add_delete", "add_static"}
 
-#: Route prefixes deliberately NOT proxied in dev, with the reason.
-#: 加条目必须写明理由——这是「不代理」的唯一合法位置。
 EXCLUDED: dict[str, str] = {
     "/ui": "dev 下由 vite 自己托管前端，不能代理给服务端",
     "/webhooks": "GitHub → 服务端的入向回调，浏览器从不直接调",
@@ -35,7 +19,6 @@ EXCLUDED: dict[str, str] = {
 
 
 def route_prefixes() -> set[str]:
-    """Extract the first segment of every registered route path (AST)."""
     tree = ast.parse(REST_FILE.read_text(encoding="utf-8"), filename=str(REST_FILE))
     prefixes: set[str] = set()
     for node in ast.walk(tree):
@@ -60,11 +43,6 @@ def route_prefixes() -> set[str]:
 
 
 def vite_proxy_paths() -> set[str]:
-    """Extract the API_PATHS entries from vite.config.ts.
-
-    Line and block comments are stripped first — a commented-out entry
-    must not count as proxied.
-    """
     text = VITE_CONFIG.read_text(encoding="utf-8")
     match = re.search(r"API_PATHS\s*=\s*\[(.*?)\]", text, re.DOTALL)
     if match is None:

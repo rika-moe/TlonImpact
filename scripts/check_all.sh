@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# 质量门：一条命令跑完全部检查，CI 与 pre-commit 均调本脚本分组。
-# 分组：--static（静态检查 + TS 门禁）/ --unit / --integration，可组合；无参 = 全部。
-# --windows-locks 是 Windows 原生适配第一阶段专项；无参全量已包含这些单测。
-# 每项独立执行（不 fail-fast，一次看清所有红灯），末尾汇总，任一失败退出码为 1。
 set -uo pipefail
 
 cd "$(dirname "$0")/.."
@@ -49,7 +45,6 @@ run() {
     fi
 }
 
-# TS 应用门禁：node_modules 缺失时跳过并提示（本地可选；CI 必先 npm ci，恒执行）。
 ts_run() {
     local name="$1" app="$2" script="$3"
     if [ ! -d "apps/$app/node_modules" ]; then

@@ -1,5 +1,3 @@
-"""Timeout admission belongs to operations, independently of the removed stages."""
-
 from pathlib import Path
 from typing import Any
 
@@ -98,7 +96,6 @@ def test_root_deadline_caps_the_selected_timeout_after_grace(
     monkeypatch.setattr("tlon.base.execution.time.time", lambda: 100.0)
     store = ProgramStore(None, build_id="timeout")
     root = ExecutionScope(store, "root", 1000, "output", deadline=100 + remaining)
-    # A longer child deadline cannot extend the caller's remaining time.
     child = root.child("child", deadline=200)
     operation = _operation(timeout=20, grace=5, named=True)
     executor = OperationExecutor(

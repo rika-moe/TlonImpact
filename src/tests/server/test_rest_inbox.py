@@ -1,9 +1,3 @@
-"""Unit tests for the REST /inbox endpoint (mail model, R2).
-
-No HTTP server is started: handle_inbox is called directly with a stub
-request, against a MailFacade rooted at a tmp dir.
-"""
-
 import json
 from pathlib import Path
 from unittest.mock import MagicMock
@@ -20,7 +14,6 @@ from tlon_server.api.rest import RESTAPIHandler
 
 
 class StubRequest:
-    """Minimal stand-in for aiohttp.web.Request (query access only)."""
 
     def __init__(self, query: dict[str, str] | None = None):
         self.query = query or {}
@@ -41,7 +34,6 @@ def handler(paths: TlonPaths) -> RESTAPIHandler:
 
 
 async def _seed_mailbox(paths: TlonPaths, username: str, count: int = 3) -> list[Mail]:
-    """Write a few mails into the member's inbox and return them."""
     mailbox = Mailbox(paths.mail_database_file(), f"human:{username}")
     mails = [
         Mail.create(
@@ -58,7 +50,6 @@ async def _seed_mailbox(paths: TlonPaths, username: str, count: int = 3) -> list
 
 
 class TestHandleInbox:
-    """Tests for GET /inbox."""
 
     async def test_returns_member_mail(self, paths: TlonPaths, handler: RESTAPIHandler):
         seeded = await _seed_mailbox(paths, "alice")
@@ -93,7 +84,6 @@ class TestHandleInbox:
 
         body = json.loads(response.text)
         assert body["count"] == 2
-        # The most recent mails are kept
         assert [m["content"] for m in body["mails"]] == ["letter 3", "letter 4"]
 
     async def test_client_cannot_override_instance_identity(self, handler: RESTAPIHandler):
@@ -110,8 +100,6 @@ class TestHandleInbox:
         assert response.status == 503
 
     async def test_read_flag_from_cursor(self, paths: TlonPaths, handler: RESTAPIHandler):
-        """/inbox exposes read semantics: unread inbox mail is read=false;
-        mail marked read (cursor) flips to true."""
         seeded = await _seed_mailbox(paths, "alice", count=2)
         mailbox = Mailbox(paths.mail_database_file(), "human:alice")
         await mailbox.mark_read(seeded[0].id)
@@ -120,11 +108,10 @@ class TestHandleInbox:
 
         body = json.loads(response.text)
         read_by_id = {m["id"]: m["read"] for m in body["mails"]}
-        assert read_by_id[seeded[0].id] is True  # marked read
-        assert read_by_id[seeded[1].id] is False  # still unread
+        assert read_by_id[seeded[0].id] is True
+        assert read_by_id[seeded[1].id] is False
 
     async def test_sent_mail_is_read(self, paths: TlonPaths, handler: RESTAPIHandler):
-        """The sender's own copy is always read."""
         mailbox = Mailbox(paths.mail_database_file(), "human:alice")
         mail = Mail.create(
             from_address="alice@tlon.internal",

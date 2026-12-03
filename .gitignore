@@ -1,4 +1,3 @@
-# Python
 __pycache__/
 *.py[cod]
 *$py.class
@@ -20,47 +19,36 @@ wheels/
 .installed.cfg
 *.egg
 
-# Virtual environments
 .venv
 venv/
 env/
 
-# IDEs
 .idea/
 .vscode/
 *.swp
 *.swo
 
-# Environment
 .env
 .env.local
 
-# Data
 data/agents/
 data/chat_history/
 data/csp/
 !data/.gitkeep
 
-# Node
 apps/webui/node_modules/
 apps/webui/dist/
 apps/webui/.vite/
-# WebUI dist synced into the package by scripts/build_package.sh at build time
 src/tlon_server/webui_dist/
-# apps/webui/src/lib/ holds ported pure-logic modules; the Python-template
-# "lib/" rule above would otherwise ignore it.
 !apps/webui/src/lib/
 
-# Testing
 .pytest_cache/
 .ruff_cache/
 .coverage
 htmlcov/
 
-# OS
 .DS_Store
 Thumbs.db
 
-# Claude
 .claude/worktrees/
 .claude/

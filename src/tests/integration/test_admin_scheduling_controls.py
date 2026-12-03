@@ -1,5 +1,3 @@
-"""Administrative state controls drive real HTTP, runtime, mailbox and timers."""
-
 import asyncio
 import sqlite3
 from datetime import UTC, datetime, timedelta
@@ -71,7 +69,6 @@ async def test_admin_sleep_wake_drain_wait_and_terminal_death(tmp_path: Path) ->
                         await asyncio.sleep(0.01)
 
             async def boot_idle() -> None:
-                # Assembly returns before the worker commits its module boot entry.
                 database = tmp_path / member_id / "program.sqlite3"
                 async with asyncio.timeout(10):
                     while True:
@@ -109,7 +106,6 @@ async def test_admin_sleep_wake_drain_wait_and_terminal_death(tmp_path: Path) ->
                 return (datetime.now(UTC) + timedelta(seconds=seconds)).isoformat()
 
             with patch.object(LLMClient, "chat", new=AsyncMock(side_effect=infer)):
-                # Empty-mailbox wake must not manufacture an active task.
                 await boot_idle()
                 await action("sleep", {"wake_at": deadline()})
                 assert (await state("sleeping"))["wake_at"] is not None
@@ -118,7 +114,6 @@ async def test_admin_sleep_wake_drain_wait_and_terminal_death(tmp_path: Path) ->
                 assert calls == 0
                 assert SchedulingStore(store.database).load() == {}
 
-                # A replaced timer must not wake the new sleep early.
                 await action("sleep", {"wake_at": deadline(0.15)})
                 later = deadline()
                 await action("sleep", {"wake_at": later})
@@ -134,13 +129,12 @@ async def test_admin_sleep_wake_drain_wait_and_terminal_death(tmp_path: Path) ->
                 pending = await action("wait", expected=202)
                 assert pending["agent"]["state"] == "active"
                 assert pending["agent"]["scheduling_pending"] == "wait"
-                assert not release.is_set()  # The admin action did not cancel inference.
+                assert not release.is_set()
                 release.set()
                 await state("waiting")
                 assert calls == 2
                 assert not store.mails(member_id, "unread")
 
-                # Active -> sleep also drains work, and can later be woken early.
                 entered.clear()
                 release.clear()
                 await _send_mail(http, url, "完成本轮信后睡眠", to=[member_id])
@@ -155,7 +149,7 @@ async def test_admin_sleep_wake_drain_wait_and_terminal_death(tmp_path: Path) ->
                 await action("wake")
                 await state("waiting")
                 assert calls == 4
-                assert store.mails("human:alice") == []  # Controls never send member mail.
+                assert store.mails("human:alice") == []
 
                 for body in (
                     {},

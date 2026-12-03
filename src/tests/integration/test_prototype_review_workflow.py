@@ -1,5 +1,3 @@
-"""Ordinary Lisp reviews use explicit reads and durable advisory submissions."""
-
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -48,7 +46,7 @@ WORKFLOW = """(ns review.main (:export handle))
 
 
 class PowerLoss(BaseException):
-    """Interrupt after domain commit and before the operation receipt is saved."""
+    pass
 
 
 class ReviewHarness:
@@ -145,7 +143,6 @@ async def test_lisp_review_replays_reads_and_submission_without_model_or_approva
         is False
     )
 
-    # Later material changes cannot replace already committed read/results in this run.
     lessons = review.review_file.parent / "LESSONS.md"
     lessons.write_text("下一版材料。")
     review.restart()
@@ -174,8 +171,6 @@ async def test_lisp_recovers_review_after_domain_commit_and_human_approval(
     original_text = review.review_file.read_text()
     assert original_text.count("<!-- tlon-review-receipt ") == 1
 
-    # Approval is an independent human action. Recovery must still find the original
-    # record after the proposal moved and approval changed its metadata/digest.
     approve_prototype(review.proposal.name, tlon_paths=review.paths)
     trusted_review = review.paths.prototypes_dir() / review.proposal.name / "REVIEW.md"
     review.restart()

@@ -3,7 +3,6 @@ import type { ReactElement } from "react";
 import { RestError } from "../client/rest";
 import type { GiteaProjectsSnapshot, GiteaStatus, RestClient } from "../client/rest";
 
-/** Human grants for upstream review; development takes place in personal forks. */
 export function GiteaProjects({ rest }: { rest: RestClient }): ReactElement {
   const [snapshot, setSnapshot] = useState<GiteaProjectsSnapshot | null>(null);
   const [status, setStatus] = useState<GiteaStatus | null>(null);

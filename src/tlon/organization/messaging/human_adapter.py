@@ -1,9 +1,3 @@
-"""Human identities and session notifications backed by the transactional post office.
-
-Every human registers in SQLite on first attachment or sessionless post.
-Only PostOffice accepts mail; delivery events are committed facts for UI sinks.
-"""
-
 import asyncio
 from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING
@@ -24,97 +18,54 @@ if TYPE_CHECKING:
 
 logger = get_logger(__name__)
 
-# Default username when the client provides none.
 DEFAULT_USERNAME = "guest"
 
-# Prefix of the internal human member-id namespace ("human:<username>").
 HUMAN_ID_PREFIX = "human:"
 
-# Push callback for an attached session (sync or async, like the
-# NotificationService event handlers).
 EventHandler = Callable[[Event], None | Awaitable[None]]
 
 
 class HumanAdapter(Member):
-    """Member representing one human user; sessions are its attachments.
-
-    An adapter is born on the first session attach and sleeps on the last
-    detach (managed by AdapterManager). Multiple sessions of the same
-    username share one adapter (refcount semantics).
-    """
 
     def __init__(self, username: str, event_bus: EventBus, post_office: PostOffice):
-        """Initialize the human adapter.
-
-        Args:
-            username: Human username (also the display name)
-            event_bus: Event bus for publishing mail
-            post_office: Transactional mail acceptance service
-        """
         Component.__init__(self, name=f"HumanAdapter:{username}")
         Device.__init__(self, event_bus=event_bus, name=f"HumanAdapter:{username}")
         self._username = username
         self._post_office = post_office
-        self._sinks: dict[str, EventHandler] = {}  # session_id -> push callback
+        self._sinks: dict[str, EventHandler] = {}
 
     @property
     def username(self) -> str:
-        """The human username (display name)."""
         return self._username
 
     @property
     def member_id(self) -> str:
-        """Member identity on the bus ("human:<username>")."""
         return f"{HUMAN_ID_PREFIX}{self._username}"
 
     @property
     def session_count(self) -> int:
-        """Number of currently attached sessions."""
         return len(self._sinks)
 
     def get_state(self) -> str:
-        """Get adapter state: "online" with sessions, "offline" without."""
         return "online" if self._sinks else "offline"
 
     def attach_session(self, session_id: str, sink: EventHandler) -> None:
-        """Attach a client session (refcount +1).
-
-        Args:
-            session_id: Session to attach
-            sink: Push callback for mail delivered to this human
-        """
         self._sinks[session_id] = sink
 
     def detach_session(self, session_id: str) -> None:
-        """Detach a client session (refcount -1).
-
-        Args:
-            session_id: Session to detach
-        """
         self._sinks.pop(session_id, None)
 
     async def initialize(self) -> None:
-        """Initialize the adapter and subscribe to mail delivery."""
         self.subscribe(EventType.MAIL_DELIVERED, self._on_mail_delivered)
         self._initialized = True
         logger.info("human_adapter_initialized", username=self._username)
 
     async def shutdown(self) -> None:
-        """Shutdown the adapter and release bus subscriptions."""
         self.unsubscribe_all()
         self._initialized = False
         logger.info("human_adapter_shutdown", username=self._username)
 
     async def _on_mail_delivered(self, event: Event) -> None:
-        """Handle mail delivered to this human's inbox.
-
-        PostOffice publishes one MAIL_DELIVERED per local recipient;
-        only the copy addressed to this member is fanned out to the
-        attached sessions.
-
-        Args:
-            event: The MAIL_DELIVERED event (dict payload)
-        """
         payload = event.payload
         if not isinstance(payload, dict):
             return
@@ -133,14 +84,6 @@ class HumanAdapter(Member):
         )
 
     async def _safe_call(self, sink: EventHandler, event: Event) -> None:
-        """Safely call a session sink with error handling.
-
-        A failing sink is logged and does not affect the other sinks.
-
-        Args:
-            sink: The session push callback
-            event: The event to pass
-        """
         try:
             if asyncio.iscoroutinefunction(sink):
                 await sink(event)
@@ -159,11 +102,6 @@ class HumanAdapter(Member):
         thread_id: str | None = None,
         request_id: str | None = None,
     ) -> StoredPost:
-        """Post mail atomically to every local recipient, or refuse the whole post.
-
-        Gateway inboxes are attempted once without a success guarantee.
-        The receipt does not indicate reading, thinking or task completion.
-        """
         return await self._post_office.send(
             from_address=self.address,
             content=content,
@@ -177,12 +115,6 @@ class HumanAdapter(Member):
 
 
 class AdapterManager(Component):
-    """Manages HumanAdapter lifecycle (username → adapter, refcounted).
-
-    Not part of ServerApp's managed component set: adapters have a dynamic
-    lifecycle (attach/detach driven), the manager itself is a regular
-    ServerApp component with initialize/shutdown.
-    """
 
     def __init__(
         self,
@@ -190,28 +122,19 @@ class AdapterManager(Component):
         post_office: PostOffice,
         tlon_paths: TlonPaths,
     ):
-        """Initialize the adapter manager.
-
-        Args:
-            event_bus: Delivery events forwarded to attached human sessions
-            post_office: Transactional mail acceptance service
-            tlon_paths: Explicit paths for persistent human registration
-        """
         super().__init__(name="AdapterManager")
         self._event_bus = event_bus
         self._paths = tlon_paths
-        self._adapters: dict[str, HumanAdapter] = {}  # username -> adapter
+        self._adapters: dict[str, HumanAdapter] = {}
         self._post_office = post_office
-        self._sessions: dict[str, str] = {}  # session_id -> username
-        self._lock = asyncio.Lock()  # serializes attach/detach
+        self._sessions: dict[str, str] = {}
+        self._lock = asyncio.Lock()
 
     async def initialize(self) -> None:
-        """Initialize the manager (adapters are created lazily on attach)."""
         self._initialized = True
         logger.info("adapter_manager_initialized")
 
     async def shutdown(self) -> None:
-        """Shutdown all live adapters and clear state."""
         for adapter in list(self._adapters.values()):
             await adapter.shutdown()
         self._adapters.clear()
@@ -220,22 +143,6 @@ class AdapterManager(Component):
         logger.info("adapter_manager_shutdown")
 
     async def attach(self, username: str, session_id: str, sink: EventHandler) -> HumanAdapter:
-        """Attach a session to the user's adapter, creating it if needed.
-
-        Serialized by a lock: two concurrent first-attaches for the same
-        username must not create (and leak) two adapters. First attach
-        also registers the human in SQLite — having connected
-        once makes the human "known", so mail addressed to them is held
-        in their inbox while they are offline (docs/design/mail.md).
-
-        Args:
-            username: Human username
-            session_id: Session to attach
-            sink: Push callback for mail delivered to this human
-
-        Returns:
-            The user's adapter (shared across same-name sessions)
-        """
         async with self._lock:
             adapter = await self._get_or_create_adapter(username)
             adapter.attach_session(session_id, sink)
@@ -249,13 +156,6 @@ class AdapterManager(Component):
             return adapter
 
     async def _get_or_create_adapter(self, username: str) -> HumanAdapter:
-        """Get or create the user's adapter; caller must hold ``self._lock``.
-
-        First creation also registers the human in SQLite —
-        having spoken/connected once makes the human "known", so mail
-        addressed to them is held in their inbox while they are offline
-        (docs/design/mail.md).
-        """
         adapter = self._adapters.get(username)
         if adapter is None:
             adapter = HumanAdapter(username, self._event_bus, self._post_office)
@@ -270,11 +170,6 @@ class AdapterManager(Component):
         return adapter
 
     async def detach(self, session_id: str) -> None:
-        """Detach a session; shutdown the adapter when its last session leaves.
-
-        Args:
-            session_id: Session to detach
-        """
         async with self._lock:
             username = self._sessions.pop(session_id, None)
             if username is None:
@@ -308,31 +203,6 @@ class AdapterManager(Component):
         thread_id: str | None = None,
         request_id: str | None = None,
     ) -> StoredPost:
-        """Publish a mail as ``human:<username>`` without a client session.
-
-        REST entry point (POST /messages, protocol v2 PR-1): the sender's
-        identity comes from the request body rather than an attached
-        session. If the human has no live adapter, a transient one is
-        created — first contact registers the human in SQLite, same
-        semantics as the first session attach — and torn down again once
-        the mail is out.
-
-        Args:
-            username: Human username (sender identity)
-            content: Message content
-            to: Explicit recipients (raw names, ids or full addresses)
-            cc: Carbon-copy recipients
-            subject: Optional mail subject
-            in_reply_to: Id of the mail being replied to (optional)
-            thread_id: Thread root id inherited from the upstream mail
-                (optional)
-
-        Returns:
-            The created mail
-
-        Raises:
-            ValueError: If no recipient resolves to a mail address
-        """
         async with self._lock:
             existing = self._adapters.get(username)
             transient = existing is None
@@ -353,8 +223,6 @@ class AdapterManager(Component):
         finally:
             if transient:
                 async with self._lock:
-                    # A session may have attached concurrently; only tear
-                    # down the adapter if it is still session-less.
                     if adapter.session_count == 0:
                         await adapter.shutdown()
                         if self._adapters.get(username) is adapter:
@@ -362,31 +230,10 @@ class AdapterManager(Component):
                         logger.info("human_adapter_removed", username=username)
 
     def get_adapter(self, username: str) -> HumanAdapter | None:
-        """Get a user's adapter.
-
-        Args:
-            username: Human username
-
-        Returns:
-            The adapter, or None if the user is offline
-        """
         return self._adapters.get(username)
 
     def list_online(self) -> list[HumanAdapter]:
-        """List all online human adapters (sorted by username).
-
-        Returns:
-            Online adapters
-        """
         return [self._adapters[name] for name in sorted(self._adapters)]
 
     def username_for(self, session_id: str) -> str | None:
-        """Get the username owning a session.
-
-        Args:
-            session_id: Session ID
-
-        Returns:
-            The username, or None if the session is not attached
-        """
         return self._sessions.get(session_id)

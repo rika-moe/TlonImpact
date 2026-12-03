@@ -1,5 +1,3 @@
-"""Collection operations return updated data without mutating their inputs."""
-
 from typing import Any
 
 import pytest

@@ -1,5 +1,3 @@
-"""Owned container reuse is strict and never repairs by deleting."""
-
 from collections.abc import Iterator
 from pathlib import Path
 from unittest.mock import MagicMock, patch

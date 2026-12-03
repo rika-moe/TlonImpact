@@ -1,5 +1,3 @@
-"""Explicit post-office fixtures for runtime unit tests."""
-
 from pathlib import Path
 
 from tlon.base.config import AgentConfig

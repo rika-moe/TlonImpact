@@ -1,25 +1,11 @@
-"""Observability endpoints: /traces, /metrics, and the JSONL log queries
-(/agents/{id}/logs, /logs). Runtime touchpoints go through the
-observability facade (ADR 0019)."""
-
 from aiohttp import web
 
 from .common import RestHandlerBase, _parse_limit
 
 
 class ObservabilityHandlers(RestHandlerBase):
-    """Traces / metrics / logs route handlers, mixed into ``RESTAPIHandler``."""
 
     async def handle_list_traces(self, request: web.Request) -> web.Response:
-        """GET /traces - List traces with optional filtering.
-
-        Query Parameters:
-            limit: Maximum number of traces (default: 100, max: 1000)
-            source: Filter by source component
-
-        Returns:
-            List of trace records
-        """
         if not self.observability:
             return self._json_response(
                 {"status": "error", "message": "Trace store not available"}, status=503
@@ -43,11 +29,6 @@ class ObservabilityHandlers(RestHandlerBase):
         )
 
     async def handle_get_trace(self, request: web.Request) -> web.Response:
-        """GET /traces/{trace_id} - Get a specific trace.
-
-        Returns:
-            Complete trace record with all spans
-        """
         if not self.observability:
             return self._json_response(
                 {"status": "error", "message": "Trace store not available"}, status=503
@@ -67,12 +48,6 @@ class ObservabilityHandlers(RestHandlerBase):
         )
 
     async def handle_metrics(self, request: web.Request) -> web.Response:
-        """GET /metrics - Current in-process metrics snapshot.
-
-        Returns:
-            200 with the MetricsService snapshot, or 503 if the metrics
-            service is unavailable
-        """
         if not self.observability:
             return self._json_response(
                 {"status": "error", "message": "Metrics service not available"}, status=503
@@ -81,18 +56,8 @@ class ObservabilityHandlers(RestHandlerBase):
         return self._json_response(self.observability.metrics_snapshot())
 
     async def handle_get_agent_logs(self, request: web.Request) -> web.Response:
-        """GET /agents/{agent_id}/logs - Get agent logs.
-
-        Query Parameters:
-            limit: Maximum number of entries (default: 100, max: 1000)
-            before: ISO timestamp; only entries logged before it
-
-        Returns:
-            Agent log entries (chronological)
-        """
         agent_id = request.match_info["agent_id"]
 
-        # Check if agent exists
         if self.members is None or self.members.get_config(agent_id) is None:
             return self._json_response({"error": f"Agent '{agent_id}' not found"}, status=404)
 
@@ -116,18 +81,6 @@ class ObservabilityHandlers(RestHandlerBase):
         )
 
     async def handle_list_logs(self, request: web.Request) -> web.Response:
-        """GET /logs - Query all server logs with combined filters.
-
-        Query Parameters:
-            trace_id: Only entries within this trace (trace -> logs stitching)
-            level: Minimum level (debug, info, warning, error, critical)
-            agent_id: Only entries from this agent
-            limit: Maximum number of entries (default: 100, max: 1000)
-            before: ISO timestamp; only entries logged before it
-
-        Returns:
-            Log entries (chronological)
-        """
         if not self.observability:
             return self._json_response(
                 {"status": "error", "message": "Log storage not available"}, status=503

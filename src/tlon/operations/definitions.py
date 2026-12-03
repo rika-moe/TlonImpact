@@ -1,5 +1,3 @@
-"""Unbound host contracts for static admission and review; no service is executed."""
-
 from functools import cache
 
 from tlon.operations.context import member_context_operation

@@ -1,5 +1,3 @@
-"""Member reconciliation preserves identity and fails closed on partial changes."""
-
 import json
 from pathlib import Path
 from typing import Any

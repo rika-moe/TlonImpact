@@ -1,5 +1,3 @@
-"""Executable entry for ADR 0053; bootstrap paths before heavyweight imports."""
-
 from __future__ import annotations
 
 import argparse
@@ -51,8 +49,6 @@ def main(argv: list[str] | None = None, *, executable: Path | None = None) -> in
                 open_browser(result["url"])
             return 0
         try:
-            # PyInstaller windowed mode has no stdout/stderr. Capture dependency
-            # diagnostics too, inside the portable data directory.
             with (
                 (logs / "portable.log").open("a", encoding="utf-8", buffering=1) as stream,
                 contextlib.redirect_stdout(stream),

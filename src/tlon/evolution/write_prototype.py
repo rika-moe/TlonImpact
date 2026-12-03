@@ -1,12 +1,3 @@
-"""Write an LLM-authored behavior prototype to the staging area (stage 4a).
-
-All rules use one event-driven program format
-(phase C). Unified member model (ADR 0006): prototypes carry no persona —
-a member's persona files are seeded at creation and member-owned
-afterwards (self-editable via ``persona-update``, ADR 0024), never part of
-the behavior genome.
-"""
-
 from collections.abc import Callable
 from typing import Any
 
@@ -19,7 +10,6 @@ _BEHAVIOR_HINT = (
 
 
 def require_bundle(behavior: Any, modules: Any) -> tuple[str, dict[str, str]]:
-    """Machine authors submit complete v2 sources; staging validates linking."""
     from tlosure.edn import loads
 
     if not isinstance(behavior, str) or not isinstance(modules, dict) or not modules:
@@ -38,15 +28,6 @@ def require_bundle(behavior: Any, modules: Any) -> tuple[str, dict[str, str]]:
 
 
 class PrototypeWriter:
-    """Service to author a new behavior prototype (pure-data spec).
-
-    Accepts a complete v2 behavior.tlon and module source package. Prototypes carry no persona (unified member
-    model, ADR 0006). The prototype lands in
-    ``~/.tlon/prototypes-staging/`` marked untrusted: it cannot be spawned
-    until a human approves it (ops/WebUI — the Gatekeeper model of
-    stage 4a). Validation errors come back verbatim so the LLM can fix
-    its EDN and retry.
-    """
 
     def __init__(
         self,

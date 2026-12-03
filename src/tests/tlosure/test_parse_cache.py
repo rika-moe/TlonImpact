@@ -1,5 +1,3 @@
-"""Content caching must preserve parser and member isolation semantics."""
-
 from collections.abc import Iterator
 from unittest.mock import patch
 

@@ -1,5 +1,3 @@
-"""Member-owned shell service and its sole background task table."""
-
 import asyncio
 import uuid
 from typing import Any
@@ -12,7 +10,6 @@ DEFAULT_TIMEOUT = 60
 
 
 class ShellExecutionError(RejectedError):
-    """Command completed unsuccessfully; effects may already have occurred."""
 
     def __init__(self, message: str, data: dict[str, Any]) -> None:
         super().__init__(message, data)
@@ -89,7 +86,7 @@ class MemberShellService:
 
     def _finished(self, task: asyncio.Task[ExecutionResult]) -> None:
         if not task.cancelled():
-            task.exception()  # Observe failures even if nobody polls this handle.
+            task.exception()
         self._trim()
 
     async def check(self, args: dict[str, Any]) -> dict[str, Any]:

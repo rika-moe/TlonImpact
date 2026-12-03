@@ -1,5 +1,3 @@
-"""One durable operation boundary serves both drivers, including failure recovery."""
-
 import asyncio
 from dataclasses import replace
 from pathlib import Path
@@ -272,7 +270,6 @@ async def test_store_wait_does_not_block_event_loop(
     task = asyncio.create_task(executor.call("sample", {}))
     try:
         await asyncio.wait_for(asyncio.to_thread(entered.wait), timeout=1)
-        # This turn remains runnable while the database worker is blocked.
         await asyncio.sleep(0)
         assert not timed_out
         assert not task.done()

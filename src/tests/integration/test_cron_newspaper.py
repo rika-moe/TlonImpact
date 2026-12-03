@@ -1,5 +1,3 @@
-"""Declared cron mail drives the ordinary Lisp social newspaper end to end."""
-
 import asyncio
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
@@ -34,7 +32,6 @@ ADDRESS = "newspaper@tlon.internal"
 
 
 class SocialNewspaper:
-    """Real runtime, durable effects and post office, with deterministic model/observations."""
 
     def __init__(self, home: Path) -> None:
         self.home = home
@@ -98,8 +95,6 @@ class SocialNewspaper:
         ]
 
     def runtime(self) -> MemberRuntime:
-        # Bootstrap the host with a minimal admitted program, then bind the same
-        # real operation registry to the shipped, validated member program.
         member = MemberRuntime(
             member_id="newspaper",
             name="社会文摘报",
@@ -179,7 +174,6 @@ class SocialNewspaper:
         def stamped(**kwargs: Any) -> Mail:
             return replace(create(**kwargs), timestamp=timestamp)
 
-        # Freeze the incoming task's timestamp, not the member's recovery clock.
         with patch("tlon.agents.cron.Mail.create", side_effect=stamped):
             mail = await self.cron.tick(self.cron._entries[0])
         assert mail is not None
@@ -265,8 +259,6 @@ async def test_runtime_restart_after_publication_preserves_body_and_delivery_rec
             if kwargs["from_address"] == ADDRESS:
                 request_ids.append(kwargs["request_id"])
                 if len(request_ids) == 1:
-                    # Mail is committed, but mail-send has not returned and neither
-                    # its program receipt nor the DSL delivered map can be written.
                     crashed.set()
                     raise asyncio.CancelledError()
             return receipt

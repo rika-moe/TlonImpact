@@ -1,15 +1,3 @@
-"""Static validation tests (``tlosure.validate``).
-
-Complements ``TestValidateForm`` in ``test_eval.py``: that class pins the
-happy path plus the head/scope basics; this suite covers the recursive
-validation of nested data literals, the special-form shape errors not
-already asserted there, the while/recur tail-position rules (the reverse
-direction — every non-tail position rejects ``recur``), the scoping
-semantics of each binding construct, and the ADR 0021 function forms
-(``defn`` / ``fn``: scope threading, parameter shapes, the ``recur``
-function boundary).
-"""
-
 import pytest
 
 from tlosure.builtins import ARITHMETIC_BUILTINS, CORE_BUILTINS, Builtin, EvalError
@@ -20,7 +8,6 @@ _BUILTINS: dict[str, Builtin] = {**CORE_BUILTINS, **ARITHMETIC_BUILTINS}
 
 
 class TestNestedLiterals:
-    """Data literals inside an expression are validated recursively."""
 
     def test_vector_elements_are_validated(self):
         validate_form(loads("[1 x]"), _BUILTINS, scope={"x"})
@@ -37,7 +24,6 @@ class TestNestedLiterals:
             validate_form(loads("{:a y}"), _BUILTINS, scope=set())
 
     def test_map_keys_stay_literal(self):
-        # Keys are data, not expressions: an unscoped symbol key is fine.
         validate_form(loads("{anything 1}"), _BUILTINS, scope=set())
 
     def test_literals_inside_builtin_arguments_are_validated(self):
@@ -85,17 +71,13 @@ class TestSpecialFormShapes:
             validate_form(loads("(filter (fn [1] (> 1 1)) [1 2])"), _BUILTINS, scope=set())
 
     def test_reduce_callback_element_parameter_must_be_symbol(self) -> None:
-        # Callback parameters are checked by the ordinary fn validator.
         with pytest.raises(EvalError, match="fn parameter name must be a symbol"):
             validate_form(loads("(reduce (fn [acc 1] (+ acc 1)) 0 [1])"), _BUILTINS, scope=set())
 
 
 class TestTailPosition:
-    """Every position that is not a ``while`` body tail rejects ``recur``."""
 
     def test_recur_in_while_test_rejected(self):
-        # The test position is validated with the *outer* loop context
-        # (non-tail), so with no outer while the error is "outside while".
         with pytest.raises(EvalError, match="recur outside while"):
             validate_form(loads("(while [i 0] (recur (inc i)) 1)"), _BUILTINS, scope=set())
 
@@ -123,7 +105,6 @@ class TestTailPosition:
             validate_form(form, _BUILTINS, scope=set())
 
     def test_recur_in_non_final_body_form_rejected(self):
-        # Only the final form of a when/let body may carry the tail slot.
         for source in (
             "(while [i 0] (< i 3) (when true (recur (inc i)) 1))",
             "(while [i 0] (< i 3) (let [j i] (recur (inc j)) 1))",
@@ -140,7 +121,6 @@ class TestTailPosition:
                 validate_form(loads(source), _BUILTINS, scope=set())
 
     def test_recur_in_map_filter_reduce_body_rejected(self) -> None:
-        # Callback functions cannot recur into their enclosing loop.
         for source in (
             "(while [i 0] (< i 3) (map (fn [x] (recur (inc i))) [1]))",
             "(while [i 0] (< i 3) (filter (fn [x] (recur (inc i))) [1]))",
@@ -150,8 +130,6 @@ class TestTailPosition:
                 validate_form(loads(source), _BUILTINS, scope=set())
 
     def test_recur_in_nested_while_binds_inner_loop(self):
-        # The inner recur targets the inner while: its arity is the inner
-        # loop's binding count, and it is legal in the inner body's tail.
         validate_form(
             loads("(while [i 0] (< i 3) (while [j 0] (< j 2) (recur (inc j))))"),
             _BUILTINS,
@@ -172,7 +150,6 @@ class TestTailPosition:
         )
 
     def test_recur_in_if_else_branch_is_a_tail_position(self):
-        # Both if branches inherit the tail slot (the test does not).
         validate_form(
             loads("(while [i 0] (< i 3) (if (> i 1) 0 (recur (inc i))))"),
             _BUILTINS,
@@ -187,7 +164,6 @@ class TestScope:
         assert scope == set()
 
     def test_let_bindings_are_sequential(self):
-        # A later init sees the earlier bindings, never the reverse.
         validate_form(loads("(let [x 1 y x] y)"), _BUILTINS, scope=set())
         with pytest.raises(EvalError, match="undefined symbol: y"):
             validate_form(loads("(let [x y y 1] y)"), _BUILTINS, scope=set())
@@ -210,13 +186,11 @@ class TestScope:
     def test_map_filter_callback_parameters_scoped_to_body_only(self) -> None:
         validate_form(loads("(map (fn [x] (+ x 1)) xs)"), _BUILTINS, scope={"xs"})
         validate_form(loads("(filter (fn [x] (> x 1)) xs)"), _BUILTINS, scope={"xs"})
-        # The collection argument does not see the binder.
         with pytest.raises(EvalError, match="undefined symbol: x"):
             validate_form(loads("(map (fn [x] (+ x 1)) x)"), _BUILTINS, scope=set())
 
     def test_reduce_callback_parameters_scoped_to_body_only(self) -> None:
         validate_form(loads("(reduce (fn [acc x] (+ acc x)) 0 xs)"), _BUILTINS, scope={"xs"})
-        # Neither init nor collection sees the binders.
         with pytest.raises(EvalError, match="undefined symbol: acc"):
             validate_form(loads("(reduce (fn [acc x] (+ acc x)) acc [1])"), _BUILTINS, scope=set())
         with pytest.raises(EvalError, match="undefined symbol: x"):
@@ -224,7 +198,6 @@ class TestScope:
 
 
 class TestFunctionValidation:
-    """ADR 0021 validate mirror: scope threading, recur boundaries, shapes."""
 
     def test_fn_body_undefined_symbol_rejected(self):
         with pytest.raises(EvalError, match="undefined symbol: y"):
@@ -241,8 +214,6 @@ class TestFunctionValidation:
         validate_form(loads("(when true (defn f [x] (inc x)) (f 1))"), _BUILTINS, scope=set())
 
     def test_defn_forward_reference_rejected(self):
-        # Even though by-reference env capture would resolve g at
-        # evaluation time, validation enforces define-before-use.
         with pytest.raises(EvalError, match="unknown function or special form: g"):
             validate_form(
                 loads("(when true (defn f [x] (g x)) (defn g [x] x))"),
@@ -262,7 +233,6 @@ class TestFunctionValidation:
             validate_form(loads("(fn [x] (recur x))"), _BUILTINS, scope=set())
 
     def test_recur_in_fn_inside_while_rejected(self):
-        # The enclosing while does not reach into the function body.
         with pytest.raises(EvalError, match="recur outside while"):
             validate_form(
                 loads("(while [i 0] (< i 3) ((fn [] (recur (inc i)))))"),
@@ -288,10 +258,8 @@ class TestFunctionValidation:
 
     def test_form_head_is_validated(self):
         validate_form(loads("((fn [x] (inc x)) 5)"), _BUILTINS, scope=set())
-        # The head expression itself is validated recursively.
         with pytest.raises(EvalError, match="undefined symbol: y"):
             validate_form(loads("((fn [x] (+ x y)) 5)"), _BUILTINS, scope=set())
-        # Non-symbol, non-form heads stay shape errors.
         with pytest.raises(EvalError, match="form head must be a symbol"):
             validate_form(loads("(1 2)"), _BUILTINS, scope=set())
 
@@ -300,15 +268,11 @@ class TestFunctionValidation:
             validate_form(loads("(= (when true (defn f [x] x) (f 1)) f)"), _BUILTINS, scope=set())
 
     def test_defn_threads_through_while_body(self):
-        """Mirror check: the evaluator shares one env dict across a while
-        body, so a defn is visible to later sibling forms — the validator
-        must admit exactly what the evaluator runs."""
         validate_form(
             loads("(while [i 0] (< i 2) (defn f [x] (+ x 1)) (f i) (recur (inc i)))"),
             _BUILTINS,
             scope=set(),
         )
-        # Use before def in the same while body is still rejected.
         with pytest.raises(EvalError, match="unknown function or special form: f"):
             validate_form(
                 loads("(while [i 0] (< i 2) (f i) (defn f [x] (+ x 1)) (recur (inc i)))"),

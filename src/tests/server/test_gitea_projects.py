@@ -1,5 +1,3 @@
-"""Project governance shares the existing local human browser boundary."""
-
 from collections.abc import AsyncIterator
 from pathlib import Path
 from types import SimpleNamespace

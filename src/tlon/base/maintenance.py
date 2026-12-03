@@ -1,5 +1,3 @@
-"""Retry pacing for failure notifications, never effect recovery."""
-
 from time import monotonic
 
 from tlon.base.execution import (
@@ -11,11 +9,6 @@ from tlon.base.execution import (
 
 
 class MaintenanceRetry:
-    """Bound transient retries; stop replaying receipts that cannot change.
-
-    This process-local gate grants no new model allowance and owns no job
-    progress. Rebuilding the member instance rechecks the original durable receipts.
-    """
 
     def __init__(self) -> None:
         self.error: str | None = None

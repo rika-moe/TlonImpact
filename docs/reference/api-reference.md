@@ -444,41 +444,41 @@ Query 接受 `limit` 与 `before`，分页及响应元数据与 `GET /inbox` 相
 事件类型枚举在 [base/events/event.py](../../src/tlon/base/events/event.py) 的 `EventType`：
 
 <!-- BEGIN GENERATED: event-types -->
-枚举全集（31 个，生成自源码，注释即源码行内注释）：（本区块由 `scripts/gen_reference_docs.py` 生成，勿手改；改了会被 `--check` 打回）
+枚举全集（31 个，生成自源码）：（本区块由 `scripts/gen_reference_docs.py` 生成，勿手改；改了会被 `--check` 打回）
 
-| event_type | 枚举成员 | 说明 |
-|---|---|---|
-| `mail.new` | `MAIL_NEW` | A mail was committed by the post office (notification only) |
-| `mail.delivered` | `MAIL_DELIVERED` | A mail landed in one recipient's inbox |
-| `mail.endorsed` | `MAIL_ENDORSED` | A delivered mail endorses another mail (reputation signal, see docs/design/mail.md) |
-| `agent.join` | `AGENT_JOIN` |  |
-| `agent.leave` | `AGENT_LEAVE` |  |
-| `agent.response` | `AGENT_RESPONSE` |  |
-| `agent.started` | `AGENT_STARTED` |  |
-| `agent.stopped` | `AGENT_STOPPED` |  |
-| `agent.retired` | `AGENT_RETIRED` | Offline handover inventory after permanent exit |
-| `agent.error` | `AGENT_ERROR` |  |
-| `agent.state_changed` | `AGENT_STATE_CHANGED` |  |
-| `agent.waiting` | `AGENT_WAITING` | Waiting remains waiting when its runtime is unloaded |
-| `agent.waking` | `AGENT_WAKING` |  |
-| `agent.woken` | `AGENT_WOKEN` |  |
-| `agent.wake_failed` | `AGENT_WAKE_FAILED` |  |
-| `agent.sleeping` | `AGENT_SLEEPING` |  |
-| `agent.start_request` | `AGENT_START_REQUEST` |  |
-| `agent.stop_request` | `AGENT_STOP_REQUEST` |  |
-| `agent.idle` | `AGENT_IDLE` |  |
-| `agent.spawned` | `AGENT_SPAWNED` |  |
-| `agent.noisy` | `AGENT_NOISY` |  |
-| `mail.orphan_scan` | `MAIL_ORPHAN_SCAN` |  |
-| `agent.llm_request` | `AGENT_LLM_REQUEST` |  |
-| `agent.llm_response` | `AGENT_LLM_RESPONSE` |  |
-| `tool.error` | `TOOL_ERROR` |  |
-| `tool.execute_start` | `TOOL_EXECUTE_START` |  |
-| `tool.execute_end` | `TOOL_EXECUTE_END` |  |
-| `system.startup` | `SYSTEM_STARTUP` |  |
-| `system.shutdown` | `SYSTEM_SHUTDOWN` |  |
-| `system.error` | `SYSTEM_ERROR` |  |
-| `config.updated` | `CONFIG_UPDATED` |  |
+| event_type | 枚举成员 |
+|---|---|
+| `mail.new` | `MAIL_NEW` |
+| `mail.delivered` | `MAIL_DELIVERED` |
+| `mail.endorsed` | `MAIL_ENDORSED` |
+| `agent.join` | `AGENT_JOIN` |
+| `agent.leave` | `AGENT_LEAVE` |
+| `agent.response` | `AGENT_RESPONSE` |
+| `agent.started` | `AGENT_STARTED` |
+| `agent.stopped` | `AGENT_STOPPED` |
+| `agent.retired` | `AGENT_RETIRED` |
+| `agent.error` | `AGENT_ERROR` |
+| `agent.state_changed` | `AGENT_STATE_CHANGED` |
+| `agent.waiting` | `AGENT_WAITING` |
+| `agent.waking` | `AGENT_WAKING` |
+| `agent.woken` | `AGENT_WOKEN` |
+| `agent.wake_failed` | `AGENT_WAKE_FAILED` |
+| `agent.sleeping` | `AGENT_SLEEPING` |
+| `agent.start_request` | `AGENT_START_REQUEST` |
+| `agent.stop_request` | `AGENT_STOP_REQUEST` |
+| `agent.idle` | `AGENT_IDLE` |
+| `agent.spawned` | `AGENT_SPAWNED` |
+| `agent.noisy` | `AGENT_NOISY` |
+| `mail.orphan_scan` | `MAIL_ORPHAN_SCAN` |
+| `agent.llm_request` | `AGENT_LLM_REQUEST` |
+| `agent.llm_response` | `AGENT_LLM_RESPONSE` |
+| `tool.error` | `TOOL_ERROR` |
+| `tool.execute_start` | `TOOL_EXECUTE_START` |
+| `tool.execute_end` | `TOOL_EXECUTE_END` |
+| `system.startup` | `SYSTEM_STARTUP` |
+| `system.shutdown` | `SYSTEM_SHUTDOWN` |
+| `system.error` | `SYSTEM_ERROR` |
+| `config.updated` | `CONFIG_UPDATED` |
 <!-- END GENERATED: event-types -->
 
 各事件的产生者与 payload（手写维护，按域分组）：

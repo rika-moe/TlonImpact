@@ -1,5 +1,3 @@
-"""Shell domain retains per-member tasks and projects structured failures."""
-
 import asyncio
 from unittest.mock import AsyncMock
 
@@ -27,7 +25,6 @@ async def test_task_isolation_shutdown_and_cancellation():
     device = AsyncMock()
     device.run.side_effect = lambda *a, **k: gate.wait()
 
-    # A real coroutine owns cancellation while waiting for the device.
     async def run(*args, **kwargs):
         await gate.wait()
         return ExecutionResult(0, "done", "")

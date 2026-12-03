@@ -73,7 +73,6 @@ test("groupMetrics buckets metrics into the four families", () => {
     ],
   );
 
-  // Rows carry the entry's description and unit for display.
   assert.deepEqual(
     mail.rows.map((r) => `${r.description}|${r.unit}`),
     ["|", "|", "Mails sent|mail"],
@@ -99,7 +98,6 @@ test("groupMetrics keeps empty families and buckets unknown prefixes into other"
     ["other.thing - 1"],
   );
 
-  // The other bucket is omitted entirely when nothing falls into it.
   const empty = groupMetrics({});
   assert.deepEqual(
     empty.map((g) => g.name),
@@ -133,7 +131,6 @@ const TOKEN_USAGE: MetricsSnapshot = {
       unit: "",
       points: [{ attributes: { agent_id: "xie-yunshu", model: "deepseek-chat" }, value: 2100 }],
     },
-    // gu-yanxi has no cached/cache-write points: they count as zero.
     "tlon.llm.cache_write_tokens": {
       type: "counter",
       description: "",

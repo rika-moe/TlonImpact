@@ -1,5 +1,3 @@
-"""Management scheduling uses the real facade and registry, preserving history."""
-
 import asyncio
 import json
 from pathlib import Path

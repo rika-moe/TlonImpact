@@ -1,5 +1,3 @@
-"""Ordinary workspace operations are member-bound and independent of devices."""
-
 import os
 from pathlib import Path
 
@@ -89,7 +87,6 @@ async def test_links_never_expose_or_modify_other_member(tmp_path: Path, kind: s
     files = service(own)
     with pytest.raises(RejectedError):
         await files.read({"file_path": path}, CONTEXT)
-    # Link rejection happens before any write, leaving the other member intact.
     with pytest.raises((RejectedError, UnknownOutcomeError)):
         await files.write({"file_path": path, "content": "bad"}, CONTEXT)
     assert secret.read_text() == "private"
@@ -109,7 +106,6 @@ async def test_missing_workspace_binding_does_not_fall_back_to_device() -> None:
 async def test_target_swap_during_write_never_truncates_outside_inode(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A target changed after validation is replaced, never followed or truncated."""
     own = tmp_path / "own"
     own.mkdir()
     target = own / "note"

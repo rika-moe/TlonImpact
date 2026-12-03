@@ -1,5 +1,3 @@
-"""Resolution uses member configuration and SQLite human registration."""
-
 from pathlib import Path
 
 from tlon.base.config import AgentConfig, AgentInfoProvider

@@ -1,5 +1,3 @@
-"""Integration-level contract checks for both operation entrances."""
-
 from dataclasses import FrozenInstanceError
 from typing import Any
 
@@ -31,7 +29,6 @@ def object_schema(properties: dict[str, Any]) -> dict[str, Any]:
 
 
 def total(_context: CallContext, inputs: dict[str, Any]) -> dict[str, Any]:
-    """A real pure matrix aggregation, shared by DSL and Tool calls."""
     return {"total": sum(sum(row) for row in inputs["rows"]), "label": inputs["label"]}
 
 
@@ -170,7 +167,6 @@ async def test_scoped_ports_and_host_identity_are_isolated() -> None:
         execution = scoped(member)
         adapter = DSLAdapter(execution)
         assert not adapter.builtins()["read-owner"].pure
-        # Even an expression environment with forged identity is irrelevant.
         result = await Evaluator(adapter.builtins(), 100, 100).eval_async(
             loads("(read-owner {})"), {"member_id": "mallory", "run_id": "bad"}, 0, adapter.handle
         )

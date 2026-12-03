@@ -1,10 +1,3 @@
-"""Tests for the observability tools (tools/observability/, docs/design/mail.md).
-
-All four tools are strictly read-only: metrics come from an injected
-snapshot callable, traces from the read-only ``TraceStore`` ABC, and the
-mail stats from the agents-layer provider over the agent's own mailbox.
-"""
-
 from datetime import UTC, datetime
 from typing import Any
 from unittest.mock import Mock
@@ -113,7 +106,6 @@ class TestGetMetricsTool:
 
 
 class _FakeTraceStore(TraceStore):
-    """In-memory TraceStore recording list_traces calls."""
 
     def __init__(self, traces: list[TraceRecord]) -> None:
         self._traces = traces
@@ -246,17 +238,12 @@ def mailbox(tlon_paths: TlonPaths) -> Mailbox:
 
 
 async def _seed_mailbox(mailbox: Mailbox) -> None:
-    # Thread the agent initiated with Bob; Bob replied 5 minutes later.
     await mailbox.append_sent(_mail("m1", OWN, [BOB], "2026-09-06T10:00:00", thread_id="m1"))
     await mailbox.append_inbox(
         _mail("m2", BOB, [OWN], "2026-09-06T10:05:00", thread_id="m1", in_reply_to="m1")
     )
-    # Bob also initiated a thread of his own.
     await mailbox.append_inbox(_mail("m3", BOB, [OWN], "2026-09-06T11:00:00", thread_id="m3"))
-    # Thread the agent initiated with Carol; never answered.
     await mailbox.append_sent(_mail("m4", OWN, [CAROL], "2026-09-06T12:00:00", thread_id="m4"))
-    # The retired group address (ADR 0024 决策 6): no special-casing — it
-    # counts as an ordinary address that never replies.
     await mailbox.append_sent(
         _mail("m5", OWN, ["all@tlon.internal"], "2026-09-06T13:00:00", thread_id="m5")
     )
@@ -291,9 +278,6 @@ class TestCollectMailStats:
     async def test_never_replied_includes_retired_all_address(
         self, tlon_paths: TlonPaths, mailbox: Mailbox
     ):
-        """all@ is retired (ADR 0024 决策 6): no exclusion logic — a
-        historical mail to it is just an ordinary address that never
-        replies."""
         await _seed_mailbox(mailbox)
 
         stats = await collect_mail_stats(AGENT_ID, tlon_paths=tlon_paths)
@@ -355,8 +339,6 @@ class TestGetMailStatsTool:
 
 
 class TestGetReputationTool:
-    """getReputation (): reputation is public in the Republic —
-    the tool defaults to the caller but can query any member."""
 
     @staticmethod
     def _fake_provider(seen: list[str]):
@@ -411,8 +393,6 @@ class TestGetReputationTool:
 
 
 class TestGetSocialHealthTool:
-    """getSocialHealth (): the orphan-mail scan, on demand over the
-    real mailbox layout — same collector the health monitor publishes."""
 
     @staticmethod
     def _tool(tlon_paths: TlonPaths, member_ids: list[str]) -> OperationTool:
@@ -427,7 +407,6 @@ class TestGetSocialHealthTool:
 
     @pytest.mark.asyncio
     async def test_orphan_is_reported(self, tlon_paths: TlonPaths, mailbox: Mailbox):
-        # Old unanswered thread root sent by the agent.
         await mailbox.append_sent(
             _mail("old1", OWN, [BOB], "2026-08-01T10:00:00", thread_id="old1")
         )
@@ -442,7 +421,6 @@ class TestGetSocialHealthTool:
 
     @pytest.mark.asyncio
     async def test_no_orphans(self, tlon_paths: TlonPaths, mailbox: Mailbox):
-        # A fresh thread root is not yet an orphan.
         fresh = datetime.now(UTC).isoformat()
         await mailbox.append_sent(_mail("f1", OWN, [BOB], fresh, thread_id="f1"))
         tool = self._tool(tlon_paths, [AGENT_ID])

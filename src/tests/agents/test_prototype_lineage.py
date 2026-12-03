@@ -1,9 +1,3 @@
-"""Prototype lineage (docs/design/prototypes.md): get_prototype_lineage
-walks the :parent
-chain, derives per-generation unified diffs of behavior.tlon, and marks
-broken links (deleted/renamed parent) or cycles. Also covers the
-``prototype-lineage`` tool."""
-
 import pytest
 
 from tests.evolution_helpers import make_lineage_tool, make_write_tool
@@ -36,7 +30,6 @@ SPEC_V3 = "{:version 2 :handlers {:mail-delivered work.fixtureeb28979f/handle0}}
 
 
 def _three_generations(p: TlonPaths) -> tuple[str, str, str]:
-    """gen1 (trusted root) → gen2 (trusted) → gen3 (staging proposal)."""
     created_1 = write_trusted_prototype(
         SPEC_V1,
         tlon_paths=p,
@@ -166,8 +159,6 @@ class TestGetPrototypeLineageTool:
 
 
 class TestWritePrototypeToolLineage:
-    """prototype-write passes parent / proposal_note through to the staging
-    writer (docs/design/prototypes.md)."""
 
     async def test_parent_and_note_passed_through(self, tmp_path):
         p = TlonPaths(home=tmp_path)

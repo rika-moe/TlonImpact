@@ -1,30 +1,3 @@
-"""Social public-health monitor.
-
-Backpressure (bounded bus queues, run schedulers) protects the
-*plumbing*; this monitor watches the *society*:
-
-- Noise detection (real-time): a pure event consumer of MAIL_NEW. Each
-  sender gets an in-memory sliding window; crossing the mail-rate
-  threshold publishes an AGENT_NOISY fact (per-sender cooldown
-  keeps the fact itself from becoming noise).
-- Orphan-mail scan (periodic): every ``health_scan_interval_seconds``,
-  every member's mailbox is scanned for thread roots older than
-  ``orphan_mail_days`` with no reply in the owner's inbox, and the
-  statistics are published as a MAIL_ORPHAN_SCAN fact.
-
-Mechanism/policy split (same分工 as IdleReaper → Adam): the monitor only
-publishes facts — it never stops a noisy agent and never notifies an
-orphan's recipients. Deciding what to do with a fact is policy, not this
-component's job: Adam's spec consumes AGENT_NOISY (noisy-circuit-breaker
-→ stop the flooding member), while MAIL_ORPHAN_SCAN deliberately has no
-consumer yet (see adam.py's module docstring for the rationale).
-
-Owned by ``AgentRegistry`` (like ``IdleReaper``): the registry constructs
-it with the event bus, the agent info provider (member enumeration) and
-the paths resolver (mailbox locations), and runs its lifecycle from the
-registry's own initialize/shutdown.
-"""
-
 import asyncio
 import time
 from collections import deque
@@ -48,19 +21,16 @@ if TYPE_CHECKING:
 
 logger = get_logger(__name__)
 
-#: Max orphan entries carried in one scan payload (payload bloat guard).
 ORPHAN_REPORT_CAP = 20
 
 
 def _payload_value(payload: Any, key: str) -> Any:
-    """Read a field from an event payload (dict or dataclass-like object)."""
     if isinstance(payload, dict):
         return payload.get(key)
     return getattr(payload, key, None)
 
 
 def _mail_timestamp(value: str) -> datetime | None:
-    """Parse a Mail timestamp; naive values read as UTC, junk as None."""
     try:
         ts = datetime.fromisoformat(value)
     except ValueError:
@@ -77,27 +47,6 @@ async def collect_orphan_mails(
     orphan_mail_days: int,
     report_cap: int = ORPHAN_REPORT_CAP,
 ) -> dict[str, Any]:
-    """Scan every member's mailbox for unanswered old thread roots.
-
-    An orphan is a sent thread root (``in_reply_to`` empty) that is
-    older than ``orphan_mail_days`` and whose thread has no reply in
-    the owner's inbox. The owner's own replies don't count.
-
-    Read-only: mailboxes are only opened when they already exist on disk
-    — a scan never creates a mailbox.
-
-    Args:
-        members: Public directory id to mailbox owner mapping; injected for tests
-        tlon_paths: Mailbox layout resolver
-        orphan_mail_days: Minimum thread-root age to qualify as orphan
-        report_cap: Max orphan entries in the payload
-
-    Returns:
-        The scan payload: ``scanned_members`` (public ids), ``scanned_count`` (successful count),
-        ``failed_members`` (public ids whose mailbox scan failed), ``orphan_count``
-        (total found), ``orphans`` (capped at ``report_cap``, oldest
-        first, each with mail_id/from/to/subject/age_days)
-    """
     now = datetime.now(UTC)
     min_age = timedelta(days=orphan_mail_days)
 
@@ -132,12 +81,11 @@ async def _orphans_for(
     now: datetime,
     min_age: timedelta,
 ) -> list[dict[str, Any]]:
-    """One member's orphan thread roots (see :func:`collect_orphan_mails`)."""
     own_address = address_for_member(member_id)
     orphans: list[dict[str, Any]] = []
     for mail in await mailbox.sent():
         if mail.in_reply_to is not None:
-            continue  # not a thread root
+            continue
         timestamp = _mail_timestamp(mail.timestamp)
         if timestamp is None:
             continue
@@ -167,15 +115,6 @@ def orphan_mail_provider(
     agent_info: "AgentInfoProvider",
     orphan_mail_days: int = 3,
 ) -> OrphanMailProvider:
-    """Bind the orphan scan to a paths layout and a live roster.
-
-    The delivery directory is re-read in a worker per query, including Adam
-    and registered humans and excluding retired or shadowed addresses. Public
-    IDs are reported; mailbox owners retain the delivery layer's internal keys.
-
-    Returns:
-        An ``OrphanMailProvider`` running the on-demand scan
-    """
 
     resolver = RecipientResolver(GuardianAgentInfoProvider(agent_info), tlon_paths)
 
@@ -197,20 +136,7 @@ def orphan_mail_provider(
 
 
 class PublicHealthMonitor:
-    """Publishes social-health facts: AGENT_NOISY and MAIL_ORPHAN_SCAN.
 
-    Fact detection only — no member state is ever changed here.
-
-    Dependencies (constructor injected):
-        - event_bus: EventBus to subscribe MAIL_NEW and publish facts
-        - agent_info_provider: member enumeration (agent ids)
-        - tlon_paths: mailbox directory resolution
-
-    The thresholds are constructor knobs (same pattern as the registry's
-    spawn budget): society-wide mechanism settings, not per-member config.
-    """
-
-    #: Max orphan entries carried in one MAIL_ORPHAN_SCAN payload
     ORPHAN_REPORT_CAP = ORPHAN_REPORT_CAP
 
     def __init__(
@@ -233,8 +159,6 @@ class PublicHealthMonitor:
         self._noisy_threshold = noisy_threshold
         self._noisy_cooldown_seconds = noisy_cooldown_seconds
 
-        # Noise detection state: per-sender sliding window of monotonic
-        # send timestamps, and the last alert time
         self._windows: dict[str, deque[float]] = {}
         self._last_noisy_alert: dict[str, float] = {}
 
@@ -242,7 +166,6 @@ class PublicHealthMonitor:
         self._scan_task: asyncio.Task[None] | None = None
 
     async def initialize(self) -> None:
-        """Subscribe to MAIL_NEW and start the periodic orphan scan."""
         if self._subscription_id is None:
             self._subscription_id = self._event_bus.subscribe(EventType.MAIL_NEW, self._on_mail_new)
         if self._scan_task is None:
@@ -251,7 +174,6 @@ class PublicHealthMonitor:
         logger.info("public_health_monitor_initialized")
 
     async def shutdown(self) -> None:
-        """Stop the scan task and unsubscribe from the bus."""
         if self._scan_task is not None:
             self._scan_task.cancel()
             with suppress(asyncio.CancelledError):
@@ -262,14 +184,8 @@ class PublicHealthMonitor:
             self._subscription_id = None
         logger.info("public_health_monitor_shutdown")
 
-    # ========== Noise detection (real-time) ==========
 
     async def _on_mail_new(self, event: Event) -> None:
-        """Track one sent mail; publish AGENT_NOISY when a threshold trips.
-
-        Runs in the bus dispatch context — never raises (a metrics-style
-        failure must not affect bus dispatch).
-        """
         try:
             await self._track_mail(event)
         except Exception as e:
@@ -313,14 +229,8 @@ class PublicHealthMonitor:
             )
         )
 
-    # ========== Orphan-mail scan (periodic) ==========
 
     async def run(self) -> None:
-        """Periodically scan all mailboxes for orphan thread roots.
-
-        Every ``health_scan_interval_seconds`` a full scan runs and its
-        statistics are published as one MAIL_ORPHAN_SCAN fact.
-        """
         while True:
             await asyncio.sleep(self._health_scan_interval_seconds)
             try:
@@ -329,7 +239,6 @@ class PublicHealthMonitor:
                 logger.error("orphan_scan_failed", error=str(e))
 
     async def scan_and_report(self) -> None:
-        """Run one orphan scan and publish the MAIL_ORPHAN_SCAN fact."""
         payload = await self.scan_orphan_mail()
         logger.info(
             "orphan_scan_completed",
@@ -346,18 +255,4 @@ class PublicHealthMonitor:
         )
 
     async def scan_orphan_mail(self) -> dict[str, Any]:
-        """Scan every member's mailbox for unanswered old thread roots.
-
-        The scan itself is the module-level pure collector
-        (:func:`collect_orphan_mails` — shared with the ``social-health``
-        observability tool); this method supplies the roster and the
-        monitor's thresholds. See there for the orphan definition.
-
-        Returns:
-            The MAIL_ORPHAN_SCAN payload: ``scanned_members`` (public ids), ``scanned_count`` (successful count),
-            ``failed_members`` (public ids whose mailbox scan failed),
-            ``orphan_count`` (total found), ``orphans`` (capped at
-            ``ORPHAN_REPORT_CAP``, oldest first, each with
-            mail_id/from/to/subject/age_days)
-        """
         return await self._scan()

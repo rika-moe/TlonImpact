@@ -1,5 +1,3 @@
-"""Single contracts for member lifecycle and self scheduling operations."""
-
 from collections.abc import Awaitable
 from typing import Any, TypeVar
 
@@ -33,7 +31,6 @@ _DECISION = _object(
 
 
 def make_lifecycle_operations(service: LifecycleService | None) -> tuple[Operation, ...]:
-    """Bind one member's registry ports; definitions remain inspectable without runtime."""
 
     def bound(context: CallContext) -> LifecycleService:
         if service is None:

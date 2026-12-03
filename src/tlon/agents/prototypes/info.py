@@ -1,8 +1,3 @@
-"""Read-side prototype infrastructure: file-name constants, PrototypeInfo,
-directory qualification/lookup, metadata/parameter readers, and the shared
-name/lineage-parent guards — the base every other prototypes module uses.
-"""
-
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -24,22 +19,6 @@ REVIEWS_FILE = "REVIEW.md"
 
 @dataclass(frozen=True)
 class PrototypeInfo:
-    """Metadata of one behavior prototype.
-
-    ``trusted`` defaults to True for user-installed prototypes (handwritten
-    implies trusted); only the staging area writes ``:trusted false``.
-    Metadata describes the program without assigning a member category.
-    ``parameters`` is the template's
-    declared ``:parameters`` (empty for a concrete behavior), so callers
-    can prompt for values before instantiation.
-
-    Lineage (see docs/design/prototypes.md): ``parent`` names the
-    prototype this one was derived from (None = root), ``generation`` is
-    1 for roots and the
-    parent's generation + 1 otherwise, ``proposal_note`` is the free-text
-    rationale for this generation's change. Files predating the field read
-    as roots (parent=None, generation=1) — no migration.
-    """
 
     name: str
     display_name: str
@@ -53,12 +32,10 @@ class PrototypeInfo:
 
     @property
     def has_parameters(self) -> bool:
-        """Whether instantiation requires template parameter values."""
         return bool(self.parameters)
 
 
 def _is_prototype_dir(proto_dir: Path) -> bool:
-    """A directory qualifies when it carries the unified behavior file."""
     return (
         not proto_dir.is_symlink()
         and not any(
@@ -70,7 +47,6 @@ def _is_prototype_dir(proto_dir: Path) -> bool:
 
 
 def _find_prototype_dir(name: str, p: TlonPaths) -> Path | None:
-    """Locate a prototype by name in either area (trusted first, then staging)."""
     for root in (p.prototypes_dir(), p.prototypes_staging_dir()):
         proto_dir = root / name
         if _is_prototype_dir(proto_dir):
@@ -79,7 +55,6 @@ def _find_prototype_dir(name: str, p: TlonPaths) -> Path | None:
 
 
 def _validate_name(name: str) -> None:
-    """Prototype names share the AgentConfig charset: alnum plus ``-``/``_``."""
     if not name or not name.replace("-", "").replace("_", "").isalnum():
         raise PrototypeError(
             f"invalid prototype name {name!r}: only letters, digits, '-' and '_' allowed"
@@ -87,14 +62,6 @@ def _validate_name(name: str) -> None:
 
 
 def _resolve_parent_generation(parent: str, p: TlonPaths) -> int:
-    """Validate a lineage parent and derive the child's generation.
-
-    The parent may live in either area (trusted or staging) — a staged
-    proposal can be the parent of a further proposal.
-
-    Raises:
-        PrototypeError: invalid parent name or parent not found
-    """
     _validate_name(parent)
     parent_dir = _find_prototype_dir(parent, p)
     if parent_dir is None:
@@ -103,11 +70,6 @@ def _resolve_parent_generation(parent: str, p: TlonPaths) -> int:
 
 
 def _read_parameters(proto_dir: Any) -> tuple[ParameterSpec, ...]:
-    """The behavior template's declared ``:parameters`` (empty if concrete).
-
-    Metadata reading must never fail a listing: an unparseable behavior
-    yields no parameters.
-    """
     behavior_file = proto_dir / BEHAVIOR_FILE
     if not behavior_file.exists():
         return ()
@@ -123,12 +85,6 @@ def _read_parameters(proto_dir: Any) -> tuple[ParameterSpec, ...]:
 
 
 def _read_metadata(proto_dir: Any) -> PrototypeInfo:
-    """Read ``prototype.tlon`` metadata, falling back to the directory name.
-
-    No runtime is derived or declared (ADR 0006, unified member model):
-    a prototype is a behavior template, not a member class — whether a
-    spawned member invokes run services through its program.
-    """
     name = proto_dir.name
     parameters = _read_parameters(proto_dir)
     metadata_file = proto_dir / METADATA_FILE
@@ -164,6 +120,5 @@ def _read_metadata(proto_dir: Any) -> PrototypeInfo:
 
 
 def _validate_display_name(display_name: str) -> None:
-    """Require a non-empty behavior label before writing metadata."""
     if not isinstance(display_name, str) or not display_name.strip():
         raise PrototypeError("display_name must be a non-empty behavior label")

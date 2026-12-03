@@ -1,11 +1,3 @@
-"""Mail social statistics provider for the observability tools ().
-
-The computation reads the organization mail domain, so it lives in the
-agents layer; the tools layer consumes it through the ``MailStatsProvider``
-port (``tlon.observability.ports``). Read-only: only the subject
-agent's own mailbox is scanned (``Mailbox.sent`` / ``Mailbox.inbox``).
-"""
-
 from datetime import UTC, datetime
 from typing import Any
 
@@ -14,12 +6,10 @@ from tlon.observability.ports import MailStatsProvider
 from tlon.organization.mail.mail import address_for_member
 from tlon.organization.mail.mailbox import Mailbox
 
-#: Cap on the never-replied address list (payload bloat guard).
 NEVER_REPLIED_CAP = 20
 
 
 def _parse_timestamp(value: str) -> datetime:
-    """Parse an ISO 8601 mail timestamp; naive values are read as UTC."""
     ts = datetime.fromisoformat(value)
     if ts.tzinfo is None:
         ts = ts.replace(tzinfo=UTC)
@@ -40,24 +30,12 @@ def _correspondent(stats: dict[str, dict[str, Any]], address: str) -> dict[str, 
 
 
 async def collect_mail_stats(agent_id: str, *, tlon_paths: TlonPaths) -> dict[str, Any]:
-    """Compute one agent's mail social statistics from its own mailbox.
-
-    Aggregation rules:
-    - A correspondent is any address the agent mailed (to/cc) or received
-      from, excluding the agent itself.
-    - A thread is "initiated" by the agent when the thread root
-      (``mail.id == mail.thread_id``) sits in the agent's sent file.
-    - A thread is "replied" when the inbox holds a mail in that thread
-      from a root recipient; first-reply latency is the gap between the
-      thread root's send time and that correspondent's first reply.
-    """
     mailbox = Mailbox(tlon_paths.mail_database_file(), agent_id)
     own_address = address_for_member(agent_id)
     sent = await mailbox.sent()
     inbox = await mailbox.inbox()
 
     stats: dict[str, dict[str, Any]] = {}
-    # thread_id -> (root send time, root recipient addresses)
     roots: dict[str, tuple[datetime, set[str]]] = {}
     for mail in sent:
         recipients = {address for address in [*mail.to, *mail.cc] if address != own_address}
@@ -68,7 +46,6 @@ async def collect_mail_stats(agent_id: str, *, tlon_paths: TlonPaths) -> dict[st
             for address in recipients:
                 _correspondent(stats, address)["threads_initiated"] += 1
 
-    # thread_id -> {correspondent: first reply time}
     first_replies: dict[str, dict[str, datetime]] = {}
     for mail in inbox:
         sender = mail.from_address
@@ -116,12 +93,6 @@ async def collect_mail_stats(agent_id: str, *, tlon_paths: TlonPaths) -> dict[st
 
 
 def mail_stats_provider(tlon_paths: TlonPaths) -> MailStatsProvider:
-    """Bind the mail-stats collector to a paths layout ().
-
-    Returns:
-        A ``MailStatsProvider`` computing stats for any agent id against
-        the given ``TlonPaths``
-    """
 
     async def collect(agent_id: str) -> dict[str, Any]:
         return await collect_mail_stats(agent_id, tlon_paths=tlon_paths)

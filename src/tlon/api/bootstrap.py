@@ -1,21 +1,3 @@
-"""Runtime 装配（ADR 0019）：``build_runtime()`` 收编原
-``ServerApp.initialize()`` 的 runtime 装配段——首启种子、EventBus、
-ConfigService、ContainerResourceMonitor、MetricsService、TraceStore、
-AgentRegistry、
-RetirementCeremony、Adam、guardian 包装、外部网关
-注册表、AdapterManager、PostOffice、可选的 GitHubAdapter——并在其上
-构造八个 domain facade。
-
-``build_runtime(runtime_paths)`` 持有一个显式的 ``TlonPaths``：同一进程
-可以并存多个 runtime 实例（各有独立的 tlon home）。进程级的
-tracing/metrics 支柱（OTel provider 是进程级单例）不在此处初始化——
-那是进程编排层（``tlon_server.serverapp.ServerApp``）的职责。
-
-返回的 ``Runtime`` 是一个小 container：持有各 facade（server 的注入
-面）与 runtime 组件（shutdown 用）。server 只装配自己的
-session/notification/HTTP 生命周期。
-"""
-
 import asyncio
 from dataclasses import dataclass
 
@@ -52,13 +34,7 @@ logger = get_logger(__name__)
 
 @dataclass
 class Runtime:
-    """``build_runtime()`` 的装配结果：runtime 组件 + 八个 domain facade。
 
-    server（tlon_server）只许经 facade 字段触达 runtime；组件字段
-    留给生命周期管理（``shutdown``）与事件发布（``event_bus``）。
-    """
-
-    # runtime 组件（shutdown 顺序见 Runtime.shutdown）
     event_bus: EventBus
     config_service: ConfigService
     resource_monitor: ContainerResourceMonitor
@@ -72,26 +48,16 @@ class Runtime:
     post_office: PostOffice
     github_adapter: GitHubAdapter | None
 
-    # domain facades（server 的注入面）
     members: MembersFacade
     mail: MailFacade
     prototypes: PrototypesFacade
     observability: ObservabilityFacade
     configs: ConfigFacade
     events: EventsFacade
-    # 演武场 facade 不进 shutdown：无自持资源，后台 run task 随进程退出
-    # （v1 语义：进程重启丢失进行中的 run 记录，磁盘证据不受影响）
     arena: ArenaFacade
     gitea: GiteaFacade
 
     async def shutdown(self) -> None:
-        """Shut down all runtime components in reverse order of creation.
-
-        Adam (PID 1) stops before the registry (kernel) it drives. The
-        process-wide tracing/metrics pillars are NOT touched here — they
-        belong to the process orchestrator (ServerApp), so one runtime's
-        shutdown never kills a co-resident runtime's observability.
-        """
         await self.gitea.shutdown()
         await self.adam.shutdown()
         if self.github_adapter:
@@ -106,55 +72,25 @@ class Runtime:
 
 
 async def build_runtime(runtime_paths: TlonPaths, settings: Settings) -> Runtime:
-    """Assemble the tlon runtime: all components + domain facades.
-
-    No network ports are opened here — that is the server's concern.
-    Every filesystem access flows through the injected ``runtime_paths``,
-    so multiple runtimes with distinct tlon homes can coexist in one
-    process.
-
-    Args:
-        runtime_paths: path resolver for this runtime's tlon home
-        settings: process-level settings snapshot (env + secrets), built
-            at the process entry point and injected here — the runtime
-            never reads the environment itself
-
-    Returns:
-        The assembled Runtime container
-    """
-    # ========== Core infrastructure ==========
-    # First-boot seeding (idempotent; before any agent starts):
-    # prototypes + skills, then the one-time packaged society for fresh homes
-    # (ADR 0036). Existing societies retain their members and private state.
     bootstrap_society(runtime_paths)
 
-    # EventBus - event bus for inter-component communication (create first)
     event_bus = EventBus()
     await event_bus.initialize()
     logger.info("component_initialized", component="event_bus")
 
-    # ConfigService - configuration management (needs EventBus)
     config_service = ConfigService(event_bus=event_bus, tlon_home=runtime_paths.tlon_home())
     await config_service.initialize()
 
-    # ContainerResourceMonitor - society-level container resource ledger
-    # (issue #24, constitution 4: budget as data). Created BEFORE
-    # MetricsService so its stats_snapshot can be constructor-injected as
-    # the metrics pull port (no setter injection). Fail-soft: without a
-    # reachable docker daemon it simply reports an empty ledger.
     resource_monitor = ContainerResourceMonitor(memory_budget=settings.container_memory_budget)
     await resource_monitor.initialize()
     logger.info("component_initialized", component="resource_monitor")
 
-    # MetricsService - metrics pillar (event consumer + optional pull
-    # source for the container ledger)
     metrics_service = MetricsService(
         event_bus=event_bus, container_stats=resource_monitor.stats_snapshot
     )
     await metrics_service.initialize()
     logger.info("component_initialized", component="metrics_service")
 
-    # TraceStore - storage for traces (stateful)
     trace_store = FileTraceStore(data_dir=runtime_paths.traces_dir())
     logger.info("component_initialized", component="trace_store")
 
@@ -171,10 +107,6 @@ async def build_runtime(runtime_paths: TlonPaths, settings: Settings) -> Runtime
         post_office=post_office,
     )
 
-    # AgentRegistry - agent management.
-    # Depends on EventBus and ConfigService (as AgentInfoProvider);
-    # the metrics/trace pillars are forwarded into each member's
-    # observability tools (read-only)
     agent_registry = AgentRegistry(
         event_bus=event_bus,
         agent_info_provider=config_service,
@@ -184,24 +116,15 @@ async def build_runtime(runtime_paths: TlonPaths, settings: Settings) -> Runtime
         post_office=post_office,
         gitea_access=gitea.execution_access,
     )
-    # Register initial agents (by ID, config is looked up from provider)
     for agent_id in config_service.agents:
         agent_registry.register(agent_id)
     await agent_registry.initialize()
     logger.info("agents_loaded", agent_count=len(agent_registry.get_all_ids()))
 
-    # Retired members are inventoried offline without model calls or outgoing mail.
-    # Administrative removal has no remaining archive and is skipped.
     retirement_ceremony = RetirementCeremony(event_bus=event_bus, tlon_paths=runtime_paths)
     await retirement_ceremony.initialize()
     logger.info("component_initialized", component="retirement_ceremony")
 
-    # Adam — built-in lifecycle policy member (PID 1; members.md 阶段 D).
-    # Kernel first, PID 1 second: Adam is initialized after the registry
-    # and issues the boot start requests. It is a MemberRuntime assembled
-    # from the built-in ADAM_SPEC (policy as data; phase C unified runtime).
-    # It is a bus member, not an agent — it is not registered in the agent
-    # registry or MemberDirectory.
     adam = make_adam(
         event_bus=event_bus,
         agent_registry=agent_registry,
@@ -218,14 +141,6 @@ async def build_runtime(runtime_paths: TlonPaths, settings: Settings) -> Runtime
     )
     await adapter_manager.initialize()
 
-    # GitHub webhook ingress + egress (docs/design/mail.md): the adapter
-    # exists
-    # only when a webhook secret is configured; without one there is
-    # no endpoint. A missing GITHUB_TOKEN disables egress only — the
-    # address claim still routes replies into the gateway mailbox.
-    # The adapter is a runtime (organization) component, so it is
-    # assembled here; the server only reads ``events.github_enabled``
-    # to decide whether the /webhooks/github route exists.
     github_adapter: GitHubAdapter | None = None
     if settings.github_webhook_secret:
         github_adapter = GitHubAdapter(

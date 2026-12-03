@@ -1,11 +1,3 @@
-"""Integration tests for the SSE event stream (GET /events, protocol v2).
-
-Opening the stream registers the session's event handler and attaches
-it to the HumanAdapter, so mail addressed to the session's username is
-fanned out onto the stream as ``data:`` frames. One stream per session;
-a duplicate open is rejected with 409.
-"""
-
 import asyncio
 import json
 import uuid
@@ -20,7 +12,6 @@ EVENT_TIMEOUT = 10.0
 
 
 async def _create_session(http: aiohttp.ClientSession, base_url: str) -> str:
-    """POST /sessions and return the new session id."""
     async with http.post(
         f"{base_url}/sessions",
         json={
@@ -35,18 +26,12 @@ async def _create_session(http: aiohttp.ClientSession, base_url: str) -> str:
 
 
 async def _read_event_with_token(resp: aiohttp.ClientResponse, token: str) -> dict[str, Any]:
-    """Scan SSE frames until a mail.delivered frame carries the token.
-
-    Chat-mode sessions also see the pre-delivery mail.new frame for the
-    same mail, so matching on the token alone is not enough — the
-    adapter fan-out is the mail.delivered one.
-    """
 
     async def _scan() -> dict[str, Any]:
         async for raw in resp.content:
             line = raw.decode("utf-8", errors="replace").strip()
             if not line.startswith("data:"):
-                continue  # blank separators and ": ping" heartbeats
+                continue
             frame: dict[str, Any] = json.loads(line[5:].strip())
             if frame.get("event_type") == "mail.delivered" and token in line:
                 return frame
@@ -56,7 +41,6 @@ async def _read_event_with_token(resp: aiohttp.ClientResponse, token: str) -> di
 
 
 async def test_mail_delivered_pushed_to_sse_stream(inproc_server: tuple[str, Path]) -> None:
-    """Mail to the session's username arrives as a mail.delivered frame."""
     base_url, _ = inproc_server
     token = f"sse-{uuid.uuid4().hex}"
 
@@ -71,8 +55,6 @@ async def test_mail_delivered_pushed_to_sse_stream(inproc_server: tuple[str, Pat
                 assert stream.status == 200
                 assert stream.headers["Content-Type"].startswith("text/event-stream")
 
-                # The stream is attached before its 200 headers arrive, so
-                # alice is online and this send resolves her address.
                 async with http.post(
                     f"{base_url}/messages",
                     json={
@@ -89,8 +71,6 @@ async def test_mail_delivered_pushed_to_sse_stream(inproc_server: tuple[str, Pat
                 assert frame["payload"]["recipient"] == "human:alice"
                 assert token in frame["payload"]["mail"]["content"]
         finally:
-            # Closing the stream (context exit) detaches the session
-            # server-side; DELETE is the belt-and-braces idempotent cleanup.
             async with http.delete(f"{base_url}/sessions/{session_id}") as resp:
                 assert resp.status == 200
 
@@ -98,7 +78,6 @@ async def test_mail_delivered_pushed_to_sse_stream(inproc_server: tuple[str, Pat
 async def test_duplicate_stream_rejected_and_unknown_session_404(
     inproc_server: tuple[str, Path],
 ) -> None:
-    """One stream per session (409 on a second open); unknown -> 404."""
     base_url, _ = inproc_server
 
     async with aiohttp.ClientSession(headers=WEBUI_HEADERS) as http:

@@ -1,5 +1,3 @@
-"""Real post-office contracts behind both operation entry points."""
-
 import sqlite3
 from pathlib import Path
 from unittest.mock import AsyncMock
@@ -119,7 +117,6 @@ async def test_mailbox_queries_and_read_cursor_are_member_scoped(tmp_path: Path)
 async def test_dsl_and_tool_share_named_inputs_and_receipts(tmp_path: Path) -> None:
     _, _, _, executor = bound(tmp_path)
     adapter = DSLAdapter(executor)
-    # Exercise the suspended DSL boundary with its own admitted builtin.
     from tlosure.builtins import BuiltinCall
 
     builtin = adapter.builtins()["mail-send"]

@@ -1,4 +1,3 @@
-/* SESSIONS view (src/views/SessionsView.tsx). Colors come from tokens.css only. */
 
 .sessions-toolbar {
   display: flex;
@@ -65,7 +64,6 @@
   padding: 12px 0;
 }
 
-/* Preserve readable columns; only this region scrolls horizontally. */
 .sessions-table-scroll {
   max-width: 100%;
   overflow-x: auto;

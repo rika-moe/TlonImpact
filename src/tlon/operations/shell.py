@@ -1,5 +1,3 @@
-"""Canonical shell contracts, shared by DSL and Tool projections."""
-
 from typing import Any
 
 from tlon.operations.core import CallContext, Operation

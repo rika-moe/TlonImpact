@@ -1,5 +1,3 @@
-"""The public member directory follows actual local delivery ownership."""
-
 from pathlib import Path
 
 from tlon.base.config import AgentConfig, AgentInfoProvider

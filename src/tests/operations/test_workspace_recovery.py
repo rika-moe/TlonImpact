@@ -1,5 +1,3 @@
-"""Workspace files share durable read and write receipts with all operations."""
-
 from pathlib import Path
 
 from tlon.agents.program_store import ProgramStore

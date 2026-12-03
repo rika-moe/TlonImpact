@@ -1,5 +1,3 @@
-"""Strict contracts retain public observation and private mailbox scope."""
-
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any

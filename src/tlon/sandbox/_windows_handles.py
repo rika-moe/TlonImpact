@@ -1,5 +1,3 @@
-"""NT primitives for directory-handle-relative open and replacement."""
-
 from __future__ import annotations
 
 import ctypes
@@ -15,7 +13,7 @@ _FILE_DIRECTORY_FILE = 0x1
 _FILE_NON_DIRECTORY_FILE = 0x40
 _FILE_SYNCHRONOUS_IO_NONALERT = 0x20
 _FILE_OPEN_REPARSE_POINT = 0x00200000
-_FILE_READ_DATA = 0x1  # Also FILE_LIST_DIRECTORY for directory handles.
+_FILE_READ_DATA = 0x1
 _FILE_WRITE_DATA = 0x2
 _FILE_READ_ATTRIBUTES = 0x80
 _FILE_ATTRIBUTE_NORMAL = 0x80
@@ -102,7 +100,6 @@ def open_relative(
     create: bool = False,
     write: bool = False,
 ) -> int:
-    """Open one component without reparsing, retaining native handle ownership."""
     validate_windows_component(name)
     encoded_length = len(name.encode("utf-16-le"))
     if encoded_length > 65532:
@@ -119,8 +116,6 @@ def open_relative(
         None,
         None,
     )
-    # Synchronous access, metadata, and data/list-directory access. Temporary
-    # files additionally need DELETE for handle-relative rename and cleanup.
     access = (
         _SYNCHRONIZE
         | _FILE_READ_ATTRIBUTES
@@ -152,14 +147,6 @@ def open_relative(
 
 
 def replace_relative(handle: int, name: str) -> None:
-    """Rename within the held source file's directory using a single leaf.
-
-    FILE_RENAME_INFORMATION documents a null RootDirectory plus a simple
-    filename as same-directory rename. The source handle remains open and its
-    parent chain denies deletion, so the destination cannot be redirected.
-    Supplying RootDirectory instead makes Windows reopen the target directory
-    for write access, conflicting with those retained protective handles.
-    """
     validate_windows_component(name)
     encoded = name.encode("utf-16-le")
     if len(encoded) > 65532:
@@ -178,7 +165,7 @@ def replace_relative(handle: int, name: str) -> None:
         ctypes.byref(status),
         buffer,
         len(buffer),
-        10,  # FileRenameInformation
+        10,
     )
     if result < 0:
         raise ctypes.WinError(_error(result))

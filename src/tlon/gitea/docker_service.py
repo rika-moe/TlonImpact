@@ -1,5 +1,3 @@
-"""Strictly owned Docker resources; never deletes persistent infrastructure."""
-
 import os
 import secrets
 from typing import Any, cast
@@ -21,7 +19,6 @@ def verify_mounts(
     labels: dict[str, str],
     control: StartupControl | None = None,
 ) -> None:
-    """Prove the daemon sees and can write the actual host directories."""
     control = control or StartupControl()
     control.check()
     nonce = secrets.token_hex(24)

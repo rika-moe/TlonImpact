@@ -1,5 +1,3 @@
-"""Gitea event identity excludes transport metadata and preserves contribution versions."""
-
 from copy import deepcopy
 from typing import Any
 

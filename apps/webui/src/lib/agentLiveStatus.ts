@@ -1,9 +1,6 @@
-/** Per-agent LLM/tool history derived from SSE; current state comes from the server. */
-
 import type { ServerEvent } from "../types";
 
 export interface AgentLiveStatus {
-  /** Duration of the last LLM call (ms). */
   lastLlmMs?: number;
   lastLlmModel?: string;
   lastTool?: { name: string; success: boolean; at: number };
@@ -42,10 +39,6 @@ function withStatus(
   return { ...map, [id]: { ...(map[id] ?? EMPTY), ...patch } };
 }
 
-/**
- * Fold one event into the live-status map. Irrelevant events (and
- * relevant ones without an agent_id) return the map unchanged.
- */
 export function applyEvent(map: LiveStatusMap, ev: ServerEvent): LiveStatusMap {
   const id = agentIdOf(ev);
   if (id === undefined) return map;

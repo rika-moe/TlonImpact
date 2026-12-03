@@ -1,5 +1,3 @@
-"""Late Docker SDK completions cannot outlive a cancelled execution."""
-
 import asyncio
 import threading
 from pathlib import Path

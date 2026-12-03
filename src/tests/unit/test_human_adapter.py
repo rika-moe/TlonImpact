@@ -1,22 +1,3 @@
-"""Unit tests for HumanAdapter and AdapterManager (docs/design/members.md 阶段 B).
-
-R2 protocol: speak() accepts explicit to/cc/subject fields; explicit
-addressing is the only entry point (the R1b mentions alias and the
-legacy @名字 content bridge were removed in PR-C). Recipients are
-resolved to addresses and deduplicated. A mail with zero resolvable
-recipients is rejected.
-
-Covers:
-- Adapter lifecycle: attach creates, same-name sessions share, last
-  detach destroys
-- Speaking: to/cc/subject, recipient resolution, MAIL_NEW publish,
-  zero-recipient error
-- Mail delivery: MAIL_DELIVERED fan-out to attached session sinks
-  (single-track delivery, docs/design/members.md 阶段 B)
-- resolve_address (agent id / agent name / online or known-offline
-  human / full address)
-"""
-
 import asyncio
 from collections.abc import AsyncGenerator, Callable
 
@@ -37,7 +18,6 @@ from tlon.organization.messaging.human_adapter import (
 
 
 class MockAgentInfoProvider:
-    """Mock AgentInfoProvider for testing."""
 
     def __init__(self, configs: dict[str, AgentConfig]):
         self._configs = configs
@@ -56,7 +36,6 @@ def provider() -> MockAgentInfoProvider:
 
 @pytest.fixture
 async def bus() -> AsyncGenerator[EventBus]:
-    """Provide a running EventBus and shut it down after the test."""
     event_bus = EventBus()
     await event_bus.initialize()
     yield event_bus
@@ -67,7 +46,6 @@ async def bus() -> AsyncGenerator[EventBus]:
 async def manager(
     bus: EventBus, provider: MockAgentInfoProvider, tmp_path
 ) -> AsyncGenerator[AdapterManager]:
-    """Provide an initialized AdapterManager (isolated tlon home)."""
     paths = TlonPaths(home=tmp_path)
     resolver = RecipientResolver(provider, paths)
     office = PostOffice(bus, resolver, paths)
@@ -78,7 +56,6 @@ async def manager(
 
 
 async def _collect_mail(bus: EventBus) -> list[Mail]:
-    """Subscribe to MAIL_NEW and return the collecting list."""
     collected: list[Mail] = []
 
     async def handler(event: Event) -> None:
@@ -89,7 +66,6 @@ async def _collect_mail(bus: EventBus) -> list[Mail]:
 
 
 async def _drain(bus: EventBus) -> None:
-    """Wait until all per-subscriber queues have been fully consumed."""
     queues = [
         subscription.queue
         for subscriptions in bus._subscribers.values()
@@ -106,11 +82,10 @@ async def _drain(bus: EventBus) -> None:
 
 
 def _noop_sink(event: Event) -> None:
-    """No-op session sink for tests that do not care about delivery."""
+    pass
 
 
 def _collecting_sink(collected: list[Event]) -> Callable[[Event], None]:
-    """Create a session sink that appends pushed events to a list."""
 
     def sink(event: Event) -> None:
         collected.append(event)
@@ -119,7 +94,6 @@ def _collecting_sink(collected: list[Event]) -> Callable[[Event], None]:
 
 
 async def _deliver_mail(bus: EventBus, mail: Mail, recipient: str) -> None:
-    """Publish a MAIL_DELIVERED event and wait for dispatch."""
     await bus.publish(
         Event(
             type=EventType.MAIL_DELIVERED,
@@ -131,12 +105,10 @@ async def _deliver_mail(bus: EventBus, mail: Mail, recipient: str) -> None:
 
 
 def _make_mail(to: list[str]) -> Mail:
-    """Create a minimal mail for delivery tests."""
     return Mail.create(from_address="xie-yunshu@tlon.internal", to=to, content="hi")
 
 
 class TestHumanAdapterIdentity:
-    """Tests for the Member interface of HumanAdapter."""
 
     def test_member_interface(self, bus: EventBus):
         adapter = HumanAdapter("alice", bus, lambda name: None)
@@ -154,7 +126,6 @@ class TestHumanAdapterIdentity:
 
 
 class TestAdapterManagerLifecycle:
-    """Tests for attach/detach refcount semantics."""
 
     async def test_attach_creates_adapter(self, manager: AdapterManager):
         adapter = await manager.attach("alice", "tui-0001", _noop_sink)
@@ -183,17 +154,14 @@ class TestAdapterManagerLifecycle:
         assert manager.list_online() == []
 
     async def test_detach_unknown_session_is_noop(self, manager: AdapterManager):
-        await manager.detach("tui-9999")  # must not raise
+        await manager.detach("tui-9999")
         assert manager.list_online() == []
 
     async def test_attach_creates_persistent_mailbox(self, manager: AdapterManager, tmp_path):
-        """First attach creates the human's mailbox — connecting once makes
-        the human "known", so offline mail waits in their inbox."""
         await manager.attach("alice", "tui-0001", _noop_sink)
         assert MailStore(TlonPaths(home=tmp_path).mail_database_file()).member_exists("human:alice")
 
     async def test_concurrent_first_attach_shares_one_adapter(self, manager: AdapterManager):
-        """The attach lock prevents two adapters for one username."""
         first, second = await asyncio.gather(
             manager.attach("alice", "tui-0001", _noop_sink),
             manager.attach("alice", "tui-0002", _noop_sink),
@@ -203,7 +171,6 @@ class TestAdapterManagerLifecycle:
 
 
 class TestAdapterManagerPublish:
-    """Tests for speaking through adapters (R2 to/cc/subject)."""
 
     async def test_publish_as_attached_human(self, bus: EventBus, manager: AdapterManager):
         collected = await _collect_mail(bus)
@@ -219,17 +186,14 @@ class TestAdapterManagerPublish:
         assert collected[-1].id == mail.mail.id
 
     async def test_publish_explicit_to(self, manager: AdapterManager):
-        """R2: explicit to resolves names, ids and full addresses."""
         await manager.attach("alice", "tui-0001", _noop_sink)
 
         mail = await manager.publish_as("alice", "hi", to=["谢云舒", "xie-yunshu@tlon.internal"])
 
         assert mail is not None
-        # Name and full-address forms dedupe to one recipient
         assert mail.mail.to == ["xie-yunshu@tlon.internal"]
 
     async def test_publish_cc_and_subject(self, manager: AdapterManager):
-        """R2: cc resolves like to; subject is passed through."""
         await manager.attach("alice", "tui-0001", _noop_sink)
         await manager.attach("friend", "tui-0002", _noop_sink)
 
@@ -247,7 +211,6 @@ class TestAdapterManagerPublish:
         assert mail.mail.subject == "周报"
 
     async def test_publish_reply_headers(self, manager: AdapterManager):
-        """R2: in_reply_to / thread_id pass through to the created mail."""
         await manager.attach("alice", "tui-0001", _noop_sink)
         await manager.attach("friend", "tui-0002", _noop_sink)
 
@@ -268,7 +231,6 @@ class TestAdapterManagerPublish:
         assert reply.mail.id != original.mail.id
 
     async def test_publish_new_thread_defaults_thread_id(self, manager: AdapterManager):
-        """Without reply headers the thread root is the mail's own id."""
         await manager.attach("alice", "tui-0001", _noop_sink)
 
         mail = await manager.publish_as("alice", "hi", to=["xie-yunshu"])
@@ -278,7 +240,6 @@ class TestAdapterManagerPublish:
         assert mail.mail.thread_id == mail.mail.id
 
     async def test_publish_to_and_cc_both_addressed(self, manager: AdapterManager):
-        """R2: to and cc resolve independently and both count."""
         await manager.attach("alice", "tui-0001", _noop_sink)
         await manager.attach("friend", "tui-0002", _noop_sink)
 
@@ -294,7 +255,6 @@ class TestAdapterManagerPublish:
         assert mail.mail.cc == ["xie-yunshu@tlon.internal"]
 
     async def test_publish_cc_only_is_addressed(self, manager: AdapterManager):
-        """A cc-only mail counts as addressed."""
         await manager.attach("alice", "tui-0001", _noop_sink)
 
         mail = await manager.publish_as("alice", "fyi", cc=["xie-yunshu"])
@@ -304,9 +264,6 @@ class TestAdapterManagerPublish:
         assert mail.mail.cc == ["xie-yunshu@tlon.internal"]
 
     async def test_publish_to_offline_known_human(self, manager: AdapterManager, tmp_path):
-        """A mail to a known-but-offline human (persistent mailbox, no
-        adapter) is addressed, not dropped — the copy waits in their
-        inbox on the delivery side (docs/design/mail.md)."""
         await manager.attach("alice", "tui-0001", _noop_sink)
         MailStore(TlonPaths(home=tmp_path).mail_database_file()).register_member("human:friend")
 
@@ -340,18 +297,10 @@ class TestAdapterManagerSessionIdentity:
 
 
 class TestHumanMailDelivery:
-    """Tests for single-track mail delivery through the adapter.
-
-    The HumanAdapter subscribes to MAIL_DELIVERED and fans out copies
-    addressed to its own member id ("human:<username>") to its attached
-    session sinks; the NotificationService no longer pushes mail to chat
-    sessions.
-    """
 
     async def test_delivered_mail_fans_out_to_all_sessions(
         self, bus: EventBus, manager: AdapterManager
     ):
-        """Both sessions of the same username receive the delivered mail."""
         first: list[Event] = []
         second: list[Event] = []
         await manager.attach("alice", "tui-0001", _collecting_sink(first))
@@ -364,7 +313,6 @@ class TestHumanMailDelivery:
         assert [e.payload["mail"].id for e in second] == [mail.id]
 
     async def test_mail_for_other_recipient_ignored(self, bus: EventBus, manager: AdapterManager):
-        """A copy addressed to another member is not pushed."""
         collected: list[Event] = []
         await manager.attach("alice", "tui-0001", _collecting_sink(collected))
 
@@ -374,17 +322,15 @@ class TestHumanMailDelivery:
         assert collected == []
 
     async def test_no_sessions_is_silent(self, bus: EventBus):
-        """An adapter without sessions swallows its mail without error."""
         adapter = HumanAdapter("alice", bus, lambda name: None)
         await adapter.initialize()
 
         mail = _make_mail(to=["alice@tlon.internal"])
-        await _deliver_mail(bus, mail, "human:alice")  # must not raise
+        await _deliver_mail(bus, mail, "human:alice")
 
         await adapter.shutdown()
 
     async def test_sink_error_isolated(self, bus: EventBus, manager: AdapterManager):
-        """A failing sink does not prevent delivery to the other sinks."""
         collected: list[Event] = []
 
         def broken_sink(event: Event) -> None:
@@ -399,7 +345,6 @@ class TestHumanMailDelivery:
         assert [e.payload["mail"].id for e in collected] == [mail.id]
 
     async def test_missing_recipient_ignored(self, bus: EventBus, manager: AdapterManager):
-        """A malformed payload (no recipient) is ignored."""
         collected: list[Event] = []
         await manager.attach("alice", "tui-0001", _collecting_sink(collected))
 

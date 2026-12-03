@@ -1,13 +1,3 @@
-"""DockerRuntimeConfig.level validation (issue #26, L1 landed in #40).
-
-The execution-device capability ladder is declared data: ``L0`` = no
-execution device (no DockerRuntime, no device-dependent tools), ``L1`` =
-文件层 (archive-only file I/O, structurally zero code execution), ``L2``
-= full Docker userland. The default is ``L1`` (flipped in issue #31,
-2026-10-05): members without an ``:execution`` declaration get the
-lowest sufficient file layer.
-"""
-
 import pytest
 from pydantic import ValidationError
 

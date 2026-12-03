@@ -1,16 +1,9 @@
-"""Field validation for the REST send-mail entry point.
-
-REST ``POST /messages`` accepts a raw body dict; this module is the
-single copy of the validation for that payload shape.
-"""
-
 from dataclasses import dataclass
 from typing import Any
 
 
 @dataclass(frozen=True)
 class SendMailFields:
-    """Validated send-mail fields (R2 protocol, docs/design/mail.md)."""
 
     content: str
     request_id: str
@@ -23,24 +16,12 @@ class SendMailFields:
 
 @dataclass(frozen=True)
 class SendMailError:
-    """A field validation failure with a semantic reason code."""
 
     reason: str
     message: str
 
 
 def parse_send_mail_fields(msg: dict[str, Any]) -> SendMailFields | SendMailError:
-    """Validate raw send-mail fields (REST body).
-
-    The shape stays lenient: unknown keys (e.g. the R1b ``mentions``
-    alias, removed in PR-C) are silently ignored.
-
-    Args:
-        msg: The raw body dict
-
-    Returns:
-        The validated fields, or a SendMailError with a semantic reason
-    """
     content = msg.get("content", "")
     if not isinstance(content, str) or not content.strip():
         return SendMailError("empty_content", "Message content is empty")

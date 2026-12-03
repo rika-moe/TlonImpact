@@ -1,5 +1,3 @@
-"""Persistent bootstrap recovery and safe public lifecycle."""
-
 import asyncio
 import json
 import threading
@@ -155,7 +153,6 @@ def test_first_bootstrap_and_interrupted_resume(monkeypatch: pytest.MonkeyPatch)
             {"admin_password": "secret", "operator_password": "human"},
         )
     container.client.api.exec_create.assert_called_once()
-    # After failure, real server state wins: existing accounts are reused.
     monkeypatch.setattr(module, "health_ready", lambda url: True)
     responses = iter(
         [

@@ -1,5 +1,3 @@
-"""Run the shipped frozen EXE, never a Python approximation of its entry point."""
-
 from __future__ import annotations
 
 import json
@@ -47,7 +45,6 @@ def _request(url: str, body: dict[str, Any] | None = None) -> Any:
                 return json.loads(content)
             return content
     except HTTPError as error:
-        # Setup errors are sanitized by the server; never print request bodies/keys.
         detail = json.loads(error.read()).get("error", "request failed")
         raise AssertionError(f"{request.get_method()} {url}: HTTP {error.code}: {detail}") from None
 
@@ -218,7 +215,6 @@ def test_shipped_executable_mail_and_relocation(
         DEEPSEEK_API_KEY="",
         DOCKER_HOST=f"npipe:////./pipe/tlon-portable-absent-{uuid.uuid4().hex}",
     )
-    # A clean EXE must not resolve Python/uv/Node/Docker from developer PATH.
     env["PATH"] = str(Path(os.environ["SYSTEMROOT"]) / "System32")
     token = "frozen-" + uuid.uuid4().hex
     member = ""
@@ -236,7 +232,6 @@ def test_shipped_executable_mail_and_relocation(
                     [str(executable), "--headless"], cwd=cwd, env=env, timeout=30, check=False
                 )
             except subprocess.TimeoutExpired:
-                # Report only availability, never secret state or service logs.
                 with socket.socket() as probe:
                     probe.settimeout(2)
                     reachable = probe.connect_ex(("127.0.0.1", port)) == 0
@@ -252,8 +247,6 @@ def test_shipped_executable_mail_and_relocation(
             if iteration == 0:
                 assert identity["username"] is None
                 _request(base + "/identity", {"username": "portable-user"})
-                # First-use configuration must update already-booted clients,
-                # not merely win a race against their initial assembly.
                 deadline = time.monotonic() + 60
                 while time.monotonic() < deadline:
                     agents = _request(base + "/agents")["agents"]
@@ -372,7 +365,6 @@ def test_shipped_executable_mail_and_relocation(
             shutil.move(str(folder), moved)
             folder = moved
 
-    # Invalid data layout must fail promptly, without any orphan service.
     preserved = folder / "saved-data"
     (folder / "data").rename(preserved)
     (folder / "data").write_bytes(b"not a directory")

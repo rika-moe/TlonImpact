@@ -1,5 +1,3 @@
-"""Shared contracts for member-private task management."""
-
 from typing import Any
 
 from tlon.operations.core import CallContext, Operation
@@ -35,7 +33,6 @@ _TASK = _object(
 
 
 def make_task_operations(manager: TaskManager | None) -> tuple[Operation, ...]:
-    """Bind all task access to one host-selected member manager."""
     specs = (
         (
             "create",
@@ -153,5 +150,4 @@ def make_task_operations(manager: TaskManager | None) -> tuple[Operation, ...]:
 
 
 def task_operation_definitions() -> tuple[Operation, ...]:
-    """Static inspection uses the same schema authority, without opening files."""
     return make_task_operations(None)

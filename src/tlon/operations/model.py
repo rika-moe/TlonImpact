@@ -1,5 +1,3 @@
-"""Member-bound model completion, shared by programs and model tools."""
-
 from collections.abc import Awaitable, Callable
 from typing import Any
 

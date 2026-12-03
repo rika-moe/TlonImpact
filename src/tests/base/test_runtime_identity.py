@@ -1,5 +1,3 @@
-"""Recovery fingerprints follow runtime semantics rather than checkout location."""
-
 import shutil
 import subprocess
 import sys
@@ -49,7 +47,6 @@ def test_lock_fingerprint_ignores_checkout_newlines_but_detects_changes(tmp_path
     generated = target.read_bytes()
     assert b"\r\n" not in generated
     lock.write_bytes(lock.read_bytes().replace(b"\n", b"\r\n"))
-    # Emulate both lock and generated source checked out by Git on Windows.
     target.write_bytes(generated.replace(b"\n", b"\r\n"))
     subprocess.run([sys.executable, str(script), "--check"], check=True, capture_output=True)
     lock.write_bytes(b'version = 2\r\nname = "example"\r\n')

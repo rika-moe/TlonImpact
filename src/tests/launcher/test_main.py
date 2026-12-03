@@ -1,5 +1,3 @@
-"""Tests for the tlon CLI entry point (tlon_launcher.main)."""
-
 import argparse
 import sys
 from types import SimpleNamespace
@@ -70,8 +68,6 @@ class TestMainAsync:
     def _patch_infra(
         self, monkeypatch: pytest.MonkeyPatch, *, debug: bool = False, log_level: str = "INFO"
     ) -> tuple[Any, Any]:
-        """Stub the entry-point construction: TlonPaths / load_process_env /
-        Settings.from_env — tests never touch the real ~/.tlon."""
         paths = argparse.Namespace(name="fake-paths")
         settings = argparse.Namespace(debug=debug, log_level=log_level)
         monkeypatch.setattr(main_module, "configure_logging", lambda **kwargs: None)

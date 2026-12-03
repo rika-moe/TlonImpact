@@ -1,5 +1,3 @@
-"""Reconcile member identity without coupling Gitea to the organization layer."""
-
 import asyncio
 import threading
 from collections.abc import Callable, Mapping
@@ -52,7 +50,6 @@ class GiteaMembersCoordinator:
         self._worker_stop.set()
         if self._task is not None:
             await self._task
-        # Also settle a foreground access request that owned the worker lock.
         async with self._lock:
             pass
 
@@ -108,7 +105,6 @@ class GiteaMembersCoordinator:
                     raise GiteaError("Gitea is unavailable")
                 return None
             names = dict(self._members())
-            # Keep ownership of the worker during cancellation: it may be revoking access.
             task = asyncio.create_task(asyncio.to_thread(self._reconcile, names, member_id))
             try:
                 return await asyncio.shield(task)

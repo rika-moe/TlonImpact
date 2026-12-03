@@ -1,5 +1,3 @@
-"""The two model entry points keep their owning client's prompt and ledger."""
-
 import json
 from pathlib import Path
 from unittest.mock import AsyncMock
@@ -384,10 +382,7 @@ async def test_optional_output_cap_uses_frozen_member_limit_and_shared_program_b
     await executor.call("model-call", arguments)
     assert provider.await_args.args[4] == expected
     client.config.max_output_tokens = 1
-    # A different invocation consumes the same program allowance but keeps
-    # the model configuration frozen when the entry first sampled.
     await executor.call("model-call", arguments, CallContext("a", "r", "next", execution=scope))
     assert provider.await_args.args[4] == expected
     assert provider.await_count == 2
-    # Output accounting settles the reliable completion usage.
     assert store.budget_usage("r")["used"] == 4

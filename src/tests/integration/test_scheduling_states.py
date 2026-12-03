@@ -1,5 +1,3 @@
-"""Real HTTP → ordinary program → scheduling result → mailbox integration."""
-
 import asyncio
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -16,7 +14,6 @@ from .test_post_office import _server
 
 
 async def test_real_tools_sleep_wake_finish_and_permanent_exit(tmp_path: Path) -> None:
-    """Only inference is mocked; delivery, tools, journal and timers are real."""
     second_model_call = asyncio.Event()
     allow_sleep = asyncio.Event()
     woke = asyncio.Event()
@@ -146,7 +143,7 @@ async def test_real_tools_sleep_wake_finish_and_permanent_exit(tmp_path: Path) -
                 assert not store.mails(member_id, "unread")
                 assert len(store.mails("human:alice")) == 1, [
                     mail.content for mail in store.mails("human:alice")
-                ]  # finish-turn sent no mail
+                ]
                 await _send_mail(http, url, "现在永久退出", to=[member_id])
                 await wait_state("dead")
                 assert calls == 8

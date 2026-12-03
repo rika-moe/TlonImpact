@@ -1,8 +1,3 @@
-"""Mail endpoints: GET /inbox (human member mailbox), GET
-/members/{member_id}/mail (read-only observer view of any member's
-mailbox) and POST /messages (send a mail as a human member, protocol v2
-PR-1)."""
-
 import json
 import sqlite3
 
@@ -18,19 +13,8 @@ logger = get_logger("tlon_server.api.rest")
 
 
 class MailHandlers(RestHandlerBase):
-    """Mail route handlers, mixed into ``RESTAPIHandler``."""
 
     async def handle_inbox(self, request: web.Request) -> web.Response:
-        """GET /inbox - The human member's own mail (mail model, R2).
-
-        Query Parameters:
-            limit: Maximum number of mails (default: 50, max: 200)
-            before: Earliest mail id from previous page; must be visible in this mailbox
-
-        Returns:
-            Chronological mails, count, has_more and next_before.
-            Invalid username or inaccessible cursor returns 400.
-        """
         if not self.mail:
             return self._json_response(
                 {"status": "error", "message": "Mail storage not available"}, status=503
@@ -55,32 +39,12 @@ class MailHandlers(RestHandlerBase):
         return self._json_response(result)
 
     async def handle_member_mail(self, request: web.Request) -> web.Response:
-        """GET /members/{member_id}/mail - Any member's mailbox, read-only.
-
-        Observer view: same merge semantics as GET /inbox (inbox + sent,
-        chronological), but no ``read`` flag — the read cursor is the
-        member's own state. No side effects (no mailbox mkdir).
-
-        Path Parameters:
-            member_id: Agent id (``gu-yanxi``) or human id
-                (``human:<username>``)
-
-        Query Parameters:
-            limit: Maximum number of mails (default: 50, max: 200)
-            before: Earliest mail id from previous page; must be visible in this mailbox
-
-        Returns:
-            The member's recent mail, 404 when the member does not exist,
-            400 when the member id is invalid
-        """
         if not self.mail:
             return self._json_response(
                 {"status": "error", "message": "Mail storage not available"}, status=503
             )
 
         member_id = request.match_info["member_id"].strip()
-        # The id becomes a directory name — reject empty and anything
-        # carrying a path separator (traversal guard)
         if not member_id or "/" in member_id or "\\" in member_id:
             return self._json_response(
                 {"error": f"Invalid member_id: {member_id!r}", "reason": "invalid_member_id"},
@@ -107,13 +71,6 @@ class MailHandlers(RestHandlerBase):
         return self._json_response(result)
 
     async def handle_inbox_read(self, request: web.Request) -> web.Response:
-        """POST /inbox/read explicitly changes this human's incoming read state.
-
-        JSON requires read (boolean), and exactly one non-empty
-        mail_id or thread_id. A thread includes all incoming history in one
-        transaction. Returns mail_ids/read; malformed input is 400 and no
-        matching incoming relation is 404. Sent-only copies are not writable.
-        """
         if not self.mail:
             return self._json_response({"error": "Mail storage not available"}, status=503)
         try:
@@ -164,27 +121,6 @@ class MailHandlers(RestHandlerBase):
         return self._json_response({"mail_ids": mail_ids, "read": body["read"]})
 
     async def handle_send_message(self, request: web.Request) -> web.Response:
-        """POST /messages - Send a mail as a human member (protocol v2, PR-1).
-
-        The sender identity comes from the instance identity. If the
-        human has no live adapter, a transient one is created — first
-        contact also creates the persistent mailbox, same semantics as
-        the first session attach.
-
-        Request Body:
-            content: Mail content (required, non-empty)
-            to: Recipients (names, ids or full addresses)
-            cc: Carbon-copy recipients (optional)
-            subject: Optional subject
-            in_reply_to: Id of the mail being replied to (optional)
-            thread_id: Thread root id inherited from the upstream mail
-                (optional)
-
-        Returns:
-            202 with a post-office receipt (local inboxes and gateway attempts), or 4xx with
-            {"error", "reason"} (e.g. "recipient_unresolved",
-            "empty_content", "invalid_to")
-        """
         if not self.mail:
             return self._json_response(
                 {"status": "error", "message": "Messaging not available"}, status=503

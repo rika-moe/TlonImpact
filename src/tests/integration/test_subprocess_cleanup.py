@@ -1,5 +1,3 @@
-"""Pin process-tree cleanup when the launcher exits before its server."""
-
 import asyncio
 import os
 import socket
@@ -40,8 +38,6 @@ async def test_cleanup_reaps_descendant_holding_stdout(
             await proc.stdout.read()
 
         drain = asyncio.create_task(consume())
-        # Reproduce the old teardown: terminate only the launcher. Its child
-        # keeps both the listening socket and inherited output pipe open.
         proc.terminate()
         async with asyncio.timeout(3.0):
             while proc.returncode is None:

@@ -1,5 +1,3 @@
-"""Read-only program run history views."""
-
 import asyncio
 import json
 from datetime import datetime
@@ -13,12 +11,10 @@ from tlon.base.paths import TlonPaths
 
 
 def _completion_time(timestamp: str | None) -> float:
-    """Compare persisted clocks across timezone offsets; undated sources sort first."""
     return datetime.fromisoformat(timestamp).timestamp() if timestamp else float("-inf")
 
 
 class RunJournal:
-    """Read and export history; execution belongs exclusively to ProgramStore."""
 
     def __init__(
         self, agent_id: str, tlon_paths: TlonPaths, *, program_store: ProgramStore | None = None
@@ -28,7 +24,6 @@ class RunJournal:
         self._program_database = tlon_paths.agent_program_database_file(agent_id)
 
     async def derive_context(self, run_id: str) -> list[dict[str, Any]]:
-        """Re-derive the run context from the log (test assertions)."""
         context: list[dict[str, Any]] = []
         for event in await self.read_events(run_id):
             event_type = event.get("type")
@@ -41,16 +36,10 @@ class RunJournal:
         return context
 
     async def end_reason(self, run_id: str) -> str | None:
-        """The committed ``run/end`` reason."""
         events = await self.read_events(run_id)
         return next((str(e["reason"]) for e in events if e["type"] == "run/end"), None)
 
     async def list_completed(self, started_after: datetime | None = None) -> list[str]:
-        """Completed run ids, ordered by completion, optionally after a watermark.
-
-        Entries filter by their terminal clock so late completion is visible. Undated records
-        always pass. Only lifecycle metadata is read.
-        """
         records = await asyncio.to_thread(self._program_metadata)
         completed = [
             (record["run_id"], record["ended_at"])
@@ -70,15 +59,9 @@ class RunJournal:
         ]
 
     async def count_completed(self, started_after: datetime | None = None) -> int:
-        """Count completed runs with the same metadata watermark filter."""
         return len(await self.list_completed(started_after))
 
     async def latest_completed(self) -> str | None:
-        """The latest run by committed end metadata, or None.
-
-        Feeds the context builder's ``thread-recap`` section (ADR 0028).
-        Only lifecycle metadata is queried; event bodies are not read.
-        """
         candidates: list[tuple[str, str]] = []
         for record in await asyncio.to_thread(self._program_metadata):
             if record["completed"] or record["error"] is not None:
@@ -90,7 +73,6 @@ class RunJournal:
         )
 
     async def list_pending(self) -> list[str]:
-        """Read unfinished evidence IDs for drain diagnostics; never restore them."""
         entries = await asyncio.to_thread(self._program_metadata)
         return sorted(
             [
@@ -101,7 +83,6 @@ class RunJournal:
         )
 
     async def read_events(self, run_id: str) -> list[dict[str, Any]]:
-        """Read only the requested run's events, ordered by sequence."""
         records = await asyncio.to_thread(self._program_history, run_id)
         return next(
             (program_events(r, self._agent_id) for r in records if r["run"].run_id == run_id),
@@ -125,7 +106,6 @@ class RunJournal:
         return self._program_store.entry_history(run_id, include_invocations=include_invocations)
 
     async def export_jsonl(self, directory: Path) -> None:
-        """Export reading artifacts including pending entries; never resume work."""
         records = await asyncio.to_thread(self._program_history)
 
         def export() -> None:

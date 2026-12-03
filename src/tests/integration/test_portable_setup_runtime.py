@@ -1,5 +1,3 @@
-"""First setup drains already booted members before accepting their first mail."""
-
 import asyncio
 import json
 import sqlite3

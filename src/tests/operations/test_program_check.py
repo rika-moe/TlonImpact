@@ -1,5 +1,3 @@
-"""Static checking exposes repairable source errors, without running source."""
-
 from tlon.agents.program_package import check_program_sources
 from tlon.operations.core import CallContext
 from tlon.operations.program import program_check_operation

@@ -1,5 +1,3 @@
-"""Courtesy recovery reads successful facts and paces unresolved work."""
-
 import json
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock

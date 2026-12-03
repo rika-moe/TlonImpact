@@ -1,5 +1,3 @@
-"""Fault and replay contracts for the transactional post office."""
-
 from pathlib import Path
 from unittest.mock import AsyncMock
 

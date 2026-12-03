@@ -1,10 +1,3 @@
-"""Adam's five lifecycle policies are ordinary module event handlers.
-
-The registry owns lifecycle mechanics and wake eligibility. Adam is the
-policy member outside its activation table: boot, drain, noisy circuit
-breaker, newborn welcome and guardian mailbox acknowledgement.
-"""
-
 from tlon.agents.agent_registry import AgentRegistry
 from tlon.agents.member_runtime import MemberRuntime
 from tlon.agents.program_package import validate_program_sources
@@ -35,19 +28,6 @@ def make_adam(
     tlon_paths: TlonPaths,
     post_office: PostOffice | None = None,
 ) -> MemberRuntime:
-    """Assemble Adam: ordinary handlers with registry-bound operations.
-
-    Adam receives the registry for shared lifecycle and read operations. It remains outside the registry's activation table; the
-    dependency stays one-directional: Adam → registry, never reverse.
-
-    Args:
-        event_bus: Event bus for subscriptions and request publishing
-        agent_registry: Shared lifecycle and query services; start/stop decisions
-            still publish requests through the event bus
-        tlon_paths: Path resolver. Adam's mailbox lives at
-            ``~/.tlon/adam/mail/`` (docs/design/mail.md 「守护者信箱」) —
-            read-marking and the boot unread replay come from it.
-    """
     builtins = make_member_builtins()
     spec = validate_program_sources(
         ADAM_SPEC_EDN, {"adam/policy.tlon": ADAM_MODULE}, builtins=builtins

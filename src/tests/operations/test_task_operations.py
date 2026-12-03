@@ -1,5 +1,3 @@
-"""Real task storage and operation boundary isolation."""
-
 from pathlib import Path
 from unittest.mock import Mock
 

@@ -1,5 +1,3 @@
-"""The copyable author guide package remains executable, not just plausible prose."""
-
 import json
 import re
 from pathlib import Path

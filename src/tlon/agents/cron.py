@@ -1,11 +1,3 @@
-"""Declared periodic mail delivery, configured exclusively by cron.yaml.
-
-Each static entry sends a postmaster mail on an interval or cron schedule.
-The recipient's ordinary Lisp program decides what the task means. Missing
-configuration creates no tasks; invalid entries and failed ticks are isolated.
-AgentRegistry owns the scheduler's initialize/shutdown lifecycle.
-"""
-
 import asyncio
 from contextlib import suppress
 from dataclasses import dataclass
@@ -31,11 +23,6 @@ logger = get_logger(__name__)
 
 @dataclass(frozen=True)
 class CronEntry:
-    """One periodic task: at each scheduled tick, mail ``to`` from postmaster.
-
-    Exactly one of ``interval_seconds`` / ``cron`` is set (validated by
-    the cron.yaml loader).
-    """
 
     name: str
     to: str
@@ -46,7 +33,6 @@ class CronEntry:
 
 
 class CronScheduler:
-    """Deliver declared periodic mails, with one isolated loop per entry."""
 
     def __init__(
         self,
@@ -64,7 +50,6 @@ class CronScheduler:
         self._tasks: list[asyncio.Task[None]] = []
 
     async def initialize(self) -> None:
-        """Load declared entries once and start their loops."""
         if self._tasks:
             return
         self._entries = self._load_declared()
@@ -76,7 +61,6 @@ class CronScheduler:
         )
 
     async def shutdown(self) -> None:
-        """Stop all entry loops."""
         for task in self._tasks:
             task.cancel()
             with suppress(asyncio.CancelledError):
@@ -84,16 +68,8 @@ class CronScheduler:
         self._tasks = []
         logger.info("cron_scheduler_shutdown")
 
-    # ==================== Declared entries (cron.yaml) ====================
 
     def _load_declared(self) -> list[CronEntry]:
-        """Parse ``~/.tlon/cron.yaml`` into entries; invalid ones are dropped.
-
-        An absent file is the normal state (no declared entries). A file
-        that cannot be parsed as a list is rejected wholesale with a
-        warning; within a valid list each entry is validated on its own,
-        so one bad entry never affects the others.
-        """
         cron_file = self._paths.cron_file()
         if not cron_file.exists():
             return []
@@ -115,7 +91,6 @@ class CronScheduler:
         return entries
 
     def _parse_declared(self, raw: object) -> CronEntry | None:
-        """Validate one declared entry; returns None (with a warning) if bad."""
         if not isinstance(raw, dict):
             logger.warning("cron_entry_invalid", reason="not_a_mapping", entry=repr(raw))
             return None
@@ -174,10 +149,8 @@ class CronScheduler:
             cron=cron_expression,
         )
 
-    # ==================== Scheduling ====================
 
     async def _run_entry(self, entry: CronEntry) -> None:
-        """Tick one entry per its schedule; a failed tick never kills the loop."""
         while True:
             await asyncio.sleep(self._seconds_until_next(entry))
             try:
@@ -187,20 +160,14 @@ class CronScheduler:
 
     @staticmethod
     def _seconds_until_next(entry: CronEntry) -> float:
-        """Delay until the entry's next tick (interval or cron, local time)."""
         if entry.interval_seconds is not None:
             return entry.interval_seconds
         now = datetime.now().astimezone()
-        assert entry.cron is not None  # guaranteed by entry validation
+        assert entry.cron is not None
         nxt = croniter(entry.cron, now).get_next(datetime)
         return max(0.0, (nxt - now).total_seconds())
 
     async def tick(self, entry: CronEntry) -> Mail | None:
-        """Send one task mail for an entry.
-
-        Returns the published Mail, or None when the tick was skipped
-        (target member unknown).
-        """
         if not await asyncio.to_thread(self._member_exists, entry.to):
             logger.info(
                 "cron_tick_skipped", entry=entry.name, reason="member_not_found", to=entry.to
@@ -219,7 +186,6 @@ class CronScheduler:
         return mail
 
     def _member_exists(self, member_id: str) -> bool:
-        """Target existence: agent ids from the registry, humans from disk."""
         if member_id.startswith("human:"):
             return member_id in MailStore(self._paths.mail_database_file()).known_human_ids()
         return member_id in self._agent_info.get_all_ids()

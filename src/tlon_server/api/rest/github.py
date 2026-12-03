@@ -1,17 +1,3 @@
-"""GitHub webhook endpoint: POST /webhooks/github
-(docs/design/mail.md 「外部来信与信任面」).
-
-Ingress direction only: a signed GitHub webhook delivery is verified
-(HMAC-SHA256 over the raw body, ``X-Hub-Signature-256``), decoded and
-handed to the runtime through the events facade
-(``EventsFacade.receive_github_event``), which maps supported events onto
-external incoming mail (the external-mail mechanism of
-docs/design/mail.md). The route is registered only when
-a webhook secret is configured (settings ``github_webhook_secret``) and the
-runtime ingress is enabled, so an unconfigured server exposes no endpoint
-at all.
-"""
-
 import hashlib
 import hmac
 import json
@@ -26,26 +12,10 @@ logger = get_logger("tlon_server.api.rest")
 
 
 class GitHubWebhookMixin(RestHandlerBase):
-    """GitHub webhook route handler, mixed into ``RESTAPIHandler``."""
 
     async def handle_github_webhook(self, request: web.Request) -> web.Response:
-        """POST /webhooks/github - Receive a GitHub webhook delivery.
-
-        Headers:
-            X-Hub-Signature-256: ``sha256=<hex HMAC of the raw body>``
-            X-GitHub-Event: Event type (issues, issue_comment, ...)
-
-        Returns:
-            202 {"status": "accepted", "mail_id": ...} when the event was
-            mapped to an incoming mail, 200 {"status": "ignored"} when the
-            adapter skipped it (unsupported event/action), 401 on a bad
-            or missing signature, 400 on a missing event header or
-            invalid JSON body
-        """
         secret = self.github_webhook_secret
         if not secret or not self.github_ingress or self.events is None:
-            # Unreachable via the route table (conditional registration);
-            # defensive guard for direct handler use.
             return self._json_response(
                 {"status": "error", "message": "GitHub webhook not configured"},
                 status=503,

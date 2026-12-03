@@ -1,5 +1,3 @@
-"""Tests for the tlon CLI subcommands (tlon_launcher.commands)."""
-
 import argparse
 from types import SimpleNamespace
 from typing import Any
@@ -17,15 +15,11 @@ def _dream_args(**overrides: Any) -> argparse.Namespace:
 
 class TestRunDream:
     def _patch_run_server(self, monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
-        # run_dream imports run_server lazily inside the function body,
-        # so the patch target is the source module, not the launcher module.
         run_server = AsyncMock(return_value=0)
         monkeypatch.setattr("tlon_server.serverapp.run_server", run_server)
         return run_server
 
     def _infra(self, log_level: str = "INFO") -> tuple[Any, Any]:
-        """The entry-point injectables: a stand-in TlonPaths and a settings
-        snapshot with the given log level."""
         return SimpleNamespace(name="fake-paths"), SimpleNamespace(log_level=log_level)
 
     async def test_passthrough_and_exit_code(self, monkeypatch: pytest.MonkeyPatch) -> None:

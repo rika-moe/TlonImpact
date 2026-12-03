@@ -1,5 +1,3 @@
-"""Shared operation contracts for the member evolution channel."""
-
 import asyncio
 from collections.abc import Callable
 from typing import Any, Protocol
@@ -210,7 +208,6 @@ def make_evolution_operations(
     review_submitter: Callable[..., dict[str, Any]] | None = None,
     review_recoverer: Callable[..., dict[str, Any] | None] | None = None,
 ) -> tuple[Operation, ...]:
-    """Bind member identity and authority independently of tool exposure."""
     services = {
         "prototype-write": writer,
         "prototype-list": catalog,
@@ -294,5 +291,4 @@ def make_evolution_operations(
 
 
 def evolution_operation_definitions() -> tuple[Operation, ...]:
-    """Inspect contracts without constructing services or accessing member files."""
     return make_evolution_operations("")

@@ -5,16 +5,8 @@ import { formatConnectedAt, formatFilters, sortSessions } from "../lib/sessions"
 import type { ViewProps } from "../types";
 import "../styles/sessions.css";
 
-/** Polling interval; sessions change rarely, so slower than metrics. */
 const POLL_INTERVAL_MS = 5_000;
 
-/**
- * SESSIONS — active client sessions on the server (GET /sessions),
- * polled every 5s. One row per session: id, client type, subscription
- * mode, connection time and event filters. The webui itself appears
- * here as a "webui" session. The table auto-refreshes; REFRESH forces
- * an immediate re-fetch.
- */
 export function SessionsView({ rest }: ViewProps): ReactElement {
   const [sessions, setSessions] = useState<SessionInfo[]>([]);
   const [count, setCount] = useState(0);

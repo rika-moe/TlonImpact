@@ -1,8 +1,3 @@
-"""Configuration system for Tlon using Pydantic.
-
-Unified configuration management with validation and EventBus integration.
-"""
-
 from abc import ABC, abstractmethod
 from pathlib import Path
 
@@ -18,101 +13,50 @@ from tlon.base.paths import TlonPaths
 
 logger = get_logger(__name__)
 
-#: Fallback context window (tokens) when litellm's model registry has no
-#: entry for the configured model (ADR 0012 phase 2).
 DEFAULT_CONTEXT_WINDOW = 262144
 
 
-# =============================================================================
-# Abstract Interface
-# =============================================================================
 
 
 class AgentInfoProvider(ABC):
-    """Abstract interface for agent configuration queries."""
 
     @abstractmethod
     def get_config(self, agent_id: str) -> "AgentConfig | None":
-        """Get agent configuration by ID."""
         pass
 
     @abstractmethod
     def get_all_ids(self) -> set[str]:
-        """Get all agent IDs."""
         pass
 
-    # ---- Optional write capabilities (stage 6b spawn/stop) ----
-    # Concrete providers that back a mutable config store (ConfigService)
-    # override these; the defaults report "unsupported" so read-only
-    # providers (tests, static fixtures) keep working unchanged.
 
     async def reload_agent(self, agent_id: str) -> bool:
-        """Hot-load one agent's config from its YAML file into the cache.
-
-        Returns True when the config was (re)loaded; the default
-        implementation reports the provider as read-only.
-        """
         return False
 
     def delete_agent(self, agent_id: str) -> None:
-        """Remove one agent from the cache and delete its home directory.
-
-        The default implementation reports the provider as read-only.
-        """
         raise NotImplementedError(f"{type(self).__name__} does not support delete_agent")
 
 
-# =============================================================================
-# Agent Configuration
-# =============================================================================
 
 
 class LLMConfig(BaseModel):
-    """LLM configuration for an agent."""
 
-    # None = undeclared in agent.yaml. There is no process-level fallback
-    # (ADR 0016): assembly hard-fails on an undeclared model, so the
-    # runtime never sees None — _build_llm_config raises before the
-    # client is constructed.
     model_name: str | None = None
     max_output_tokens: int | None = Field(default=None, gt=0, exclude=True)
     top_p: float = 0.9
-    # Model context window (tokens); drives context-pressure management
-    # (ADR 0008). None = auto: resolved at assembly from litellm's model
-    # registry (ADR 0012 phase 2); an explicit value here overrides the
-    # registry lookup (fallback for missing/stale metadata). The resolved
-    # int is what the runtime consumes — it is never None there.
     context_window: int | None = None
-    # Member-level endpoint override (ADR 0016): private deployments /
-    # proxies / OpenAI-compatible endpoints pair ``model_name:
-    # openai/<model>`` with this URL. None = litellm's registry routing.
     api_base: str | None = None
-    # Runtime-only fields (not persisted to YAML); code defaults only —
-    # no env source (ADR 0016).
     max_retries: int = Field(default=3, exclude=True)
     base_delay: float = Field(default=1.0, exclude=True)
     request_timeout: float = Field(default=300.0, exclude=True)
 
 
 class DockerRuntimeConfig(BaseModel):
-    """Docker runtime configuration."""
 
-    # 执行装置能力阶梯（issue #26 声明落地、issue #40 L1 落地）：声明即
-    # 数据、随原型提案一起评审。L0 = 无执行装置（仅开放内置作者资料的只读文件工具）——装配时不创建
-    # DockerRuntime、不注册依赖装置的 shell/filesystem 工具；L1 = 文件层
-    # ——archive-only，结构性零代码执行（装置容器从不启动、exec 单元从不
-    # 存在，只注册 5 个 filesystem 工具）；L2 = Docker 完整 userland。
-    # 默认 L1（issue #31，2026-10-05 拍板翻转）：spec 未声明 :execution
-    # 的新成员拿最低够用的文件层（L0 太紧会逼显式声明），需要代码执行的
-    # 原型在 spec 显式声明 L2。
     level: str = "L1"
     image: str = "ubuntu:22.04"
     working_dir: str = "/workspace"
     memory_limit: str = "512m"
     cpu_limit: float = 1.0
-    # Members default to the managed Gitea network and development execution
-    # image. Explicit "none" keeps execution offline; L0/L1 capabilities and
-    # the stopped, credential-free file cabinet are unchanged.
     network_mode: str = "gitea"
 
     @field_validator("level")
@@ -127,11 +71,8 @@ class DockerRuntimeConfig(BaseModel):
 
 
 class ToolConfig(BaseModel):
-    """Tool execution configuration for an agent."""
 
     per_timeout: float = 30.0
-    # Filesystem tools (read/write/edit/list/search) may only touch paths
-    # under these absolute container directories.
     allowed_paths: list[str] = Field(default_factory=lambda: ["/workspace"])
 
     @field_validator("allowed_paths")
@@ -146,34 +87,19 @@ class ToolConfig(BaseModel):
 
 
 class AgentConfig(BaseModel):
-    """Complete agent configuration.
-
-    Narrative identity/personality/rules are stored as .md files
-    (IDENTITY.md, SOUL.md, RULES.md) in the agent's ``config/``
-    subdirectory (``~/.tlon/{id}/config/``).
-    """
 
     id: str
     name: str
 
-    # None = no llm section in agent.yaml. Assembly requires a declared
-    # llm.model_name (ADR 0016) — a member without one fails to assemble.
     llm: LLMConfig | None = None
-    # Shared output allowance for one program entry.
     program_token_budget: int = Field(default=100000, gt=0, strict=True)
     docker: DockerRuntimeConfig = Field(default_factory=DockerRuntimeConfig)
     tool: ToolConfig = Field(default_factory=ToolConfig)
-    # Idle seconds before a lazy member is drained.
     idle_timeout_seconds: int = 600
-    # Source behavior prototype name when instantiated from one (None = manual)
     prototype: str | None = None
-    # Lineage audit (unified member model, ADR 0006): which member spawned
-    # this one (None for non-spawned), and the spawn-chain depth (0 = root).
     spawned_by: str | None = None
     spawn_depth: int = 0
 
-    # ReAct loop limits live in the behavior spec (behavior.tlon), not here.
-    # 慢速 rescan cadence（ADR 0028 决策 4：搁置未读与漏网来信的兜底唤醒）
     mail_rescan_interval_seconds: float = Field(default=900.0, gt=0)
 
     @field_validator("id")
@@ -193,13 +119,9 @@ class AgentConfig(BaseModel):
         return v
 
 
-# =============================================================================
-# Standalone YAML CRUD operations (shared by ConfigService, Wizard, and agents domain)
-# =============================================================================
 
 
 def yaml_load_file(filepath: Path) -> AgentConfig | None:
-    """Load a single agent from a YAML file."""
     try:
         data = yaml.safe_load(filepath.read_text(encoding="utf-8"))
         if not isinstance(data, dict) or "agent" not in data:
@@ -210,10 +132,6 @@ def yaml_load_file(filepath: Path) -> AgentConfig | None:
 
 
 def yaml_load_all(tlon_home: Path) -> dict[str, AgentConfig]:
-    """Load all agents by scanning ~/.tlon/*/config/agent.yaml.
-
-    Skips the 'shared' directory and non-directory entries.
-    """
     p = TlonPaths(home=tlon_home)
     home = p.tlon_home()
     agents: dict[str, AgentConfig] = {}
@@ -231,11 +149,6 @@ def yaml_load_all(tlon_home: Path) -> dict[str, AgentConfig]:
 
 
 def yaml_save(agent: AgentConfig, tlon_home: Path) -> None:
-    """Save an agent to its per-agent config directory.
-
-    Writes ~/.tlon/{agent.id}/config/agent.yaml and ensures
-    the member workspace exists; optional note directories are created by explicit file writes.
-    """
     p = TlonPaths(home=tlon_home)
     yaml_file = p.agent_config_file(agent.id)
     yaml_file.parent.mkdir(parents=True, exist_ok=True)
@@ -248,7 +161,6 @@ def yaml_save(agent: AgentConfig, tlon_home: Path) -> None:
 
 
 def yaml_delete(agent_id: str, tlon_home: Path) -> None:
-    """Delete an agent entirely — removes ~/.tlon/{agent_id}/ directory."""
     import shutil
 
     p = TlonPaths(home=tlon_home)
@@ -259,32 +171,19 @@ def yaml_delete(agent_id: str, tlon_home: Path) -> None:
 
 
 def yaml_exists(agent_id: str, tlon_home: Path) -> bool:
-    """Check if an agent config exists at ~/.tlon/{agent_id}/config/agent.yaml."""
     p = TlonPaths(home=tlon_home)
     return p.agent_config_file(agent_id).exists()
 
 
-# =============================================================================
-# Config Service - Unified Component + Device
-# =============================================================================
 
 
 class ConfigService(Component, Device, AgentInfoProvider):
-    """Unified configuration service with loading, caching, and EventBus notifications.
-
-    Responsibilities:
-    - Load configuration from per-agent YAML files (~/.tlon/{id}/config/agent.yaml)
-    - Maintain cached configuration state
-    - Notify subscribers of configuration changes via EventBus
-    - Save configuration changes to files
-    """
 
     def __init__(
         self,
         event_bus: EventBus,
         tlon_home: Path,
     ):
-        # Initialize both parents (MRO super() would skip Device.__init__)
         Component.__init__(self, name="ConfigService")
         Device.__init__(self, event_bus=event_bus, name="ConfigService")
         self._tlon_home = tlon_home
@@ -292,35 +191,29 @@ class ConfigService(Component, Device, AgentInfoProvider):
         logger.info("config_service_constructed")
 
     async def initialize(self) -> None:
-        """Initialize by loading all configurations."""
         logger.info("config_load_started")
         self._load_all_agents()
         self._initialized = True
         logger.info("agents_loaded", agent_count=len(self._agents))
 
     async def shutdown(self) -> None:
-        """Shutdown the configuration service."""
         self.unsubscribe_all()
         self._initialized = False
         logger.info("config_service_shutdown")
 
     def _load_all_agents(self) -> None:
-        """Load all agents by scanning ~/.tlon/*/config/agent.yaml."""
         self._agents = yaml_load_all(self._tlon_home)
 
     def _load_agent_file(self, filepath: Path) -> AgentConfig | None:
-        """Load a single agent from YAML file."""
         data = yaml.safe_load(filepath.read_text(encoding="utf-8"))
         if not isinstance(data, dict) or "agent" not in data:
             raise ValueError("Invalid structure: missing 'agent' key")
         return AgentConfig.model_validate(data["agent"])
 
     def get_agent(self, agent_id: str) -> AgentConfig | None:
-        """Get a specific agent by ID."""
         return self._agents.get(agent_id)
 
     def get_agent_by_name(self, name: str) -> AgentConfig | None:
-        """Get an agent by display name."""
         for agent in self._agents.values():
             if agent.name == name:
                 return agent
@@ -328,20 +221,15 @@ class ConfigService(Component, Device, AgentInfoProvider):
 
     @property
     def agents(self) -> dict[str, AgentConfig]:
-        """Get current agent configurations (returns copy)."""
         return self._agents.copy()
 
     def get_all_ids(self) -> set[str]:
-        """Get all agent IDs (AgentInfoProvider interface)."""
         return set(self._agents.keys())
 
-    # AgentInfoProvider interface alias
     def get_config(self, agent_id: str) -> AgentConfig | None:
-        """Get agent configuration by ID (AgentInfoProvider interface)."""
         return self._agents.get(agent_id)
 
     async def reload_agent(self, agent_id: str) -> bool:
-        """Reload a specific agent from file and emit update event."""
         filepath = TlonPaths(home=self._tlon_home).agent_config_file(agent_id)
         if not filepath.exists():
             return False
@@ -361,16 +249,11 @@ class ConfigService(Component, Device, AgentInfoProvider):
         return False
 
     def save_agent(self, agent: AgentConfig, create_data_dir: bool = True) -> None:
-        """Save an agent to YAML file.
-
-        Writes to ~/.tlon/{agent.id}/config/agent.yaml, then updates memory cache.
-        """
         yaml_save(agent, self._tlon_home)
         self._agents[agent.id] = agent
         logger.info("agent_saved", agent_id=agent.id)
 
     def delete_agent(self, agent_id: str) -> None:
-        """Delete an agent: removes the entire ~/.tlon/{agent_id}/ directory."""
         yaml_delete(agent_id, self._tlon_home)
         self._agents.pop(agent_id, None)
         logger.info("agent_deleted", agent_id=agent_id)

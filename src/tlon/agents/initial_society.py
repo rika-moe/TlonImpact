@@ -1,5 +1,3 @@
-"""One-time, resumable creation of the packaged initial society (ADR 0036)."""
-
 import shutil
 import sqlite3
 from importlib import resources
@@ -78,9 +76,6 @@ class _State(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def retire_completed_plan(cls, value: Any) -> Any:
-        # Terminal records are markers, not resumable plans. Retired plan contents
-        # have no validation or execution responsibility after completion.
-        # Preserve the member index used by first-time model setup.
         if isinstance(value, dict) and value.get("status") in {"complete", "skipped"}:
             return {"status": value["status"], "addresses": value.get("addresses", {})}
         return value
@@ -134,7 +129,6 @@ def _save_state(paths: TlonPaths, state: _State) -> None:
 def _existing_society(paths: TlonPaths) -> bool:
     if paths.mail_database_file().exists() or paths.webui_identity_file().exists():
         return True
-    # An invalid or retired member still proves this is an existing society.
     for entry in paths.tlon_home().iterdir():
         if not entry.is_dir() or entry.name.startswith("."):
             continue
@@ -151,7 +145,7 @@ def _existing_society(paths: TlonPaths) -> bool:
                 paths.agent_mail_dir(entry.name),
                 paths.agent_config_dir(entry.name),
                 paths.agent_workspace_dir(entry.name),
-                paths.agent_dir(entry.name) / "memory",  # Existing archive is not a fresh society.
+                paths.agent_dir(entry.name) / "memory",
             )
         ):
             return True
@@ -199,7 +193,6 @@ def _contacts(member: _Member, state: _State) -> str:
 def _stage_members(paths: TlonPaths, state: _State) -> None:
     assert state.manifest is not None
     staging = _StagingPaths(paths)
-    # An interrupted staging pass has published nothing; rebuild it from the saved plan.
     if staging.tlon_home().exists():
         shutil.rmtree(staging.tlon_home())
     for member in state.manifest.members:
@@ -234,7 +227,6 @@ def _publish_member(paths: TlonPaths, key: str, address: str) -> None:
 
 
 def seed_initial_society(paths: TlonPaths) -> int:
-    """Seed only fresh homes; serialize concurrent initializers and resume saved plans."""
     state = _read_state(paths)
     if state is not None and state.status != "pending":
         return 0

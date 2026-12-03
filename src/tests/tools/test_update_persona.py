@@ -1,5 +1,3 @@
-"""Tests for the persona self-edit tool (tools/agents/update_persona.py)."""
-
 import hashlib
 import json
 
@@ -71,20 +69,15 @@ class TestPersonaService:
         assert not other.exists()
 
     def test_schema_has_no_agent_id_parameter(self, tool):
-        """Structural privacy: the target member binds at construction, so the
-        LLM can never steer the tool at another member's files."""
         assert "agent_id" not in tool.parameters["properties"]
         assert tool.parameters["required"] == ["file", "content"]
 
     def test_file_enum_excludes_rules(self, tool):
-        """RULES.md is human-edited (ADR 0024) and unreachable via this tool."""
         enum = tool.parameters["properties"]["file"]["enum"]
         assert set(enum) == {"identity", "soul"}
 
 
 class TestPersonaLedgerAudit:
-    """ADR 0024 决策 2: every successful rewrite appends a persona_update
-    record to the member's ledger.jsonl — accountability, not approval."""
 
     async def test_success_appends_persona_update_record(self, tool, paths):
         content = "# 我是谁\n\n核心自我认知。"
@@ -118,9 +111,6 @@ class TestPersonaLedgerAudit:
     async def test_ledger_failure_stays_success_but_is_flagged(
         self, tool, paths, monkeypatch: pytest.MonkeyPatch
     ):
-        """Audit failure never passes silently: the file write already
-        succeeded, so the result stays a success, but the message flags
-        the missing trail."""
 
         async def _boom(record: dict) -> None:
             raise OSError("disk full")
@@ -134,9 +124,6 @@ class TestPersonaLedgerAudit:
         assert paths.agent_identity_file(AGENT_ID).read_text(encoding="utf-8") == "新人格"
 
     async def test_persona_records_do_not_pollute_metabolic_summary(self, tool, paths):
-        """The same ledger.jsonl hosts llm_call consumption records; the
-        metabolic fold must ignore persona_update (calls is the efficiency
-        denominator)."""
         llm_record = {
             "ts": "2026-10-07T00:00:00+00:00",
             "event": "llm_call",
@@ -160,7 +147,6 @@ class TestPersonaLedgerAudit:
         assert list(summary["by_purpose"]) == ["think"]
         assert list(summary["by_model"]) == ["openai/gpt-test"]
 
-        # The raw records stay readable for audit purposes.
         raw = [
             json.loads(line)
             for line in paths.agent_ledger_file(AGENT_ID).read_text(encoding="utf-8").splitlines()

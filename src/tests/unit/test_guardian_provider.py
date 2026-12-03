@@ -1,13 +1,3 @@
-"""Tests for the guardian-aware provider (organization/mail/guardian_provider.py).
-
-Issue : the wrapper makes the built-in guardian resolvable —
-``get_config("adam")`` answers a synthesized config — while
-``get_all_ids`` delegates unchanged, so Adam stays out of the broadcast
-expansion, the roster and every enumeration-driven scan. Resolution goes
-through the shared RecipientResolver on both directions (speak-side
-``resolve_address`` and delivery-side ``resolve_member``).
-"""
-
 import pytest
 
 from tlon.base.config import AgentConfig
@@ -17,7 +7,6 @@ from tlon.organization.mail.resolver import RecipientResolver
 
 
 class MockAgentInfoProvider:
-    """Mock AgentInfoProvider for testing."""
 
     def __init__(self, configs: dict[str, AgentConfig]):
         self._configs = configs
@@ -71,8 +60,6 @@ class TestGuardianResolution:
         assert resolver.resolve_address("adam@tlon.internal") == "adam@tlon.internal"
 
     def test_display_name_adam_not_supported(self, resolver: RecipientResolver):
-        """Addressing by the display name "Adam" is unsupported — name
-        lookup enumerates get_all_ids, which deliberately excludes adam."""
         assert resolver.resolve_address("Adam") is None
 
 

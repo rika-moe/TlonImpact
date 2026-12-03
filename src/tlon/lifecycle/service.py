@@ -1,5 +1,3 @@
-"""Member-bound lifecycle decisions and self scheduling requests."""
-
 import asyncio
 from collections.abc import Awaitable, Callable
 from typing import Any
@@ -18,7 +16,6 @@ RequestPublisher = Callable[[str, str, str, CallContext], Awaitable[None]]
 
 
 class LifecycleService:
-    """Bind identity and authority outside business input; the registry owns activation."""
 
     def __init__(
         self,

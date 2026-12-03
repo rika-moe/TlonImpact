@@ -1,5 +1,3 @@
-"""Local human governance of upstream repositories and reviewer membership."""
-
 import asyncio
 import threading
 from collections.abc import Callable, Mapping
@@ -63,8 +61,6 @@ class GiteaProjectsCoordinator:
                 return await asyncio.shield(task)
             except asyncio.CancelledError:
                 control.stop.set()
-                # Repeated request cancellation must not release the instance lock
-                # while the synchronous worker can still mutate Gitea.
                 while not task.done():
                     with suppress(Exception, asyncio.CancelledError):
                         await asyncio.shield(task)
@@ -83,7 +79,6 @@ class GiteaProjectsCoordinator:
                 self._control = None
 
     def _active(self) -> dict[str, str]:
-        # Read the provider snapshot under the instance lock, never before queueing.
         names = dict(self._members()) if self._members is not None else {}
         store = MailStore(self._paths.mail_database_file())
         return {key: name for key, name in names.items() if not store.is_retired(key)}

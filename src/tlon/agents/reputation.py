@@ -1,18 +1,3 @@
-"""Reputation derivation for the observability tools ().
-
-Reputation is derived, never stored: every number here is recomputed
-from the society's mail files on each call — the endorsement signal
-(``Mail.endorsing``) is the only raw material. The computation reads
-the organization mail domain, so it lives in the agents layer; the
-tools layer consumes it through the ``ReputationProvider`` port
-(``tlon.observability.ports``).
-
-Read-only discipline: other members' mailboxes are only opened when
-they already exist on disk — a reputation query never creates a
-mailbox. The full-society scan is acceptable at the Republic's scale
-(a handful of members).
-"""
-
 import asyncio
 from collections.abc import Callable
 from typing import Any
@@ -23,7 +8,6 @@ from tlon.observability.ports import ReputationProvider
 from tlon.organization.mail.mail import HUMAN_ID_PREFIX, address_for_member
 from tlon.organization.mail.mailbox import Mailbox
 
-#: Cap on the top-endorsed-mails list (payload bloat guard).
 TOP_ENDORSED_CAP = 5
 
 
@@ -33,30 +17,6 @@ async def collect_reputation(
     tlon_paths: TlonPaths,
     member_ids: list[str],
 ) -> dict[str, Any]:
-    """Derive one member's reputation from the society's mail files.
-
-    - ``endorsements_given``: mails in the member's own sent file that
-      carry an ``endorsing`` reference.
-    - ``endorsements_received``: across every member's sent file, the
-      endorsement mails whose referenced mail was authored by the
-      target; deduplicated by ``(endorser, mail_id)`` — one endorser
-      endorsing the same mail repeatedly counts once.
-    - ``top_endorsed_mails``: the target's mails endorsed by the most
-      distinct endorsers (mail_id / subject / endorser count), top
-      ``TOP_ENDORSED_CAP``.
-    - ``mail_behavior``: a summary embedded from
-      :func:`collect_mail_stats` (volumes, reply rate, average
-      first-reply latency).
-
-    Args:
-        agent_id: Reputation subject (agent id or ``human:<username>``)
-        tlon_paths: Mailbox layout resolver
-        member_ids: Every society member id to scan (agents + known
-            humans); injected to keep the collector testable
-
-    Returns:
-        JSON-safe reputation dict
-    """
     own_address = address_for_member(agent_id)
 
     given = 0
@@ -66,7 +26,7 @@ async def collect_reputation(
         if mail.endorsing
     )
 
-    received: set[tuple[str, str]] = set()  # (endorser member id, endorsed mail id)
+    received: set[tuple[str, str]] = set()
     endorsers_by_mail: dict[str, set[str]] = {}
     subject_by_mail: dict[str, str | None] = {}
     for member_id in member_ids:
@@ -124,17 +84,6 @@ def reputation_provider(
     tlon_paths: TlonPaths,
     member_ids: Callable[[], list[str]],
 ) -> ReputationProvider:
-    """Bind the reputation collector to a paths layout ().
-
-    Args:
-        tlon_paths: Mailbox layout resolver
-        member_ids: Society member enumeration (agents + known humans),
-            called per query so a reputation read sees the current roster
-
-    Returns:
-        A ``ReputationProvider`` deriving reputation for any member id
-        against the given ``TlonPaths``
-    """
 
     async def collect(member_id: str) -> dict[str, Any]:
         roster = await asyncio.to_thread(member_ids)

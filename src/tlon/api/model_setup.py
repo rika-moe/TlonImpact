@@ -1,5 +1,3 @@
-"""WebUI model setup: verified provider credentials and explicit member models."""
-
 import asyncio
 import json
 import os
@@ -22,11 +20,10 @@ logger = get_logger(__name__)
 
 
 class SetupError(ValueError):
-    """A safe, user-visible setup failure containing no provider exception text."""
+    pass
 
 
 class ModelSetupFacade:
-    """Serialize credential checks and writes for one explicitly bound instance."""
 
     def __init__(self, paths: TlonPaths, configs: ConfigFacade, members: MembersFacade) -> None:
         self._paths = paths
@@ -43,7 +40,6 @@ class ModelSetupFacade:
         )
 
     def _has_member_credentials(self) -> bool:
-        """Match the provider credential lookup used by LLMClient."""
         for config in self._configs.list_agent_configs():
             model = config.llm.model_name if config.llm else None
             if model and "/" in model:
@@ -53,9 +49,6 @@ class ModelSetupFacade:
         return False
 
     def status(self) -> dict[str, Any]:
-        """Return non-secret state using credentials effective in this process."""
-        # Snapshot recognition prevents a partial configure from bypassing the
-        # remaining member writes simply because it already saved a key.
         complete = self._existing_credentials and self._has_member_credentials()
         self._configured_before = self._configured_before or self._marker.exists()
         if self._marker.exists():
@@ -83,12 +76,6 @@ class ModelSetupFacade:
         }
 
     async def configure(self, body: Any) -> dict[str, Any]:
-        """Validate first, then persist the key and explicitly selected models.
-
-        Disk/env/member writes are retryable; the completion marker is written
-        last. A partial failure is reported honestly and never marks setup done.
-        Provider error text is never included in responses or logs.
-        """
         if not isinstance(body, dict) or set(body) != {
             "provider",
             "model",
@@ -159,8 +146,6 @@ class ModelSetupFacade:
                 ) from None
             pending: list[str] = []
             try:
-                # dotenv rewrites atomically and quotes values; the input grammar
-                # additionally excludes dotenv interpolation and line injection.
                 if state["initial_allowed"]:
                     self._pending.touch()
                 set_key(str(self._paths.env_file()), f"{provider.upper()}_API_KEY", key)
@@ -180,9 +165,6 @@ class ModelSetupFacade:
                     if not state["initial_allowed"] and member and member.get("resident"):
                         pending.append(agent_id)
                 if state["initial_allowed"]:
-                    # Boot may already have assembled the seeded members with
-                    # their original model. wait serializes with boot under the
-                    # registry wake lock and drains the old instance safely.
                     drained = await asyncio.gather(*(self._members.wait(i) for i in ids))
                     if not all(drained):
                         raise SetupError("成员仍在完成当前任务，请稍后重试以完成首次配置。")

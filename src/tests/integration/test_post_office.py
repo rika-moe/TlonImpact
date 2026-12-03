@@ -1,5 +1,3 @@
-"""Real WebUI HTTP contracts: committed inboxes, restarts and whole-post refusal."""
-
 import asyncio
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
@@ -27,7 +25,6 @@ from .conftest import (
 
 @asynccontextmanager
 async def _server(home: Path) -> AsyncGenerator[tuple[str, ServerApp]]:
-    """Restartable real server, always pinned to the test's temporary home."""
     port = _free_port()
     app = ServerApp(
         host="127.0.0.1",
@@ -54,7 +51,6 @@ async def test_success_is_durable_and_replay_survives_server_restart(tmp_path: P
         async with aiohttp.ClientSession(headers=WEBUI_HEADERS) as http:
             _register_human(tmp_path, "bob")
             first = await _send_mail(http, url, "durable letter", to=["bob"], request_id="stable")
-            # A fresh SQLite connection sees the mail as soon as HTTP returns.
             inbox = MailStore(database).mails("human:bob")
             assert [mail.id for mail in inbox] == [first["mail_id"]]
             assert first["local_recipients"] == ["human:bob"]
@@ -89,8 +85,6 @@ async def test_retired_and_unknown_addresses_refuse_entire_post(tmp_path: Path) 
                 content="history",
             )
             await asyncio.to_thread(store.add_to_inbox, history, retired_id)
-            # Idle is not a lease: maintenance can start after an idle check.
-            # Register retirement atomically and observe the durable result.
             await runtime.agent_registry.stop_member(
                 retired_id, stopped_by="integration-test", when_idle=True
             )

@@ -1,82 +1,3 @@
-"""Restricted evaluator for the agent behavior DSL (L1, phase 3a).
-
-Evaluates parsed EDN Forms (``tlosure/edn.py``) under a fuel-bounded
-semantics (design decision 3 in ``docs/design/dsl.md``, revised
-in phase D — the original "deliberately non-Turing-complete" stance was
-superseded once bounded loops entered the language — and again by
-ADR 0021, which gave the language full function capability):
-
-- special forms are a closed whitelist: ``if`` / ``when`` / ``let`` /
-  ``and`` / ``or`` / ``while`` / ``recur`` / ``defn`` / ``fn`` — no ``def``, no macros, no mutable
-  global state. ``defn`` defines a named function anywhere a body form
-  is allowed (the name is bound into the *current* environment dict, so
-  recursion and later sibling forms both resolve it); ``fn`` evaluates
-  to an anonymous :class:`Closure`. Closures capture the definition-time
-  environment by reference, support variadic parameters
-  (``[a b & rest]``), and are first-class values (passed as arguments,
-  returned from functions, applied via a Symbol head or a Form head);
-  function bodies may call action builtins like any other position;
-- ``while`` / ``recur`` (phase D) are the Clojure-style bounded loop
-  pair: state flows through the binding vector, ``recur`` rebinds and
-  jumps back to the loop head, and is only legal in a ``while`` body's
-  tail position (``if`` branches, trailing ``when``/``let`` bodies, and
-  the final ``and``/``or`` argument inherit tail position). ``recur``
-  never crosses a function boundary: applying a closure clears the
-  enclosing loop context for the duration of the call. Ordinary collection
-  functions ``map`` / ``filter`` / ``reduce`` request callbacks through
-  the same kernel; each callback application consumes one fuel unit,
-  in addition to evaluating its body;
-- every other form head must name a registered :class:`Builtin` or
-  resolve to a :class:`Closure` in the environment — a Symbol head
-  resolves special form → environment → builtin registry, in that order;
-- maps are data: keys stay literal (keywords in practice), values are
-  evaluated — so action option maps may embed expressions, e.g.
-  ``{:agent (get event :recipient)}``;
-- evaluation is metered: each evaluation step consumes one unit of
-  *fuel* (:class:`FuelExhaustedError` when it runs out) and form nesting
-  is capped (:class:`EvalDepthError`), so evaluation always terminates.
-  Recursion is constrained by the same two levers: nested closure
-  application draws fuel and depth like any other evaluation.
-
-Billing model (the precise contract):
-
-- one *step* = one evaluated node: a self-evaluating literal, a symbol
-  resolution, each element of a vector/map, a builtin call, and each
-  special-form subexpression that actually evaluates. Untaken branches
-  (``if``/``when``/``and``/``or`` short-circuit) consume nothing;
-- builtin *internals* are unmetered — a builtin's own computation is the
-  host's resource domain, not the language's. A closure-backed registry
-  entry (a data-defined word, :class:`Builtin` with ``closure`` set) is
-  the opposite: the entry is applied like any closure, so its body
-  evaluates through the kernel and draws fuel and depth from the
-  caller's budget;
-- the budget is a hard language-level invariant: ``fuel`` must lie in
-  ``[0, MAX_FUEL]`` (:class:`ValueError` otherwise), so no caller can
-  launch an effectively unbounded evaluation;
-- :class:`FuelExhaustedError` carries the ``budget`` the run was
-  launched with, for structured host observability;
-- one :class:`Evaluator` instance = one budget. Hosts evaluating several
-  forms under a combined budget (e.g. a rule's gate + actions) share one
-  instance; single-form evaluation goes through :func:`eval_form`.
-
-The module is the evaluator kernel only: the contract types and the
-general builtin vocabulary live in ``tlosure/builtins.py``, static
-validation in ``tlosure/validate.py`` (:func:`validate_form`); the
-contract types and ``validate_form`` are re-exported here so existing
-imports keep working.
-
-The shared kernel suspends before invoking an impure host builtin.
-Synchronous evaluation invokes it directly and returns its declared data;
-asynchronous evaluation delegates the call to a host handler and resumes
-with the actual result. The language itself owns no I/O implementation.
-
-Environment values are opaque to expressions: there is no attribute or
-method access syntax, so a host object in ``env`` can only be inspected
-through builtins the host registered. What the env provides (sections
-like ``self`` / ``msg`` / ``event``) is the host's contract, not the
-language's (ADR 0018 修订).
-"""
-
 from collections.abc import Awaitable, Callable, Generator
 from contextvars import ContextVar
 from dataclasses import dataclass
@@ -116,14 +37,7 @@ DEFAULT_MAX_DEPTH = 100
 MAX_FUEL = 400_000
 
 
-class _Recur(Exception):  # noqa: N818 — a control-flow signal, not an error
-    """Internal control-flow signal: a while body requested another iteration.
-
-    Raised by the ``recur`` special form with the rebound environment;
-    caught by the innermost enclosing ``while`` to jump back to its loop
-    head. Never escapes to a caller — ``eval_form`` converts a leaked
-    signal into an :class:`EvalError`.
-    """
+class _Recur(Exception):  # noqa: N818
 
     def __init__(self, env: dict[str, Any]):
         self.env = env
@@ -137,25 +51,9 @@ def eval_form(
     fuel: int = DEFAULT_FUEL,
     max_depth: int = DEFAULT_MAX_DEPTH,
 ) -> Any:
-    """Evaluate a parsed EDN value under the restricted semantics.
-
-    Args:
-        form: parsed EDN data (Form/Symbol/vector/literal).
-        env: symbol bindings (e.g. ``{"msg": message, "self": {...}}``).
-        builtins: allowed functions, keyed by name.
-        fuel: evaluation step budget; must lie in ``[0, MAX_FUEL]``.
-        max_depth: form nesting depth cap; must be at least 1.
-
-    Raises:
-        ValueError: fuel outside ``[0, MAX_FUEL]`` or max_depth < 1.
-        EvalError: on any evaluation failure (unknown symbol/form,
-            builtin error, fuel exhaustion, depth overflow).
-    """
     try:
         return Evaluator(builtins, fuel, max_depth).eval(form, dict(env), 0)
     except _Recur as e:
-        # Defensive: a hand-built (unvalidated) form can never let _Recur
-        # escape a while; if one does, report it as a plain eval error.
         raise EvalError("recur outside while") from e
 
 
@@ -170,22 +68,10 @@ _CURRENT_EVALUATION: ContextVar[tuple["Evaluator", int] | None] = ContextVar(
 
 
 def current_evaluation() -> tuple["Evaluator", int] | None:
-    """Return the active language budget and call depth for a host boundary."""
     return _CURRENT_EVALUATION.get()
 
 
 class Evaluator:
-    """Stateful single-run evaluator: one instance = one fuel budget.
-
-    Single-form evaluation normally goes through :func:`eval_form`; use
-    this class directly when several forms must share one combined
-    budget (e.g. a host rule whose gate and actions draw from the same
-    allowance) — each ``eval`` call keeps drawing down the same counter.
-
-    The constructor enforces the language-level hard caps, so the
-    invariant "no evaluation exceeds ``MAX_FUEL`` steps" holds no matter
-    which entry point a host picks.
-    """
 
     def __init__(self, builtins: dict[str, Builtin], fuel: int, max_depth: int):
         if not 0 <= fuel <= MAX_FUEL:
@@ -196,32 +82,26 @@ class Evaluator:
         self._budget = fuel
         self._fuel = _Fuel(fuel)
         self._max_depth = max_depth
-        # Frame per enclosing while: the binding names its recur rebinds.
         self._loop_stack: list[list[str]] = []
 
     @property
     def builtins(self) -> dict[str, Builtin]:
-        """Snapshot the vocabulary used by this evaluation."""
         return dict(self._builtins)
 
     @property
     def budget(self) -> int:
-        """The fuel budget this evaluator was launched with."""
         return self._budget
 
     @property
     def fuel_remaining(self) -> int:
-        """Fuel left; negative after exhaustion (the step that ran out)."""
         return self._fuel.remaining
 
     def fork(self, builtins: dict[str, Builtin]) -> "Evaluator":
-        """Use a distinct vocabulary while retaining this evaluation's fuel/depth cap."""
         evaluator = Evaluator(builtins, self._budget, self._max_depth)
         evaluator._fuel = self._fuel
         return evaluator
 
     def eval(self, value: Any, env: dict[str, Any], depth: int) -> Any:
-        """Drive the shared kernel synchronously, preserving builtin return data."""
         program = self._eval(value, env, depth)
         result: Any = None
         try:
@@ -250,12 +130,6 @@ class Evaluator:
         depth: int,
         handler: Callable[[BuiltinCall], Awaitable[Any]],
     ) -> Any:
-        """Resume impure host calls with results supplied by an async handler.
-
-        Closure-backed words always run through the kernel, regardless of
-        their purity marker. Cancellation closes suspended frames so loop
-        and function scopes cannot leak into later evaluations.
-        """
         program = self._eval(value, env, depth)
         result: Any = None
         try:
@@ -264,9 +138,6 @@ class Evaluator:
                     call = program.send(result)
                 except StopIteration as done:
                     return done.value
-                # Host failures retain their type: the runtime distinguishes
-                # retryable I/O from invalid expressions. Pure builtin errors
-                # are still normalized by the shared kernel.
                 token = _CURRENT_EVALUATION.set((self, call.depth))
                 try:
                     result = await handler(call)
@@ -301,12 +172,10 @@ class Evaluator:
                 items.append((yield from self._eval(item, env, depth + 1)))
             return items
         if isinstance(value, dict):
-            # map keys stay literal (keywords in practice); values evaluate
             mapping: dict[Any, Any] = {}
             for key, item in value.items():
                 mapping[key] = yield from self._eval(item, env, depth + 1)
             return mapping
-        # nil / bool / number / string / Keyword: self-evaluating
         return value
 
     def _eval_form(
@@ -337,7 +206,6 @@ class Evaluator:
     def _call(
         self, target: Closure | BuiltinFunction, args: list[Any], env: dict[str, Any], depth: int
     ) -> Generator[BuiltinCall, Any, Any]:
-        """Apply any language function, including requested callbacks."""
         if depth > self._max_depth:
             raise EvalDepthError(f"evaluation depth exceeds {self._max_depth} at function call")
         if isinstance(target, Closure):
@@ -389,15 +257,6 @@ class Evaluator:
     def _apply(
         self, closure: Closure, args: list[Any], depth: int
     ) -> Generator[BuiltinCall, Any, Any]:
-        """Apply a closure: arity check, bind parameters, run the body.
-
-        The body evaluates in ``dict(closure.env)`` extended with the
-        parameter bindings; every nested application goes back through
-        :meth:`eval`, so fuel draw-down and the depth cap bound recursion
-        like any other evaluation. ``recur`` never crosses a function
-        boundary (Clojure semantics): the enclosing loop stack is saved
-        and cleared for the duration of the call.
-        """
         label = closure.name or "anonymous fn"
         n_fixed = len(closure.params)
         if closure.rest is None:
@@ -476,7 +335,6 @@ class Evaluator:
                             last = yield from self._eval(form, local, depth + 1)
                         return last
                     except _Recur as r:
-                        # Rebinding with the recurred values, loop again.
                         local = r.env
             finally:
                 self._loop_stack.pop()
@@ -486,8 +344,6 @@ class Evaluator:
             names = self._loop_stack[-1]
             if len(args) != len(names):
                 raise EvalError(f"recur expects {len(names)} arguments, got {len(args)}")
-            # All recur arguments evaluate in the old env, then rebind
-            # simultaneously (Clojure semantics).
             new_vals = yield from self._eval_values(args, env, depth)
             new_local = dict(env)
             for nm, val in zip(names, new_vals, strict=True):
@@ -502,10 +358,6 @@ class Evaluator:
             if not isinstance(fn_name, Symbol):
                 raise EvalError(f"defn name must be a symbol, got {dumps(fn_name)}")
             params, rest = _params(args[1], "defn")
-            # Capture the current env dict *by reference* and write the
-            # closure into it: the body's self-reference resolves through
-            # the same object (recursion), and later sibling body forms
-            # share the dict, so they see the definition too.
             closure = Closure(
                 params=params, rest=rest, body=list(args[2:]), env=env, name=str(fn_name)
             )

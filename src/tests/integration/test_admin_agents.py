@@ -1,14 +1,3 @@
-"""Integration tests for the admin agent config CRUD endpoints.
-
-Covers GET/POST/PATCH/DELETE /admin/config/agents: a create -> list ->
-update -> delete lifecycle over the hot-adopt path, plus the validation
-branches (missing fields, unknown prototype, unknown agent). Presence is
-asserted both through GET /admin/config/agents and on the filesystem
-(the member home under TLON_HOME). The DELETE -> "home directory gone"
-assertion relies on RetirementCeremony skipping administrative removals
-(``removed=True``) instead of resurrecting the deleted home.
-"""
-
 import asyncio
 import sqlite3
 import uuid
@@ -23,7 +12,6 @@ from .conftest import WEBUI_HEADERS
 
 
 async def test_agent_config_crud_lifecycle(inproc_server: tuple[str, Path]) -> None:
-    """create -> patched -> deleted -> home directory gone."""
     base_url, tlon_home = inproc_server
     name = f"测试员-{uuid.uuid4().hex[:8]}"
 
@@ -63,7 +51,6 @@ async def test_agent_config_crud_lifecycle(inproc_server: tuple[str, Path]) -> N
             assert updated["agent_id"] == agent_id
             assert "integration-test persona" in (config_dir / "IDENTITY.md").read_text()
         finally:
-            # Adoption returns after assembly; the module boot entry finishes in its worker.
             async def boot_idle() -> None:
                 database = tlon_home / agent_id / "program.sqlite3"
                 for _ in range(300):
@@ -109,42 +96,35 @@ async def test_agent_config_crud_lifecycle(inproc_server: tuple[str, Path]) -> N
 
 
 async def test_agent_config_validation(inproc_server: tuple[str, Path]) -> None:
-    """Validation branches: missing fields, unknown prototype/agent."""
     base_url, _ = inproc_server
     bogus_id = f"m-nope-{uuid.uuid4().hex[:8]}"
 
     async with aiohttp.ClientSession(headers=WEBUI_HEADERS) as http:
-        # Missing name -> 400
         async with http.post(
             f"{base_url}/admin/config/agents", json={"prototype": builtin_id("标准智能体")}
         ) as resp:
             assert resp.status == 400
 
-        # Missing prototype -> 400
         async with http.post(f"{base_url}/admin/config/agents", json={"name": "无名氏"}) as resp:
             assert resp.status == 400
 
-        # Unknown prototype -> 400 (PrototypeError from instantiate)
         async with http.post(
             f"{base_url}/admin/config/agents",
             json={"prototype": "no-such-prototype", "name": "无名氏", "model": "openai/gpt-test"},
         ) as resp:
             assert resp.status == 400
 
-        # Missing model -> 400 (ADR 0016: no process-level fallback)
         async with http.post(
             f"{base_url}/admin/config/agents",
             json={"prototype": builtin_id("标准智能体"), "name": "无名氏"},
         ) as resp:
             assert resp.status == 400
 
-        # PATCH unknown agent -> 404
         async with http.patch(
             f"{base_url}/admin/config/agents/{bogus_id}", json={"persona": {}}
         ) as resp:
             assert resp.status == 404
 
-        # DELETE unknown agent -> 409 (StopRejectedError: unknown_agent)
         async with http.delete(f"{base_url}/admin/config/agents/{bogus_id}") as resp:
             assert resp.status == 409
             data: dict[str, Any] = await resp.json()
@@ -152,7 +132,6 @@ async def test_agent_config_validation(inproc_server: tuple[str, Path]) -> None:
 
 
 async def test_self_file_read_and_patch(inproc_server: tuple[str, Path]) -> None:
-    """Admin edits preserve full Markdown, omitted files and explicit empty values."""
     base_url, home = inproc_server
     original = {"identity": "# 自我\n\n我是研究者。\n", "profile": "重视证据", "behavior": "附来源"}
     async with aiohttp.ClientSession(headers=WEBUI_HEADERS) as http:

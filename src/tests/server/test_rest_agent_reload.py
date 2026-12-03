@@ -1,10 +1,3 @@
-"""Unit tests for POST /admin/config/agents/{agent_id}/reload (P3 hot adoption).
-
-No HTTP server is started: handle_reload_agent is called directly with a
-stub request and a stub registry (wrapped in the members facade), plus one
-route-registration check.
-"""
-
 import json
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
@@ -18,7 +11,6 @@ from tlon_server.api.rest import RESTAPIHandler
 
 
 class StubRequest:
-    """Minimal stand-in for aiohttp.web.Request (path params only)."""
 
     def __init__(self, agent_id: str):
         self.match_info = {"agent_id": agent_id}
@@ -34,7 +26,6 @@ def _make_handler(
 
 
 class TestHandleReloadAgent:
-    """Tests for POST /admin/config/agents/{agent_id}/reload."""
 
     @pytest.mark.parametrize(
         "result",

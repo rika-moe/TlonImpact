@@ -1,8 +1,3 @@
-"""Admin prototype endpoints: /admin/prototypes/* — trusted library CRUD,
-staging listing/editing, and the approve/reject approval flow.
-
-Runtime touchpoints go through the prototypes facade (ADR 0019)."""
-
 from typing import Any
 
 from aiohttp import web
@@ -24,7 +19,6 @@ def _prototype_payload(
     lessons: str | None = None,
     reviews: str | None = None,
 ) -> dict[str, Any]:
-    """Serialize a PrototypeInfo for the admin API (list + detail shapes)."""
     payload: dict[str, Any] = {
         "name": info.name,
         "display_name": info.display_name,
@@ -40,10 +34,6 @@ def _prototype_payload(
     }
     if behavior is not None:
         payload["behavior"] = behavior
-        # Derived review data (constitution 1, docs/design/execution-device.md):
-        # the declared execution level, plus red flags for the human
-        # approver — a staging proposal declaring L2 (full Linux userland)
-        # is a red flag by itself.
         level = parse_execution_level(behavior)
         payload["execution_level"] = level
         payload["red_flags"] = ["execution-level-l2"] if not info.trusted and level == "L2" else []
@@ -55,10 +45,8 @@ def _prototype_payload(
 
 
 class AdminPrototypeHandlers(RestHandlerBase):
-    """Admin prototype route handlers, mixed into ``RESTAPIHandler``."""
 
     def _require_prototypes(self) -> web.Response | None:
-        """Common guard: the prototypes facade must be wired."""
         if self.prototypes is None:
             return self._json_response(
                 {"status": "error", "message": "Admin API not available"}, status=503
@@ -66,8 +54,6 @@ class AdminPrototypeHandlers(RestHandlerBase):
         return None
 
     async def handle_list_staging(self, request: web.Request) -> web.Response:
-        """GET /admin/prototypes/staging - list LLM-authored prototypes
-        awaiting human approval."""
         guard = self._require_prototypes()
         if guard is not None:
             return guard
@@ -81,9 +67,6 @@ class AdminPrototypeHandlers(RestHandlerBase):
         )
 
     async def handle_list_prototypes(self, request: web.Request) -> web.Response:
-        """GET /admin/prototypes - list trusted prototypes (behavior genome)
-        a member can be created from (wizard removal: ops picks one to
-        instantiate)."""
         guard = self._require_prototypes()
         if guard is not None:
             return guard
@@ -97,15 +80,9 @@ class AdminPrototypeHandlers(RestHandlerBase):
         )
 
     async def handle_get_prototype(self, request: web.Request) -> web.Response:
-        """GET /admin/prototypes/{name} - trusted-library prototype detail:
-        metadata + parameters + the full behavior.tlon text (+ LESSONS.md
-        text when the prototype carries one, issue ; + REVIEW.md peer
-        review records when present, issue )."""
         return self._handle_get_detail(request, staging=False)
 
     async def handle_get_staging_prototype(self, request: web.Request) -> web.Response:
-        """GET /admin/prototypes/staging/{name} - staged prototype detail
-        (same shape, trusted=false)."""
         return self._handle_get_detail(request, staging=True)
 
     def _handle_get_detail(self, request: web.Request, staging: bool) -> web.Response:
@@ -122,28 +99,15 @@ class AdminPrototypeHandlers(RestHandlerBase):
             )
         payload = _prototype_payload(info, behavior, lessons, reviews)
         payload["modules"] = self.prototypes.get_modules(name, staging=staging)
-        # Lineage (see docs/design/prototypes.md): the derived parent chain, including per-generation
-        # diffs — first-class data on the detail endpoint.
         payload["lineage"] = self.prototypes.get_lineage(name)
-        # 演武场（docs/design/arena.md）：staging 详情携带最新 run 摘要 +
-        # 报告红旗（与 execution-level 的 red_flags 分开字段，不混）；
-        # 无报告或 facade 未接线时为 None。证据呈现，不进 approve 逻辑。
         if staging:
             payload["arena"] = self.arena.latest_report(name) if self.arena else None
         return self._json_response({"status": "success", "prototype": payload})
 
     async def handle_create_staging_prototype(self, request: web.Request) -> web.Response:
-        """POST /admin/prototypes/staging: draft a complete program package."""
         return await self._handle_create(request, staging=True)
 
     async def handle_create_prototype(self, request: web.Request) -> web.Response:
-        """POST /admin/prototypes - human-authored prototype, written
-        directly into the trusted library (handwritten implies trusted).
-
-        Body: {behavior, display_name, description?, lessons?}. 201 on
-        success; 400 invalid_prototype on missing fields or a spec that
-        fails the validation chain (nothing is written in that case).
-        """
         return await self._handle_create(request, staging=False)
 
     async def _handle_create(self, request: web.Request, *, staging: bool) -> web.Response:
@@ -201,14 +165,9 @@ class AdminPrototypeHandlers(RestHandlerBase):
         )
 
     async def handle_update_prototype(self, request: web.Request) -> web.Response:
-        """PATCH /admin/prototypes/{name} - update metadata and/or behavior
-        of a trusted prototype (behavior changes rerun the validation
-        chain; a failure leaves the disk untouched)."""
         return await self._handle_update(request, staging=False)
 
     async def handle_update_staging_prototype(self, request: web.Request) -> web.Response:
-        """PATCH /admin/prototypes/staging/{name} - pre-approval editing of
-        an LLM-authored prototype (same semantics)."""
         return await self._handle_update(request, staging=True)
 
     async def _handle_update(self, request: web.Request, staging: bool) -> web.Response:
@@ -276,8 +235,6 @@ class AdminPrototypeHandlers(RestHandlerBase):
         return self._json_response({"status": "success", "prototype": _prototype_payload(info)})
 
     async def handle_delete_prototype(self, request: web.Request) -> web.Response:
-        """DELETE /admin/prototypes/{name} - remove a prototype from the
-        trusted library (staging removal is the existing reject)."""
         guard = self._require_prototypes()
         if guard is not None:
             return guard
@@ -292,8 +249,6 @@ class AdminPrototypeHandlers(RestHandlerBase):
         return self._json_response({"status": "success"})
 
     async def handle_approve_prototype(self, request: web.Request) -> web.Response:
-        """POST /admin/prototypes/staging/{name}/approve - promote a staged
-        prototype to the trusted library (human approval)."""
         guard = self._require_prototypes()
         if guard is not None:
             return guard
@@ -306,8 +261,6 @@ class AdminPrototypeHandlers(RestHandlerBase):
         return self._json_response({"status": "success", "name": name, "approved": True})
 
     async def handle_reject_prototype(self, request: web.Request) -> web.Response:
-        """POST /admin/prototypes/staging/{name}/reject - delete a staged
-        prototype (human rejection)."""
         guard = self._require_prototypes()
         if guard is not None:
             return guard

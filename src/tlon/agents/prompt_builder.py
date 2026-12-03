@@ -1,9 +1,3 @@
-"""System prompt builder for Agent.
-
-Composes agent system prompt from IDENTITY.md, SOUL.md, RULES.md files
-under the agent's home directory and framework-level protocol rules.
-"""
-
 from pathlib import Path
 
 from tlon.agents.prompt_context import AgentPromptContext
@@ -78,21 +72,6 @@ _PROTOCOL = """## 交互协议
 
 
 class SystemPromptBuilder:
-    """Builds system prompts by composing files + protocol.
-
-    Reads IDENTITY.md, SOUL.md, RULES.md from the agent's ``config/``
-    subdirectory (``~/.tlon/{id}/config/``) and composes them with the
-    framework protocol rules.
-
-    ``include_persona`` gates the identity/behavior (persona
-    file) sections; ``include_protocol`` gates the framework protocol
-    section. Both default to True.
-
-    Usage:
-        context = AgentPromptContext(...)
-        builder = SystemPromptBuilder(context)
-        prompt = builder.build()
-    """
 
     def __init__(
         self,

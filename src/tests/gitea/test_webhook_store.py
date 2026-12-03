@@ -1,5 +1,3 @@
-"""Acceptance and delivery recover independently without regenerating mail content."""
-
 from pathlib import Path
 
 import pytest
@@ -87,7 +85,6 @@ def test_concurrent_redelivery_has_one_immutable_outgoing_plan(tmp_path: Path) -
 def test_plan_serialization_failure_rolls_back_event_and_delivery(tmp_path: Path) -> None:
     store = WebhookStore(tmp_path / "inbox.db")
     store.initialize()
-    # A malformed caller plan must not acknowledge an event without its queue record.
     invalid = MailPlan("member", "id", "address", "time", "subject", object())  # type: ignore[arg-type]
     with pytest.raises(TypeError):
         store.accept("event", "delivery", b"body", [invalid])

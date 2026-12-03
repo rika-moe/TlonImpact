@@ -1,18 +1,3 @@
-"""Adam — the policy member (PID 1), now a unified MemberRuntime instance.
-
-Pins Adam's five policy lines as data: boot (start-all for members
-whose spec declares ``:on :boot``), drain
-(idle-fact → stop request), noisy-circuit-breaker (AGENT_NOISY → stop
-the flooding member), welcome (AGENT_SPAWNED
-triggers a birth-socialization mail to the newborn) and guardian-inbox
-(a fixed acknowledgement reply to mail addressed to Adam,
-postmaster senders excluded). Wake is no longer
-Adam's line — wake-on-mail lives in the registry as a spec-derived
-mechanized policy (see ``test_registry.py``). The registry is stubbed
-with its query and scheduling-admission interfaces; lifecycle decisions
-continue through the actual operation adapter and event bus.
-"""
-
 import asyncio
 
 import pytest
@@ -29,7 +14,6 @@ from tlon.organization.mail.resolver import RecipientResolver
 
 
 class _RegistryStub:
-    """Explicit registry query and scheduling ports used by Adam runtime."""
 
     def __init__(
         self,
@@ -40,19 +24,13 @@ class _RegistryStub:
         self._configs = configs
         self._running = running or set()
         self._boot_eligible = boot_eligible or set()
-        # RegistryQueries.member_roster no longer touches paths (the
-        # yellow page carries no prototype metadata); None here is never
-        # hit either way.
         self._paths = None
         self.scheduling_publications: list[str] = []
 
     def can_schedule(self, member_id: str) -> bool:
-        # Like the real registry, admission does not require an activation
-        # config: Adam is a bus member outside the activation table.
         return True
 
     async def publish_scheduling_state(self, member_id: str) -> None:
-        # Real get_agent_status returns None for Adam, so no state fact is emitted.
         self.scheduling_publications.append(member_id)
 
     def get_agent(self, agent_id: str) -> str | None:
@@ -68,13 +46,11 @@ class _RegistryStub:
         return list(self._configs)
 
     def boot_candidates(self) -> list[str]:
-        """The boot set: eligible and not already running."""
         return [
             aid for aid in self._configs if aid in self._boot_eligible and aid not in self._running
         ]
 
     def is_lazy(self, agent_id: str) -> bool:
-        """Lazy = not in the boot set (phase E spec-derived shape)."""
         return agent_id not in self._boot_eligible
 
 
@@ -93,7 +69,6 @@ async def bus():
 
 @pytest.fixture
 def tlon_paths(tmp_path) -> TlonPaths:
-    """Isolated tlon home — Adam's mailbox must not touch the real one."""
     return TlonPaths(home=tmp_path)
 
 
@@ -123,7 +98,7 @@ class TestAdamDecisions:
         bus.subscribe(EventType.AGENT_START_REQUEST, lambda e: starts.append(e))
 
         assert adam._registry is registry
-        await adam.initialize()  # boot executes member-start-all via LifecycleService
+        await adam.initialize()
         await _wait_for(lambda: len(starts) == 1)
         assert starts[0].payload.agent_id == "worker-1"
         assert starts[0].payload.reason == "boot"
@@ -149,7 +124,6 @@ class TestAdamDecisions:
         await adam.shutdown()
 
     async def test_noisy_circuit_breaker(self, bus, tlon_paths):
-        """AGENT_NOISY (PublicHealthMonitor's fact) → stop the flooding member."""
         registry = _RegistryStub({"worker-1": _worker()}, running={"worker-1"})
         adam = _make_adam(bus, registry, tlon_paths)
         stops: list[Event] = []
@@ -174,7 +148,6 @@ class TestAdamDecisions:
         await adam.shutdown()
 
     async def test_noisy_fact_without_agent_id_is_skipped(self, bus, tlon_paths):
-        """A malformed fact fails safe: the action raises, the rule is skipped."""
         registry = _RegistryStub({"worker-1": _worker()}, running={"worker-1"})
         adam = _make_adam(bus, registry, tlon_paths)
         stops: list[Event] = []
@@ -194,12 +167,6 @@ class TestAdamDecisions:
         await adam.shutdown()
 
     async def test_welcome_newborn(self, bus, tlon_paths):
-        """Issue : AGENT_SPAWNED triggers a welcome mail to the newborn.
-
-        The recipient address is assembled in the spec (``str``) from the
-        event's agent id — emit recipients are full mail addresses, never
-        bare ids (``Mail.create`` rejects non-addresses).
-        """
         registry = _RegistryStub(
             {"worker-1": _worker(), "c-xin-1a2b3c4d": _worker("c-xin-1a2b3c4d")},
             running={"worker-1"},
@@ -228,9 +195,6 @@ class TestAdamDecisions:
         mail = mails[0].payload
         assert mail.from_address == "adam@tlon.internal"
         assert mail.to == ["c-xin-1a2b3c4d@tlon.internal"]
-        # Greeting names the newborn and points it at its own discovery
-        # channels (its contact book, the member-list yellow page); the
-        # roster is no longer embedded (docs/design/mail.md).
         assert "小新" in mail.content
         assert "：\n\n欢迎出生。" in mail.content
         assert "worker-1（worker-1）" not in mail.content
@@ -243,11 +207,6 @@ class TestAdamDecisions:
 
 
 class TestGuardianInbox:
-    """Issue : mail addressed to Adam gets a fixed acknowledgement.
-
-    The guardian-inbox rule handles ``:mail-delivered``; its ``:when`` gate restricts replies to mail addressed to
-    Adam and never answers postmaster (a bounce must not be bounced back).
-    """
 
     def _mail_to_adam(self, from_address: str = "worker-1@tlon.internal", **kwargs) -> Mail:
         return Mail.create(
@@ -279,8 +238,6 @@ class TestGuardianInbox:
         monkeypatch.setattr(adam._mailbox, "mark_read", controlled_mark_read)
 
         incoming = self._mail_to_adam()
-        # Simulate delivery: the mail sits unread in Adam's inbox, then
-        # the MAIL_DELIVERED event arrives (docs/design/mail.md: 落盘先于通知).
         inbox = Mailbox(tlon_paths.mail_database_file(), "adam")
         await inbox.append_inbox(incoming)
         assert [m.id for m in await inbox.unread()] == [incoming.id]
@@ -294,13 +251,11 @@ class TestGuardianInbox:
         await _wait_for(lambda: len(mails) == 1)
         reply = mails[0].payload
         assert reply.from_address == "adam@tlon.internal"
-        assert reply.to == ["worker-1@tlon.internal"]  # replies to the sender
-        assert reply.in_reply_to == incoming.id  # threading inherited
+        assert reply.to == ["worker-1@tlon.internal"]
+        assert reply.in_reply_to == incoming.id
         assert reply.thread_id == incoming.thread_id
         assert "收讫" in reply.content
 
-        # Reply acceptance precedes the asynchronous read mark. A reply
-        # notification cannot serve as the completion barrier for that write.
         assert [m.id for m in await inbox.unread()] == [incoming.id]
         allow_mark_read.set()
         await asyncio.wait_for(marked_read.wait(), timeout=2)
@@ -333,7 +288,6 @@ class TestGuardianInbox:
         await adam.shutdown()
 
     async def test_postmaster_mail_gets_no_reply(self, bus, tlon_paths):
-        """A bounce landing in Adam's inbox must not be answered (loop guard)."""
         registry = _RegistryStub({"worker-1": _worker()}, running={"worker-1"})
         adam = _make_adam(bus, registry, tlon_paths)
         mails: list[Event] = []

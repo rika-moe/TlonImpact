@@ -1,5 +1,3 @@
-"""Machine ingress is separate from the browser administration surface."""
-
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest

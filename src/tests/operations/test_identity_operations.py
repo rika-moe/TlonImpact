@@ -1,5 +1,3 @@
-"""Two entrances preserve private member identity and real on-disk state."""
-
 from pathlib import Path
 from unittest.mock import patch
 

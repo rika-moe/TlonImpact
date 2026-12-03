@@ -1,5 +1,3 @@
-"""Resolve aliases using configured agents, registered humans and gateway claims."""
-
 from collections.abc import Callable
 from typing import TYPE_CHECKING, TypedDict
 
@@ -21,7 +19,6 @@ logger = get_logger(__name__)
 
 
 class MemberAddress(TypedDict):
-    """Public addressing information, without private runtime identity details."""
 
     id: str
     name: str
@@ -29,15 +26,6 @@ class MemberAddress(TypedDict):
 
 
 class RecipientResolver:
-    """Map aliases to addresses and addresses to member identities.
-
-    Configuration includes sleeping agents. Humans become known through SQLite
-    registration, independent of active work. Retirement is checked by the
-    post office, including transactionally at local admission.
-
-    A supplied human_ids snapshot makes resolution database-free for a batch.
-    Without a snapshot, callers must run these synchronous queries in a worker.
-    """
 
     def __init__(
         self,
@@ -50,11 +38,6 @@ class RecipientResolver:
         self._external_owner = external_owner
 
     def list_members(self) -> list[MemberAddress]:
-        """List current local recipients without creating or waking mailboxes.
-
-        Candidates only discover addresses; normal delivery resolution determines
-        ownership, including configured-agent precedence and retirement.
-        """
         human_ids = set(self._store.known_human_ids())
         candidates = set(self._agent_info.get_all_ids()) | human_ids
         if self._agent_info.get_config("adam") is not None:
@@ -77,11 +60,6 @@ class RecipientResolver:
         return [members[address] for address in sorted(members)]
 
     def resolve_address(self, recipient: str, *, human_ids: set[str] | None = None) -> str | None:
-        """Resolve an explicit address, agent id/display name, or human name.
-
-        Full addresses still require existence validation through resolve_member.
-        Ambiguous agent display names are refused rather than choosing a member.
-        """
         name = recipient.lstrip("@")
         if is_mail_address(name):
             return name
@@ -103,10 +81,6 @@ class RecipientResolver:
         return None
 
     def resolve_member(self, address: str, *, human_ids: set[str] | None = None) -> str | None:
-        """Find the member or registered gateway owning an address.
-
-        Configured agents take precedence over humans with the same local part.
-        """
         local = member_id_for_address(address)
         if local is None:
             return self._external_owner(address) if self._external_owner else None

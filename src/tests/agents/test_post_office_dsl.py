@@ -1,5 +1,3 @@
-"""DSL mail shares rejection and unknown-result semantics with tool calls."""
-
 import asyncio
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
@@ -47,7 +45,6 @@ async def test_known_rule_rejection_is_terminal_and_aborts_later_actions(tmp_pat
     assert member._program_store.pending() == []
     member._logger.warning.assert_called_once()
     assert "missing@tlon.internal" in member._logger.warning.call_args.kwargs["error"]
-    # Same rejected run is terminal, rather than continually retried.
     assert await member._run_handler(member.spec.handlers[0], None, run_id="rejected")
     member._logger.warning.assert_called_once()
 

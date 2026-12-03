@@ -1,14 +1,3 @@
-"""Shared plumbing for the REST API handler mixins.
-
-``RestHandlerBase`` declares the constructor-injected attributes (set by
-``RESTAPIHandler.__init__`` in app.py) so the per-domain mixins can read
-them with mypy-checked types, and hosts the cross-domain helpers
-(``_json_response``).
-
-Runtime touchpoints are the tlon.api domain facades (ADR 0019); the
-server never imports runtime internals directly.
-"""
-
 import asyncio
 import json
 from typing import Any
@@ -29,11 +18,6 @@ from tlon_server.core.local_identity import LocalIdentity
 
 
 class RestHandlerBase:
-    """Attribute declarations + shared helpers for the domain mixins.
-
-    The aggregate ``RESTAPIHandler`` assigns every attribute in its
-    ``__init__``; the mixins only read them.
-    """
 
     client_gateway: ClientGateway
     members: MembersFacade | None
@@ -49,20 +33,9 @@ class RestHandlerBase:
     identity: LocalIdentity
     github_ingress: bool
     github_webhook_secret: str | None
-    # Active SSE streams: session_id -> frame queue (None sentinel ends
-    # the stream; see handle_events / handle_delete_session)
     _sse_queues: dict[str, asyncio.Queue[str | None]]
 
     def _json_response(self, data: Any, status: int = 200) -> web.Response:
-        """Create a JSON response.
-
-        Args:
-            data: Data to serialize
-            status: HTTP status code
-
-        Returns:
-            JSON response
-        """
         return web.Response(
             text=json.dumps(data, ensure_ascii=False, default=str),
             status=status,
@@ -71,7 +44,6 @@ class RestHandlerBase:
 
 
 def _parse_limit(request: web.Request, default: int = 100, maximum: int = 1000) -> int:
-    """Parse the `limit` query parameter with a cap."""
     try:
         return min(int(request.query.get("limit", default)), maximum)
     except ValueError:

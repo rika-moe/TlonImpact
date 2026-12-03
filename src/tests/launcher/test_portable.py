@@ -1,5 +1,3 @@
-"""Portable path ownership, authenticated duplicate launch, and real control lifecycle."""
-
 from __future__ import annotations
 
 import asyncio
@@ -197,7 +195,6 @@ def test_control_ready_duplicate_and_shutdown_errors(
             result = request_existing(layout.data, "open", timeout=10)
             assert result["status"] == "ready"
             assert result["url"].endswith("/ui/")
-            # A second launcher uses authenticated state and never starts a second runtime.
             from tlon_launcher.portable import main
 
             assert main(["--headless"], executable=layout.root / "Tlon.exe") == 0
@@ -310,7 +307,7 @@ def test_native_tray_dispatch_and_cleanup(
     watchdog = threading.Timer(5, worker.stop)
     watchdog.start()
     try:
-        tray.run(worker)  # type: ignore[arg-type] -- a deterministic worker for the native UI boundary.
+        tray.run(worker)  # type: ignore[arg-type]
     finally:
         watchdog.cancel()
     assert worker.joined

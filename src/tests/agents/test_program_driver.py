@@ -1,5 +1,3 @@
-"""Durable effects replay as values while unfinished work remains resumable."""
-
 import asyncio
 import time
 from pathlib import Path
@@ -106,7 +104,6 @@ async def test_state_read_freezes_branch_when_current_state_changes(store: Progr
         }
 
     program = '(if (state-get {:key "enabled"}) (model-call {:messages [{:role "user" :content "original"}] :max_tokens 1}) (model-call {:messages [{:role "user" :content "changed"}] :max_tokens 1}))'
-    # Simulate a crash after the read was committed but before model dispatch.
     adapter = driver(store).operations
     assert adapter is not None
     await adapter._executor.call(
@@ -183,7 +180,6 @@ async def test_expired_program_scope_stops_before_new_state_write(store: Program
 
 
 async def test_higher_order_effect_alias_replays_original_operations(store: ProgramStore) -> None:
-    """A passed operation retains its adapter identity and durable call ordering."""
     program = """(let [save state-put transform map]
       (transform save [{:key "first" :value 1} {:key "second" :value 2}]))"""
     first = await run_program(driver(store), program)

@@ -1,11 +1,3 @@
-/**
- * SSE event -> activity feed entry mapping (pure functions, unit-tested).
- *
- * Model and tool events describe ordinary host invocations. Lifecycle and
- * mail events come from their owning services. Unknown event types retain
- * the raw type name as their title.
- */
-
 import type { ServerEvent } from "../types";
 
 export type ActivityKind =
@@ -17,21 +9,15 @@ export type ActivityKind =
   | "system"
   | "unknown";
 
-/** One semantic feed row derived from a raw ServerEvent. */
 export interface ActivityEntry {
   kind: ActivityKind;
-  /** Human-readable one-liner, e.g. "林知遥 LLM request". */
   title: string;
-  /** Secondary fields, rendered dimmed. */
   detail?: string;
   agentId?: string;
-  /** Local receive time, ms since epoch (drives row time display). */
   timestamp: number;
-  /** The untouched source event (expandable JSON). */
   raw: ServerEvent;
 }
 
-/** Format a duration_ms payload field as seconds, e.g. 2300 -> "2.3s". */
 export function formatDurationMs(ms: number): string {
   return `${(ms / 1000).toFixed(1)}s`;
 }
@@ -52,13 +38,11 @@ function num(v: unknown): number | undefined {
   return typeof v === "number" && Number.isFinite(v) ? v : undefined;
 }
 
-/** Local part of a mail address ("guest@tlon.internal" -> "guest"). */
 function localPart(address: string): string {
   const at = address.indexOf("@");
   return at > 0 ? address.slice(0, at) : address;
 }
 
-/** Display name for the agent of an event: agent_name > name > agent_id. */
 function agentName(p: Payload): string {
   return str(p["agent_name"]) ?? str(p["name"]) ?? str(p["agent_id"]) ?? "?";
 }
@@ -102,7 +86,6 @@ function toolDetail(p: Payload): string | undefined {
   return parts.length > 0 ? parts.join(" · ") : undefined;
 }
 
-/** Map one ServerEvent to its activity feed entry. */
 export function toActivity(ev: ServerEvent): ActivityEntry {
   const p = payloadOf(ev);
   const agentId = str(p["agent_id"]);

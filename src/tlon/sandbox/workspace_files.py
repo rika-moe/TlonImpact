@@ -1,5 +1,3 @@
-"""Select the native handle-based workspace implementation."""
-
 import sys
 
 if sys.platform == "win32":

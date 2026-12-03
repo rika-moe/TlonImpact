@@ -11,7 +11,6 @@
                   (messages/user "Execute this plan using available tools; distinguish evidence from assumptions."))]
     (conversation/run (assoc options :messages history))))
 
-;; Sequential evidence gathering retains every prior request and tool result.
 (defn evidence-check [options]
   (let [first (conversation/run options)
         checking (messages/append (get first :messages)
@@ -23,7 +22,6 @@
     {:content (get result :content) :messages (messages/append comparing (messages/response result))
      :reason "cross-checked"}))
 
-;; Routing remains a local policy choice; the selected method is an ordinary function.
 (defn route [options]
   (let [method (get options :method "short-turn")]
     (if (= method "short-turn") (short-turn options)

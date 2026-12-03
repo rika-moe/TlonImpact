@@ -1,5 +1,3 @@
-"""Locate fixed built-in prototype IDs by their behavior display names."""
-
 from functools import cache
 from importlib import resources
 
@@ -9,7 +7,6 @@ from tlosure.edn import loads
 
 @cache
 def builtin_id(display_name: str) -> str:
-    """Return a package-carried prototype's stable ID from its metadata."""
     for entry in resources.files(PROTOTYPE_PACKAGE).iterdir():
         metadata = entry.joinpath("prototype.tlon")
         if not entry.is_dir() or not metadata.is_file():

@@ -1,5 +1,3 @@
-"""Evolution authority, shared projections and publication failure boundaries."""
-
 from pathlib import Path
 from unittest.mock import AsyncMock, Mock, patch
 

@@ -1,5 +1,3 @@
-"""Real HTTP regressions for malicious websites reaching the local WebUI API."""
-
 from collections.abc import AsyncIterator
 from pathlib import Path
 
@@ -34,7 +32,6 @@ async def test_initialization_then_another_browser_uses_same_identity(browser: T
     assert (await response.json())["reason"] == "identity_required"
     response = await browser.post("/identity", headers=WEBUI, json={"username": "xorsum"})
     assert response.status == 201
-    # No cookies or browser-local storage are required to recover the address.
     async with ClientSession() as second:
         response = await second.get(browser.make_url("/identity"), headers=WEBUI)
         assert await response.json() == {"username": "xorsum", "address": "xorsum@tlon.internal"}
@@ -94,7 +91,7 @@ async def test_native_eventsource_same_origin_exception_is_only_for_events(
     created = await browser.post("/identity", headers=WEBUI, json={"username": "alice"})
     assert created.status == 201
     response = await browser.get("/events", headers={"Sec-Fetch-Site": "same-origin"})
-    assert response.status == 404  # No gateway session, but passed the browser boundary.
+    assert response.status == 404
     assert_no_cors(response.headers)
     response = await browser.get("/inbox", headers={"Sec-Fetch-Site": "same-origin"})
     assert response.status == 403

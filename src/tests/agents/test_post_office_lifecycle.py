@@ -1,5 +1,3 @@
-"""Retirement and wake recovery are independent from notification delivery."""
-
 import asyncio
 import threading
 from pathlib import Path
@@ -168,7 +166,6 @@ async def test_shelved_unread_rescue_respects_member_cadence(tmp_path: Path, mon
     clock[0] = 220.0
     await registry._rescue_sleeping_mail()
     assert registry.event_bus.publish.await_args.args[0].type is EventType.AGENT_START_REQUEST
-    # If notification/start fails, the following recovery poll must still retry.
     registry.event_bus.publish.reset_mock()
     clock[0] = 250.0
     await registry._rescue_sleeping_mail()
@@ -205,8 +202,6 @@ async def test_cancelled_retirement_cleanup_can_be_retried(tmp_path: Path) -> No
     with pytest.raises(asyncio.CancelledError):
         await stopping
     assert registry._agents["worker"] is member
-    # Even a half-stopped runtime reporting a live session must finish
-    # cleanup; a durable retirement can no longer be treated as new work.
     member.is_busy = 1
     member.shutdown.side_effect = None
     assert await registry.stop_member("worker", "operator")

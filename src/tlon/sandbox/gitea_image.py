@@ -1,5 +1,3 @@
-"""Bundled development image recipe and ephemeral managed Gitea environment."""
-
 from __future__ import annotations
 
 import hashlib
@@ -15,7 +13,6 @@ import docker
 from docker.errors import ImageNotFound
 
 _BUILD_LOCK = threading.Lock()
-# Cold Node base pulls plus compiler/Python packages exceed the former CLI-only budget.
 GITEA_IMAGE_BUILD_TIMEOUT_SECONDS = 900
 
 _ASSETS = ("Dockerfile", "git-credential-tlon")
@@ -27,7 +24,6 @@ def _build_assets() -> dict[str, bytes]:
 
 
 def gitea_image_tag() -> str:
-    """Recipe identity changes whenever bundled build inputs change."""
     digest = hashlib.sha256()
     for name, content in _build_assets().items():
         digest.update(name.encode() + b"\0" + content + b"\0")
@@ -35,7 +31,6 @@ def gitea_image_tag() -> str:
 
 
 def ensure_gitea_image(client: docker.DockerClient, *, stop: threading.Event | None = None) -> str:
-    """Reuse a local recipe image or build it once using packaged assets."""
     started = time.monotonic()
 
     def check() -> None:
@@ -44,7 +39,6 @@ def ensure_gitea_image(client: docker.DockerClient, *, stop: threading.Event | N
         ) or time.monotonic() - started > GITEA_IMAGE_BUILD_TIMEOUT_SECONDS:
             raise RuntimeError("Gitea execution image build stopped or timed out")
 
-    # Members are assembled concurrently; only one thread builds the shared recipe.
     while not _BUILD_LOCK.acquire(timeout=0.1):
         check()
     try:
@@ -81,11 +75,6 @@ def ensure_gitea_image(client: docker.DockerClient, *, stop: threading.Event | N
 
 
 def execution_environment(url: str, username: str, token: str) -> dict[str, str]:
-    """Build ephemeral auth for both native tea and Git's credential protocol.
-
-    URL is the internal service origin, not Gitea's browser ROOT_URL. Tokens
-    remain environment values, never command arguments or repository config.
-    """
     parsed = urlsplit(url)
     if (
         parsed.scheme not in {"http", "https"}
@@ -109,8 +98,6 @@ def execution_environment(url: str, username: str, token: str) -> dict[str, str]
         "TLON_GITEA_TOKEN": token,
         "GITEA_INSTANCE_URL": origin,
         "GITEA_TOKEN": token,
-        # tea probes/creates its config directory even with environment auth.
-        # /tmp is per-execution tmpfs, never the persistent workspace.
         "XDG_CONFIG_HOME": "/tmp/tlon-config",
         "npm_config_cache": "/tmp/npm-cache",
         "PIP_CACHE_DIR": "/tmp/pip-cache",

@@ -1,5 +1,3 @@
-"""Packaged initial society reaches the real server without LLM or Docker work."""
-
 import re
 from pathlib import Path
 from typing import Any
@@ -27,11 +25,6 @@ async def _list_agents(base_url: str) -> list[dict[str, Any]]:
 async def test_initial_society_served_with_local_contacts_and_preserved_on_restart(
     tmp_path: Path,
 ) -> None:
-    """Two real homes receive independent addresses; restarts preserve human edits.
-
-    No letter is sent to a seeded member: bootstrapping and HTTP discovery
-    must work without a model call, an API key, or a sandbox container.
-    """
     home_a = tmp_path / "home-a"
     home_b = tmp_path / "home-b"
     async with _server(home_a) as (url, app):

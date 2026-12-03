@@ -1,24 +1,3 @@
-"""Persona service — member-authored edits to its own IDENTITY/SOUL files (ADR 0024).
-
-Persona files live on the host at ``~/.tlon/{agent_id}/config/`` — outside the
-container ``/workspace`` the filesystem tools are locked into — so self-editing
-needs this host-side service. The owning ``agent_id`` is bound at construction
-(never a schema parameter): structurally, a member can only rewrite its own
-IDENTITY.md / SOUL.md. RULES.md is deliberately absent from the ``file`` enum
-— behavioral constraints stay human-edited (docs/design/identity.md).
-
-Every successful rewrite appends a ``persona_update`` record to the member's
-``ledger.jsonl`` (agent_id / file / sha256 / bytes) — the trust gate is
-accountability, not approval (ADR 0024 决策 2). An append failure is logged
-and surfaced in the operation result message (audit failures never pass silently);
-the file write itself already succeeded, so the result stays a success.
-
-The read side needs no tool: the member's own IDENTITY/SOUL are injected into
-its system prompt by ``prompt_builder.build_identity``, and context assembly
-(context_builder.py) rebuilds the cached prompt on persona-file mtime change,
-so an edit takes effect at the next assembly.
-"""
-
 import hashlib
 from datetime import UTC, datetime
 from pathlib import Path
@@ -31,39 +10,21 @@ from tlon.operations.schema import InputError
 
 logger = get_logger(__name__)
 
-#: Logical file names exposed to the LLM — no path semantics leak into the
-#: schema; the host path is resolved internally via TlonPaths.
 PERSONA_FILES = ("identity", "soul")
 
 
 class PersonaService:
-    """Service to rewrite the owning member's own IDENTITY.md or SOUL.md.
-
-    Full-content replacement (the member composes the new text wholesale).
-    The target agent is fixed at construction; the schema carries no
-    ``agent_id`` parameter, so touching another member's persona files is
-    structurally impossible.
-    """
 
     def __init__(self, tlon_paths: TlonPaths, agent_id: str) -> None:
-        """Initialize the member-bound service.
-
-        Args:
-            tlon_paths: Path resolver for the host-side persona files
-            agent_id: Owning agent id — the only member whose persona
-                files this service instance can ever write
-        """
         self._tlon_paths = tlon_paths
         self._agent_id = agent_id
 
     def _resolve(self, file: str) -> tuple[Path, str]:
-        """Map the logical file name to its host path and display name."""
         if file == "identity":
             return self._tlon_paths.agent_identity_file(self._agent_id), "IDENTITY.md"
         return self._tlon_paths.agent_soul_file(self._agent_id), "SOUL.md"
 
     async def update(self, **kwargs: Any) -> dict[str, Any]:
-        """Rewrite one of the owning member's persona files (full replacement)."""
         file = str(kwargs.get("file") or "").strip()
         if file not in PERSONA_FILES:
             raise InputError(
@@ -86,13 +47,6 @@ class PersonaService:
         }
 
     async def _record_audit(self, file: str, content_bytes: bytes) -> str:
-        """Append the persona_update audit record to the member's ledger.
-
-        Returns the message suffix: empty on success, an explicit
-        「留痕失败」 note on failure — the file write already succeeded and
-        the result stays a success, but an audit failure never passes
-        silently.
-        """
         record = {
             "ts": datetime.now(UTC).isoformat(),
             "event": "persona_update",

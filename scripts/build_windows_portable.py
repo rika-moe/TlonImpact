@@ -1,5 +1,3 @@
-"""Build and validate the Windows x64 folder distribution; no user data ships."""
-
 from __future__ import annotations
 
 import os

@@ -1,5 +1,3 @@
-"""Durable signed Gitea notifications delivered through the ordinary post office."""
-
 import asyncio
 import hashlib
 import hmac
@@ -69,7 +67,6 @@ class GiteaWebhookCoordinator:
         self._status.update(state="unavailable", message=message)
 
     async def recover(self) -> None:
-        """Resume accepted mail even if Docker or callback startup is unavailable."""
         if not self._store.database.exists() or self._task is not None:
             return
         try:
@@ -293,7 +290,6 @@ class GiteaWebhookCoordinator:
                                 return None
                             assert self._transport is not None
                             with FileLock(self._paths.gitea_lock_file(), timeout=5):
-                                # Each synchronization has a fresh bounded budget.
                                 assert self._remote is not None
                                 self._remote.renew(StartupControl(self._worker_stop))
                                 repos = self._remote.sync(
@@ -312,7 +308,6 @@ class GiteaWebhookCoordinator:
                             state="unavailable", message="Webhook configuration failed; retry pending"
                         )
             try:
-                # Already accepted mail remains recoverable even when Gitea is offline.
                 await self._deliver()
                 self._status.update(await asyncio.to_thread(self._store.status))
             except Exception:

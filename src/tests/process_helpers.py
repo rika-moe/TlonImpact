@@ -1,5 +1,3 @@
-"""Own test subprocess trees, including descendants surviving their launcher."""
-
 import asyncio
 import contextlib
 import os
@@ -9,12 +7,10 @@ import sys
 from typing import Any
 from uuid import uuid4
 
-# Joining the Windows job must precede execution of code that can spawn children.
 _GATE = "import sys; sys.stdin.buffer.read(1) == b'1' or sys.exit(1); exec(sys.argv[1])"
 
 
 class ProcessTree:
-    """A POSIX process group or a Windows job owned by the test controller."""
 
     def __init__(self, proc: asyncio.subprocess.Process, job: Any = None) -> None:
         self.proc = proc
@@ -71,22 +67,18 @@ class ProcessTree:
             proc.stdin.close()
             return cls(proc, job)
         except BaseException:
-            # Cancellation during gate release may already have started descendants.
             if proc is not None:
                 cls(proc, job).kill()
             if job is not None:
                 job.Close()
             if proc is not None:
-                # Assignment itself may have failed, leaving the gated root outside the job.
                 with contextlib.suppress(ProcessLookupError):
                     proc.kill()
                 await asyncio.wait_for(proc.communicate(), 5.0)
             raise
 
     def request_stop(self) -> None:
-        """Send the platform's cooperative console signal, even after parent exit."""
         if sys.platform == "win32":
-            # Process.send_signal skips exited parents; their console group may live on.
             with contextlib.suppress(OSError):
                 os.kill(self.proc.pid, signal.CTRL_BREAK_EVENT)
         else:
@@ -94,7 +86,6 @@ class ProcessTree:
                 os.killpg(self.proc.pid, signal.SIGTERM)
 
     def kill(self) -> None:
-        """Terminate all members, including orphaned descendants."""
         if self._job is not None:
             import win32job
 
@@ -104,7 +95,6 @@ class ProcessTree:
                 os.killpg(self.proc.pid, signal.SIGKILL)
 
     def close(self) -> None:
-        """Release the sole job handle; closing also kills remaining members."""
         if self._job is not None:
             self._job.Close()
             self._job = None

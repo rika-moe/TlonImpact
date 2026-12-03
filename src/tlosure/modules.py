@@ -1,9 +1,3 @@
-"""Explicit, effect-free module linking for tlosure programs.
-
-Sources are supplied by the host; loading never performs file I/O or invokes
-host builtins. Linked closures run in the caller's ordinary evaluator budget.
-"""
-
 import re
 from dataclasses import dataclass
 from typing import Any
@@ -18,7 +12,7 @@ _BINDING = re.compile(r"[a-zA-Z_][a-zA-Z0-9_!?*-]*\Z")
 
 
 class ModuleError(EvalError):
-    """Invalid source package, import, export or entry point."""
+    pass
 
 
 @dataclass(frozen=True)
@@ -119,14 +113,12 @@ def _parse(path: str, source: str, builtins: dict[str, Builtin]) -> _Module:
 
 @dataclass(frozen=True)
 class ModulePackage:
-    """Linked module sources and their explicitly exported closures."""
 
     sources: dict[str, str]
     exports: dict[str, Closure]
 
     @classmethod
     def from_sources(cls, sources: dict[str, str], builtins: dict[str, Builtin]) -> "ModulePackage":
-        """Validate and link a closed source package without running its code."""
         try:
             return cls._link(dict(sources), builtins)
         except (EDNParseError, EvalError) as exc:
@@ -182,7 +174,6 @@ class ModulePackage:
         return cls(sources, exports)
 
     def entry(self, name: str) -> Closure:
-        """Resolve an exported entry accepting exactly one event argument."""
         closure = self.exports.get(name)
         if closure is None:
             raise ModuleError(f"unknown or private entry: {name}")

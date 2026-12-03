@@ -1,14 +1,3 @@
-"""Tests for the metrics pillar (tlon.base.metrics).
-
-Covers:
-a) init_metrics / shutdown_metrics idempotency.
-b) Event -> metric mapping for every subscribed event type.
-c) Cardinality discipline (only low-cardinality attribute keys/values).
-d) Exception isolation: a failing instrument never breaks the handler.
-e) snapshot() structure (counters and the duration histogram).
-f) REST /metrics endpoint: 200 with a service, 503 without.
-"""
-
 import asyncio
 import json
 from pathlib import Path
@@ -34,11 +23,8 @@ ALLOWED_ATTRIBUTE_KEYS = {"agent", "kind", "agent_id", "tool_name", "endorser", 
 
 @pytest.fixture
 def metric_setup(monkeypatch: pytest.MonkeyPatch) -> tuple[InMemoryMetricReader, MetricsService]:
-    """Install an isolated MeterProvider and build a MetricsService on it."""
     reader = InMemoryMetricReader()
     provider = MeterProvider(metric_readers=[reader])
-    # Bypass OTel's one-time set_meter_provider guard (same pattern as
-    # the tracing tests with trace._TRACER_PROVIDER)
     monkeypatch.setattr(metrics_internal, "_METER_PROVIDER", provider)
     service = MetricsService(event_bus=EventBus(), reader=reader)
     return reader, service
@@ -53,18 +39,15 @@ def _make_mail(from_address: str = "gu-yanxi@tlon.internal") -> Mail:
 
 
 def _point(snapshot: dict[str, Any], name: str, **attrs: str) -> dict[str, Any] | None:
-    """Find the single data point of `name` whose attributes match `attrs`."""
     for point in snapshot["metrics"][name]["points"]:
         if all(point["attributes"].get(k) == v for k, v in attrs.items()):
             return point
     return None
 
 
-# ── init / shutdown ──
 
 
 def test_init_metrics_idempotent(monkeypatch: pytest.MonkeyPatch) -> None:
-    """init_metrics installs one provider + reader; repeated calls reuse them."""
     monkeypatch.setattr(metrics_module, "_initialized", False)
     monkeypatch.setattr(metrics_module, "_reader", None)
     try:
@@ -76,19 +59,15 @@ def test_init_metrics_idempotent(monkeypatch: pytest.MonkeyPatch) -> None:
         assert metrics_module.get_metric_reader() is reader
     finally:
         metrics_module.shutdown_metrics()
-        # shutdown_metrics resets the flags but the OTel global provider
-        # stays; restore isolation for other tests
         monkeypatch.setattr(metrics_module, "_initialized", False)
         monkeypatch.setattr(metrics_module, "_reader", None)
 
 
-# ── Event -> metric mapping ──
 
 
 async def test_mail_new_counts_sent_without_obsolete_bounce_metric(
     metric_setup: tuple[InMemoryMetricReader, MetricsService],
 ) -> None:
-    """Postmaster digest mail is sent mail, never a synthetic bounce."""
     _, service = metric_setup
     service._on_mail_new(Event(type=EventType.MAIL_NEW, payload=_make_mail(), source="gu-yanxi"))
     service._on_mail_new(
@@ -106,7 +85,6 @@ async def test_mail_new_counts_sent_without_obsolete_bounce_metric(
 async def test_mail_delivered_counts_by_member_kind(
     metric_setup: tuple[InMemoryMetricReader, MetricsService],
 ) -> None:
-    """MAIL_DELIVERED tags the recipient kind (agent|human), never the full id."""
     _, service = metric_setup
     mail = _make_mail()
     service._on_mail_delivered(
@@ -132,7 +110,6 @@ async def test_mail_delivered_counts_by_member_kind(
 async def test_agent_lifecycle_counters(
     metric_setup: tuple[InMemoryMetricReader, MetricsService],
 ) -> None:
-    """AGENT_STARTED/WOKEN/SLEEPING/STOPPED/RETIRED each increment their counter."""
     _, service = metric_setup
     cases = [
         (EventType.AGENT_STARTED, service._on_agent_started, "tlon.agent.started"),
@@ -152,7 +129,6 @@ async def test_agent_lifecycle_counters(
 async def test_llm_response_counts_call_and_records_duration(
     metric_setup: tuple[InMemoryMetricReader, MetricsService],
 ) -> None:
-    """AGENT_LLM_RESPONSE increments tlon.llm.calls and records the histogram."""
     _, service = metric_setup
     payload = {"agent_id": "gu-yanxi", "model": "m", "duration_ms": 120}
     service._on_llm_response(Event(type=EventType.AGENT_LLM_RESPONSE, payload=payload, source="s"))
@@ -176,7 +152,6 @@ async def test_llm_response_counts_call_and_records_duration(
 async def test_llm_response_adds_token_counters(
     metric_setup: tuple[InMemoryMetricReader, MetricsService],
 ) -> None:
-    """AGENT_LLM_RESPONSE token fields accumulate per {agent_id, model}."""
     _, service = metric_setup
     payload = {
         "agent_id": "gu-yanxi",
@@ -201,14 +176,12 @@ async def test_llm_response_adds_token_counters(
     assert _point(snapshot, "tlon.llm.prompt_tokens", **attrs)["value"] == 1500
     assert _point(snapshot, "tlon.llm.completion_tokens", **attrs)["value"] == 400
     assert _point(snapshot, "tlon.llm.cached_tokens", **attrs)["value"] == 800
-    # cache_write_tokens stayed 0 across both calls: the counter stays unrecorded
     assert "tlon.llm.cache_write_tokens" not in snapshot["metrics"]
 
 
 async def test_llm_response_without_token_fields_is_safe(
     metric_setup: tuple[InMemoryMetricReader, MetricsService],
 ) -> None:
-    """A payload without token fields counts the call but no token counter."""
     _, service = metric_setup
     service._on_llm_response(
         Event(
@@ -232,7 +205,6 @@ async def test_llm_response_without_token_fields_is_safe(
 async def test_tool_counters(
     metric_setup: tuple[InMemoryMetricReader, MetricsService],
 ) -> None:
-    """TOOL_EXECUTE_END / TOOL_ERROR count by tool_name."""
     _, service = metric_setup
     service._on_tool_execute_end(
         Event(
@@ -257,7 +229,6 @@ async def test_tool_counters(
 async def test_mail_endorsed_counts_by_endorser(
     metric_setup: tuple[InMemoryMetricReader, MetricsService],
 ) -> None:
-    """MAIL_ENDORSED increments tlon.mail.endorsements by endorser ()."""
     _, service = metric_setup
     service._on_mail_endorsed(
         Event(
@@ -275,13 +246,11 @@ async def test_mail_endorsed_counts_by_endorser(
     assert _point(snapshot, "tlon.mail.endorsements", endorser="unknown")["value"] == 1
 
 
-# ── Cardinality discipline ──
 
 
 async def test_no_high_cardinality_attributes(
     metric_setup: tuple[InMemoryMetricReader, MetricsService],
 ) -> None:
-    """No mail id / session id / trace id leaks into metric attributes."""
     _, service = metric_setup
     mail = _make_mail()
     service._on_mail_new(Event(type=EventType.MAIL_NEW, payload=mail, source="gu-yanxi"))
@@ -308,13 +277,11 @@ async def test_no_high_cardinality_attributes(
             assert "human:alice" not in point["attributes"].values()
 
 
-# ── Exception isolation ──
 
 
 async def test_handler_failure_does_not_propagate(
     metric_setup: tuple[InMemoryMetricReader, MetricsService],
 ) -> None:
-    """A raising instrument is swallowed (warning logged), the handler returns."""
     _, service = metric_setup
     broken = MagicMock()
     broken.add.side_effect = RuntimeError("instrument exploded")
@@ -325,13 +292,12 @@ async def test_handler_failure_does_not_propagate(
         payload={"agent_id": "a", "tool_name": "mail-send"},
         source="a",
     )
-    service._on_tool_error(event)  # must not raise
+    service._on_tool_error(event)
 
 
 async def test_malformed_payloads_do_not_raise(
     metric_setup: tuple[InMemoryMetricReader, MetricsService],
 ) -> None:
-    """None / wrong-shaped payloads degrade to 'unknown' attributes, no crash."""
     _, service = metric_setup
     service._on_agent_started(Event(type=EventType.AGENT_STARTED, payload=None, source="s"))
     service._on_llm_response(Event(type=EventType.AGENT_LLM_RESPONSE, payload=None, source="s"))
@@ -339,19 +305,16 @@ async def test_malformed_payloads_do_not_raise(
 
     snapshot = service.snapshot()
     assert _point(snapshot, "tlon.agent.started", agent_id="unknown")["value"] == 1
-    # A None payload has no duration_ms: the call counts, the histogram doesn't
     assert _point(snapshot, "tlon.llm.calls", agent_id="unknown")["value"] == 1
     assert "tlon.llm.duration_ms" not in snapshot["metrics"]
     assert _point(snapshot, "tlon.mail.delivered", kind="agent")["value"] == 1
 
 
-# ── Snapshot structure ──
 
 
 async def test_snapshot_structure(
     metric_setup: tuple[InMemoryMetricReader, MetricsService],
 ) -> None:
-    """snapshot() is JSON-serializable with the documented entry shape."""
     _, service = metric_setup
     service._on_mail_new(Event(type=EventType.MAIL_NEW, payload=_make_mail(), source="gu-yanxi"))
     service._on_llm_response(
@@ -363,7 +326,7 @@ async def test_snapshot_structure(
     )
 
     snapshot = service.snapshot()
-    json.dumps(snapshot)  # must not raise
+    json.dumps(snapshot)
 
     counter = snapshot["metrics"]["tlon.mail.sent"]
     assert counter["type"] == "counter"
@@ -376,19 +339,16 @@ async def test_snapshot_structure(
 
 
 async def test_snapshot_without_reader_is_empty() -> None:
-    """A service without a reader snapshots to an empty metrics dict."""
     service = MetricsService(event_bus=EventBus(), reader=InMemoryMetricReader())
     service._reader = None
     assert service.snapshot() == {"metrics": {}}
 
 
-# ── Lifecycle (subscribe / unsubscribe) ──
 
 
 async def test_initialize_subscribes_and_shutdown_unsubscribes(
     metric_setup: tuple[InMemoryMetricReader, MetricsService],
 ) -> None:
-    """initialize() registers one handler per mapped event type on the bus."""
     _, service = metric_setup
     bus = service.event_bus
     await service.initialize()
@@ -414,13 +374,11 @@ async def test_initialize_subscribes_and_shutdown_unsubscribes(
     assert all(not handlers for handlers in bus._subscribers.values())
 
 
-# ── REST endpoint ──
 
 
 async def test_rest_metrics_200(
     metric_setup: tuple[InMemoryMetricReader, MetricsService],
 ) -> None:
-    """GET /metrics returns the service snapshot."""
     _, service = metric_setup
     service._on_mail_new(Event(type=EventType.MAIL_NEW, payload=_make_mail(), source="gu-yanxi"))
     handler = RESTAPIHandler(
@@ -439,7 +397,6 @@ async def test_rest_metrics_200(
 
 
 async def test_rest_metrics_503_when_unavailable() -> None:
-    """GET /metrics returns 503 when no observability facade is injected."""
     handler = RESTAPIHandler(
         None,
         identity=make_identity(),
@@ -452,7 +409,6 @@ async def test_rest_metrics_503_when_unavailable() -> None:
     assert body["status"] == "error"
 
 
-# ── Container resource gauges (pull source, issue #24) ──
 
 _CONTAINER_STATS = {
     "gu-yanxi": {"memory_bytes": 100.0, "memory_limit_bytes": 512.0, "cpu_percent": 25.0},
@@ -464,7 +420,6 @@ _CONTAINER_STATS = {
 def container_metric_setup(
     monkeypatch: pytest.MonkeyPatch,
 ) -> tuple[InMemoryMetricReader, MetricsService, dict[str, dict[str, float]]]:
-    """MetricsService wired to a fake container-stats provider."""
     reader = InMemoryMetricReader()
     provider = MeterProvider(metric_readers=[reader])
     monkeypatch.setattr(metrics_internal, "_METER_PROVIDER", provider)
@@ -478,7 +433,6 @@ async def test_container_gauges_report_per_agent_values(
         InMemoryMetricReader, MetricsService, dict[str, dict[str, float]]
     ],
 ) -> None:
-    """Per-container gauges carry one point per agent with the provider's values."""
     _, service, _ = container_metric_setup
 
     snapshot = service.snapshot()
@@ -495,7 +449,6 @@ async def test_society_gauges_report_totals(
         InMemoryMetricReader, MetricsService, dict[str, dict[str, float]]
     ],
 ) -> None:
-    """Society-level gauges aggregate: total memory + running container count."""
     _, service, _ = container_metric_setup
 
     snapshot = service.snapshot()
@@ -512,7 +465,6 @@ async def test_container_gauges_follow_provider_state(
         InMemoryMetricReader, MetricsService, dict[str, dict[str, float]]
     ],
 ) -> None:
-    """Gauges pull at collection time: mutated provider state shows up on re-snapshot."""
     _, service, stats = container_metric_setup
     stats.clear()
     stats["adam"] = {"memory_bytes": 42.0, "memory_limit_bytes": 512.0, "cpu_percent": 1.0}
@@ -527,7 +479,6 @@ async def test_container_gauges_follow_provider_state(
 async def test_no_container_provider_means_no_gauges(
     metric_setup: tuple[InMemoryMetricReader, MetricsService],
 ) -> None:
-    """Without a container_stats provider the gauges don't exist (no crash)."""
     _, service = metric_setup
 
     snapshot = service.snapshot()

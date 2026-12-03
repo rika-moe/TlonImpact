@@ -1,5 +1,3 @@
-"""Strict JSON encoding and pure assertions remain host independent."""
-
 import json
 from typing import Any
 

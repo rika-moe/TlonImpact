@@ -1,5 +1,3 @@
-"""Host clock read, independent of execution devices."""
-
 from datetime import datetime
 from typing import Any
 

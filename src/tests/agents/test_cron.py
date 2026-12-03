@@ -1,5 +1,3 @@
-"""Declared cron mails preserve static content and isolate delivery failures."""
-
 import asyncio
 import threading
 from collections.abc import AsyncIterator, Callable
@@ -25,7 +23,6 @@ REPORTER_ID = "newspaper"
 
 
 class _AgentInfoStub(AgentInfoProvider):
-    """Read-only member enumeration for the scheduler."""
 
     def __init__(self, agent_ids: list[str]) -> None:
         self._agents = {aid: AgentConfig(id=aid, name=aid) for aid in agent_ids}
@@ -70,7 +67,6 @@ def _scheduler(
 
 
 def _make_human(tmp_path: Path, username: str) -> None:
-    """A "known human" is registered in the persistent mail store."""
     MailStore(TlonPaths(home=tmp_path).mail_database_file()).register_member(f"human:{username}")
 
 
@@ -144,7 +140,7 @@ class TestDeclaredEntries:
         bus.subscribe(EventType.MAIL_NEW, lambda e: sent.append(e))
 
         await scheduler.initialize()
-        await _wait_for(lambda: len(sent) >= 2)  # fires repeatedly, not once
+        await _wait_for(lambda: len(sent) >= 2)
 
         mail: Mail = sent[0].payload
         assert sent[0].source == POSTMASTER_ADDRESS
@@ -318,7 +314,7 @@ class TestRunLoop:
         await scheduler.initialize()
         await _wait_for(lambda: len(sent) == 1)
 
-        assert calls >= 2  # the loop survived the first tick's failure
+        assert calls >= 2
         await scheduler.shutdown()
 
     async def test_broken_entry_does_not_starve_other_entry(

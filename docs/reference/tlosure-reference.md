@@ -21,7 +21,7 @@ tlosure（[src/tlosure/](../../src/tlosure/)）是 Tlon 行为 DSL 的**语言�
 | 映射 | `{:a 1 :b 2}` | dict；必须偶数个表单项，否则报解析错误 |
 | 注释 | `; 到行尾` | 跳过；逗号视为空白 |
 
-要点（[src/tlosure/edn.py](../../src/tlosure/edn.py) 模块 docstring）：
+要点（实现见 [src/tlosure/edn.py](../../src/tlosure/edn.py)）：
 
 - `(...)` 与 `[...]` 语义不同：列表是表达式，向量是数据。宿主 schema 中所有表达式位置都必须写成 `(...)` 形式。
 - `Keyword`、`Symbol`、普通字符串是三种不同类型：`:mode :react` 与 `:mode "react"` 下游可区分；`=` 比较时 `:a` ≠ `"a"`（[src/tlosure/builtins.py](../../src/tlosure/builtins.py) 的 `_value_equal`）。
@@ -137,28 +137,28 @@ tlosure（[src/tlosure/](../../src/tlosure/)）是 Tlon 行为 DSL 的**语言�
 <!-- BEGIN GENERATED: dsl-builtins-core -->
 `CORE_BUILTINS`（20 个，按源码定义顺序）：（本区块由 `scripts/gen_reference_docs.py` 生成，勿手改；改了会被 `--check` 打回）
 
-| 名称 | pure | 说明 |
-|---|---|---|
-| `map` | 是 | Apply a function to each vector element, returning a vector. |
-| `filter` | 是 | Return vector elements whose predicate result is truthy. |
-| `reduce` | 是 | Fold a vector left with a function and an explicit initial value. |
-| `assert` | 是 | Reject invalid data without introducing a host effect. |
-| `integer?` | 是 | Test for an integer value, excluding booleans. |
-| `json-encode` | 是 | Encode strict JSON data, accepting EDN keywords only as object keys. |
-| `assoc` | 是 | Return a map/vector copy with key-value pairs applied in order. |
-| `dissoc` | 是 | Return a map copy without the supplied keys; missing keys are harmless. |
-| `conj` | 是 | Append to a vector, or add two-element entry vectors to a map copy. |
-| `keys` | 是 | Return map keys in insertion order. |
-| `vals` | 是 | Return map values in insertion order, matching ``keys``. |
-| `=` | 是 |  |
-| `not` | 是 |  |
-| `contains?` | 是 |  |
-| `get` | 是 | Read ``key`` from a dict payload; missing keys yield ``default``. |
-| `str` | 是 | Concatenate arguments into one string. |
-| `split` | 是 | Split a string on a separator into a vector of strings. |
-| `join` | 是 | Join a vector of strings with a separator into one string. |
-| `substring` | 是 | ``s[start:end]`` — Python slice semantics, total by construction. |
-| `count` | 是 | Item count of a vector / map / string; ``nil`` counts as 0. |
+| 名称 | pure |
+|---|---|
+| `map` | 是 |
+| `filter` | 是 |
+| `reduce` | 是 |
+| `assert` | 是 |
+| `integer?` | 是 |
+| `json-encode` | 是 |
+| `assoc` | 是 |
+| `dissoc` | 是 |
+| `conj` | 是 |
+| `keys` | 是 |
+| `vals` | 是 |
+| `=` | 是 |
+| `not` | 是 |
+| `contains?` | 是 |
+| `get` | 是 |
+| `str` | 是 |
+| `split` | 是 |
+| `join` | 是 |
+| `substring` | 是 |
+| `count` | 是 |
 <!-- END GENERATED: dsl-builtins-core -->
 
 `=` 是任意元比较，按 `_value_equal` 判定：`Keyword` / `Symbol` / `str` 三种字符串类型互不相等。`get` 是 total 的——目标不是 dict 也返回 `default`，永不对畸形负载抛错；`contains?` 对非向量/字符串目标抛 `EvalError`。
@@ -170,19 +170,19 @@ tlosure（[src/tlosure/](../../src/tlosure/)）是 Tlon 行为 DSL 的**语言�
 <!-- BEGIN GENERATED: dsl-builtins-arithmetic -->
 `ARITHMETIC_BUILTINS`（11 个，按源码定义顺序）：（本区块由 `scripts/gen_reference_docs.py` 生成，勿手改；改了会被 `--check` 打回）
 
-| 名称 | pure | 说明 |
-|---|---|---|
-| `+` | 是 |  |
-| `-` | 是 |  |
-| `*` | 是 |  |
-| `/` | 是 | Left-fold float division: ``(/ a b c)`` = ``a / b / c``. |
-| `quot` | 是 | Integer quotient truncated toward zero, without float precision loss. |
-| `inc` | 是 |  |
-| `dec` | 是 |  |
-| `<` | 是 |  |
-| `>` | 是 |  |
-| `<=` | 是 |  |
-| `>=` | 是 |  |
+| 名称 | pure |
+|---|---|
+| `+` | 是 |
+| `-` | 是 |
+| `*` | 是 |
+| `/` | 是 |
+| `quot` | 是 |
+| `inc` | 是 |
+| `dec` | 是 |
+| `<` | 是 |
+| `>` | 是 |
+| `<=` | 是 |
+| `>=` | 是 |
 <!-- END GENERATED: dsl-builtins-arithmetic -->
 
 ## 4. 错误模型

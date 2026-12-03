@@ -1,16 +1,3 @@
-"""Tests for the ExecutionDevice interface and AuditedExecutionDevice.
-
-Covers:
-a) DockerRuntime structurally satisfies the runtime_checkable Protocol.
-b) AuditedExecutionDevice passes run arguments/results through untouched.
-c) Every run emits a ``device_exec`` structlog event and a ``device.exec``
-   span with creation-time and end-of-run attributes.
-d) The span path is safe without an initialized tracer provider
-   (NonRecordingSpan).
-e) read_file / write_file / file_exists / close pass through (audit scope
-   is exec only).
-"""
-
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -32,7 +19,6 @@ from tlon.sandbox.docker_runtime import DockerRuntime
 
 
 class _FakeDevice:
-    """In-memory ExecutionDevice recording every call."""
 
     def __init__(self, result: ExecutionResult | None = None) -> None:
         self.result = result or ExecutionResult(exit_code=0, stdout="ok", stderr="")
@@ -67,7 +53,6 @@ class _FakeDevice:
 def test_docker_runtime_satisfies_execution_device_protocol(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """isinstance check against the runtime_checkable Protocol."""
     monkeypatch.setattr(DockerRuntime, "_create_client", lambda self: MagicMock())
     runtime = DockerRuntime(
         DockerRuntimeConfig(), agent_id="dev-001", tlon_paths=TlonPaths(home=tmp_path)
@@ -131,12 +116,10 @@ async def test_run_truncates_command_in_audit_records() -> None:
 
     event = next(log for log in logs if log["event"] == "device_exec")
     assert event["command"] == "x" * 200
-    # The full command still reaches the inner device untouched.
     assert inner.run_calls[0][0] == long_command
 
 
 async def test_run_without_tracer_provider_is_safe() -> None:
-    """No initialized provider → NonRecordingSpan; set_attribute is a no-op."""
     device = AuditedExecutionDevice(_FakeDevice(), agent_id="a-1")
 
     result = await device.run("echo hi")
@@ -178,5 +161,5 @@ async def test_file_io_and_close_pass_through() -> None:
     assert inner.read_calls == ["/workspace/a.txt"]
     assert inner.write_calls == [("/workspace/a.txt", b"data")]
     assert inner.exists_calls == ["/workspace/a.txt"]
-    assert inner.closed == 2  # pass-through; idempotence is the inner device's job
-    assert inner.run_calls == []  # file I/O is not audited as exec
+    assert inner.closed == 2
+    assert inner.run_calls == []

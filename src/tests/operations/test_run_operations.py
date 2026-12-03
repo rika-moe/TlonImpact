@@ -1,5 +1,3 @@
-"""Program result reads are member-bound and frozen as operation receipts."""
-
 from pathlib import Path
 
 import pytest
@@ -30,7 +28,6 @@ async def test_read_is_frozen_on_replay(tmp_path: Path, disk: bool) -> None:
     if path is not None:
         store = ProgramStore(path, build_id="test")
 
-    # Removing the query implementation proves recovery uses its receipt, not a new read.
     def unavailable(run_id: str) -> dict[str, object]:
         raise AssertionError("must replay saved result")
 

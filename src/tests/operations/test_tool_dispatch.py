@@ -1,5 +1,3 @@
-"""The program batch is composition; only indexed leaf effects are durable."""
-
 import json
 import sqlite3
 from pathlib import Path
@@ -300,9 +298,6 @@ async def test_revoked_fresh_tool_blocks_before_model_feedback(store: ProgramSto
     ):
         await dispatch.execute(batch(1), context)
     assert calls == []
-    # Revocation is a host blocker, never a tool failure appended to a later
-    # model request. Restoring authority therefore cannot reinterpret a
-    # previously reported rejection as a newly executed effect.
     catalog.extend(original)
     with bind_execution(ExecutionScope(store, "root", 30, "output")):
         assert (await dispatch.execute(batch(1), context))[0]["success"]

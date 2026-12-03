@@ -1,5 +1,3 @@
-"""Public society observations and member-private mail statistics."""
-
 from typing import Any
 
 from tlon.base.tracing.trace_store import TraceRecord, TraceStore
@@ -103,7 +101,6 @@ def make_observability_operations(
     metrics_snapshot: MetricsSnapshot | None = None,
     trace_store: TraceStore | None = None,
 ) -> tuple[Operation, ...]:
-    """Bind only read ports; public reputation/traces retain cross-member access."""
 
     async def metrics(context: CallContext, args: dict[str, Any]) -> dict[str, Any]:
         if metrics_snapshot is None:
@@ -265,7 +262,6 @@ def make_observability_operations(
 
 
 def observability_operation_definitions() -> tuple[Operation, ...]:
-    """Inspect contracts without opening stores or creating services."""
     return make_observability_operations(
         member_id="", mail_stats_provider=None, reputation_provider=None, orphan_provider=None
     )

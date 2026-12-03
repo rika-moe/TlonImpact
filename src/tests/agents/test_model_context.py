@@ -1,5 +1,3 @@
-"""Model inputs are frozen per root while the invocation ledger remains authoritative."""
-
 from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock

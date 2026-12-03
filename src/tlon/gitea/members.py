@@ -1,5 +1,3 @@
-"""Recoverable host-only member identities and irrevocable retirement."""
-
 import hashlib
 import json
 import secrets
@@ -29,7 +27,6 @@ def member_username(member_id: str) -> str:
 
 
 class MemberManager:
-    """Call serially; credentials are available only after a successful reconciliation."""
 
     def __init__(self, paths: TlonPaths, url: str, admin_password: str) -> None:
         self._root = paths.gitea_dir() / "members"
@@ -101,7 +98,6 @@ class MemberManager:
         self._root.chmod(0o700)
         errors: dict[str, str] = {}
         records: dict[str, tuple[Path, dict[str, str | int]]] = {}
-        # Corrupt records fail the whole pass: their retirement cannot be safely inferred.
         try:
             for path in self._root.glob("*.json"):
                 record = self._load(path)
@@ -166,7 +162,6 @@ class MemberManager:
             raise GiteaError("Gitea member lookup failed")
         if not isinstance(user, dict) or user.get("login") != username or user.get("is_admin"):
             raise GiteaError("Gitea member identity mismatch")
-        # Password authentication proves ownership after a lost creation response.
         self._check()
         code, identity = request(self._url, "user", str(record["password"]), username=username)
         self._check()

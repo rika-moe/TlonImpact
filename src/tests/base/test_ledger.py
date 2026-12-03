@@ -1,11 +1,3 @@
-"""Tests for the metabolic ledger (ADR 0014).
-
-Write side: ``LLMClient.chat`` with an ``agent_id`` appends one record
-per usage-carrying response to ``{agent_id}/ledger.jsonl``. Read side:
-``collect_agent_ledger`` / ``collect_lineage_ledgers`` derive summaries
-from the raw files, never storing anything.
-"""
-
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -52,8 +44,6 @@ def _client(
 
 
 def _mock_litellm(monkeypatch: pytest.MonkeyPatch, response: Any) -> None:
-    # The preflight (ADR 0016) requires the provider key env var; litellm
-    # itself is mocked, so the value never leaves the test.
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
     monkeypatch.setattr("litellm.acompletion", AsyncMock(return_value=response))
 
@@ -127,7 +117,6 @@ class TestLedgerRecording:
         monkeypatch.setattr("litellm.acompletion", provider)
         store = ProgramStore(None)
         for _ in range(2):
-            # A new scope replays the same durable model receipt after recovery.
             with bind_execution(ExecutionScope(store, "owner-run", 10000, "output")):
                 response = await client.chat(
                     system_prompt="sys",
@@ -188,9 +177,6 @@ class TestLedgerRecording:
 
 
 class TestCacheTokenRecording:
-    """Prompt-cache accounting (prompt prefix caching): litellm normalizes
-    every provider's cache fields into ``prompt_tokens_details`` — the
-    ledger records them so hit rates are measurable."""
 
     def _response_with_details(self, details: dict[str, Any] | None) -> SimpleNamespace:
         message = SimpleNamespace(content="hi", tool_calls=None, reasoning_content=None)
@@ -294,12 +280,9 @@ class TestCollectAgentLedger:
         assert summary["total_tokens"] == 0
         assert summary["by_purpose"] == {}
         assert summary["by_model"] == {}
-        # Read-only discipline: the query creates nothing.
         assert not (tmp_path / "ghost").exists()
 
     async def test_non_llm_call_records_are_skipped(self, tmp_path: Path) -> None:
-        """The ledger is multi-event (ADR 0024 persona_update audit trail
-        shares the file); metabolic folds count only llm_call records."""
         tlon_paths = TlonPaths(home=tmp_path)
         persona_record = {
             "ts": "2026-10-07T00:00:00+00:00",
@@ -330,8 +313,6 @@ class TestCollectAgentLedger:
 
 
 class TestCollectAgentLedgerByModel:
-    """issue : per-model split, same shape as by_purpose — observing
-    how mixed-model bloodlines perform."""
 
     async def test_mixed_models_split(self, tmp_path: Path) -> None:
         tlon_paths = TlonPaths(home=tmp_path)
@@ -417,7 +398,6 @@ class TestCollectLineageLedgers:
         assert lineage["prompt_tokens"] == 35
         assert lineage["completion_tokens"] == 7
         assert lineage["total_tokens"] == 42
-        # A member with no ledger still shows up, counting zero.
         manual = lineages["manual"]
         assert manual["prototype"] is None
         assert manual["members"] == ["scribe"]
@@ -425,7 +405,6 @@ class TestCollectLineageLedgers:
         assert manual["by_model"] == {}
 
     async def test_lineage_merges_members_by_model(self, tmp_path: Path) -> None:
-        """A bloodline's by_model merges every member's per-model split."""
         tlon_paths = TlonPaths(home=tmp_path)
         yaml_save(
             AgentConfig(id="dev-001", name="Dev 1", prototype=builtin_id("标准智能体")),

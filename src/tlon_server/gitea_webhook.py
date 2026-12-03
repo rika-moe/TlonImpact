@@ -1,12 +1,9 @@
-"""Dedicated machine ingress for authenticated Gitea notifications."""
-
 from aiohttp import web
 
 from tlon.api.gitea_webhooks import GiteaWebhookCoordinator, GiteaWebhookError
 
 
 class GiteaWebhookServer:
-    """Serve only webhook delivery; the human administration API stays loopback."""
 
     def __init__(
         self,

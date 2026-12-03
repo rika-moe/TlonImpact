@@ -1,5 +1,3 @@
-"""Managed infrastructure must not block mail or bypass the browser boundary."""
-
 import asyncio
 from pathlib import Path
 from types import SimpleNamespace

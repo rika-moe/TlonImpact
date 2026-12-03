@@ -1,5 +1,3 @@
-"""Explicit review writes recover their own committed receipt without model calls."""
-
 from functools import partial
 from pathlib import Path
 from unittest.mock import Mock, patch
@@ -68,7 +66,6 @@ async def test_review_recovers_committed_write_after_receipt_failure(
     if approved:
         approve_prototype(args["name"], paths)
         review_file = paths.prototypes_dir() / args["name"] / "REVIEW.md"
-    # A fresh executor must reconcile the domain receipt without submitting again.
     operations = make_evolution_operations(
         "alice",
         review_submitter=Mock(side_effect=AssertionError("must recover, not resubmit")),

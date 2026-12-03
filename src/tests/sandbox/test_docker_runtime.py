@@ -1,5 +1,3 @@
-"""Tests for DockerRuntime: file cabinet creation and ephemeral execution units."""
-
 import io
 import tarfile
 import threading
@@ -32,7 +30,6 @@ def _make_runtime(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> DockerRunt
 
 
 def _matching_attrs(spec: _ContainerSpec) -> dict[str, Any]:
-    """A docker inspect payload that matches the spec on every dimension."""
     return {
         "Config": {"Image": spec.image},
         "HostConfig": {
@@ -74,7 +71,6 @@ class TestCreateContainerMounts:
         assert all(value["mode"] == "ro" for key, value in volumes.items() if key != str(workspace))
 
     async def test_cabinet_is_created_never_started(self, tmp_path, monkeypatch):
-        """The file cabinet serves archive I/O only — created, never started."""
         runtime = _make_runtime(monkeypatch, tmp_path)
         runtime.client.images.get = MagicMock()
         cabinet = MagicMock()
@@ -146,7 +142,7 @@ class TestEnsureRunningReconcile:
         runtime = _make_runtime(monkeypatch, tmp_path)
         spec = runtime._expected_spec()
         attrs = _matching_attrs(spec)
-        attrs["HostConfig"]["ReadonlyRootfs"] = False  # legacy container, pre-hardening
+        attrs["HostConfig"]["ReadonlyRootfs"] = False
         container = MagicMock(attrs=attrs)
         runtime.client.containers.get = MagicMock(return_value=container)
         create = AsyncMock()
@@ -173,7 +169,6 @@ class TestEnsureRunningReconcile:
         create.assert_not_awaited()
 
     async def test_stopped_cabinet_is_adopted_never_started(self, tmp_path, monkeypatch):
-        """A created-but-stopped cabinet is fine: archive I/O works on it."""
         runtime = _make_runtime(monkeypatch, tmp_path)
         container = MagicMock(attrs=_matching_attrs(runtime._expected_spec()), status="exited")
         runtime.client.containers.get = MagicMock(return_value=container)
@@ -206,7 +201,6 @@ def _runtime_with_exec_unit(
     stdout: bytes = b"",
     stderr: bytes = b"",
 ) -> tuple[DockerRuntime, MagicMock]:
-    """Runtime whose client.containers.create returns a fake exec unit."""
     runtime = _make_runtime(monkeypatch, tmp_path)
     exec_unit = MagicMock()
     if wait_result is not None:
@@ -218,8 +212,6 @@ def _runtime_with_exec_unit(
 
 class TestRunEphemeral:
     async def test_exec_unit_shares_creation_params_with_cabinet(self, tmp_path, monkeypatch):
-        """Single source: exec unit kwargs equal the cabinet kwargs on every
-        shared dimension (image/mounts/limits/ro rootfs/tmpfs/network)."""
         runtime, _ = _runtime_with_exec_unit(monkeypatch, tmp_path, wait_result={"StatusCode": 0})
 
         await runtime.run("echo hi")
@@ -284,15 +276,13 @@ class TestRunEphemeral:
         exec_unit.remove.assert_called_once_with(force=True)
 
     async def test_exec_unit_is_removed_on_outer_timeout(self, tmp_path, monkeypatch):
-        """wait_for backstop fires → finally removes (SIGKILLs) the unit,
-        timeout message contract preserved."""
         runtime, exec_unit = _runtime_with_exec_unit(monkeypatch, tmp_path)
         release = threading.Event()
         exec_unit.wait.side_effect = lambda **kwargs: release.wait(30) and {"StatusCode": 0}
         try:
             result = await runtime.run("sleep 999", timeout=1)
         finally:
-            release.set()  # unblock the abandoned wait thread promptly
+            release.set()
 
         assert result.exit_code == -1
         assert result.stdout == ""
@@ -300,8 +290,6 @@ class TestRunEphemeral:
         exec_unit.remove.assert_called_once_with(force=True)
 
     async def test_exit_124_maps_to_timeout_semantics(self, tmp_path, monkeypatch):
-        """The in-container `timeout` command kills with exit 124 → same
-        timeout contract as the outer backstop, stdout preserved."""
         runtime, exec_unit = _runtime_with_exec_unit(
             monkeypatch, tmp_path, wait_result={"StatusCode": 124}, stdout=b"partial\n"
         )
@@ -314,7 +302,6 @@ class TestRunEphemeral:
         exec_unit.remove.assert_called_once_with(force=True)
 
     async def test_run_never_touches_the_cabinet(self, tmp_path, monkeypatch):
-        """run() spins its own unit — no ensure_running, no cabinet lookup."""
         runtime, _ = _runtime_with_exec_unit(monkeypatch, tmp_path, wait_result={"StatusCode": 0})
 
         result = await runtime.run("echo hi")
@@ -352,7 +339,6 @@ class TestClose:
 
 
 def _make_tar(members: list[tuple[str, bytes | None]]) -> bytes:
-    """Build a tar archive in memory; content None means a directory member."""
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w") as tar:
         for name, content in members:
@@ -438,9 +424,6 @@ class TestReadFile:
 
 
 class TestRunLevelGate:
-    """run() is L2-only (issue #40): the device-layer backstop makes L1's
-    zero-code-execution structural — even if a caller slipped past the
-    assembly gate, no exec unit is ever created."""
 
     @pytest.mark.parametrize("level", ["L0", "L1"])
     async def test_run_raises_below_l2(
@@ -471,8 +454,6 @@ def _runtime_with_probe(
     tmp_path: Path,
     existing: set[str],
 ) -> DockerRuntime:
-    """Runtime whose fake container answers get_archive probes from the
-    ``existing`` path set (NotFound otherwise) and captures put_archive."""
     monkeypatch.setattr(DockerRuntime, "_create_client", lambda self: MagicMock())
     runtime = DockerRuntime(
         DockerRuntimeConfig(network_mode="none"),
@@ -492,8 +473,6 @@ def _runtime_with_probe(
 
 
 class TestFileExists:
-    """file_exists probes via get_archive response headers (issue #40) —
-    no `test -e` shell-out, so it works on a never-started cabinet."""
 
     async def test_existing_file(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
         runtime = _runtime_with_probe(monkeypatch, tmp_path, {"/workspace/notes.txt"})
@@ -530,9 +509,6 @@ class TestFileExists:
 
 
 class TestWriteFile:
-    """write_file is archive-only (issue #40): missing parent dirs ride
-    into the container as tar directory entries anchored at the deepest
-    existing ancestor — no `mkdir -p`, no exec unit."""
 
     async def test_existing_parent_sends_file_only_tar(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
@@ -570,8 +546,6 @@ class TestWriteFile:
     async def test_anchor_skips_existing_ancestors(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     ):
-        """Existing dirs are never tar entries — the daemon would clobber
-        their mode/mtime (verified against a live daemon)."""
         runtime = _runtime_with_probe(monkeypatch, tmp_path, {"/workspace", "/workspace/a"})
         runtime.container.put_archive.return_value = True
 
@@ -594,17 +568,11 @@ class TestWriteFile:
 
 
 def _api_error(explanation: str, status_code: int) -> APIError:
-    """A docker APIError carrying a daemon status code (bare ``APIError(msg)``
-    has ``status_code=None`` and never triggers the cabinet retry)."""
     response = MagicMock(status_code=status_code, url="http://daemon", reason="err")
     return APIError("daemon error", response=response, explanation=explanation)
 
 
 class TestCabinetIoRetry:
-    """Issue #87: a config-drift rebuild (``container.remove(force=True)``)
-    can race an in-flight cabinet call holding the old container reference,
-    surfacing as a daemon 404/409 — retried once after re-attaching via
-    ensure_running."""
 
     async def test_fetch_archive_retries_once_on_409(self, monkeypatch, tmp_path: Path):
         tar_bytes = _make_tar([("notes.txt", b"hi")])
@@ -626,9 +594,6 @@ class TestCabinetIoRetry:
     async def test_fetch_archive_404_triggers_retry_then_file_not_found(
         self, monkeypatch, tmp_path: Path
     ):
-        """A container-gone 404 is indistinguishable from a path-missing 404;
-        only the post-retry NotFound (container known to exist) maps to
-        FileNotFoundError."""
         runtime = _make_runtime(monkeypatch, tmp_path)
         container = MagicMock()
         container.get_archive.side_effect = [

@@ -1,5 +1,3 @@
-"""Signed ingress, durable plans, and ordinary idempotent mail delivery."""
-
 import asyncio
 import hashlib
 import hmac
@@ -23,7 +21,6 @@ SECRET = "private-webhook-secret"
 
 
 class IdempotentPostOffice:
-    """Models PostOffice's durable request ID contract, with no agent execution API."""
 
     def __init__(self) -> None:
         self.store = MagicMock()
@@ -309,7 +306,6 @@ async def test_recovery_probe_failure_never_syncs_or_becomes_ready(tmp_path: Pat
             with pytest.raises(RuntimeError, match="callback unreachable"):
                 await start
         coordinator.unavailable("Gitea notification listener could not start")
-        # Observe complete recovery cycles after failure, including their status updates.
         for _ in range(3):
             async with coordinator._lock:
                 pass

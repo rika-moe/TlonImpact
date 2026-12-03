@@ -1,5 +1,3 @@
-"""One authoritative mail contract, projected to DSL and LLM tools."""
-
 from typing import Any, Protocol
 
 from tlon.operations.core import CallContext, Operation
@@ -86,7 +84,6 @@ _DELIVERY_INPUTS = {
 
 
 def make_mail_operations(port: MailPort) -> tuple[Operation, ...]:
-    """Bind one member's port to the shared mail definitions."""
 
     async def send(context: CallContext, arguments: dict[str, Any]) -> dict[str, Any]:
         return await port.send(arguments, arguments.get("request_id", context.call_id))
@@ -185,7 +182,6 @@ def make_mail_operations(port: MailPort) -> tuple[Operation, ...]:
 
 
 class _UnboundMailPort:
-    """Definition-only binding: no service lookup and no side effects."""
 
     async def send(self, arguments: dict[str, Any], request_id: str) -> dict[str, Any]:
         raise OperationError("mail service is not bound")
@@ -204,5 +200,4 @@ class _UnboundMailPort:
 
 
 def mail_operation_definitions() -> tuple[Operation, ...]:
-    """Inspect authoritative definitions without constructing runtime services."""
     return make_mail_operations(_UnboundMailPort())

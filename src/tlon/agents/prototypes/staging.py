@@ -1,7 +1,3 @@
-"""Staging area (stage 4a trust gate): LLM-authored prototypes and the
-human approval flow.
-"""
-
 import shutil
 from typing import Any
 
@@ -34,27 +30,11 @@ from tlosure.edn import Keyword, dumps, loads
 logger = get_logger(__name__)
 
 
-# ==================== Staging area (stage 4a trust gate) ====================
 
 
 def _validate_behavior(
     behavior_edn: str, *, tlon_paths: TlonPaths, modules: dict[str, str] | None = None
 ) -> str:
-    """Run the write-side validation chain; return the normalized spec text.
-
-    The gate runs the same chain a runtime load would — template analysis,
-    EDN parse, then the single validator with host words.
-    No template or operation is executed.
-
-    Args:
-        behavior_edn: raw EDN text of the unified behavior spec
-
-    Returns:
-        The spec text normalized to end with a newline.
-
-    Raises:
-        PrototypeError: the spec failed template / EDN / schema validation
-    """
     spec_text = behavior_edn if behavior_edn.endswith("\n") else behavior_edn + "\n"
     try:
         template = analyze(spec_text, modules)
@@ -79,51 +59,8 @@ def write_staging_prototype(
     modules: dict[str, str] | None = None,
     tlon_paths: TlonPaths,
 ) -> PrototypeInfo:
-    """Write an LLM-authored prototype to the staging area (untrusted).
-
-    Validation happens **before** anything touches disk.
-
-    The output is a complete module program: ``behavior.tlon`` and module sources — prototypes carry no persona (unified
-    member model, ADR 0006); a member's persona files are seeded at
-    creation and member-owned afterwards (self-editable via
-    ``persona-update``, ADR 0024), never part of the behavior genome.
-
-    The behavior text may be a write-side template: when it declares
-    ``:parameters`` and references ``${var}`` placeholders, the declaration
-    is validated and the text is checked structurally (placeholders
-    substituted to type stand-ins). A concrete (non-template) text must
-    parse as EDN and pass the unified ``MemberSpec`` schema.
-
-    The metadata is written with ``:trusted false`` and ``:author`` recording
-    the authoring agent, so ``member-spawn`` refuses it until a human approves
-    it (ops/WebUI). Lineage (see docs/design/prototypes.md): ``parent``
-    links the proposal to the prototype it was derived from (trusted or
-    staging) and the generation is derived server-side as the parent's + 1;
-    ``proposal_note`` records what this generation changes.
-
-    Args:
-        behavior_edn: raw EDN text of the unified behavior spec
-        display_name: required non-empty behavior label; does not assign a profession
-        description: human-facing description
-        author_id: id of the agent that authored the spec (audit)
-        parent: name of the prototype this one derives from (must exist in
-            either area; None = a new root)
-        proposal_note: free-text description of this generation's change
-        lessons: lessons text (see docs/design/prototypes.md), written as
-            ``LESSONS.md`` (None = the prototype carries no lessons file)
-        tlon_paths: path resolver for the target layout
-
-    Returns:
-        Metadata of the staged prototype (``trusted=False``).
-
-    Raises:
-        PrototypeError: empty behavior label, generated ID conflict, unknown parent, or spec
-            failed template / EDN / schema validation (nothing is written in
-            any case)
-    """
     p = tlon_paths
     _validate_display_name(display_name)
-    # Validate first: a broken spec must never reach disk.
     generation = _resolve_parent_generation(parent, p) if parent is not None else 1
     spec_text = _validate_behavior(behavior_edn, tlon_paths=p, modules=modules)
 
@@ -162,26 +99,15 @@ def write_staging_prototype(
 
 
 def list_staging_prototypes(tlon_paths: TlonPaths) -> list[PrototypeInfo]:
-    """List prototypes awaiting approval in ``~/.tlon/prototypes-staging/``."""
     return _list_from((tlon_paths).prototypes_staging_dir())
 
 
 def approve_prototype(name: str, tlon_paths: TlonPaths) -> PrototypeInfo:
-    """Approve a package without racing concurrent review submissions."""
     with staging_lock(tlon_paths):
         return _approve_prototype_locked(name, tlon_paths)
 
 
 def _approve_prototype_locked(name: str, tlon_paths: TlonPaths) -> PrototypeInfo:
-    """Promote a staged prototype to the trusted library (human approval).
-
-    Moves the directory to ``~/.tlon/prototypes/`` and rewrites its
-    metadata with ``:trusted true``; the ``:author`` record is kept.
-
-    Raises:
-        PrototypeError: invalid name, nothing staged under that name, or the
-            trusted library already has a prototype with that name
-    """
     p = tlon_paths
     _validate_name(name)
     staging_dir = p.prototypes_staging_dir() / name
@@ -212,7 +138,6 @@ def _approve_prototype_locked(name: str, tlon_paths: TlonPaths) -> PrototypeInfo
     data.setdefault(Keyword("description"), "")
     files: dict[str, str | bytes] = {BEHAVIOR_FILE: raw_text, METADATA_FILE: dumps(data) + "\n"}
     files.update({f"modules/{path}": source for path, source in modules.items()})
-    # Keep review and arena evidence together with the approved package.
     for source in sorted(staging_dir.rglob("*")):
         if source.is_symlink():
             raise PrototypeError(f"symlink is not allowed: {source}")
@@ -228,20 +153,11 @@ def _approve_prototype_locked(name: str, tlon_paths: TlonPaths) -> PrototypeInfo
 
 
 def reject_prototype(name: str, tlon_paths: TlonPaths) -> None:
-    """Reject a package without racing concurrent review submissions."""
     with staging_lock(tlon_paths):
         _reject_prototype_locked(name, tlon_paths)
 
 
 def _reject_prototype_locked(name: str, tlon_paths: TlonPaths) -> None:
-    """Delete a staged prototype (human rejection).
-
-    Path-injection guard: the name must pass the charset check and resolve
-    strictly inside the staging root.
-
-    Raises:
-        PrototypeError: invalid name or nothing staged under that name
-    """
     p = tlon_paths
     _validate_name(name)
     staging_root = p.prototypes_staging_dir().resolve()

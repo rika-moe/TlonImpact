@@ -1,5 +1,3 @@
-"""Member-private structured state, shared by program and model entry points."""
-
 import asyncio
 from typing import Any, Protocol
 

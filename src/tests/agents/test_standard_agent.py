@@ -1,5 +1,3 @@
-"""Action loops deliver and finish only through successfully executed tools."""
-
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -367,8 +365,6 @@ def test_handoff_appends_request_and_response_and_next_run_uses_sourced_summary(
 
     def pressure(options: dict[str, Any]) -> dict[str, Any]:
         has_assistant = any(item["role"] == "assistant" for item in options["messages"])
-        # Large action-tool definitions trigger a handoff, even though its own
-        # text-only summary request has a much smaller input estimate.
         return resource_view(8500 if has_assistant and options["tools"] else 1000)
 
     requests, _ = execute(

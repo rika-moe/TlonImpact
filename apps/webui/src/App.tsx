@@ -23,7 +23,7 @@ type BadgeKind = "connected" | "reconnecting" | "down";
 function badgeKind(status: ConnectionStatus): BadgeKind {
   if (status.state === "connected") return "connected";
   if (status.state === "disconnected") return "down";
-  return "reconnecting"; // connecting / reconnecting / authenticating
+  return "reconnecting";
 }
 
 const BADGE_TEXT: Record<BadgeKind, string> = {
@@ -32,7 +32,6 @@ const BADGE_TEXT: Record<BadgeKind, string> = {
   down: "DOWN",
 };
 
-/** Header health poll interval: startup + every 30s. */
 const HEALTH_POLL_INTERVAL_MS = 30_000;
 
 const VIEW_COMPONENTS: Record<ViewName, (props: {
@@ -52,8 +51,6 @@ const VIEW_COMPONENTS: Record<ViewName, (props: {
 };
 
 function Operator({ rest, username }: { rest: RestClient; username: string }): ReactElement {
-  // Same-origin relative paths: production is served by the server
-  // itself under /ui/, dev goes through the vite proxy.
   const sse = useMemo(
     () => new SseClient({ clientType: "webui" }),
     [],
@@ -65,7 +62,6 @@ function Operator({ rest, username }: { rest: RestClient; username: string }): R
   const navRef = useRef<HTMLElement>(null);
   const activeNavRef = useRef<HTMLButtonElement>(null);
 
-  // Scroll only the navigation strip; selecting a page must not scroll the shell.
   useEffect(() => {
     const revealActive = (): void => {
       const nav = navRef.current;
@@ -91,8 +87,6 @@ function Operator({ rest, username }: { rest: RestClient; username: string }): R
     };
   }, [sse]);
 
-  // Poll GET /health: once at startup, then every 30s. Failures only
-  // flip the header badge to UNREACHABLE — no error spam.
   useEffect(() => {
     let cancelled = false;
     const load = async (): Promise<void> => {

@@ -1,13 +1,6 @@
-"""Bounded rendering of member run journal events."""
-
 import json
 from typing import Any
 
-#: Truncation budget. The digest must stay small enough to drop into the
-#: conversation context without blowing it up: the trigger is clipped to
-#: 300 chars, each LLM reply to 600, at most 12 replies are shown, and the
-#: whole rendering is hard-capped at 12 000 chars (a marked tail
-#: truncation, so a corrupt or adversarial log can never overflow it).
 _TRIGGER_MAX = 300
 _RESPONSE_MAX = 600
 _RESPONSES_LIMIT = 12
@@ -15,19 +8,11 @@ _TOTAL_MAX = 12_000
 
 
 def _clip(text: str, limit: int) -> str:
-    """Clip text to ``limit`` chars, marking the truncation."""
     text = text.strip()
     return text if len(text) <= limit else text[:limit] + "…"
 
 
 def render_run_digest(events: list[dict[str, Any]]) -> str:
-    """Render one run's journal events as a bounded readable digest.
-
-    Contents: the wake trigger text, the end reason, every LLM reply in
-    order, and a per-name tool-call count — the same event vocabulary as
-    the run-recap renderer, but exhaustive over the run instead of
-    a one-run recap.
-    """
     trigger = ""
     end_reason = ""
     source = ""

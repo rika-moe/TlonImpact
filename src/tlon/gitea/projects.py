@@ -1,5 +1,3 @@
-"""Human-managed upstream repositories; contributors develop in native Gitea forks."""
-
 import re
 from typing import Any
 from urllib.parse import quote
@@ -63,7 +61,6 @@ def _matches(actual: dict[str, Any], expected: dict[str, object]) -> bool:
 
 
 class ProjectManager:
-    """Reads remote permissions on every operation; call serially through the facade."""
 
     def __init__(self, url: str, password: str, *, control: StartupControl | None = None) -> None:
         self._url = url
@@ -289,7 +286,6 @@ class ProjectManager:
             )
             if code not in {200, 201}:
                 raise GiteaError("Gitea branch protection configuration failed; retry required")
-        # Explicitly replace the protected set only after the new protections exist.
         for pattern in existing - set(patterns):
             code, _ = self._call(path + "/" + quote(pattern, safe=""), method="DELETE")
             if code not in {204, 404}:

@@ -1,9 +1,3 @@
-"""TlonPaths purity contract (docs/reference/config-reference.md): every
-accessor resolves a path
-and never touches the filesystem — directory creation lives at the write
-points. A read intent (retirement inventory, reputation scan, recipient
-resolution) must never resurrect a deleted member's directory."""
-
 from pathlib import Path
 
 import pytest
@@ -56,21 +50,14 @@ def test_member_mail_dir_maps_human_id(tmp_path: Path) -> None:
 
 
 def test_agent_contacts_file_default_is_empty_book(tmp_path: Path) -> None:
-    """CONTACTS.md default semantics (ADR 0024, docs/design/identity.md):
-    an absent file IS an empty contact book. The helper only resolves the
-    path — nothing is seeded eagerly; the read side treats a missing file
-    as empty and the write side creates it (with parents) on first write."""
     paths = TlonPaths(home=tmp_path)
     contacts = paths.agent_contacts_file("dev-001")
     assert contacts == tmp_path / "dev-001" / "workspace" / "CONTACTS.md"
-    # No eager creation: resolving the path touches nothing.
     assert not contacts.exists()
     assert not contacts.parent.exists()
 
 
 class TestTlonHomeResolution:
-    """显式设置的 TLON_HOME 必须被尊重或大声失败：指向不存在/非目录时
-    报错，绝不静默回落到真实数据根 ~/.tlon（回落方向是 live 社会）。"""
 
     def test_valid_tlon_home_is_honored(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch

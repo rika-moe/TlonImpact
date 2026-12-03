@@ -1,5 +1,3 @@
-"""Cooperative cancellation and a wall-clock startup budget."""
-
 import threading
 import time
 

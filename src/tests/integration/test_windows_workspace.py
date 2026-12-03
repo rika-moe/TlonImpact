@@ -1,5 +1,3 @@
-"""Portable HTTP mail smoke, included in the native Windows workspace gate."""
-
 import uuid
 from pathlib import Path
 

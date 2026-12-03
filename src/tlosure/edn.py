@@ -1,27 +1,3 @@
-"""EDN data literal parser (L0 of the agent behavior DSL).
-
-Parses a minimal EDN subset into plain Python data — no evaluation:
-
-- ``nil`` / ``true`` / ``false``
-- integers and floats
-- strings (with escapes)
-- keywords (``:foo-bar``) -> :class:`Keyword`
-- symbols (``react``) -> :class:`Symbol`
-- vectors ``[...]`` -> list
-- lists ``(...)`` -> :class:`Form` (code, not data — evaluated by ``tlosure/eval.py``)
-- maps ``{...}`` -> dict
-- ``;`` line comments; commas are treated as whitespace
-
-Keyword and Symbol are distinct str subclasses so that ``:mode :react``
-and ``:mode "react"`` stay semantically distinguishable downstream.
-Likewise Form (a list subclass) keeps ``(...)`` (an expression) distinct
-from ``[...]`` (a data vector) for the restricted evaluator.
-
-Parse failures raise :class:`EDNParseError` with line/column information.
-``dumps`` serializes back to EDN (test roundtrips, agent-written spec
-files).
-"""
-
 from copy import deepcopy
 from functools import lru_cache
 from typing import Any
@@ -47,7 +23,6 @@ _ESCAPES = {
 
 
 class Keyword(str):
-    """An EDN keyword (``:foo-bar``), stored without the leading colon."""
 
     __slots__ = ()
 
@@ -56,7 +31,6 @@ class Keyword(str):
 
 
 class Symbol(str):
-    """An EDN symbol (``react``)."""
 
     __slots__ = ()
 
@@ -65,18 +39,12 @@ class Symbol(str):
 
 
 class Form(list[Any]):
-    """An EDN list form (``(...)``) — an expression, distinct from a vector.
-
-    Vectors (``[...]``) parse to plain lists (data); lists (``(...)``) parse
-    to Form (code for the restricted evaluator in ``tlosure/eval.py``).
-    """
 
     def __repr__(self) -> str:
         return f"Form({list.__repr__(self)})"
 
 
 class EDNParseError(ValueError):
-    """EDN parse failure with source position (1-based line/column)."""
 
     def __init__(self, message: str, line: int, column: int):
         self.message = message
@@ -86,11 +54,6 @@ class EDNParseError(ValueError):
 
 
 def loads(text: str) -> Any:
-    """Parse a single EDN form from ``text``.
-
-    Raises:
-        EDNParseError: on malformed input or trailing content.
-    """
     parser = _Parser(text)
     value = parser.parse_value()
     parser.skip_whitespace()
@@ -100,7 +63,6 @@ def loads(text: str) -> Any:
 
 
 def loads_all(text: str) -> list[Any]:
-    """Parse every form, returning independent trees even for repeated sources."""
     if len(text) > _PARSE_CACHE_MAX_SOURCE_LENGTH:
         return _parse_all(text)
     return deepcopy(_cached_parse_all(text))
@@ -122,10 +84,6 @@ def _parse_all(text: str) -> list[Any]:
 
 
 def dumps(value: Any) -> str:
-    """Serialize Python data back to an EDN literal.
-
-    Supports None/bool/int/float/str/Keyword/Symbol/Form/list/tuple/dict.
-    """
     if value is None:
         return "nil"
     if isinstance(value, bool):
@@ -169,7 +127,6 @@ def _dump_string(value: str) -> str:
 
 
 class _Parser:
-    """Recursive-descent cursor over the input text."""
 
     def __init__(self, text: str) -> None:
         self._text = text
@@ -181,7 +138,6 @@ class _Parser:
         if len(text) > _MAX_SOURCE_LENGTH:
             raise self.error("source length limit exceeded")
 
-    # ── Cursor ──
 
     @property
     def at_end(self) -> bool:
@@ -214,7 +170,6 @@ class _Parser:
             else:
                 return
 
-    # ── Forms ──
 
     def parse_value(self) -> Any:
         self.skip_whitespace()
@@ -252,7 +207,7 @@ class _Parser:
         return self._pos + 1 < len(self._text) and self._text[self._pos + 1].isdigit()
 
     def parse_vector(self) -> list[Any]:
-        self.advance()  # consume '['
+        self.advance()
         items: list[Any] = []
         while True:
             self.skip_whitespace()
@@ -264,7 +219,7 @@ class _Parser:
             items.append(self.parse_value())
 
     def parse_form(self) -> Form:
-        self.advance()  # consume '('
+        self.advance()
         items = Form()
         while True:
             self.skip_whitespace()
@@ -276,7 +231,7 @@ class _Parser:
             items.append(self.parse_value())
 
     def parse_map(self) -> dict[Any, Any]:
-        self.advance()  # consume '{'
+        self.advance()
         items: list[Any] = []
         while True:
             self.skip_whitespace()
@@ -294,8 +249,6 @@ class _Parser:
         key_types: dict[Any, type] = {}
         for i in range(0, len(items), 2):
             key = items[i]
-            # Keyword/Symbol inherit str equality. Reject cross-type collisions
-            # before dict insertion erases information at a host data boundary.
             if key in key_types and key_types[key] is not type(key):
                 raise self.error("map keys collide across EDN types")
             key_types[key] = type(key)
@@ -303,7 +256,7 @@ class _Parser:
         return result
 
     def parse_string(self) -> str:
-        self.advance()  # consume opening quote
+        self.advance()
         out: list[str] = []
         while True:
             if self.at_end:
@@ -332,7 +285,7 @@ class _Parser:
         raise self.error(f"invalid escape sequence: \\{ch}")
 
     def parse_keyword(self) -> Keyword:
-        self.advance()  # consume ':'
+        self.advance()
         name = self._read_symbol_chars()
         if not name:
             raise self.error("keyword must have a name after ':'")

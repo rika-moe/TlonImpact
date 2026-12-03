@@ -1,11 +1,8 @@
-"""Durable sleep/exit intentions; death itself remains the mailbox retired fact."""
-
 import sqlite3
 from pathlib import Path
 
 
 class SchedulingStore:
-    """Persist UTC sleep deadlines and committed self-exit intentions."""
 
     def __init__(self, database: Path) -> None:
         self._database = database
@@ -62,13 +59,6 @@ class SchedulingStore:
         *,
         blocked: bool = False,
     ) -> tuple[str, str | None, str] | None:
-        """Accept a program intent once, atomically with its durable receipt.
-
-        A receipt survives wake, replacement and retirement. Replays may only
-        resume the original still-current intent; they never recreate it.
-        Rejected requests are consumed too, so later replay cannot supersede
-        an administrator's decision after that decision has been applied.
-        """
         connection = self._connect()
         origin = f"program:{run_id}"
         try:

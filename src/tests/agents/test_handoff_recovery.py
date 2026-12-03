@@ -1,5 +1,3 @@
-"""Source-defined boundary handoff reuses the root's committed model receipt and budget."""
-
 import asyncio
 from pathlib import Path
 from typing import Any
@@ -43,8 +41,6 @@ async def test_handoff_recovers_inner_commit_without_rewriting_history_or_new_bu
     )
     adapter = DSLAdapter(executor)
     builtins = {**program_builtins(), **adapter.builtins()}
-    # Token estimation is deterministic; the real model-context operation still
-    # records and replays its result through the same invocation authority.
     monkeypatch.setattr("tlon.base.model_limits.litellm.token_counter", lambda **kwargs: 80)
     store.freeze_model_context(
         "root",

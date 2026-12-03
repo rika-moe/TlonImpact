@@ -21,8 +21,6 @@
     {:response response :results results :finished finished
      :messages (messages/exchange (get prepared :messages) response results)}))
 
-;; Linked only when an author explicitly requires tlon.conversation.
-;; This is an ordinary bounded function. All effects retain the caller's scope.
 (defn run [options]
   (let [limit (get options :max_rounds)]
     (assert (and (integer? limit) (> limit 0)) "max_rounds must be a positive integer")

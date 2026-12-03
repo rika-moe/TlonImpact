@@ -1,5 +1,3 @@
-"""Notification listener failure never takes down the mail runtime."""
-
 import asyncio
 from pathlib import Path
 from typing import cast

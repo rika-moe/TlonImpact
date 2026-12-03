@@ -1,5 +1,3 @@
-"""Ports and rejection types for member lifecycle services."""
-
 from typing import Any, Protocol
 
 from tlon.base.config import AgentConfig
@@ -7,12 +5,6 @@ from tlon.organization.mail.resolver import MemberAddress
 
 
 class SpawnRejectedError(ValueError):
-    """Spawn refused by a budget or precondition check.
-
-    ``reason`` is a machine-readable token: "max_activations" /
-    "max_spawn_depth" / "run_quota" / "config_reload_failed" /
-    "untrusted_prototype" / "invalid_run".
-    """
 
     def __init__(self, reason: str, message: str) -> None:
         super().__init__(message)
@@ -20,11 +12,6 @@ class SpawnRejectedError(ValueError):
 
 
 class StopRejectedError(ValueError):
-    """Stop refused by a precondition check.
-
-    ``reason`` is a machine-readable token: "unknown_agent" /
-    "active_work".
-    """
 
     def __init__(self, reason: str, message: str) -> None:
         super().__init__(message)
@@ -32,13 +19,11 @@ class StopRejectedError(ValueError):
 
 
 class MemberDirectory(Protocol):
-    """Public member addresses from the delivery layer."""
 
     def list_members(self) -> list[MemberAddress]: ...
 
 
 class AgentLifecycle(Protocol):
-    """The slice of ``AgentRegistry`` the lifecycle tools depend on."""
 
     async def spawn_member(
         self,
@@ -51,6 +36,5 @@ class AgentLifecycle(Protocol):
 
 
 class SelfStateReader(Protocol):
-    """Read-only self scheduling status, bound by the assembler."""
 
     async def get_agent_status(self, agent_id: str) -> dict[str, Any] | None: ...

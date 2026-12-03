@@ -1,5 +1,3 @@
-"""Entry snapshots and completion are the single authority across restarts."""
-
 import sqlite3
 from pathlib import Path
 
@@ -99,7 +97,7 @@ def test_sql_failure_rolls_back_completion_and_intent(tmp_path: Path) -> None:
 
 def test_sql_failure_rolls_back_input_source_and_root(tmp_path: Path) -> None:
     store = ProgramStore(tmp_path / "program.db", build_id="build")
-    assert store.pending() == []  # Initialize the database before injecting failure.
+    assert store.pending() == []
     with sqlite3.connect(store.database) as connection:
         connection.execute(
             "CREATE TRIGGER stop_entry BEFORE INSERT ON entry_programs "

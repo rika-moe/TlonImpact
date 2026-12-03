@@ -1,5 +1,3 @@
-"""Ordinary source functions preserve tool evidence and nested return boundaries."""
-
 from importlib.resources import files
 from typing import Any
 

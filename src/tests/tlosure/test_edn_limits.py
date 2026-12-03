@@ -1,5 +1,3 @@
-"""Finite parsing budgets apply to all public EDN entry points."""
-
 import sys
 from collections.abc import Callable
 from typing import Any
@@ -23,7 +21,7 @@ def test_source_length_boundary(parse: Callable[[str], Any]) -> None:
 def test_container_depth_boundary(parse: Callable[[str], Any], opening: str, closing: str) -> None:
     source = opening * 100 + "nil" + closing * 100
     parse(source)
-    parse(source)  # Exercise the cached loads_all path, including deepcopy.
+    parse(source)
     with pytest.raises(EDNParseError, match="container depth limit"):
         parse(opening + source + closing)
 
@@ -44,7 +42,6 @@ def test_all_forms_share_node_budget() -> None:
 @pytest.mark.parametrize("parse", [loads, loads_all])
 def test_map_pair_boundary_counts_duplicate_keys(parse: Callable[[str], Any]) -> None:
     parse("{" + ":a 0 " * 256 + "}")
-    # Reject before attempting to parse the extra key (which is invalid syntax).
     with pytest.raises(EDNParseError, match="map pair limit"):
         parse("{" + ":a 0 " * 256 + "@}")
 
@@ -59,7 +56,6 @@ def test_colliding_integer_keys_keep_their_values(count: int) -> None:
 
 
 def test_many_maps_share_node_budget() -> None:
-    # Three nodes per map: the map itself, its key and its value.
     assert len(loads_all("{:a 0} " * 33_333 + "nil")) == 33_334
     with pytest.raises(EDNParseError, match="node limit"):
         loads_all("{:a 0} " * 33_334)

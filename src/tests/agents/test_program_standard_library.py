@@ -1,5 +1,3 @@
-"""Ordinary modules preserve whole assistant responses and paired tool messages."""
-
 import json
 from typing import Any
 

@@ -1,5 +1,3 @@
-"""Initial society lifecycle checks: all homes are temporary and entirely offline."""
-
 import json
 import shutil
 from concurrent.futures import ThreadPoolExecutor
@@ -58,7 +56,6 @@ def test_restart_preserves_edits_and_deleted_members(tmp_path: Path) -> None:
     bootstrap_society(paths)
     member = next(iter(yaml_load_all(tmp_path)))
     paths.agent_soul_file(member).write_text("我的新想法", "utf-8")
-    # Completed homes do not even consult the packaged resources.
     with patch.object(initial_society, "_new_plan", side_effect=AssertionError):
         bootstrap_society(paths)
         assert paths.agent_soul_file(member).read_text("utf-8") == "我的新想法"
@@ -150,7 +147,6 @@ def test_separate_homes_have_separate_addresses(tmp_path: Path) -> None:
 
 def test_concurrent_initializers_use_one_plan(tmp_path: Path) -> None:
     paths = TlonPaths(tmp_path)
-    # Library seeding is independently idempotent; isolate the society mutex here.
     bootstrap_society(TlonPaths(tmp_path / "source"))
     shutil.copytree(tmp_path / "source" / "prototypes", paths.prototypes_dir())
     with ThreadPoolExecutor(max_workers=2) as pool:
@@ -226,7 +222,6 @@ def test_invalid_directed_graph_is_rejected(defect: str) -> None:
     elif defect == "element":
         manifest["members"][0]["element"] = manifest["members"][1]["element"]
     else:
-        # Keep one incoming/outgoing love edge per member but split into 2 + 3 cycles.
         keys = [m["key"] for m in manifest["members"]]
         targets = [keys[1], keys[0], keys[4], keys[2], keys[3]]
         hate_targets = [keys[2], keys[4], keys[3], keys[1], keys[0]]

@@ -1,5 +1,3 @@
-"""Roster reads stay current without SQLite work on the event loop."""
-
 import asyncio
 import threading
 from pathlib import Path

@@ -1,5 +1,3 @@
-"""Local, same-origin browser boundary; deliberately not user authentication."""
-
 from urllib.parse import urlsplit
 
 from aiohttp import web
@@ -8,7 +6,6 @@ LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 
 
 def trusted_request(request: web.Request) -> bool:
-    """Validate the actual listening authority before any identity or API action."""
     authority = request.headers.get("Host", "")
     try:
         host = urlsplit(f"//{authority}")
@@ -54,7 +51,6 @@ def trusted_request(request: web.Request) -> bool:
 
 
 async def protect_response(request: web.Request, response: web.StreamResponse) -> None:
-    """Apply to prepared SSE, static files, redirects and HTTP errors alike."""
     for name in list(response.headers):
         if name.lower().startswith("access-control-"):
             del response.headers[name]

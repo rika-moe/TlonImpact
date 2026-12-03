@@ -1,12 +1,3 @@
-/**
- * PROTOTYPES view — prototype library management: TRUSTED LIBRARY / STAGING
- * lists, detail (metadata + parameters + behavior.tlon full text),
- * handwritten create, edit, delete, staging approve/reject.
- *
- * API contract: docs/design/webui.md「原型管理 API」. The staging approval
- * block previously in AGENTS lives here (2026-08-21 decision).
- */
-
 import { useCallback, useEffect, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 import { PrototypeError } from "../client/rest";
@@ -23,7 +14,6 @@ import type {
 import type { ViewProps } from "../types";
 import "../styles/prototypes.css";
 
-/** Which list a prototype belongs to (drives detail/edit endpoints). */
 interface Selection {
   name: string;
   staging: boolean;
@@ -38,7 +28,6 @@ function errMsg(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
-/** Error text for prototype writes: surface reason + message on 400. */
 function writeErrMsg(err: unknown): string {
   if (err instanceof PrototypeError && err.reason) {
     return `${err.reason}: ${err.message}`;
@@ -46,10 +35,8 @@ function writeErrMsg(err: unknown): string {
   return errMsg(err);
 }
 
-/** Arena run terminal statuses (the runner's TERMINAL_STATUSES). */
 const ARENA_TERMINAL = new Set(["done", "timed_out", "failed"]);
 
-/** Poll interval for an in-flight arena run. */
 const ARENA_POLL_MS = 4000;
 
 export function PrototypesView({ rest }: ViewProps): ReactElement {
@@ -103,7 +90,6 @@ export function PrototypesView({ rest }: ViewProps): ReactElement {
     [rest],
   );
 
-  /** Toggle the detail panel; fetches the detail endpoint on expand. */
   const selectProto = (sel: Selection): void => {
     if (selected && selected.name === sel.name && selected.staging === sel.staging) {
       setSelected(null);
@@ -114,7 +100,6 @@ export function PrototypesView({ rest }: ViewProps): ReactElement {
     void fetchDetail(sel);
   };
 
-  /** Stable detail refetch for the arena panel (post-run refresh). */
   const refreshDetail = useCallback(() => {
     if (selected) void fetchDetail(selected);
   }, [selected, fetchDetail]);
@@ -130,7 +115,6 @@ export function PrototypesView({ rest }: ViewProps): ReactElement {
         await rest.rejectPrototype(name);
         setNotice(`REJECTED ${name}`);
       }
-      // The entry left staging; drop its detail panel.
       if (selected?.staging && selected.name === name) {
         setSelected(null);
         setDetail(null);
@@ -143,7 +127,6 @@ export function PrototypesView({ rest }: ViewProps): ReactElement {
     }
   };
 
-  /** Shared post-action wrap-up: close modal, notice, reload both lists. */
   const onActionDone = (msg: string): void => {
     setModal(null);
     setNotice(msg);
@@ -398,7 +381,6 @@ export function PrototypesView({ rest }: ViewProps): ReactElement {
   );
 }
 
-/** One prototype list card (cyan for trusted, yellow outline for staging). */
 function ProtoCard({
   proto,
   staging,
@@ -437,10 +419,6 @@ function ProtoCard({
   );
 }
 
-/**
- * Parameter chips: `name: type` pills, `*` marks required.
- * Shared by the list cards and the detail panel (docs/design/webui.md).
- */
 function ProtoParams({
   parameters,
 }: {
@@ -458,7 +436,6 @@ function ProtoParams({
   );
 }
 
-/** Centered modal frame (overlay click / esc closes). */
 function ModalShell({
   title,
   onClose,
@@ -484,7 +461,6 @@ function ModalShell({
   );
 }
 
-/** Handwritten creation: behavior label + metadata + behavior.tlon full text. */
 function NewModal({
   rest,
   onDone,
@@ -581,7 +557,6 @@ function NewModal({
   );
 }
 
-/** Edit metadata and/or behavior; PATCH sends only changed fields. */
 function EditModal({
   rest,
   selection,
@@ -683,7 +658,6 @@ function EditModal({
   );
 }
 
-/** Delete confirmation dialog (trusted library only; staging uses reject). */
 function DeleteModal({
   rest,
   name,
@@ -739,11 +713,6 @@ function DeleteModal({
   );
 }
 
-/**
- * 演武场面板（staging 详情专属，docs/design/arena.md）：触发一次 run、
- * 轮询到终态、展示最新报告（ARENA.md 原文）与报告红旗。报告是证据不是
- * 判决——面板只呈现，不接 approve 逻辑。
- */
 function ArenaPanel({
   rest,
   protoName,
@@ -763,8 +732,6 @@ function ArenaPanel({
 
   const running = activeRun !== null && !ARENA_TERMINAL.has(activeRun.status);
 
-  // Pick up an in-flight run for this prototype (triggered elsewhere, or
-  // the panel remounted mid-run).
   useEffect(() => {
     setActiveRun(null);
     let cancelled = false;
@@ -783,8 +750,6 @@ function ArenaPanel({
     };
   }, [rest, protoName]);
 
-  // Poll the active run; on a terminal status refresh the detail (arena
-  // field) — the report effect below then loads the fresh ARENA.md.
   useEffect(() => {
     if (!activeRun || ARENA_TERMINAL.has(activeRun.status)) return;
     const timer = setInterval(() => {
@@ -799,8 +764,6 @@ function ArenaPanel({
     return () => clearInterval(timer);
   }, [rest, activeRun, onRefreshDetail]);
 
-  // The run whose report is shown: the just-finished active run wins, else
-  // the latest archived run carried by the detail payload.
   const reportRunId =
     activeRun && ARENA_TERMINAL.has(activeRun.status)
       ? activeRun.run_id

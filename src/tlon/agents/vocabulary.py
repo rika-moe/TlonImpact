@@ -1,5 +1,3 @@
-"""Ordinary member vocabulary and materialized events."""
-
 import re
 from typing import Any, TypedDict
 
@@ -13,20 +11,8 @@ from tlosure.builtins import (
 )
 from tlosure.edn import Keyword
 
-# ── Environment contracts (the data each context may see) ──
-#
-# Every evaluation context binds a fixed set of symbols with a fixed
-# shape; these TypedDicts are those shapes and the builders below are the
-# single construction point (the engine call sites delegate here).
-# Load-time validation and runtime evaluation use these same explicit scopes.
-
 
 class SelfEnv(TypedDict):
-    """The ``self`` binding: the evaluating member's identity.
-
-    ``address`` is pre-derived at construction so DSL builtins read data,
-    never call back into tlon (ADR 0018).
-    """
 
     id: str
     name: str
@@ -34,7 +20,6 @@ class SelfEnv(TypedDict):
 
 
 def entry_env(payload: Any, *, member_id: str, name: str) -> dict[str, Any]:
-    """Materialize event data before passing it to an ordinary entry."""
     mail = payload.get("mail") if isinstance(payload, dict) else None
     return {
         "msg": _materialize(mail),
@@ -48,7 +33,6 @@ def self_env(member_id: str, name: str) -> SelfEnv:
 
 
 def _materialize(value: Any) -> Any:
-    """Copy event data, projecting mail into its public serialized record."""
     if isinstance(value, Mail):
         return _materialize(value.to_dict())
     if isinstance(value, dict):
@@ -59,16 +43,10 @@ def _materialize(value: Any) -> Any:
 
 
 def _builtin_from(env: dict[str, Any], msg: Any, address: Any) -> bool:
-    """Compare an explicit mail record's sender with an explicit address."""
     return isinstance(msg, dict) and isinstance(address, str) and msg.get("from_address") == address
 
 
 def _builtin_content_matches(env: dict[str, Any], target: Any, pattern: Any) -> bool:
-    """Regex-search a mail's content or a plain string (e.g. ``result``).
-
-    ``target=None`` (a non-mail event's ``msg``) safely yields False;
-    any other non-mail non-string target is a spec bug and raises.
-    """
     if target is None:
         return False
     if isinstance(target, dict):
@@ -87,7 +65,6 @@ def _builtin_content_matches(env: dict[str, Any], target: Any, pattern: Any) -> 
         raise EvalError(f"content-matches? invalid regex {pattern!r}: {e}") from e
 
 
-# ── Explicit pure member functions ──
 
 
 def _mail_field(env: dict[str, Any], mail: Any, field: Any) -> Any:
@@ -122,7 +99,6 @@ SCRIPT_BUILTINS: dict[str, Builtin] = {
 }
 
 
-# ── Static operation vocabulary ──
 
 
 def _unavailable_operation(_env: dict[str, Any], *args: Any) -> Any:
@@ -130,7 +106,6 @@ def _unavailable_operation(_env: dict[str, Any], *args: Any) -> Any:
 
 
 def make_member_builtins() -> dict[str, Builtin]:
-    """Build language helpers and ordinary operation placeholders."""
     builtins: dict[str, Builtin] = {
         **{
             operation.name: Builtin(fn=_unavailable_operation, pure=False)

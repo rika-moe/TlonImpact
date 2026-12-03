@@ -1,5 +1,3 @@
-"""Local conversation completion is composable ordinary data."""
-
 from tlon.agents.program_driver import ProgramDriver
 from tlon.agents.program_store import ProgramStore
 from tlon.operations.core import CallContext, OperationExecutor, OperationRegistry

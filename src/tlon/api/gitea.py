@@ -1,5 +1,3 @@
-"""Public persistent Gitea lifecycle facade."""
-
 from collections.abc import Callable, Mapping
 
 from tlon.api.gitea_members import GiteaMembersCoordinator

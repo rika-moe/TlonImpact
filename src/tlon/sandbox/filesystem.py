@@ -1,5 +1,3 @@
-"""Member-bound workspace and execution-device file operations."""
-
 from __future__ import annotations
 
 import asyncio
@@ -33,7 +31,6 @@ def _under_dot_git(rel: str) -> bool:
 
 
 class MemberFilesystemService:
-    """Host configuration binds device and path authority outside call arguments."""
 
     _MAX_LIMIT = 500
     _DEFAULT_MAX_ENTRIES = 200
@@ -385,8 +382,6 @@ class MemberFilesystemService:
     def _match_filenames(
         self, archive: DirectoryArchive, pattern: str, limit: int
     ) -> tuple[list[str], bool]:
-        """Case-insensitive glob over basenames (the old find -iname),
-        .git subtrees excluded."""
         glob = pattern.lower()
         matches: list[str] = []
         for entry in archive.entries:
@@ -401,8 +396,6 @@ class MemberFilesystemService:
     def _match_contents(
         self, archive: DirectoryArchive, regex: re.Pattern[str], limit: int
     ) -> tuple[list[dict[str, Any]], bool]:
-        """Regex search with line numbers (the old grep -rnIsE):
-        .git subtrees and binary (NUL-containing) files excluded."""
         matches: list[dict[str, Any]] = []
         for entry in archive.entries:
             if entry.is_dir or entry.is_symlink or _under_dot_git(entry.rel):

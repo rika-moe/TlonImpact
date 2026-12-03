@@ -1,20 +1,10 @@
-/**
- * Thread aggregation for the mail view (pure functions, unit-tested).
- *
- * Mails arrive from `GET /inbox` (chronological) and from live
- * `mail.delivered` events; here they are grouped into conversation
- * threads keyed by `thread_id`.
- */
-
 import type { MailItem, ThreadGroup } from "../types";
 
-/** The local part of a mail address ("xie-yunshu@tlon.internal" -> "xie-yunshu"). */
 export function localPart(address: string): string {
   const at = address.indexOf("@");
   return at === -1 ? address : address.slice(0, at);
 }
 
-/** Whether the mail is from me or addressed to me (to/cc). */
 export function involvesMe(mail: MailItem, myAddress: string): boolean {
   return mail.from_address === myAddress || mail.to.includes(myAddress) || mail.cc.includes(myAddress);
 }
@@ -26,18 +16,10 @@ function byTimestampAsc(a: MailItem, b: MailItem): number {
   return difference || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 }
 
-/** Every distinct participant address of a mail (sender + to + cc). */
 function allAddresses(mail: MailItem): string[] {
   return [mail.from_address, ...mail.to, ...mail.cc];
 }
 
-/**
- * Group mails into threads keyed by `thread_id` (falling back to the
- * mail's own id when absent). Mails within a thread are sorted oldest
- * first; threads are sorted by their latest mail, newest first.
- * `participants` lists the complete addresses of every participant except mine,
- * in first-appearance order.
- */
 export function groupByThread(mails: readonly MailItem[], myAddress: string): ThreadGroup[] {
   const groups = new Map<string, MailItem[]>();
   for (const mail of mails) {
@@ -75,7 +57,6 @@ export function groupByThread(mails: readonly MailItem[], myAddress: string): Th
   return threads;
 }
 
-/** Search all loaded mail bodies and metadata, not only the latest reply. */
 export function threadMatchesFilter(thread: ThreadGroup, query: string): boolean {
   const needle = query.trim().toLowerCase();
   return !needle || thread.mails.some((mail) =>
@@ -83,7 +64,6 @@ export function threadMatchesFilter(thread: ThreadGroup, query: string): boolean
   );
 }
 
-/** Merge authoritative fields by id; events without read state preserve the known value. */
 export function mergeMails(existing: readonly MailItem[], incoming: readonly MailItem[]): MailItem[] {
   const merged = new Map(existing.map((mail) => [mail.id, mail]));
   for (const mail of incoming) {

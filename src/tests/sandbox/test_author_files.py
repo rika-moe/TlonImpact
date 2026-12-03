@@ -1,5 +1,3 @@
-"""The published author materials need no Docker or extra filesystem authority."""
-
 import subprocess
 import sys
 from pathlib import Path

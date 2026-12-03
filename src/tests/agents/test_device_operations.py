@@ -1,5 +1,3 @@
-"""Runtime exposes one device registry and owns its shutdown order."""
-
 import asyncio
 from pathlib import Path
 from typing import Any

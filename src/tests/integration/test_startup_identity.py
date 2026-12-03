@@ -1,5 +1,3 @@
-"""Cold starts preserve the address boundary after supported offline edits."""
-
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -15,7 +13,6 @@ from tlon_server.serverapp import ServerApp
 
 
 async def _first_boot(paths: TlonPaths) -> None:
-    """Seed a real instance before persisting identity and editing offline."""
     app = ServerApp(tlon_paths=paths, settings=Settings.from_env())
     try:
         await app.initialize()
@@ -38,7 +35,6 @@ async def test_restart_rejects_offline_identity_collision(
         tlon_paths=paths,
     )
 
-    # Observe process-level teardown without replacing the real runtime.
     tracing_shutdown = Mock(wraps=serverapp.shutdown_tracing)
     metrics_shutdown = Mock(wraps=serverapp.shutdown_metrics)
     monkeypatch.setattr("tlon_server.serverapp.shutdown_tracing", tracing_shutdown)
@@ -47,14 +43,13 @@ async def test_restart_rejects_offline_identity_collision(
     try:
         with pytest.raises(ValueError, match="WebUI identity 'alice' conflicts"):
             await app.initialize()
-        assert app.rest is None  # Failure occurs before HTTP assembly/listening.
+        assert app.rest is None
         assert app.client_gateway is None
         assert app._runtime is not None
         assert not app._runtime.event_bus.is_running()
         assert app._shutdown_event.is_set()
         tracing_shutdown.assert_called_once_with()
         metrics_shutdown.assert_called_once_with()
-        # run_server's finally may safely call shutdown again.
         await app.shutdown()
         tracing_shutdown.assert_called_once_with()
         metrics_shutdown.assert_called_once_with()

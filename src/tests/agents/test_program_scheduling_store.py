@@ -1,5 +1,3 @@
-"""A program's scheduling receipt outlives its current scheduling intent."""
-
 import sqlite3
 from pathlib import Path
 

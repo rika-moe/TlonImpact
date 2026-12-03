@@ -1,5 +1,3 @@
-"""Real Windows handle semantics; missing link privileges are failures, not skips."""
-
 import importlib
 import io
 import os
@@ -59,11 +57,10 @@ def test_roundtrip_unicode_nested_and_overwrite(
         member = archive.extractfile(f"workspace/{name}")
         assert member is not None
         assert member.read() == data
-    shutil.rmtree(root)  # No directory or file handles may survive an operation.
+    shutil.rmtree(root)
 
 
 def test_archive_exhausts_multiple_directory_batches(backend: ModuleType, tmp_path: Path) -> None:
-    # Hundreds of long names cannot fit in a single 2048-byte Windows info buffer.
     expected: dict[str, bytes] = {}
     for index in range(220):
         name = f"记录-{index:04d}-{'x' * 60}.txt"
@@ -166,7 +163,6 @@ def test_links_cannot_expose_external_files(
             path = "link/secret"
     with pytest.raises((ValueError, OSError)):
         _invoke(backend.WorkspaceFiles(root), operation, path)
-    # Traversal must also reject links discovered during recursive enumeration.
     if kind not in {"root-symlink", "root-junction"}:
         with pytest.raises((ValueError, OSError)):
             backend.WorkspaceFiles(root).archive("", "workspace")
@@ -224,8 +220,6 @@ def test_target_substitution_cannot_modify_external_inode(
     target, outside = root / "note", tmp_path / "secret"
     target.write_bytes(b"old")
     outside.write_bytes(b"private")
-    # Prepare the attack before workspace handles deny concurrent mutations.
-    # A creation failure here is a test setup error, never a security success.
     prepared = tmp_path / "prepared-link"
     if kind == "symlink":
         prepared.symlink_to(outside)
@@ -251,8 +245,6 @@ def test_target_substitution_cannot_modify_external_inode(
     try:
         backend.WorkspaceFiles(root).write("note", b"new")
     except (ValueError, OSError):
-        # A refusal is acceptable only after the malicious entry was installed.
-        # If Windows blocked the attacker, the ordinary write must still work.
         assert outcome == "swapped"
     assert outcome in {"swapped", "prevented-by-sharing"}
     if outcome == "prevented-by-sharing":

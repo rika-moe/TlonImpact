@@ -1,5 +1,3 @@
-"""Lifecycle contracts preserve authority, registry budgets and deferred controls."""
-
 from pathlib import Path
 from typing import Literal
 from unittest.mock import AsyncMock, MagicMock
@@ -162,7 +160,6 @@ async def test_real_spawn_quota_uses_frozen_root_for_normal_and_recovered_calls(
         context = CallContext("agent1", "frozen-root", "tool-third", origin="tool")
         result = await tool.execute_context(args, context)
         assert not result.success and "run_quota" in result.error
-        # Durable rejection replays with the same identity without consuming quota.
         result = await tool.execute_context(args, context)
         assert not result.success and "run_quota" in result.error
     elif origin == "program":

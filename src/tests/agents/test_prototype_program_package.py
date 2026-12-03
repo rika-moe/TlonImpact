@@ -1,5 +1,3 @@
-"""Human publication binds and copies the entire executable program package."""
-
 from pathlib import Path
 
 import pytest
