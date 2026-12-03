@@ -31,23 +31,23 @@ SessionJournal -> read-only legacy SessionStore + ProgramStore projection
 Arena -> read-only list_pending (no restoration)
 ```
 
-程序完成、结果与调度意图同事务提交；只在根入口应用调度。嵌套函数、核验和局部 finish-turn 不停止成员。后台维护使用原退避、隔离和活动计数。
+程序完成、结果和调度意图在同一事务中提交；调度只在根入口应用。嵌套函数、核验和局部 finish-turn 不会停止成员。后台维护沿用原有的退避、隔离和活动计数。
 
 ## 删除与保留
 
 删除 LoopDriver、全部 stages、EffectExecutor、AgentSession、SessionScheduler、ContextPressure、budget_notice、旧 identity snapshot，及其专属测试。删除 SessionRecipe、stage/section 枚举与验证、ActionRequest、run-loop、条件作用域解释、旧 effects 执行桥、control 元数据与嵌套语法限制、旧自调度工具和声明 helper。quality gate 删除 stage-purity 项及专属脚本。
 
-保留 provider/预算、Operation、领域服务、邮局幂等、通用消息与 PromptBuilder。SessionJournal 不含 append/resume/find_unfinished；历史 SQLite 不转成新程序。保留客户端连接 SessionManager、REST `/sessions`/SSE。少量宿主查询仍显式非纯并记录采样；没有新增通用 FFI。
+保留 provider/预算、Operation、领域服务、邮局幂等、通用消息与 PromptBuilder。SessionJournal 不含 append/resume/find_unfinished；历史 SQLite 不转成新程序。保留客户端连接 SessionManager、REST `/sessions`/SSE。少量宿主查询仍显式标记为非纯并记录采样；没有新增通用 FFI。
 
-8 套内置原型、Adam 和报纸示例采用完整 v2 模块。路由/转发直接执行邮件领域操作，无模型；其他工作方法通过普通函数计划、读上下文、执行工具及投递前核验。自动回信去重只认完整地址对应的实际成功回执，覆盖本地/外部网关、CC、同名不同域及投递失败。
+8 套内置原型、Adam 和报纸示例采用完整 v2 模块。路由/转发直接执行邮件领域操作，不经过模型；其他工作方法通过普通函数完成计划、读上下文、执行工具和投递前核验。自动回信去重只认完整地址对应的实际成功回执，覆盖本地/外部网关、CC、同名不同域及投递失败。
 
-播种只向不存在的目标目录原子发布完整包，已有目录不补文件或改源码。模板参数覆盖模块源码，渲染后删除声明。wheel 检查全部 8 套模块及标准库。
+播种只向不存在的目标目录原子发布完整包；已有目录不补文件，也不改源码。模板参数覆盖模块源码，渲染后删除声明。wheel 检查全部 8 套模块及标准库。
 
 ## 遗留证据边界
 
-loader 在准入和初始化前以 SQLite mode=ro 扫描旧 session 与非入口 program pending。旧未完成身份、未知格式和读取失败均报告路径并阻塞，不执行、不改状态、不生成迁移。只读测试验证原文件字节保持和旧历史可读。
+loader 在准入和初始化前以 SQLite mode=ro 扫描旧 session 与非入口 program pending。旧未完成身份、未知格式和读取失败都会报告路径并阻塞，不执行、不改状态、不生成迁移。只读测试验证原文件字节保持不变、旧历史可读。
 
-本机盘点 32 个历史目录：可读库未发现旧 pending，1 个库不可读，故没有宣称全量排空或自动操作真实成员。部署时需再次盘点；不能删库或改根身份绕过 unknown。
+本机盘点了 32 个历史目录：可读的库未发现旧 pending，1 个库不可读，因此没有宣称全量排空或自动操作真实成员。部署时需再次盘点；不能删库或改根身份绕过 unknown。
 
 ## 调用方复核与验证
 

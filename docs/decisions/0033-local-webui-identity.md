@@ -7,11 +7,11 @@
 
 ## 决策
 
-Tlon 作为本机单人应用运行，不建立账号密码、认证 Cookie、JWT、开放注册或角色系统。首次打开 WebUI 设置一个 username，随后自动进入。username 是实例持久数据，保存在 `~/.tlon/webui-identity.json`，通过入口构造的 TlonPaths 显式注入；换浏览器、重启服务不改变身份。只允许初始化一次，不提供改地址功能。旧 guest 邮箱与关系原样保留，不迁移、不关联。
+Tlon 作为本机单人应用运行，不建立账号密码、认证 Cookie、JWT、开放注册或角色系统。首次打开 WebUI 时设置一个 username，随后自动进入。username 是实例持久数据，保存在 `~/.tlon/webui-identity.json`，通过入口构造的 TlonPaths 显式注入；换浏览器、重启服务不改变身份。只允许初始化一次，不提供改地址功能。旧 guest 邮箱与关系原样保留，不迁移、不关联。
 
 username 使用 ASCII 地址 local-part 子集（字母数字开头，后续字母数字、点、下划线、连字符，最长 64）；拒绝系统保留地址与已有 agent id，避免寻址冲突。地址为 `<username>@tlon.internal`，内部适配仍用 `human:<username>`；agents 只看到普通 member 邮件，不增加人类、管理员或认证标识。
 
-地址不冲突是整个实例生命周期的不变式：创建、reload 和 PATCH 成员均须在任何配置／人格写入及 adopt 前检查；冷启动加载持久身份后须比对磁盘启动成员，在 HTTP 开始服务前拒绝冲突，并清理已装配资源。不能只在首次设置身份时检查。
+地址不冲突是整个实例生命周期的不变式：创建、reload 和 PATCH 成员时，必须在任何配置／人格写入和 adopt 之前先检查；冷启动加载持久身份后必须与磁盘上的启动成员比对，在 HTTP 开始服务前拒绝冲突，并清理已装配资源。不能只在首次设置身份时检查。
 
 `GET /identity` 返回 `{username: string|null, address: string|null}`；`POST /identity` 接受 `{username}`，首次成功 201，重复初始化 409，非法名字 400。未初始化时仅允许静态 WebUI、最小 `/health` 与 identity API，其余业务 API 返回 409 `identity_required`。初始化失败不得写入身份；损坏的持久文件必须显式报错，不能回落为 guest。
 
@@ -19,9 +19,9 @@ username 使用 ASCII 地址 local-part 子集（字母数字开头，后续字�
 
 ## #144：来源边界
 
-取消认证不等于允许任意网页操作本地服务。服务端仅绑定 `127.0.0.1`、`localhost` 或 `::1`；非回环绑定直接拒绝，不再只警告。校验请求 Host 为实际监听端口上的回环 authority，拒绝 DNS rebinding；Origin 若存在必须与请求同源，拒绝跨站 Fetch Metadata。WebUI 静态页禁止被其他页面嵌入。
+取消认证不等于允许任意网页操作本地服务。服务端仅绑定 `127.0.0.1`、`localhost` 或 `::1`；非回环绑定直接拒绝，不再只警告。校验请求的 Host 是实际监听端口上的回环 authority，拒绝 DNS rebinding；Origin 若存在必须与请求同源，拒绝跨站 Fetch Metadata。WebUI 静态页禁止被其他页面嵌入。
 
-所有业务 API（包括 identity 初始化）要求固定的 `X-Tlon-WebUI: 1` 请求头，它不是秘密或认证凭据，而是让跨域网页必须经过预检的浏览器边界。SSE 使用原生 EventSource，无法设置请求头，仅该 GET 入口允许 `Sec-Fetch-Site: same-origin` 替代；其他来源或缺失两种证明均拒绝。静态页与最小 health 无需该头。所有响应（包括 SSE／错误／预检）不输出 CORS 授权头；不开放跨域预检。开发环境继续走 Vite 同源代理。
+所有业务 API（包括 identity 初始化）要求固定的 `X-Tlon-WebUI: 1` 请求头，它不是秘密或认证凭据，而是让跨域网页必须经过预检的浏览器边界。SSE 使用原生 EventSource，无法设置请求头，仅该 GET 入口允许 `Sec-Fetch-Site: same-origin` 替代；来自其他来源或两种证明都缺失的请求一律拒绝。静态页与最小 health 无需该头。所有响应（包括 SSE／错误／预检）不输出 CORS 授权头；不开放跨域预检。开发环境继续走 Vite 同源代理。
 
 现有 GitHub webhook 保持自身 HMAC 校验，不要求 WebUI 请求头，也不因尚未设置身份而停用；仍受回环、Host 和浏览器来源边界约束。
 

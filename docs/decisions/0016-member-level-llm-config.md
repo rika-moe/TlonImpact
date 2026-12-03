@@ -14,7 +14,7 @@ ADR 0012 把 LLM 配置统一到进程级 `LLM_*` 环境变量，后续迭代补
 2. **进程级 temperature 制造假功能**：admin API 与 WebUI 都把 `llm.temperature` 写进 agent.yaml，但装配时明确丢弃文件值（`_build_llm_config`），改了不生效。
 3. **spec 里声明模型是基因库污染**：模型选择是部署/资源策略（机制/策略分离，ADR 0003），不是认知基因；型号退役时写死模型的原型全体感染。
 
-同时，litellm 自身已提供我们手工重写的两层能力：per-provider key 环境变量（`{PROVIDER}_API_KEY`，litellm 原生读取）与模型注册表（`get_model_info` / `model_cost`：上下文窗口、价格、缓存与工具能力）。自维护的 `LLM_API_KEY` 单 key 路由与注册表绕行是多余层。
+同时，litellm 自身已提供我们手工重写的两层能力：per-provider key 环境变量（`{PROVIDER}_API_KEY`，litellm 原生读取）与模型注册表（`get_model_info` / `model_cost`：上下文窗口、价格、缓存与工具能力）。我们自己维护的 `LLM_API_KEY` 单 key 路由和注册表绕行都是多余的一层。
 
 ## 决策
 

@@ -4,7 +4,7 @@
 
 ## 1. agent.yaml（每 agent 配置）
 
-位置：`~/.tlon/{agent_id}/config/agent.yaml`（路径由 [base/paths.py](../../src/tlon/base/paths.py) 的 `agent_config_file` 给出）。YAML 顶层是一个 `agent:` 键，其值对 [base/config.py](../../src/tlon/base/config.py) 的 `AgentConfig`（Pydantic v2 `BaseModel`）`model_validate`。未知字段被忽略（旧字段如 `proactive`、`memory`、ADR 0028 退役的 `message_queue_size` / `max_concurrent_sessions` 不生效、可清理；没有自动记忆服务）。
+位置：`~/.tlon/{agent_id}/config/agent.yaml`（路径由 [base/paths.py](../../src/tlon/base/paths.py) 的 `agent_config_file` 给出）。YAML 顶层是一个 `agent:` 键，其值用 [base/config.py](../../src/tlon/base/config.py) 的 `AgentConfig`（Pydantic v2 `BaseModel`）`model_validate` 校验。未知字段被忽略（旧字段如 `proactive`、`memory`、ADR 0028 退役的 `message_queue_size` / `max_concurrent_sessions` 不生效、可清理；没有自动记忆服务）。
 
 ### 顶层字段
 
@@ -72,7 +72,7 @@
 
 `network_mode` 默认 `gitea`，L2 使用实例协作网络和预装 Node/Python/Git/tea 的托管开发镜像，每次执行注入本成员凭据。L0/L1 不获得执行权限；此模式的 `image` 仅用于离线文件柜。需要离线时可显式设置 `none`。见 [成员接入设计](../design/gitea-collaboration.md#当前实现成员与执行接入257)。
 
-`level`（issue #26，L1 落地于 #40）是执行装置能力阶梯声明：`"L0"` = 无执行装置——不创建 DockerRuntime、不注册 Shell，但五个文件工具可读写自己的 workspace 和读取只读作者资料；`"L1"`（默认，issue #31 于 2026-10-05 拍板翻转）= 文件层——archive-only，workspace 外文件访问可使用文件柜容器，但结构性零代码执行（容器从不启动、exec 单元从不存在，run() 由装置层直接拒绝）；`"L2"` = Docker 完整 userland。声明即数据、随原型提案一起评审。`docker.level` 也可由原型 spec 的顶层 `:execution` 段（见 [dsl-reference.md](./dsl-reference.md) 1.1 节）在实例化时一次性投影而来——此后运行时权威是本字段，成员自改 behavior.tlon 的 `:execution` 不会重新投影（防自提权）。
+`level`（issue #26，L1 落地于 #40）是执行装置能力阶梯声明：`"L0"` = 无执行装置——不创建 DockerRuntime、不注册 Shell，但五个文件工具可读写自己的 workspace 和读取只读作者资料；`"L1"`（默认，issue #31 于 2026-10-05 拍板翻转）= 文件层——archive-only，workspace 外文件访问可使用文件柜容器，但代码执行被结构性排除（容器从不启动、exec 单元从不存在，run() 由装置层直接拒绝）；`"L2"` = Docker 完整 userland。声明即数据，随原型提案一起评审。`docker.level` 也可由原型 spec 的顶层 `:execution` 段（见 [dsl-reference.md](./dsl-reference.md) 1.1 节）在实例化时一次性投影而来——此后运行时权威是本字段，成员自改 behavior.tlon 的 `:execution` 不会重新投影（防自提权）。
 
 ### `tool`
 
@@ -85,7 +85,7 @@
 | `allowed_paths` | `list[str]` | ['/workspace'] |  |
 <!-- END GENERATED: agent-yaml-fields-tool -->
 
-`per_timeout` 是成员宿主操作的共享默认超时（DSL 与 Tool 相同），见 [OperationExecutor](../../src/tlon/operations/core.py)；操作默认值、已声明的显式 timeout 和根期限可以覆盖或收紧它；`allowed_paths` 是 workspace 之外装置访问的**容器内绝对路径**白名单（写/edit 仅限该白名单）；自己的 workspace 由宿主独立绑定，不依赖此白名单或 Docker，非空、必须 `/` 开头（校验器强制）。file-read/file-list/file-search 在此之上额外放行 `/tlon-home`（agent 自己家目录的只读挂载，见 tools-reference.md filesystem 一节），该路径不进 `allowed_paths` 配置。
+`per_timeout` 是成员宿主操作的共享默认超时（DSL 与 Tool 相同），见 [OperationExecutor](../../src/tlon/operations/core.py)；操作默认值、已声明的显式 timeout 和根期限可以覆盖或收紧它；`allowed_paths` 是 workspace 之外装置访问的**容器内绝对路径**白名单（写/edit 仅限该白名单）；自己的 workspace 由宿主独立绑定，不依赖此白名单或 Docker；白名单条目非空且必须以 `/` 开头（校验器强制）。file-read/file-list/file-search 在此之上额外放行 `/tlon-home`（agent 自己家目录的只读挂载，见 tools-reference.md filesystem 一节），该路径不进 `allowed_paths` 配置。
 
 ### 完整示例
 
@@ -153,13 +153,13 @@ agent:
 | `TLON_HOME` | `~/.tlon` | 数据根目录；显式设置但指向不存在/非目录时**报错拒绝启动**（fail-fast，绝不静默回落真实数据根）；缺省 `~/.tlon` 不存在时自动创建（见 [base/paths.py](../../src/tlon/base/paths.py) 的 `_resolve_tlon_home`） |
 | `TLON_TRACE_SAMPLE_RATIO` | 恒采样 | 采样率 `[0, 1]`；非法值拒绝（[base/tracing/otel.py](../../src/tlon/base/tracing/otel.py) 的 `SAMPLE_RATIO_ENV`） |
 
-LLM 的 API key 不走 `Settings`（ADR 0016——进程级 `LLM_*` 变量已全部删除）：成员模型为 `provider/model` 形式，litellm 原生按 provider 前缀读取 `{PROVIDER}_API_KEY`（provider 段大写、`-` 换 `_`，如 `DEEPSEEK_API_KEY` / `ANTHROPIC_API_KEY` / `MOONSHOT_API_KEY` / `OPENAI_API_KEY`）；发请求前 LLMClient 有 preflight，缺 key 即报指明变量名的错。模型选择是成员级配置（agent.yaml `llm.model_name`），私有部署 / 代理用成员级 `llm.api_base` 覆盖端点。`TLON_LOG_RETENTION_DAYS` 管每日服务端日志文件保留（`~/.tlon/shared/logs/server-{date}.jsonl`）；`DEBUG` 为 `"true"` 时生效。
+LLM 的 API key 不走 `Settings`（ADR 0016——进程级 `LLM_*` 变量已全部删除）：成员模型为 `provider/model` 形式，litellm 原生按 provider 前缀读取 `{PROVIDER}_API_KEY`（provider 段大写、`-` 换 `_`，如 `DEEPSEEK_API_KEY` / `ANTHROPIC_API_KEY` / `MOONSHOT_API_KEY` / `OPENAI_API_KEY`）；发请求前 LLMClient 有 preflight，缺 key 即报出指明变量名的错误。模型选择是成员级配置（agent.yaml `llm.model_name`），私有部署 / 代理用成员级 `llm.api_base` 覆盖端点。`TLON_LOG_RETENTION_DAYS` 管每日服务端日志文件保留（`~/.tlon/shared/logs/server-{date}.jsonl`）；`DEBUG` 为 `"true"` 时生效。
 
 可选键：`AZURE_OPENAI_*` 等当前代码不读取；`DATA_DIR` 是遗留项，数据目录一律 `$TLON_HOME` 即 `~/.tlon/`。
 
 ## 5. `~/.tlon` 目录布局
 
-[base/paths.py](../../src/tlon/base/paths.py) 的 `TlonPaths` 是**唯一**的路径构造入口——无模块级单例，实例在进程入口构造一次后显式注入贯穿各层。`TlonPaths` 是**纯路径解析器**：所有访问器零副作用，目录创建在真实写入点（各写入方自建父目录）；唯一例外是进程引导的 `_resolve_tlon_home`（默认 `~/.tlon` 根）。布局（按用途列示，具体路径以 TlonPaths 为准）：
+[base/paths.py](../../src/tlon/base/paths.py) 的 `TlonPaths` 是**唯一**的路径构造入口——无模块级单例，实例在进程入口构造一次，随后显式注入贯穿各层。`TlonPaths` 是**纯路径解析器**：所有访问器零副作用，目录创建在真实写入点（各写入方自建父目录）；唯一例外是进程引导的 `_resolve_tlon_home`（默认 `~/.tlon` 根）。布局（按用途列示，具体路径以 TlonPaths 为准）：
 
 ```
 ~/.tlon/
@@ -195,11 +195,11 @@ LLM 的 API key 不走 `Settings`（ADR 0016——进程级 `LLM_*` 变量已全
 
 要点：
 
-- `webui-identity.json` 由 `TlonPaths.webui_identity_file` 定位，内容为 `{"username":"alice"}`；首次设置后地址恒定为 `alice@tlon.internal`。跨浏览器和重启复用；只允许初始化一次，不提供改名功能。文件损坏启动报错，不回落 guest。WebUI 不再使用 admin token；本地接入边界见 [ADR 0033](../decisions/0033-local-webui-identity.md)。
+- `webui-identity.json` 由 `TlonPaths.webui_identity_file` 定位，内容为 `{"username":"alice"}`；首次设置后地址恒定为 `alice@tlon.internal`。跨浏览器和重启复用；只允许初始化一次，不提供改名功能。文件损坏时启动报错，不回落 guest。WebUI 不再使用 admin token；本地接入边界见 [ADR 0033](../decisions/0033-local-webui-identity.md)。
 
 - 人类 id `human:{username}` 在共享 SQLite 中拥有邮箱归属，首次 attach 或投信时注册。
-- SQLite 已注册人类即 known；离线不影响本地入箱。旧 JSONL 邮箱仅保留为离线档案，不读取、不导入、不双写、不删除。
-- `prototypes/` 与 `prototypes-staging/` 不存在即空（`exists()` 检查无副作用——整个 `TlonPaths` 都是纯解析）；`prototypes/` 是受信任源，`prototypes-staging/` 是信任闸（人工批准后才能被 spawn）。
+- 在 SQLite 中已注册的人类即为 known；离线不影响本地入箱。旧 JSONL 邮箱仅保留为离线档案，不读取、不导入、不双写、不删除。
+- `prototypes/` 与 `prototypes-staging/` 不存在即视为空（`exists()` 检查无副作用——整个 `TlonPaths` 都是纯解析）；`prototypes/` 是受信任源，`prototypes-staging/` 是信任闸（人工批准后才能被 spawn）。
 - `cron.yaml` 是声明式周期任务（`{name, to, subject, content}` + `interval_seconds` 或 5 字段 `cron` 表达式），由 [agents/cron.py](../../src/tlon/agents/cron.py) 的 `CronScheduler` 在启动时读一次——改动需重启生效；不存在或为空即无周期任务，没有内置社会文摘。报社等业务由普通 Lisp 成员处理，调度器只投递静态任务。格式与示例见 [design/mail.md](../design/mail.md)「周期任务：tick 即邮件」。
 
 ## 6. 配置相关的常用操作

@@ -17,7 +17,7 @@ Agent 编写模块时，用现有 `file-read` 读取 workspace 内 `tlon/docs/gu
 | P5 升级、旧原型处置与行为变化 | [P5 发布说明](releases/p5.md) |
 | stage/v1 退役后的删除项与历史保留边界 | [退役代码清理](design/workflow-retirement-cleanup.md) |
 
-architecture 区分规范与当前实现；design 负责当前领域模型和机制；ADR 保留历史理由。已接受但未实现的方向单独标注，不能当作当前能力。目录中的文件表示内容归属，不代表未经复核即可保证每句话与代码一致。
+architecture 区分规范与当前实现；design 负责当前领域模型和机制；ADR 保留历史理由。已接受但未实现的方向单独标注，不能当作当前能力。目录中的文件只表示内容归属；未经复核，不能保证每句话都与代码一致。
 
 ## 领域设计
 
@@ -52,7 +52,7 @@ architecture 区分规范与当前实现；design 负责当前领域模型和机
 
 - [统一宿主操作](design/operations.md)：宿主契约与 DSL/LLM 入口；Capability 已删除。
 - [内容缓存](design/content-caches.md)：schema 定义校验、EDN 解析及成员状态隔离边界。
-- [分阶段实施计划](design/operations-plan.md)：两个串行 EPIC、分阶段独立 PR 任务及验收标准；P1–P6 已合并；P8a 独立收口文档与审计，其余范围单列。
+- [分阶段实施计划](design/operations-plan.md)：两个串行 EPIC、分阶段独立 PR 任务及验收标准；P1–P6 已合并；P8a 单独负责文档与审计的收口，其余范围单列。
 - [执行作用域与共享额度](design/execution-scope.md)：已落地的 P4b 预算预留、取消/截止、声明顺序与可重入写边界。
 - [调用记录与恢复](design/invocation-recovery.md)：已落地的 P4a 唯一叶子回执、冻结身份、unknown 与会话重放边界。
 - [旧机制审计](design/operations-audit.md)：源码/测试证据、保留例外及未实施边界。

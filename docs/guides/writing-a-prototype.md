@@ -1,6 +1,6 @@
 # 编写原型：Agent 作者入口
 
-本文是 Agent 从需求到完整 prototype 的统一入口。原型是无人格的行为包：包含 v2 `behavior.tlon` 和完整 `modules/` 源码，描述怎样行动；模型、预算与成员身份由部署配置确定。人格资料不随行为包提交。机器工具 `program-check` / `prototype-write` 要求具体程序，不接受 `:parameters` 或待替换的模板占位符；人工管理 API 的模板能力不适用于机器提案。
+本文是 Agent 从需求到完整 prototype 的统一入口。原型是无人格的行为包：包含 v2 `behavior.tlon` 和完整 `modules/` 源码，描述怎样行动；模型、预算与成员身份由部署配置确定。人格资料不随行为包提交。机器工具 `program-check` / `prototype-write` 要求具体的程序，不接受 `:parameters` 或待替换的模板占位符；人工管理 API 的模板能力不适用于机器提案。
 
 ## 先读什么、从哪里读
 
@@ -51,7 +51,7 @@
 
 `handlers` 指向已导出的单参数函数。路径与 namespace 对应；提交 `modules` 的键相对模块根，所以是 `work/reply.tlon`，不是 `modules/work/reply.tlon`。所有依赖都必须随包提交或属于宿主标准库；不能只交修改片段。
 
-邮件事件提供 `event.mail` 与 `event.sender`；不要把正文中的地址当成可信发件人。这里 `mail-send` 的目标取自事件。入口返回 `{:result value}`，value 必须可持久化为严格 JSON；无 `:next` 表示本次事件处理完成，之后仍可处理新事件。`:fuel` 是语言求值预算，模型额度与执行权限另由宿主控制；源码无法自行授予权限。邮件操作返回 accepted 仅证明本地投递接受，不证明收件人阅读或处理。
+邮件事件提供 `event.mail` 与 `event.sender`；不要把正文中的地址当成可信发件人。这里 `mail-send` 的目标取自事件。入口返回 `{:result value}`，value 必须可持久化为严格 JSON；无 `:next` 表示本次事件处理完成，之后仍可处理新事件。`:fuel` 是语言求值预算，模型额度与执行权限另由宿主控制；源码无法自行授予权限。邮件操作返回 accepted 仅证明本地投递被接受，不证明收件人阅读或处理。
 
 ## 校验、修订、提交
 

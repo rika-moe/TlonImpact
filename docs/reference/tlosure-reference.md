@@ -84,7 +84,7 @@ tlosure（[src/tlosure/](../../src/tlosure/)）是 Tlon 行为 DSL 的**语言�
 (let [transform map] (transform inc [1])) ; [2]
 ```
 
-注册表函数与闭包均可作为参数、返回值和局部绑定；局部同名绑定可遮蔽集合函数。函数别名保留原注册表操作名，效果调用照常暂停、恢复和记录。集合函数的 `pure` 标记只表示自身不执行外部操作，不表示回调一定无效果。空集合返回 `[]`（map/filter）或 `init`（reduce），仍检查回调是函数及输入是向量。仅支持这里列出的元数，不提供惰性、多集合或无初值 reduce。
+注册表函数与闭包均可作为参数、返回值和局部绑定；局部同名绑定可遮蔽集合函数。函数别名保留原注册表操作名，效果调用照常暂停、恢复和记录。集合函数的 `pure` 标记只表示自身不执行外部操作，不表示回调一定无效果。空集合返回 `[]`（map/filter）或 `init`（reduce），仍会检查回调是函数、输入是向量。仅支持这里列出的元数，不提供惰性、多集合或无初值 reduce。
 
 旧显式绑定语法已删除；自定义源码须改写为函数参数形式。回调共享调用方的 fuel 和深度预算，每次回调应用计 1 单位 fuel，其闭包 body 另按节点计费；直接宿主函数回调也不会绕过迭代计费。`recur` 不能跨回调函数边界。详见 [ADR 0021 的修订](../decisions/0021-tlosure-full-functions.md)。
 
@@ -95,7 +95,7 @@ tlosure（[src/tlosure/](../../src/tlosure/)）是 Tlon 行为 DSL 的**语言�
 - **宿主形**（`fn`）：Python 函数，收 `(env, *求值后参数)`；其内部计算**不计费**——宿主词汇自己的开销属于宿主资源域。高阶集合函数通过生成器产出通用函数调用请求，由同一求值器计费并执行回调，不直接在 Python 中调用 DSL 闭包。
 - **闭包形**（`closure`，经 `Builtin.from_closure` 构造）：条目携带一个 `Closure` 而非宿主代码——**数据定义的词**。求值器命中该条目时走与 `defn`/`fn` 闭包完全相同的应用路径（`_apply`）：元数检查、参数绑定、body 逐 form 经求值器递归——**body 的每一步计入调用方的 fuel 与深度预算**。这是与宿主形的实质语义差：数据定义的词留在 fuel 纪律内，不会成为预算黑洞。
 
-闭包形条目的捕获 env 就是注册时给定的那个：宿主注册**空 env** 意味着 body 只见自己的参数绑定（零注入），调用方 env 里的符号对 body 不可见；body 内的词（form 头）照常经**调用方的注册表**解析。`.pure` 标记两种形状通用，宿主的纯度分区（如宿主选择只注册纯函数）不经区分地工作。静态校验无需特殊处理：词名在注册表里即通过，元数由运行时的闭包应用兜住（与宿主 builtin 同）。这属于通用语言能力；Tlon 的 Capability 目录机制已删除。
+闭包形条目的捕获 env 就是注册时给定的那个：宿主注册**空 env** 意味着 body 只见自己的参数绑定（零注入），调用方 env 里的符号对 body 不可见；body 内的词（form 头）照常经**调用方的注册表**解析。`.pure` 标记对两种形状通用，宿主的纯度分区（如宿主选择只注册纯函数）无需区分形状即可生效。静态校验无需特殊处理：词名在注册表里即通过，元数由运行时的闭包应用兜住（与宿主 builtin 同）。这属于通用语言能力；Tlon 的 Capability 目录机制已删除。
 
 ### 2.2 计量与终止
 
@@ -194,7 +194,7 @@ tlosure（[src/tlosure/](../../src/tlosure/)）是 Tlon 行为 DSL 的**语言�
 | `FuelExhaustedError` | 同上 | fuel 预算耗尽（携带 `budget` 属性 = 本次启动预算） |
 | `EvalDepthError` | 同上 | form 嵌套深度超顶 |
 
-静态校验器 `validate_form(form, builtins, scope)`（[src/tlosure/validate.py](../../src/tlosure/validate.py)）不执行地走遍 form：每个 form 头必须是白名单特殊形式、已注册 builtin 或 `scope` 内的用户函数名，每个符号须在 `scope`（含 `let` / 循环绑定、`defn`/`fn` 参数与按序穿线的 `defn` 名字扩展）内可解析，特殊形式的形状必须合法，`recur` 的尾位置规则与「不跨函数边界」一并检查；首个违例抛 `EvalError`。宿主负责提供本次可用的 builtin 注册表；Tlon 的模块加载器对完整函数体进行静态校验，没有额外的动作位置语法。
+静态校验器 `validate_form(form, builtins, scope)`（[src/tlosure/validate.py](../../src/tlosure/validate.py)）在不执行的情况下走遍 form：每个 form 头必须是白名单特殊形式、已注册 builtin 或 `scope` 内的用户函数名，每个符号须在 `scope`（含 `let` / 循环绑定、`defn`/`fn` 参数与按序穿线的 `defn` 名字扩展）内可解析，特殊形式的形状必须合法，`recur` 的尾位置规则与「不跨函数边界」一并检查；首个违例抛 `EvalError`。宿主负责提供本次可用的 builtin 注册表；Tlon 的模块加载器对完整函数体进行静态校验，没有额外的动作位置语法。
 
 ## 5. 宿主接入
 
@@ -204,7 +204,7 @@ tlosure（[src/tlosure/](../../src/tlosure/)）是 Tlon 行为 DSL 的**语言�
 
 ## 源码模块（P1）
 
-`edn.loads_all` 解析多个顶层 form；`ModulePackage.from_sources(sources, builtins)` 只接受宿主提供的 `.tlon` 源码映射，不自行读盘。`ns` 声明与文件路径一一对应，`:require [namespace :as alias]` 导入导出函数，`:export` 显式导出；`defn` 为普通函数，顶层 `def` 只接受字面常量。模块加载不运行函数体或宿主调用。`exports` 为限定名到闭包的映射，`entry` 要求固定单参数；闭包在当前求值器共享 fuel/depth。完整示例见[指南](../guides/writing-a-module-program.md)。
+`edn.loads_all` 解析多个顶层 form；`ModulePackage.from_sources(sources, builtins)` 只接受宿主提供的 `.tlon` 源码映射，不自行读盘。`ns` 声明与文件路径一一对应，`:require [namespace :as alias]` 导入导出函数，`:export` 显式导出；`defn` 为普通函数，顶层 `def` 只接受字面常量。模块加载不运行函数体或宿主调用。`exports` 为限定名到闭包的映射，`entry` 要求固定单参数；闭包在当前求值器中共享 fuel/depth。完整示例见[指南](../guides/writing-a-module-program.md)。
 
 ## 纯数据校验与 JSON 编码
 

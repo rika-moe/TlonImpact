@@ -66,7 +66,7 @@ description: 从 PDF 提取文本与表格。当任务涉及 PDF 解析时使用
 需要某个技能时，用 file-read 读取其 SKILL.md 获取完整指令。
 ```
 
-索引按三层技能目录存在性、子目录名及 SKILL.md 的 mtime 签名缓存（与 system prompt 的 persona mtime 缓存同手法），无变更零磁盘重读，文件一改下次读取索引生效。目录不存在视为空；三层全空则返回空索引。
+索引按三层技能目录存在性、子目录名及 SKILL.md 的 mtime 签名缓存（与 system prompt 的 persona mtime 缓存同手法）：没有变更就不重读磁盘，文件一改，下次读取时索引即生效。目录不存在视为空；三层全空则返回空索引。
 
 **DSL**：普通模块通过共享操作读取资料，再自行组合消息：
 

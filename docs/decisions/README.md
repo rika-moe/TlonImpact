@@ -66,7 +66,7 @@ ADR 按历史编号保留，不按重要程度搬迁。理解当前系统先读 
 
 ## 行为与扩展
 
-宿主操作已统一到 Operation，Capability 与复合操作由 ADR 0045 删除。新的工作程序方向见 [ADR 0046](0046-programmable-workflows.md) 与 [实施计划](../design/programmable-workflows-plan.md)，尚未实施；旧操作计划保留历史证据。
+宿主操作已统一到 Operation，Capability 与复合操作由 ADR 0045 删除。成员工作程序见 [ADR 0046](0046-programmable-workflows.md) 与 [实施计划](../design/programmable-workflows-plan.md)；旧操作计划保留历史证据。
 
 | 决策 | 当前设计 | 有效范围与修订关系 |
 |---|---|---|

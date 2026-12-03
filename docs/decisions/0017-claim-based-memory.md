@@ -12,7 +12,7 @@
 
 ## 背景
 
-旧记忆系统（session journal → LLM 批量摘要 `summaries.jsonl` + 三元组事实 `facts.jsonl`，注入取最近 N 条）存在五个实锤缺陷，逐条经代码验证并立 issue：
+旧记忆系统（session journal → LLM 批量摘要 `summaries.jsonl` + 三元组事实 `facts.jsonl`，注入取最近 N 条）存在五个实锤缺陷，每条都经代码验证并立了 issue：
 
 - 中文检索失效（按空格分词 + 子串匹配）
 - 摘要链断链重摘要（进度判定依赖存留摘要，容量淘汰即断链）
@@ -20,7 +20,7 @@
 - 记忆与上下文时间轴错开 + anchor 超阈值时压缩无路可退
 - 事实 supersede 只在三元组完全相等时发生，矛盾事实堆积
 
-业界调研（2026-09-17）结论：主流现成 memory 产品无可直接引入者（Letta 已弃 Python、Memobase 停更、Zep/Graphiti 需外挂图数据库、Mem0 开源/平台分化、框架模块绑死各自生态）；且 Anthropic/Manus/LangChain 三家独立收敛的共识是「文件 + 笔记 + 周期摘要 + 选择性注入」——Tlon 的范式方向没错，缺的是检索层与事实生命周期。拍板：**整体替换自研，不留兼容层**（项目原则 1），借机制不引库。
+业界调研（2026-09-17）结论：主流现成 memory 产品没有可以直接引入的（Letta 已弃 Python、Memobase 停更、Zep/Graphiti 需外挂图数据库、Mem0 开源/平台分化、框架模块绑死各自生态）；且 Anthropic/Manus/LangChain 三家独立收敛的共识是「文件 + 笔记 + 周期摘要 + 选择性注入」——Tlon 的范式方向没错，缺的是检索层与事实生命周期。拍板：**整体替换自研，不留兼容层**（项目原则 1），借机制不引库。
 
 ## 决策
 
@@ -28,7 +28,7 @@
 
 ### 第 1 层：真相层（不变）
 
-session journal 是唯一不可变交互真相（ADR 0007；物理存储自 ADR 0032 起为每 agent 一个 `sessions.sqlite3`）。一切记忆产物都是 journal 的派生视图，可删可重建。
+session journal 是唯一不可变的交互真相（ADR 0007；物理存储自 ADR 0032 起为每 agent 一个 `sessions.sqlite3`）。一切记忆产物都是 journal 的派生视图，可删可重建。
 
 ### 第 2 层：蒸馏层（替换摘要 + 事实两套机制）
 
@@ -38,7 +38,7 @@ session journal 是唯一不可变交互真相（ADR 0007；物理存储自 ADR 
   - `status: active | superseded`——取代即失效，**不删除**（借鉴 Zep 双时态：历史可审计，与书信共和国「信件永存」一致）
   - `importance`——检索打分因子
 - **废三元组**：`(subject, predicate, object)` 模型整个删除。自然语言断言 + embedding 检索不需要结构化三元组；精确字符串匹配的 supersede 缺陷随之消亡。摘要与事实不再分两个文件两套逻辑——它们只是 importance/粒度不同的 claim。
-- **进度水位线独立持久化**：标量时间戳水位线 `last_distilled_at` 存独立小文件 `memory/distillation.json`——session id 为 uuid 无序，不能按 id 做水位线；「哪些 session 待蒸馏」只查水位线（session 的 `session/start` 时间戳 > 水位线者，取不到时间戳的一律视为 pending），不扫描存留产物——产物被淘汰不影响进度（断链重摘要缺陷随之消亡）。ADR 0032 起 `list_completed(started_after=watermark)` 先在 `sessions.started_at` 元数据上过滤，MemoryManager 只对返回的 pending session 读取事件；watermark 类型与蒸馏语义不变。
+- **进度水位线独立持久化**：标量时间戳水位线 `last_distilled_at` 存独立小文件 `memory/distillation.json`——session id 是 uuid、本身无序，不能按 id 做水位线；「哪些 session 待蒸馏」只查水位线（session 的 `session/start` 时间戳 > 水位线者，取不到时间戳的一律视为 pending），不扫描存留产物——产物被淘汰不影响进度（断链重摘要缺陷随之消亡）。ADR 0032 起 `list_completed(started_after=watermark)` 先在 `sessions.started_at` 元数据上过滤，MemoryManager 只对返回的 pending session 读取事件；watermark 类型与蒸馏语义不变。
 - **冲突判定在蒸馏时做**：新 claim 与向量检索到的相似旧 claim 一起交 LLM 判定 新增 / 取代 / 并存（借鉴 Mem0 的 ADD/UPDATE/DELETE 路由，机制公开、不引库）。
 - **rememberFact 语义改为「立即蒸馏一条 claim」**：走同一套冲突判定与索引，不再是绕过 journal 时间轴的旁路写；写入即入索引，下一轮检索即可命中（「记了看不到」的缺陷解除）。
 - **蒸馏在 scheduler 回收点/反思时段批量跑**（sleep-time 模式），在线路径零 LLM 成本。
@@ -46,7 +46,7 @@ session journal 是唯一不可变交互真相（ADR 0007；物理存储自 ADR 
 ### 第 3 层：检索注入层（全新）
 
 - **索引**：进程内嵌入式向量库 **sqlite-vec**（单依赖、纯本地、数据落 `~/.tlon`，与部署哲学一致）。不引入图数据库，不引入外部服务。
-- **embedding 用 LLM provider 的接口**（成员级模型配置的延伸，对齐 ADR 0016）；不跑本地小模型（当前无条件）。
+- **embedding 用 LLM provider 的接口**（成员级模型配置的延伸，对齐 ADR 0016）；不跑本地小模型（当前不具备条件）。
 - **换 provider 必须重刷 embedding**：不同模型的向量空间互不兼容。设计保证索引是 claim 文本的**纯派生视图**：索引文件记录 embedding 模型标识（模型名 + 维度），启动时与当前配置比对，不一致即自动全量重建——重刷是 N 次 embedding 调用，无损、无数据迁移。
 - **JIT 注入**：每封来信处理时以邮件内容为 query，按 `相似度 × 新近度 × importance` 混合打分（Generative Agents 复合公式，业界事实标准）取 top-k active claims 注入 `(knowledge)` 段，每条带日期标记。`current_message` 从死参数变为核心输入（「注入与当前消息无关」的缺陷消亡）；embedding 检索天然跨语言，中文分词逻辑整个删除（中文检索失效的缺陷消亡）。
 - **回读通道**：`searchMemories` 返回 claim + 来源 session 引用；新增 journal 回读工具，agent 可按引用读对应 session 的原文片段（journal 本就在磁盘上）。

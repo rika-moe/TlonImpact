@@ -1,6 +1,6 @@
 # API 参考（REST + SSE，协议 v2）
 
-Tlon 服务端对外的完整协议面。实现：[src/tlon_server/api/rest/](../../src/tlon_server/api/rest) 包的 `RESTServer` / `RESTAPIHandler`（`rest/app.py`；路由域按模块拆分）。设计理由见 [docs/design/server-protocol.md](../design/server-protocol.md)，本文只描述当前实现。
+本文覆盖 Tlon 服务端对外的完整协议面。实现：[src/tlon_server/api/rest/](../../src/tlon_server/api/rest) 包的 `RESTServer` / `RESTAPIHandler`（`rest/app.py`；路由域按模块拆分）。设计理由见 [docs/design/server-protocol.md](../design/server-protocol.md)，本文只描述当前实现。
 
 ## 总述
 
@@ -14,7 +14,7 @@ Tlon 服务端对外的完整协议面。实现：[src/tlon_server/api/rest/](..
 
 ### 错误响应
 
-带 reason 的 4xx/503 错误体为 `{"error": <给人看的消息>, "reason": <机器可读枚举>}`，客户端分支判 `reason`。`reason` 全量枚举：
+带 reason 的 4xx/503 错误体为 `{"error": <给人看的消息>, "reason": <机器可读枚举>}`，客户端按 `reason` 分支处理。`reason` 完整枚举：
 
 | reason | 触发端点 | 含义 |
 |---|---|---|
@@ -56,7 +56,7 @@ Tlon 服务端对外的完整协议面。实现：[src/tlon_server/api/rest/](..
 
 ### 本地实例身份与浏览器来源边界（ADR 0033）
 
-无密码、认证会话或 admin token。唯一 username 由 WebUI 首次设置并保存在实例的 `webui-identity.json`，换浏览器或重启不会改变。邮件发件人、自己的邮箱与 SSE session 身份均由服务端从该文件决定；旧 guest 的邮件与关系不关联、不迁移。
+没有密码、认证会话或 admin token。唯一 username 由 WebUI 首次设置并保存在实例的 `webui-identity.json`，换浏览器或重启不会改变。邮件发件人、自己的邮箱与 SSE session 身份均由服务端从该文件决定；旧 guest 的邮件与关系不关联、不迁移。
 
 服务端只允许监听 `127.0.0.1`、`localhost` 或 `::1`，请求 Host 必须是实际监听端口上的回环 authority。Origin 若存在必须同源；`Sec-Fetch-Site` 仅允许缺失、`same-origin` 或 `none`。静态页与 `/health` 无需 WebUI 请求头，其余业务 API（含 `/identity`、`/admin/*`）必须携带 `X-Tlon-WebUI: 1`。原生 EventSource 不能加头，仅 `GET /events` 可用 `Sec-Fetch-Site: same-origin` 替代。边界失败统一返回 403 `untrusted_origin`；跨域预检不放行，所有响应（含 SSE、错误和静态资源）不输出 CORS 授权头，并禁止页面被嵌入。
 
@@ -64,7 +64,7 @@ Tlon 服务端对外的完整协议面。实现：[src/tlon_server/api/rest/](..
 
 ### 条件注册
 
-路由在 `RESTAPIHandler.create_app` 集中注册，部分按装配结果条件挂载；未挂载时 aiohttp 返回默认的 404（非 JSON 错误体）：
+路由在 `RESTAPIHandler.create_app` 集中注册，部分按装配结果决定是否挂载；未挂载时 aiohttp 返回默认的 404（非 JSON 错误体）：
 
 | 路由 | 注册条件 |
 |---|---|
@@ -169,7 +169,7 @@ Tlon 服务端对外的完整协议面。实现：[src/tlon_server/api/rest/](..
 
 ### POST /messages
 
-人类成员发信，处理函数 `rest/mail.py` 的 `handle_send_message`。发件人身份取自实例持久 username，不接受客户端自报身份；该人类没有在线 adapter 时由 `AdapterManager.publish_as` 建临时 adapter（首次接触同时创建持久邮箱），发完即拆。返回 **202** 前已在 SQLite 事务内完成全部本地入箱；不代表收件人已阅读或处理。已注册网关仅尝试投递其信箱，不保证成功或外部平台收到。
+人类成员发信，处理函数 `rest/mail.py` 的 `handle_send_message`。发件人身份取自实例持久 username，不接受客户端自报身份；该人类没有在线 adapter 时由 `AdapterManager.publish_as` 建临时 adapter（首次接触同时创建持久邮箱），发完即拆。返回 **202** 前已在 SQLite 事务内完成全部本地入箱；不代表收件人已阅读或处理。已注册网关仅尝试投递其信箱，不保证投递成功，也不保证外部平台实际收到。
 
 请求体字段（校验的唯一副本在 [tlon_server/api/send_mail.py](../../src/tlon_server/api/send_mail.py) 的 `parse_send_mail_fields`）：
 
@@ -217,7 +217,7 @@ Tlon 服务端对外的完整协议面。实现：[src/tlon_server/api/rest/](..
 
 ### GET /members/{member_id}/mail
 
-观察者视角读任意成员邮箱，处理函数 `handle_member_mail`，调用 `MailFacade.member_inbox_page`。`member_id` 使用 agent 裸 id 或人类 `human:<username>`。成员存在于运行注册表或历史邮件库即可以观察；未知成员返回 404。纯只读，不注册成员，不暴露 `read`。
+观察者视角读任意成员邮箱，处理函数 `handle_member_mail`，调用 `MailFacade.member_inbox_page`。`member_id` 使用 agent 裸 id 或人类 `human:<username>`。成员存在于运行注册表或历史邮件库即可以观察；未知成员返回 404。该接口纯只读：不注册成员，也不暴露 `read`。
 
 Query 接受 `limit` 与 `before`，分页及响应元数据与 `GET /inbox` 相同，但邮件没有 `read` 字段。已知空邮箱返回空页。非法 member id、非正数 limit 或不可见游标返回 400，reason 分别为 `invalid_member_id`、`invalid_limit`、`invalid_cursor`；未知成员的 404 reason 为 `member_not_found`，未装配 facade 返回 503。`GET /inbox` 的无效游标同样返回 `invalid_cursor`。
 
@@ -345,7 +345,7 @@ Query 接受 `limit` 与 `before`，分页及响应元数据与 `GET /inbox` 相
 - `GET /admin/arena-runs`——全部 run 记录（最旧在前）。200：`{"status": "success", "runs": [<ArenaRun.to_dict()>]}`
 - `GET /admin/arena-runs/{run_id}`——单个 run 实时状态（WebUI 轮询到终态 done/timed_out/failed）。200：`{"status": "success", "run": <ArenaRun.to_dict()>}`；404：`run_not_found`
 - `GET /admin/prototypes/staging/{name}/arena-runs/{run_id}/report`——归档的 report.json + ARENA.md 全文。200：`{"status": "success", "report": <report.json 对象>, "arena_md": "<ARENA.md 全文>"}`；404：`report_not_found`（run 进行中或报告生成失败时同理）
-- staging 详情（`GET /admin/prototypes/staging/{name}`）payload 另带 `arena` 字段：最新 run 目录有 report.json 时 `{"latest_run": <run.json 对象>, "red_flags": [<报告红旗 {kind, detail, evidence}>]}`，否则 `null`——与 execution-level 的 `red_flags` 是分开字段，不混。报告是证据不是判决，不进 approve 逻辑
+- staging 详情（`GET /admin/prototypes/staging/{name}`）payload 另带 `arena` 字段：最新 run 目录有 report.json 时 `{"latest_run": <run.json 对象>, "red_flags": [<报告红旗 {kind, detail, evidence}>]}`，否则 `null`——与 execution-level 的 `red_flags` 是两个独立字段，互不混淆。报告是证据不是判决，不进 approve 逻辑
 
 ### GET /traces（条件注册）
 
@@ -595,10 +595,10 @@ POST /admin/config/agents 的请求为 `{prototype, name, model, params?, person
 
 ### 原型模块包（P1）
 
-`POST /admin/prototypes` 和新增 `POST /admin/prototypes/staging` 接受可选 `modules: {相对路径: 源码字符串}`；v2 必须提供完整依赖，v1 不允许附带非空模块。staging 使用同一人工管理来源边界，后续经既有 approve 入口批准。详情 GET 附加 modules 全量源码；实例化复制完整包并校验已批准内容摘要。v2 behavior/modules PATCH 返回 400，源码变更必须创建新原型；元数据更新不重新批准源码。细节见[指南](../guides/writing-a-module-program.md)。
+`POST /admin/prototypes` 与新增的 `POST /admin/prototypes/staging` 接受可选 `modules: {相对路径: 源码字符串}`；v2 必须提供完整依赖，v1 不允许附带非空模块。staging 使用同一人工管理来源边界，后续经既有 approve 入口批准。详情 GET 附加 modules 全量源码；实例化复制完整包并校验已批准内容摘要。v2 behavior/modules PATCH 返回 400，源码变更必须创建新原型；元数据更新不重新批准源码。细节见[指南](../guides/writing-a-module-program.md)。
 
 ## 托管 Gitea 状态
 
 `GET /admin/gitea` 在注入 Gitea facade 时注册，沿用 `/admin/*` 的回环 Host、同源及 `X-Tlon-WebUI: 1` 边界。返回 HTTP 200 的状态快照；Gitea 自身不可用用 `state=unavailable` 表示，不使核心 `/health` 失败。装配成员对账后，`members.state` 单独返回 `not_started` / `ready` / `degraded` / `unavailable`，`members.errors` 按成员 ID（或 `service`）提供不含凭据的错误；后台自动重试。服务 `ready` 不等于所有成员都已完成接入。
 
-字段：`state`（`not_started` / `starting` / `ready` / `unavailable`）、`url`、`message`、`container_name`（初始化前为 null）、`organization`、`operator_username`、`credentials_file`（仅人类初始凭据文件路径）。响应不含密码或管理员凭据。`ready` 是最近启动初始化结果，不是持续探活；当前没有此服务的停止、删除或凭据读取 API。
+字段：`state`（`not_started` / `starting` / `ready` / `unavailable`）、`url`、`message`、`container_name`（初始化前为 null）、`organization`、`operator_username`、`credentials_file`（仅人类初始凭据文件路径）。响应不含密码或管理员凭据。`ready` 是最近一次启动的初始化结果，不是持续探活；当前没有此服务的停止、删除或凭据读取 API。

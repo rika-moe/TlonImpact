@@ -55,11 +55,11 @@ LoopDriver 的 tool/dispatch 保存 root/path/call_id/build_id/definition_id。S
 P4b 使用同一数据库的 budgets/model_allocations 记录额度与预留，模型完整响应仍保存在 invocations；删除驱动局部计数、_HOST_QUERIES pure 重写与旧 MemberCapabilities 装配容器名。当前 ProgramStore 格式版本为 2，旧版本明确拒绝，不转换、不清库。P4a/P4b 及收尾已合并；Capability 的复合依赖快照已删除。P7 动态视图与统一授权尚未实施，现已暂停。
 
 
-P4b 将 sleeping?、running?、lazy?、member-roster 收敛为非确定性只读查询，ProgramDriver 不再按名称改写 pure；每次外部读取采样并记录，重放返回原值。P6 进一步禁止其进入任何纯条件：读取放在 actions，已记录的返回值再参与计算。when、until 和 stage-if 共用纯函数准入与显式数据，Builtin.read_only 字段随旧条件准入一起删除。装配容器与入口现为 MemberServices / assemble_member_services，构造参数 services，无旧名称别名。
+P4b 将 sleeping?、running?、lazy?、member-roster 收敛为非确定性只读查询，ProgramDriver 不再按名称改写 pure；每次外部读取都采样并记录，重放返回原值。P6 进一步禁止这些查询进入任何纯条件：读取放在 actions 中，已记录的返回值再参与计算。when、until 和 stage-if 共用纯函数准入与显式数据，Builtin.read_only 字段随旧条件准入一起删除。装配容器与入口现为 MemberServices / assemble_member_services，构造参数 services，无旧名称别名。
 
 ## 坏根隔离与操作员排查
 
-恢复失配和无法自动重试的效果未知（含模型请求）只隔离其原根。程序在 runs.error 保存 recovery_blocked 与原因，completed 不伪装为成功；会话写 session/recovery-blocked，并在既有生命周期元数据标记隔离。它不属于正常完成会话，不进入蒸馏；再次恢复会明确抛出 RecoveryBlockedError，不能返回成功，也不能重新请求模型。相关父程序同样隔离，防止会话以后继续写入新状态。可按幂等回执恢复的临时邮件失败仍等待原根恢复。
+恢复失配和无法自动重试的效果未知（含模型请求）只会隔离其原根。程序在 runs.error 中保存 recovery_blocked 与原因，completed 不伪装为成功；会话写入 session/recovery-blocked，并在既有生命周期元数据中标记隔离。它不属于正常完成会话，不进入蒸馏；再次恢复会明确抛出 RecoveryBlockedError，不能返回成功，也不能重新请求模型。相关父程序同样隔离，防止会话以后继续写入新状态。可按幂等回执恢复的临时邮件失败仍等待原根恢复。
 
 操作员可先通过会话事件查看 session/recovery-blocked 的 session_id、原因和关联程序；程序错误及冻结输入保留在成员 program.sqlite3 的 runs 表，invocations 与 model_allocations 保留调用和预留事实。隔离后新邮件与其他根可继续工作，无需删库。没有提供“强制重放未知效果”按钮；需要重做业务时应在确认外部效果后显式发起新的任务，不修改旧根身份、不清空真实 ~/.tlon。数据库整体格式不兼容仍在打开时拒绝，这是与单根身份失配不同的错误。
 

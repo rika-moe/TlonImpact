@@ -52,11 +52,11 @@ compact 是 context 的一次变换，按 ADR 0007 必须先落日志再改内�
 context/compact {kind: "prune"|"summary", reason, tokens_before, tokens_after, context: <压缩后全量>}
 ```
 
-重放规则：`context/compact` 将已累计的 context 整体替换为事件携带的全量——重放后仍是压缩态，与运行态逐字节一致。取全量快照而非增量指令，换取重放逻辑的平凡性（压缩后的 context 由定义小于阈值，体积可控）。
+重放规则：`context/compact` 将已累计的 context 整体替换为事件携带的全量——重放后仍是压缩态，与运行态逐字节一致。取全量快照而非增量指令，换取重放逻辑的简单（压缩后的 context 由定义小于阈值，体积可控）。
 
 ### 紧急路径
 
-`llm_client` 识别 context-length 错误（`BadRequestError` 且 code/消息含 context length 特征）为独立的 `ContextWindowExceededError`，**不重试**直接抛出。think/plan/critique stage 不吞此异常；`step_session` 捕获后强制执行一次完整梯度（prune + summary，保留窗口收紧到 10 条）并重试该 stage 一次；~~再失败才走原有 record_error 路径。~~（**2026-09 修订**：第二次 `ContextWindowExceededError` 在本层不再捕获，直接传播给 scheduler 的 session_error 处理器，落 `session/end reason="error"` 走终止路径——这是「stage 无法产出 outcome」的既有致命路径，并非 record_error。）
+`llm_client` 识别 context-length 错误（`BadRequestError` 且 code/消息含 context length 特征）为独立的 `ContextWindowExceededError`，**不重试**，直接抛出。think/plan/critique stage 不吞此异常；`step_session` 捕获后强制执行一次完整梯度（prune + summary，保留窗口收紧到 10 条）并重试该 stage 一次；~~再失败才走原有 record_error 路径。~~（**2026-09 修订**：第二次 `ContextWindowExceededError` 在本层不再捕获，直接传播给 scheduler 的 session_error 处理器，落 `session/end reason="error"` 走终止路径——这是「stage 无法产出 outcome」的既有致命路径，并非 record_error。）
 
 ## 后果
 

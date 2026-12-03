@@ -13,7 +13,7 @@ WebUI 是浏览器中的人类客户端，由 React + Vite + TypeScript 实现�
 
 ## 当前结构与状态所有权
 
-[App.tsx](../../apps/webui/src/App.tsx) 持有 REST/SSE 客户端与当前视图，用 React 状态驱动导航，没有独立路由库或全局状态库。视图持有各自页面状态，纯逻辑集中在 `src/lib/`。邮箱同步是需要跨异步操作协调的例外，由 [MailboxController](../../apps/webui/src/lib/mailbox.ts) 持有、通过 `useSyncExternalStore` 交给视图；它不是第二份服务端邮箱事实。
+[App.tsx](../../apps/webui/src/App.tsx) 持有 REST/SSE 客户端与当前视图，用 React 状态驱动导航，没有独立路由库或全局状态库。视图持有各自页面状态，纯逻辑集中在 `src/lib/`。邮箱同步是需要跨异步操作协调的例外，由 [MailboxController](../../apps/webui/src/lib/mailbox.ts) 持有、通过 `useSyncExternalStore` 交给视图；它不是服务端邮箱的第二份事实来源。
 
 | 模块 | 职责 |
 |---|---|
@@ -32,11 +32,11 @@ TUI 与 WebUI 各自保有纯逻辑模块，没有跨 app 的共享 workspace �
 
 ### 连接就绪后拉快照
 
-SSE 客户端新建会话并切换所需 mode 后打开 EventSource；只有 `onopen` 才报告 connected。开流失败关闭旧流，从零重建会话，指数退避重连，不能继续复用服务端已清理的 session id。
+SSE 客户端新建会话并切换所需 mode 后打开 EventSource；只有 `onopen` 才报告 connected。开流失败时关闭旧流、从零重建会话，按指数退避重连，不能继续复用服务端已清理的 session id。
 
 MailboxController 先订阅 event/status，再读取当前连接状态。每次从未连接转为 connected 都触发同步。初次只拉最近页，并保留 `has_more` / `next_before` 给“加载更早邮件”。重连或手动刷新从最新页向前翻，直到覆盖上次成功快照的最新邮件边界，或到历史末尾；补信可以超过一页。失败不推进成功快照边界，本地发信也不推进该边界。
 
-实时 `mail.delivered` 按本人或被观察成员地址筛选，并按 mail id 去重。通知不携带权威 read，不能用重复通知覆盖已加载同 id 邮件。快照可更新 read；它不是仅用于补不存在的邮件。
+实时 `mail.delivered` 按本人或被观察成员地址筛选，并按 mail id 去重。通知不携带权威 read，不能用重复通知覆盖已加载同 id 邮件。快照也可以更新 read，并非只用于补不存在的邮件。
 
 ### 抵御异步竞态
 
@@ -97,7 +97,7 @@ WebUI 面向用户的固定文案统一使用英文，覆盖导航、标题、�
 
 ### Agents 单一状态与稳定布局（2026-10-18）
 
-成员卡片只在右上角展示服务端 `agent.state`，不区分处理 session 与等待 LLM 返回；`thinking` 使用青色呼吸效果，减少动态效果偏好下关闭动画。删除事件驱动的第二个 THINKING 标签及其瞬时状态跟踪。详情面板复用同一状态展示。
+成员卡片只在右上角展示服务端 `agent.state`，不区分处理 session 与等待 LLM 返回；`thinking` 使用青色呼吸效果，在「减少动态效果」偏好下关闭动画。删除事件驱动的第二个 THINKING 标签及其瞬时状态跟踪。详情面板复用同一状态展示。
 
 卡片始终预留两行历史信息，分别展示最近 LLM 耗时/模型与工具结果；未收到事件时展示占位。每行不换行，长内容省略并通过悬停查看全文。状态标签预留宽度，操作按钮置于底部，状态切换和历史信息更新不改变卡片高度。
 
@@ -107,7 +107,7 @@ WebUI 面向用户的固定文案统一使用英文，覆盖导航、标题、�
 
 开发使用 Vite dev proxy；生产构建写入 `apps/webui/dist/`，dream 同一 HTTP 端口托管于 `/ui/`，`/ui` 重定向。无构建产物时不注册静态路由，启动 banner 提供构建提示。运行操作见 [快速开始](../guides/quickstart.md)。
 
-WebUI 采用本地单人身份设置（[ADR 0033](../decisions/0033-local-webui-identity.md)）：启动先查询 `/identity`，未设置时填写 username，保存到实例 `{TLON_HOME}/webui-identity.json`；已设置自动进入。身份不再来自 URL 或 localStorage，无密码、登录会话或 admin token。所有 API fetch 带 `X-Tlon-WebUI: 1`，原生 EventSource 由同源 Fetch Metadata 校验；生产 `/ui/` 与 API 同源，开发继续走 Vite 代理，拒绝跨域来源。固定地址是普通 member 地址，不向 agents 添加特殊身份信息。完整来源边界见 [server-protocol.md](./server-protocol.md)。
+WebUI 采用本地单人身份设置（[ADR 0033](../decisions/0033-local-webui-identity.md)）：启动先查询 `/identity`，未设置时填写 username，保存到实例 `{TLON_HOME}/webui-identity.json`；已设置时自动进入。身份不再来自 URL 或 localStorage，无密码、登录会话或 admin token。所有 API fetch 带 `X-Tlon-WebUI: 1`，原生 EventSource 由同源 Fetch Metadata 校验；生产 `/ui/` 与 API 同源，开发继续走 Vite 代理，拒绝跨域来源。固定地址是普通 member 地址，不向 agents 添加特殊身份信息。完整来源边界见 [server-protocol.md](./server-protocol.md)。
 
 ### 人格文件查看与编辑
 

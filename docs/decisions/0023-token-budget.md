@@ -18,7 +18,7 @@
 2. **计量口径**：session 内每次经 `StageServices.think` 的 stage LLM 调用（think / critique / plan），取 `response.usage.total_tokens`，缺失回落 `prompt_tokens + completion_tokens`，`usage is None` 计 0。计量是 effects-as-data 的延伸：stage 在 `StageOutcome.token_usage` 声明用量，引擎在 `_apply_outcome` 先 journal（新事件 `tokens`，value 为累加后绝对值，与 `iteration`/`errors` 同模式）再改内存；崩溃恢复由 replay 还原（ADR 0007）。
 3. **v1 不计入 compaction 摘要调用与 distill 调用**：compaction 摘要是引擎自救（ADR 0008），把它计入预算会让「快触顶 → 压缩 → 压缩本身烧 token → 触顶」成为必然螺旋；distill 是终止路径的一部分，发生在停机判定之后，天然不在预算内。
 4. **终止路径复用**：token 到顶走与 max_iterations 相同的 `_distill_reply` 蒸馏回信（蒸馏 prompt 文案泛化为「内部资源上限（迭代轮数或 token 预算）」）；`session/end` reason 为 `max_tokens`。固定兜底文案与 配方 `:replies` 键不变——token 到顶复用 `iteration_limit` 措辞（对用户而言两者是同一语义：想太久/花太多，请简化问题）。
-5. **DSL 同步**：loop 语境新增 `token-limit-reached?` 谓词（`state.token_usage >= limits.max_tokens`，缺键安全返 False），`LoopStateEnv`/`LoopLimitsEnv` 增加对应字段；`_until_reached` 的 EvalError 引擎默认检查同样加 token 线。
+5. **DSL 同步**：loop 语境新增 `token-limit-reached?` 谓词（`state.token_usage >= limits.max_tokens`，缺键时安全返回 False），`LoopStateEnv`/`LoopLimitsEnv` 增加对应字段；`_until_reached` 的 EvalError 引擎默认检查同样加 token 线。
 6. **原型数值**（token 预算是真实约束线，迭代轮数退为安全网）：developer / data-analyst 的 `:max-iterations` 提至 100、`:max-tokens 8000000`；deep-thinker 提至 300 轮、10000000；fast-responder 10 轮、1000000（与默认成员持平，差异在 context 精简）；其余（archivist / ops / pm / product / scribe / support）10 轮不变、1000000。
 
 ## 否决的备选

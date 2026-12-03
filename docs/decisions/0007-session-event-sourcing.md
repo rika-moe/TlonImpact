@@ -40,13 +40,13 @@
 
 ### 不变式：模型可见 ⇒ 已入日志
 
-context 仅两个写入点（初始构建、`_apply_outcome`），都先 append 并成功提交再改内存；journal 写失败整体回滚并抛异常、不动内存。测试以 `derive_context(session_id) == session.context` 断言这条不变式。
+context 仅两个写入点（初始构建、`_apply_outcome`），都先 append 并成功提交再改内存；journal 写失败时整体回滚并抛异常，不动内存。测试以 `derive_context(session_id) == session.context` 断言这条不变式。
 
 ### 重放规则
 
 - context = `session/start.context` + 全部 `context/append.messages` 依序拼接。
 - `_all_tool_results` = 出现在某个 `tool/collect` 的 id 对应的 `tool/result`（按收割顺序）。
-- **孤儿工具不重演**：dispatch 后无对应 collect 的工具——已落盘的 `tool/result` 保留；dispatch 了但无 result 的，恢复时补一条合成 `ToolResult(success=False, error="interrupted: process restart")` 并把该合成结果 append 进 journal（自愈，二次重放看到已愈合的事件）。这些合并为恢复后首轮 collect 的输入，直接调 `LoopDriver.resume_collect`（即 `act_stage_collect` + `_apply_outcome`），不再执行工具本身。
+- **孤儿工具不重演**：dispatch 后无对应 collect 的工具——已落盘的 `tool/result` 保留；dispatch 了但没有 result 的，恢复时补一条合成 `ToolResult(success=False, error="interrupted: process restart")` 并把该合成结果 append 进 journal（自愈，二次重放看到已愈合的事件）。这些合并为恢复后首轮 collect 的输入，直接调 `LoopDriver.resume_collect`（即 `act_stage_collect` + `_apply_outcome`），不再执行工具本身。
 - 已提交 `session/end` → 视为已完成：绝不重跑（ADR 0028 起引擎侧不再有任何 cursor 推进——标读是 agent 自己的显式行为）。
 - **副作用不重演**：重放只重建数据字段；mails / save_interaction / on_complete 的效果不重新执行（崩溃前发没发，journal 不追溯——邮件层自身的至少一次语义兜底）。
 - `read_events` / `resume` 只按 seq 读取指定 session；SQLite 事务取代 JSONL 半行、坏行跳过和按全文件行数恢复 seq 的模型。

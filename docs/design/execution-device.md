@@ -2,7 +2,7 @@
 
 > 当前实施决策：[ADR 0047](../decisions/0047-workspace-contact-files.md)。CONTACTS.md 移入自己的 workspace，按需使用普通文件操作，不全文注入；L0/L1/L2 自己的 workspace 文件访问不依赖 Docker。旧 contacts 专用服务与操作删除，无兼容或迁移。
 
-执行装置隔离成员的文件访问和代码执行。自己的 workspace 文件访问独立于装置，装置访问和 Linux 命令执行按 L0/L1/L2 分层，按最低够用原则授权。Capability 已删除，见 [ADR 0045](../decisions/0045-remove-capabilities.md)；行为评估见 [arena](arena.md)。
+执行装置隔离成员的文件访问和代码执行。自己的 workspace 文件访问独立于装置；装置访问和 Linux 命令执行按 L0/L1/L2 分层，并按最低够用原则授权。Capability 已删除，见 [ADR 0045](../decisions/0045-remove-capabilities.md)；行为评估见 [arena](arena.md)。
 
 ## 领域约束
 
@@ -20,7 +20,7 @@
 | L1 | DockerRuntime 的 archive-only 文件柜 | workspace 文件工具；workspace 外的文件访问使用装置；无代码执行 |
 | L2 | 文件柜 + 一次性执行单元 | filesystem 工具及 `shell-run` / `shell-check` |
 
-[base/config.py](../../src/tlon/base/config.py) 的 `DockerRuntimeConfig` 默认 `level="L1"`。[agents/prototypes/instantiate.py](../../src/tlon/agents/prototypes/instantiate.py) 的 `instantiate` 把原型声明一次性投影到成员配置；[agents/assembly.py](../../src/tlon/agents/assembly.py) 的 `assemble_member_services` 按成员配置装配。所有等级均注册五个文件工具，自己的 workspace 和只读作者资料无需 Docker。L1/L2 的 workspace 外访问仍需装置；成员装配时 Docker 初始化失败则不注册 shell-run / shell-check，也不创建 ShellService；workspace 外依赖装置的文件调用仍报错。Shell 注册要求 L2 且 Docker 初始化成功；运行中 Docker 失联仍由调用报告失败，恢复后需重新装配成员才会重新注册。
+[base/config.py](../../src/tlon/base/config.py) 的 `DockerRuntimeConfig` 默认 `level="L1"`。[agents/prototypes/instantiate.py](../../src/tlon/agents/prototypes/instantiate.py) 的 `instantiate` 把原型声明一次性投影到成员配置；[agents/assembly.py](../../src/tlon/agents/assembly.py) 的 `assemble_member_services` 按成员配置装配。所有等级都注册五个文件工具，自己的 workspace 和只读作者资料无需 Docker。L1/L2 的 workspace 外访问仍需装置；成员装配时 Docker 初始化失败则不注册 shell-run / shell-check，也不创建 ShellService；workspace 外依赖装置的文件调用仍报错。Shell 注册要求 L2 且 Docker 初始化成功；运行中 Docker 失联仍由调用报告失败，恢复后需重新装配成员才会重新注册。
 
 内置原型按实际行为声明：定址转发、条件路由为 L0；标准智能体为 L2。原型技术 ID 均为系统生成的 p-UUID，显示名不代表职业（ADR 0035）。L2 声明在原型评审中作为红旗呈现，不自动构成拒绝。
 
@@ -42,7 +42,7 @@ def close() -> None
 
 `ExecutionResult` 只有 `exit_code`、`stdout`、`stderr`。`close()` 幂等释放客户端连接，不删除文件柜；关闭后的装置实例不再复用。
 
-装配层通过 `AuditedExecutionDevice` 包装装置。每次正常返回的 `run()` 记录 `device.exec` span 与 `device_exec` 日志，包括成员、工作目录、命令前 200 字符、耗时、退出码和超时标记。完整工具调用存在 session journal 中；文件 I/O 和生命周期仅透传，不因此获得逐次 exec 审计。
+装配层通过 `AuditedExecutionDevice` 包装装置。每次正常返回的 `run()` 记录 `device.exec` span 与 `device_exec` 日志，包括成员、工作目录、命令前 200 字符、耗时、退出码和超时标记。完整工具调用保存在 session journal 中；文件 I/O 和生命周期仅透传，不因此获得逐次 exec 审计。
 
 接口保持当前实现需要的最小形态，不提供文件 diff、资源计量 outcome 或通用 inputs/budget 数据结构。
 
@@ -61,7 +61,7 @@ def close() -> None
 
 ## 挂载与文件通道
 
-workspace 下的 `tlon/docs` 与 `tlon/stdlib` 是 runtime 文档和标准库源码的只读映射。现有文件工具可在没有 Docker 时读取这两个资料目录；L0 同时可读写自己的普通 workspace 文件。L1/L2 的 Docker 也在同一位置只读挂载，写入或编辑被拒绝。目录随配置的 working_dir 定位，作者可使用相对路径。
+workspace 下的 `tlon/docs` 与 `tlon/stdlib` 是 runtime 文档和标准库源码的只读映射。现有文件工具可在没有 Docker 时读取这两个资料目录；L0 同时可读写自己的普通 workspace 文件。L1/L2 的 Docker 也在同一位置只读挂载，写入或编辑被拒绝。目录按配置的 working_dir 定位，作者可使用相对路径。
 
 两种容器共用 `_container_kwargs` 与 `_bind_mounts`：
 

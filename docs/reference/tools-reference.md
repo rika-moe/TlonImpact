@@ -4,17 +4,17 @@ Tool 是宿主 Operation 的模型协议投影；普通模块函数不注册成 
 
 ## 执行与恢复
 
-OperationTool 经 OperationExecutor 执行领域服务；ToolExecutor 提供成员目录、跟踪与协议投影。仅输入错误和明确拒绝转为普通失败；unknown、预算、截止、取消和恢复失配上浮运行器，不能由模型自行重试。
+OperationTool 经 OperationExecutor 执行领域服务；ToolExecutor 提供成员目录、跟踪与协议投影。仅输入错误和明确拒绝会转为普通失败；unknown、预算、截止、取消和恢复失配上抛给运行器，不能由模型自行重试。
 
 model-call 返回建议，tool-execute 逐叶执行并返回真实结果。每个叶调用拥有稳定身份和持久回执；已有回执优先还原。成员写 gate 保证写序，独立读取可并发。程序与工具共享根预算与授权，不能在业务参数中改身份。
 
-普通标准库构造完整 assistant/tool 消息组，压缩保留提交事实和未执行草稿的区别。没有 stage dispatch/collect、隐式 spill 或 session journal 恢复。`finish-turn` 是局部纯信号；根入口返回值决定成员调度。
+标准库用普通函数构造完整的 assistant/tool 消息组；压缩保留提交事实与未执行草稿的区别。没有 stage dispatch/collect、隐式 spill 或 session journal 恢复。`finish-turn` 是局部纯信号；根入口返回值决定成员调度。
 
 ## 工具装配
 
-装配目录依成员身份、信任、执行装置和领域服务确定。冻结模型请求保留目录快照；实际新效果仍校验当前目录和领域权限。固定目录不是永久授权或任意外部操作 exactly-once 的保证。
+装配目录依成员身份、信任、执行装置和领域服务确定。冻结模型请求保留目录快照；实际新效果仍校验当前目录和领域权限。固定的工具目录不构成永久授权，也不保证任意外部操作恰好执行一次（exactly-once）。
 
-模型、压缩、显式核验和嵌套调用共享程序 output 根，可靠成功用量结算后释放预留差额，未知用量保留预留。长期笔记通过普通文件操作显式维护，无自动记忆模型根；total 账本语义保留。上下文估算将完整工具 JSON 作为文本计数，支持布尔 schema 节点；估算不是 provider 用量保证。
+模型、压缩、显式核验和嵌套调用共享程序 output 根：成功且用量可靠时结算并释放预留差额，用量未知时保留预留。长期笔记通过普通文件操作显式维护，无自动记忆模型根；total 账本语义保留。上下文估算将完整工具 JSON 作为文本计数，支持布尔 schema 节点；估算不是 provider 用量保证。
 
 ## 注册清单
 
@@ -81,7 +81,7 @@ model-call 返回建议，tool-execute 逐叶执行并返回真实结果。每�
 
 依赖倒置：`tlon.tools` 不许反向依赖 `tlon.agents`/`tlon.prototypes`，agents 域与 prototypes 域工具的端口（`AgentLifecycle` Protocol、`SpawnRejectedError`、`StopRejectedError`）声明在 [lifecycle/ports.py](../../src/tlon/lifecycle/ports.py)，原型端口（`PrototypeError`、`PrototypeSummary`）声明在 [evolution/ports.py](../../src/tlon/evolution/ports.py)；装配时由 `AgentRegistry` 注入成员作用域领域服务，OperationTool 只投影相应操作。
 
-workspace 的五个文件操作直接访问成员自己的持久目录，无需 Docker；文档与标准库映射只读。workspace 外的 filesystem 访问和 shell 工具共享同一个 `DockerRuntime` 实例（[sandbox/docker_runtime.py](../../src/tlon/sandbox/docker_runtime.py)）。文件柜容器创建后**从不启动**（issue #25），首次文件 I/O 时惰性创建/按名重挂；装置通道经 get_archive/put_archive 读写（list/search 把目录 tar 拉回 host 侧解包，write 把缺失父目录作为 tar 目录条目带入），容器内零命令执行。成员装配时 Docker daemon 不可用则不注册 Shell 工具；依赖装置的文件调用返回 `error="Docker runtime not initialized"`，agent 本体照常启动。`docker.level: L0` 的成员没有 Docker 装置，但可通过普通文件工具访问自己的 workspace 和只读作者资料；`docker.level: L1` 的成员（issue #40）只有 filesystem 五件，shell 工具不注册且 `run()` 由装置层直接拒绝。
+workspace 的五个文件操作直接访问成员自己的持久目录，无需 Docker；文档与标准库映射只读。workspace 外的 filesystem 访问和 shell 工具共享同一个 `DockerRuntime` 实例（[sandbox/docker_runtime.py](../../src/tlon/sandbox/docker_runtime.py)）。文件柜容器创建后**从不启动**（issue #25），首次文件 I/O 时才惰性创建或按名重挂；装置通道经 get_archive/put_archive 读写（list/search 把目录 tar 拉回 host 侧解包，write 把缺失父目录作为 tar 目录条目带入），容器内不执行任何命令。成员装配时 Docker daemon 不可用则不注册 Shell 工具；依赖装置的文件调用返回 `error="Docker runtime not initialized"`，agent 本体照常启动。`docker.level: L0` 的成员没有 Docker 装置，但可通过普通文件工具访问自己的 workspace 和只读作者资料；`docker.level: L1` 的成员（issue #40）只有五个文件工具，shell 工具不注册且 `run()` 由装置层直接拒绝。
 
 ## mail
 
@@ -91,7 +91,7 @@ workspace 的五个文件操作直接访问成员自己的持久目录，无需 
 - 回复显式传 `in_reply_to`，线程从本成员邮箱中的引用推导；不从触发邮件隐式补收件人。
 - 转发显式传 `mail_id`；自动生成 Fwd 主题、归因头与原文，外部邮件附不可信提醒；另起线程。不接受主题覆盖。
 - `endorsing` 验证本成员邮箱引用并禁止自我致谢；发信仅使用显式 to/cc，不自动抄送创建者。
-- 接受证明本地入箱；gateway 回执不保证外部最终送达。拒收返回 `RejectedError`，结果未知返回 `UnknownOutcomeError`；两者保留结构化 data，unknown 携带 request_id。结果未知必须用同一 request_id 重试，同键不同内容拒绝。
+- `accepted` 只证明本地已入箱；gateway 回执不保证外部最终送达。拒收返回 `RejectedError`，结果未知返回 `UnknownOutcomeError`；两者保留结构化 data，unknown 携带 request_id。结果未知必须用同一 request_id 重试，同键不同内容会被拒绝。
 - 发信、转发和标读均不结束工作；完成后下一轮单独调用 finish-turn、sleep-until 或 exit-agent。
 
 <!-- BEGIN GENERATED: mail-operations -->
@@ -215,7 +215,7 @@ Operation 单一契约；输入与输出字段保留 snake_case。（本区块�
 - 解析结果必须等于或位于 `allowed_paths`（agent 配置 `tool.allowed_paths`，默认 `["/workspace"]`）之下，否则抛 `ValueError`，工具返回 `success=False` 和越界说明。读侧三工具（file-read/file-list/file-search）在配置白名单之外额外放行 `/tlon-home`——agent 自己的家目录（`~/.tlon/{agent_id}/`）以只读 bind-mount 挂进容器（见 docs/design/execution-device.md 的纵深防御），装置可用时可读取自己的行为定义、人格与记忆；邮箱通过邮件操作访问；file-write/file-edit 不含此路径，且挂载本身是 `ro`，双保险。其他成员的家目录不挂载进本容器，无法跨 agent 读取。
 - 空路径直接拒绝。workspace 宿主通道使用受约束文件访问；装置通道在词法检查后由装置逐级检查目标及祖先，拒绝 symlink；不解析宿主路径。stat 和 archive 之间仍存在并发修改窗口，边界与限制见[执行装置设计](../design/execution-device.md#挂载与文件通道)。
 
-文件操作的字段与输出统一由下方权威定义生成，DSL 和 Tool 使用同一名称及 snake_case 参数。`file-read` 只读 UTF-8 文本，支持分页；`file-write` 整体覆盖并创建缺失父目录；`file-edit` 要求 old_string 唯一匹配。`file-list` 非递归列目录，`file-search` 提供内容正则与文件名 glob 两种模式，跳过 `.git`，保留截断上限。
+文件操作的字段与输出统一由下方权威定义生成，DSL 和 Tool 使用同一名称及 snake_case 参数。`file-read` 读取 UTF-8 文本，支持分页；`file-write` 整体覆盖并创建缺失父目录；`file-edit` 要求 old_string 唯一匹配。`file-list` 非递归列目录，`file-search` 提供内容正则与文件名 glob 两种模式，跳过 `.git`，保留截断上限。
 
 <!-- BEGIN GENERATED: filesystem-operations -->
 Operation 单一契约；输入与输出字段保留 snake_case。（本区块由 `scripts/gen_reference_docs.py` 生成，勿手改；改了会被 `--check` 打回）
@@ -336,7 +336,7 @@ Operation 单一契约；输入与输出字段保留 snake_case。（本区块�
 
 ## time
 
-`time-now` 读取宿主机带时区时间，不依赖 Docker，是 read 操作，不能用于纯条件。
+`time-now` 读取宿主机带时区的时间，不依赖 Docker，是 read 操作，不能用于纯条件。
 
 <!-- BEGIN GENERATED: time-operations -->
 Operation 单一契约；输入与输出字段保留 snake_case。（本区块由 `scripts/gen_reference_docs.py` 生成，勿手改；改了会被 `--check` 打回）
@@ -362,7 +362,7 @@ Read current host local time with timezone and Unix timestamp.
 
 ## shell
 
-`shell-run` 在当前成员的 Docker 沙箱执行 bash。每次使用一个独立执行容器，结束后删除；跨命令持久文件写入 `/workspace`。后台模式立即返回 task_id，`shell-check` 查询同一 ShellService 持有的任务。任务只属于当前成员，已完成结果保留最近 50 个，运行中最多 20 个。任务表不跨进程重启；需长期保存的命令输出应自行写文件，再用 `file-read` 读取。
+`shell-run` 在当前成员的 Docker 沙箱执行 bash。每次使用一个独立执行容器，结束后删除；需要跨命令保留的文件应写入 `/workspace`。后台模式立即返回 task_id，`shell-check` 查询同一 ShellService 持有的任务。任务只属于当前成员，已完成结果保留最近 50 个，运行中最多 20 个。任务表不跨进程重启；需长期保存的命令输出应自行写文件，再用 `file-read` 读取。
 
 前台、后台命令都受其 timeout 约束。成员 shutdown 先取消并等待服务任务清理，再关闭执行装置。Shell 属于非幂等 write；中断后无法确认结果时保留 unknown，不能自动重跑。后台任务句柄只能查询当前服务，不能作为重启后的执行证明。
 

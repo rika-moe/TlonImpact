@@ -14,7 +14,7 @@
 2. **可测试**：每个 stage 是一个语义单元，要能脱离 asyncio 调度与外部系统独立验证。
 3. **可信任**：愿景要求 DSL 最终交给 agent 自己书写。组合出来的循环不能有任何一条路径偷偷改状态——组合的每个积木必须可被静态检查。
 
-如果 stage 是命令式代码、直接读写 session、直接发邮件，前两条会退化为"靠 reviewer 盯住每个 stage"，第三条直接不成立。
+如果 stage 是命令式代码，直接读写 session、直接发邮件，前两条会退化为"靠 reviewer 盯住每个 stage"，第三条直接不成立。
 
 ## 决策
 
@@ -30,9 +30,9 @@
 ## 理由
 
 - **语义单元可枚举、可测试**。stage 的全部输出就是 Outcome 的字段集合，测试只需构造 session + fake services、断言返回的 Outcome，不需要 mock 事件总线或邮箱。
-- **应用顺序集中可审计**。状态变更只发生在 `_apply_outcome` 一处，顺序固定且与历史实现等价可比对；新 reviewer 读一个函数就知道循环会做什么。
+- **应用顺序集中可审计**。状态变更只发生在 `_apply_outcome` 一处，顺序固定，且可与历史实现做等价比对；新 reviewer 读一个函数就知道循环会做什么。
 - **DSL 组合 stage 才安全**。白名单组合的前提是积木不会逾矩：stage 在类型层面拿不到可变的 session 操作面，在检查层面被禁掉直写——agent 写的 loop 程序最坏结果是跑出一个 no-op 或被 `max_iterations` 截停，不可能破坏引擎不变量。
-- **引擎/策略边界机器可检查**。"stage 纯、引擎执行"不靠 code review 记忆，而靠 `check_stage_purity.py` 每次构建强制——与其他架构检查（`check_architecture.py`、import-linter）同一套治理方式。
+- **引擎/策略边界机器可检查**。"stage 纯、引擎执行"不靠 code review 里 reviewer 的记忆，而靠 `check_stage_purity.py` 每次构建强制——与其他架构检查（`check_architecture.py`、import-linter）同一套治理方式。
 
 ## 备选方案
 

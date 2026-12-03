@@ -19,7 +19,7 @@ staging 通道的现状信任闸（[prototypes.md](./prototypes.md)）：加载�
 
 ## 隔离宇宙架构
 
-核心决策是** containment by construction，不是 by discipline**：不在生产 runtime 里加围栏，而是另起一个宇宙。
+核心决策是 **containment by construction，不是 by discipline**：不在生产 runtime 里加围栏，而是另起一个宇宙。
 
 ```
 ~/.tlon/arena/<run-id>/          ← 隔离家园（独立 TlonPaths）

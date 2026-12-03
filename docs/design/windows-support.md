@@ -17,7 +17,7 @@
 - 当前调用不存在同一目录锁的递归获取；审批持有 staging 锁后获取 trusted catalog 锁，顺序保持不变，不增加重入或锁注册表。
 - 目录锁仅用于 Tlon 管理目录，不是面向不可信路径的文件访问接口，也不能代替 workspace 安全隔离。
 
-验证覆盖跨进程竞争、异常终止后的锁释放、评审与发布共享锁身份、重复发布及既有评审竞争测试。评审回执在所有平台 flush + 文件 fsync 后 replace；POSIX 额外 fsync 目录，Windows 不执行不支持的目录 fd 操作。这不声称 Windows replace 具备相同断电持久性保证。第一阶段不代表已支持 Windows：服务生命周期和 workspace 的平台差异仍需后续处理。
+验证覆盖跨进程竞争、异常终止后的锁释放、评审与发布共享锁身份、重复发布及既有评审竞争测试。评审回执在所有平台 flush + 文件 fsync 后 replace；POSIX 额外 fsync 目录，Windows 不执行其不支持的目录 fd 操作。这不声称 Windows replace 具备相同断电持久性保证。第一阶段不代表已支持 Windows：服务生命周期和 workspace 的平台差异仍需后续处理。
 
 Windows CI 使用 `bash scripts/check_all.sh --windows-locks`，实际执行跨进程锁、原型评审、staging 和发布操作测试；测试选择只在质量门脚本维护。
 

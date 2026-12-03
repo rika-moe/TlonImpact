@@ -15,7 +15,7 @@
 
 ## 备份与移动
 
-先从托盘退出 Tlon，等待退出完成，再复制整个 `Tlon` 文件夹。可以在另一位置或另一台受支持 Windows x64 电脑的本地固定磁盘上运行副本。运行中的数据库文件不能按此方式当作一致备份。
+先从托盘退出 Tlon，等待退出完成，再复制整个 `Tlon` 文件夹。可以在另一位置或另一台受支持 Windows x64 电脑的本地固定磁盘上运行副本。运行中的数据库文件不能按此方式当作一致的备份。
 
 完整副本包含 API Key。不要将自己的 `data/` 放进公开发行包或发送给不可信的人。用户手动填写的外部文件路径及外部服务配置仍可能需要在新电脑调整。
 
@@ -47,7 +47,7 @@ npm --prefix apps/webui run build
 bash scripts/check_all.sh --windows-portable
 ```
 
-该分组执行 Windows 类型与单元检查，在不安装开发依赖的构建环境中使用 PyInstaller 目录模式打包，再运行真实 EXE 验收。输出为 `dist/windows-portable/Tlon-windows-x64.zip`，内容只有 `Tlon.exe` 和 `runtime/`；推送 `v*` tag 时，Release 工作流运行全部 Windows 检查并上传 ZIP；Linux 质量门与 Windows 验收全部通过后，ZIP 随 Python 包附在 GitHub Release 中。PR 与 main 推送不运行 Windows 检查或打包。
+该分组执行 Windows 下的类型与单元检查，在不安装开发依赖的构建环境中使用 PyInstaller 目录模式打包，再运行真实 EXE 验收。输出为 `dist/windows-portable/Tlon-windows-x64.zip`，内容只有 `Tlon.exe` 和 `runtime/`；推送 `v*` tag 时，Release 工作流运行全部 Windows 检查并上传 ZIP；Linux 质量门与 Windows 验收全部通过后，ZIP 随 Python 包附在 GitHub Release 中。PR 与 main 推送不运行 Windows 检查或打包。
 
 自动验收使用本机模拟模型服务验证实际 LiteLLM 请求和成员工作程序，不使用真实用户 API Key，也不表示外部服务商已人工验收。`--headless` 与 `--quit` 供自动验收管理进程；普通用户直接双击，无需命令行。
 

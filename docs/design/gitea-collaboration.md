@@ -10,7 +10,7 @@
 
 - 固定镜像 `docker.gitea.com/gitea:28.2.0-rootless`；SQLite；`TLON_GITEA_PORT` 默认 3000，范围 1–65535，发布到 `127.0.0.1`。不自动升级，不支持远程 Gitea 模式。
 - 数据位于 `{TLON_HOME}/infrastructure/gitea/`：`state.json` 保存实例 UUID、规范路径和端口；`data/` 与 `config/` 是 Gitea 持久挂载。端口或路径变更、状态损坏以及容器归属/配置冲突均拒绝，不静默接管或重建。
-- 每次启动使用实例文件锁及挂载读写往返探测。Docker daemon 必须真正共享数据目录；Colima 默认仅共享用户家目录，未共享的 `/private/tmp` 不能作为 Gitea 数据根。探测使用同镜像的无网络短命容器，结束删除，仅持久服务被保留。
+- 每次启动使用实例文件锁及挂载读写往返探测。Docker daemon 必须真正共享数据目录；Colima 默认仅共享用户家目录，未共享的 `/private/tmp` 不能作为 Gitea 数据根。探测使用同镜像的无网络短命容器，结束后删除，只有持久服务被保留。
 - 服务按宿主非 root UID/GID 运行；root 宿主和 Windows 使用 1000:1000。设置 `USER=git` 供官方 Gitea 的用户名解析使用；不使用 root 运行 Gitea、不放宽目录到 777。平台实际文件共享权限仍须满足挂载探测。
 - 在首次启动前通过镜像环境配置锁定安装入口、关闭公开注册、要求登录、禁用 SSH 和 Actions。使用不带认证的 `/api/healthz` 确认数据库/缓存就绪，再初始化账号，避免未创建管理员时以认证 API 判定健康造成死锁。
 - 宿主管理账号 `tlon-service` 与人类账号 `tlon-operator` 分离。人类账号为私有组织 `tlon` 的 owner，首次登录强制改密；创建基础只读 `members` 团队，成员对账将有效成员加入该团队。重启查询已有账号、组织和团队，不重置密码；组织返回的 visibility 必须为 private（创建响应也校验），缺失、非私有或团队配置漂移均明确报错，不自动修改组织可见性。

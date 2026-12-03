@@ -41,7 +41,7 @@ src/
 | `config` | `config_manager.agents` 直读、`agent.yaml` 读写 |
 | `events` | 事件订阅端口（供 NotificationService 挂接）+ github webhook ingress |
 
-facade 是小类，构造器注入 runtime 对象，由 `build_runtime()` 装配。`build_runtime()` 收编 `ServerApp.initialize()` 的 runtime 装配步骤（bus/config/registry/delivery/adam 等），tlon_server 只装配自己的 session/notification/HTTP 生命周期。`guardian_provider`（实际服务 runtime 的 MailDelivery，误置 app 侧）归位 runtime。
+facade 是小类，构造器注入 runtime 对象，由 `build_runtime()` 装配。`build_runtime()` 收编 `ServerApp.initialize()` 的 runtime 装配步骤（bus/config/registry/delivery/adam 等），tlon_server 只装配自己的 session/notification/HTTP 生命周期。`guardian_provider` 归位 runtime——它实际服务的是 runtime 的 MailDelivery，此前误置在 app 侧。
 
 ### 3. SessionManager / NotificationService / ClientGateway 归 tlon_server
 
