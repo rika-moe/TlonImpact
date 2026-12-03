@@ -3,7 +3,7 @@
 日期：2026-10-24
 状态：已接受
 
-Agent 的执行、恢复、历史、记忆来源与派生额度统一以 program run 为边界。turn 仅为 run 内的局部行动循环，不新增持久化 session 实体。保留 serving 层 client session（连接、身份及 SSE），不得顺带改动客户端协议。
+Agent 的执行、恢复、历史、记忆来源与派生额度统一以 program run 为边界。turn 仅为 run 内的局部行动循环，不会另行存储一个 session。保留 serving 层 client session（连接、身份及 SSE），不得顺带改动客户端协议。
 
 删除旧 Agent Session 历史读取链路、SessionStore、sessions.sqlite3 路径及过时超时配置。运行时不读取、迁移或兼容旧 session 历史，也不删除用户磁盘归档。旧记忆的 session 来源不转换、不提供回读兼容。
 

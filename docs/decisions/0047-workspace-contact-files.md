@@ -4,13 +4,13 @@
 
 ## 决定
 
-CONTACTS.md 是 Agent 自己维护的普通文件，唯一位置为其持久 workspace（宿主 `~/.tlon/{id}/workspace/CONTACTS.md`，程序侧使用工作目录下的 `CONTACTS.md`）。不迁移或回读旧 config/CONTACTS.md，不保留副本、同步或旧操作别名。初始社会直接在新位置播种联系人资料。
+CONTACTS.md 是 Agent 自己维护的普通文件，唯一位置为其持久 workspace（宿主 `~/.tlon/{id}/workspace/CONTACTS.md`，程序侧使用工作目录下的 `CONTACTS.md`）。不迁移或回读旧 config/CONTACTS.md，不保留副本、同步或旧操作别名。初始化成员时，把联系人资料直接写到新位置。
 
 系统提示只保留固定说明：联系簿是主观、私有、可修正的笔记，按需通过 file-read 读取，使用 file-edit/file-write 更新；不存在时可创建。公开地址仍由 member-list 提供。联系人全文不进入 system prompt，也不参与人格提示词的变更签名。程序不被框架强制逐轮读取联系人。
 
 L0/L1/L2 均可通过现有五个文件 Operation 读、写、局部编辑、列出和搜索自己的持久 workspace，无需 Docker。宿主显式绑定成员 workspace，调用参数只使用逻辑工作目录路径，不能指定其他成员或宿主数据根。Docker 与 Shell 仍由现行等级控制；workspace 之外的装置访问保留既有约束。文档与标准库映射保持只读，/tlon-home 不新增写权限。
 
-普通文件访问必须拒绝路径逃逸、通过符号链接访问宿主或其他成员、以及写入只读作者材料。宿主文件访问不能只做字符串前缀检查或检查后无约束地重开路径。所有调用仍通过 OperationExecutor 的身份、校验、预算和持久回执；读回执重放返回原值，写入结果未知时不自动重发。
+普通文件访问必须拒绝路径逃逸、通过符号链接访问宿主或其他成员、以及写入只读作者材料。宿主文件访问既不能只看字符串前缀，也不能在检查后不受限制地重新打开路径。所有调用仍通过 OperationExecutor 的身份、校验、预算和持久回执；读回执重放返回原值，写入结果未知时不自动重发。
 
 删除 contacts-read、contacts-upsert、ContactService 与联系人专用解析和格式维护。格式由 Agent 自己组织；局部修改使用 file-edit，框架不承诺按联系人保留条目。persona-update 与人格文件权限保持原有职责。
 
@@ -20,7 +20,7 @@ L0/L1/L2 均可通过现有五个文件 Operation 读、写、局部编辑、列
 
 ## 实施与验收
 
-先同步本决策和当前设计，再实现：workspace 文件访问；联系人位置、播种与提示说明；删除专用服务/操作；更新 reference、测试和打包说明。验收覆盖三个等级无 Docker 的五项文件操作、成员隔离、路径/链接与只读边界、联系人改动不改变系统提示、跨请求读取最新内容及持久回放不重读。运行完整 scripts/check_all.sh；隔离 TLON_HOME 启动真实 dream，经 SDK 和真实模型完成按需读写联系人、回信，并核对宿主文件与 SQLite 收件箱。PR 记录实际结果，先不合并。
+先同步本决策和当前设计，再实现：workspace 文件访问；联系人文件的位置、初始内容及提示说明；删除专用服务/操作；更新 reference、测试和打包说明。验收覆盖三个等级无 Docker 的五项文件操作、成员隔离、路径/链接与只读边界、联系人改动不改变系统提示、跨请求读取最新内容及持久回放不重读。运行完整 scripts/check_all.sh；隔离 TLON_HOME 启动真实 dream，经 SDK 和真实模型完成按需读写联系人、回信，并核对宿主文件与 SQLite 收件箱。PR 记录实际结果，先不合并。
 
 ## 实现验证
 

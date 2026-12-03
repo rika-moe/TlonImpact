@@ -4,9 +4,9 @@
 
 > 当前覆盖：普通模块程序已替代旧 stage/v1 执行链；注册表查询现为具名输入的普通 Operation，旧宿主谓词不保留。本文保留历史决策背景，当前接口和历史读取边界见 [退役代码清理](../design/workflow-retirement-cleanup.md)。
 
-> 阅读定位：本文保留当时的选择与理由；当前设计见 [dsl](../design/dsl.md)、[bridge-api](../design/bridge-api.md)。当前适用范围：tlosure 语言核心独立于宿主。完整关系见 [决策索引](README.md)。
+> 本文记录当时的选择与理由。当前设计见 [dsl](../design/dsl.md)、[bridge-api](../design/bridge-api.md)。当前适用范围：tlosure 语言核心独立于宿主。完整关系见 [决策索引](README.md)。
 
-状态：已接受（2026-09-20，方向讨论拍板；同日修订——身份定稿与领域词汇迁出，见文末「修订」）
+状态：已接受（2026-09-20，讨论后确定；同日修订——身份定稿与领域词汇迁出，见文末「修订」）
 
 ## 修订（2026-09-20）：身份定稿——tlosure 是纯语言，tlon 是第一宿主
 

@@ -10,7 +10,7 @@
 |---|---|
 | DSL / MemberSpec | 受限 EDN 行为语言及其加载模型；成员规则落在 `config/behavior.tlon` |
 | Prototype | 纯数据出生定义：行为、元数据、可选教训与评审记录；不包含成员人格或运行状态 |
-| Member | 持久身份、行为副本、人格、记忆、邮箱和 workspace，加上按需装配的 `MemberRuntime` |
+| Member | 持久身份、行为副本、人格、记忆、邮箱和 workspace，以及按需装配的 `MemberRuntime` |
 | Agent | 代码与接口中对成员的称呼，不表示另一种成员类型 |
 
 成员只有一种，都执行 `on / when / actions` 程序。模型会话只是可组合的 `run-loop` 效果，不会因此产生新的规则或成员类型。spawn 出生的成员和手工创建的成员使用同一套运行体系，来源字段只用于审计。
@@ -21,9 +21,9 @@
 
 ### 行为演化走世代更替
 
-成员不能改写自己或他人的 `behavior.tlon`。行为更新只有一条路：「新原型提案 → 审批 → 派生新成员」，没有成员自改 spec 的热更新旁路。这样既能避免运行中的会话读到新旧混合的版本，也让每次行为变更都有据可查。
+成员不能改写自己或他人的 `behavior.tlon`。行为更新只有一条路：「新原型提案 → 审批 → 派生新成员」，成员不能通过修改自己的 spec 在运行中更新行为。这样既能避免运行中的会话读到新旧混合的版本，也让每次行为变更都有据可查。
 
-spec 只对可执行规则有权威：触发、条件、会话配方、上下文和动作；boot/lazy/wake 资格也从这些规则派生。人格、模型部署配置和执行装置的运行权限不归 spec 管，仍由各自领域的配置和执行检查约束。
+可执行规则只以 spec 为准：触发、条件、会话配方、上下文和动作；boot/lazy/wake 资格也从这些规则派生。人格、模型部署配置和执行装置的运行权限不归 spec 管，仍由各自领域的配置和执行检查约束。
 
 人格与行为分开：`IDENTITY.md` / `SOUL.md` 是成员可自主修改的叙事，`RULES.md` 由人类维护。记忆与人格可以随个体经历变化；不可自改的是行为规则，不是成员全部数据。
 
@@ -41,7 +41,7 @@ finish-turn 结束自己本次工作；sleep-until 定时睡眠；exit-agent 自
 
 ### 统一装配与按需加载
 
-装配由 `assemble_member_services` 统一组织，按配置和信任等级构造服务；模型调用和容器启动都是按需发生的。程序调不调用模型，不影响装配方式和权限模型。L0 不创建执行装置，L1 不注册 shell 工具，见 [execution-device](execution-device.md)。
+装配由 `assemble_member_services` 统一组织，根据配置和信任等级准备服务；模型调用和容器启动都是按需发生的。程序调不调用模型，不影响装配方式和权限模型。L0 不创建执行装置，L1 不注册 shell 工具，见 [execution-device](execution-device.md)。
 
 ### 经验传到下一代
 
@@ -51,7 +51,7 @@ finish-turn 结束自己本次工作；sleep-until 定时睡眠；exit-agent 自
 
 ## 成员工具与通信边界
 
-所有成员都可以调用 `member-spawn` 和 `prototype-write`，不按出生来源或背书区分正式／见习资格。普通程序和模型工具走同一套宿主检查：派生仍限于 trusted 原型并受固定资源配额约束，提案仍要完整校验和人类审批。详见 [原型与预算](prototypes.md) 和 [ADR 0052](../decisions/0052-remove-reproduction-social-gates.md)。
+所有成员都可以调用 `member-spawn` 和 `prototype-write`，出生来源和背书不影响这两项操作的使用资格。普通程序和模型工具走同一套宿主检查：派生仍限于 trusted 原型并受固定资源配额约束，提案仍要完整校验和人类审批。详见 [原型与预算](prototypes.md) 和 [ADR 0052](../decisions/0052-remove-reproduction-social-gates.md)。
 
 发信只使用显式的 `to` / `cc`，不会因为 `spawned_by` 自动抄送创建者。来源和背书只是审计事实，不构成工具资格或通信访问权。普通成员的状态工具只绑定自己；终止他人的操作只在人类管理端提供。DSL 的生命周期请求仍会验证发起主体。
 
@@ -67,7 +67,7 @@ Adam 是内置 `MemberRuntime`，使用同一种规则程序与注册表查询�
 | agent-spawned | 给新成员发欢迎信，介绍联系簿、寻址黄页和通信惯例 |
 | 寄给 Adam 的邮件 | 固定确认收讫，排除 postmaster 系统邮件避免回信循环 |
 
-wake-on-mail 由注册表根据 spec 机械派生，不经过 Adam。`MAIL_ORPHAN_SCAN` 目前没有自动消费者：对周期性事实做无状态回应只会制造周期性噪声，要支持它需要滞回状态或人类摘要通道，另行设计。Adam 的生命周期 Lisp 规则保留；原来的社会资格政策入口已由 ADR 0052 删除。
+wake-on-mail 由注册表按 spec 直接计算，不经过 Adam。`MAIL_ORPHAN_SCAN` 目前没有自动消费者：对周期性事实做无状态回应只会制造周期性噪声，要支持它需要滞回状态或人类摘要通道，另行设计。Adam 的生命周期 Lisp 规则保留；原来的按成员社会资格管理权限的政策入口已由 ADR 0052 删除。
 
 ## 代码锚点
 

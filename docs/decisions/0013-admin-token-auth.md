@@ -4,16 +4,16 @@
 
 > 已废止：由 [ADR 0033](0033-local-webui-identity.md) 的本地单人身份与浏览器来源边界替代。以下保留历史决策，当前不再读取 TLON_ADMIN_TOKEN。
 
-> 阅读定位：本文保留当时的选择与理由；当前设计见 [server-protocol](../design/server-protocol.md)。当前适用范围：管理端 token 的可选边界，不等于完整身份认证。完整关系见 [决策索引](README.md)。
+> 本文记录当时的选择与理由。当前设计见 [server-protocol](../design/server-protocol.md)。当前适用范围：管理端 token 的可选边界，不等于完整身份认证。完整关系见 [决策索引](README.md)。
 
-- 状态：已接受（2026-08-30，方向讨论拍板）
+- 状态：已接受（2026-08-30，讨论后确定）
 - 相关：issue （安全面为零）；[design/server-protocol.md](../design/server-protocol.md)「身份与安全边界」
 
 ## 背景
 
 Tlon REST 面零鉴权：包括 `POST/DELETE /admin/config/agents`（创建/删除成员）在内的全部 admin 端点对任何能到达端口的人开放（决策时还有 `PUT /admin/settings/env` 改写 `{TLON_HOME}/.env`，该端点已随 ADR 0016 删除）。默认绑定 `127.0.0.1` 时信任边界是本机，可接受；但一旦绑定非回环地址（或经端口转发暴露），任何人可读写全部数据并触发热加载。
 
-非回环绑定的启动警告已在前置 PR 落地（banner + `server_exposed_non_loopback` 日志），剩下的实质防线是认证本身。
+非回环绑定的启动警告已由前一个 PR 实现（banner + `server_exposed_non_loopback` 日志），剩下的实质防线是认证本身。
 
 ## 决策
 

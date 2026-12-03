@@ -1,8 +1,8 @@
 # ADR 0010：Skill 能力——开放标准 SKILL.md，三层目录，DSL `(skills)` section，模型自读正文
 
-> 阅读定位：本文保留当时的选择与理由；当前设计见 [skills](../design/skills.md)。当前适用范围：Skill 发现与渐进加载选择；当前正文访问限制见 design。完整关系见 [决策索引](README.md)。
+> 本文记录当时的选择与理由。当前设计见 [skills](../design/skills.md)。当前适用范围：Skill 发现与渐进加载选择；当前正文访问限制见 design。完整关系见 [决策索引](README.md)。
 
-状态：已接受（2026-08-22，方向讨论拍板；同日实施）
+状态：已接受（2026-08-22，讨论后确定；同日实施）
 
 ## 背景
 
@@ -38,7 +38,7 @@ Tlon 已有"常驻人格"层（SOUL.md / IDENTITY.md / RULES.md 经 `(persona)` 
 - 第三方按开放标准写的 skill 包拷进任一层的 `skills/` 目录即可用，无需注册。
 - `(skills)` 是 DSL 显式项：不加该 section 的成员完全没有 skill 开销。
 - 索引是固定上下文开销（每条 ~60 token），靠"只注入索引、正文按需自读"控制规模；索引缓存使无变更时零磁盘重读。
-- 项目级 skill 带来提示注入面，文档（design/skills.md）写明信任前提；缓解手段（白名单、确认门）留给后续决策。
+- 项目级 skill 会增加提示注入的风险，文档（design/skills.md）写明信任前提；缓解手段（白名单、确认门）留给后续决策。
 - 实现落点：`base/paths.py` 三个路径解析器、`agents/skills.py`（扫描 + frontmatter 解析 + 索引渲染 + mtime 缓存）、`member_spec.py` 的 `SECTION_NAMES` + 校验、`context_builder.py` 的 section 解释、~~`behavior_templates.py` 与~~原型库模板。
 
 ## 演进补注

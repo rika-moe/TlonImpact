@@ -2,7 +2,7 @@
 
 > 当前实施决策：[ADR 0047](../decisions/0047-workspace-contact-files.md)。CONTACTS.md 移入自己的 workspace，按需使用普通文件操作，不全文注入；L0/L1/L2 自己的 workspace 文件访问不依赖 Docker。旧 contacts 专用服务与操作删除，无兼容或迁移。
 
-执行装置隔离成员的文件访问和代码执行。自己的 workspace 文件访问独立于装置；装置访问和 Linux 命令执行按 L0/L1/L2 分层，并按最低够用原则授权。Capability 已删除，见 [ADR 0045](../decisions/0045-remove-capabilities.md)；行为评估见 [arena](arena.md)。
+执行装置隔离成员的文件访问和代码执行。自己的 workspace 文件访问独立于装置；装置访问和 Linux 命令执行按 L0/L1/L2 分层，并只授予成员工作所需的最低级别。Capability 已删除，见 [ADR 0045](../decisions/0045-remove-capabilities.md)；行为评估见 [arena](arena.md)。
 
 ## 领域约束
 
@@ -10,7 +10,7 @@
 - 没有代码执行权限的成员，装配层不注册 Shell 工具，装置层也拒绝 `run()`；权限不能只靠提示词表达。
 - 文件柜不执行程序，每条 Shell 命令使用一次性执行单元。跨命令持久状态通过挂载的 workspace 保存。
 - 容器只挂载自己的成员目录，家目录只读；代码执行不能获得其他成员目录或宿主 Docker socket。
-- 对命令执行保留时间、CPU、内存和网络边界；可观测的资源账本与强制配额要区分。
+- 对命令执行保留时间、CPU、内存和网络边界；资源用量记录用于查看消耗，强制配额用于限制消耗。
 
 ## 层级与授权
 
@@ -20,9 +20,9 @@
 | L1 | DockerRuntime 的 archive-only 文件柜 | workspace 文件工具；workspace 外的文件访问使用装置；无代码执行 |
 | L2 | 文件柜 + 一次性执行单元 | filesystem 工具及 `shell-run` / `shell-check` |
 
-[base/config.py](../../src/tlon/base/config.py) 的 `DockerRuntimeConfig` 默认 `level="L1"`。[agents/prototypes/instantiate.py](../../src/tlon/agents/prototypes/instantiate.py) 的 `instantiate` 把原型声明一次性投影到成员配置；[agents/assembly.py](../../src/tlon/agents/assembly.py) 的 `assemble_member_services` 按成员配置装配。所有等级都注册五个文件工具，自己的 workspace 和只读作者资料无需 Docker。L1/L2 的 workspace 外访问仍需装置；成员装配时 Docker 初始化失败则不注册 shell-run / shell-check，也不创建 ShellService；workspace 外依赖装置的文件调用仍报错。Shell 注册要求 L2 且 Docker 初始化成功；运行中 Docker 失联仍由调用报告失败，恢复后需重新装配成员才会重新注册。
+[base/config.py](../../src/tlon/base/config.py) 的 `DockerRuntimeConfig` 默认 `level="L1"`。[agents/prototypes/instantiate.py](../../src/tlon/agents/prototypes/instantiate.py) 的 `instantiate` 在创建成员时把原型声明写入成员配置；[agents/assembly.py](../../src/tlon/agents/assembly.py) 的 `assemble_member_services` 按成员配置装配。所有等级都注册五个文件工具，自己的 workspace 和只读作者资料无需 Docker。L1/L2 的 workspace 外访问仍需装置；成员装配时 Docker 初始化失败则不注册 shell-run / shell-check，也不创建 ShellService；workspace 外依赖装置的文件调用仍报错。Shell 注册要求 L2 且 Docker 初始化成功；运行中 Docker 失联仍由调用报告失败，恢复后需重新装配成员才会重新注册。
 
-内置原型按实际行为声明：定址转发、条件路由为 L0；标准智能体为 L2。原型技术 ID 均为系统生成的 p-UUID，显示名不代表职业（ADR 0035）。L2 声明在原型评审中作为红旗呈现，不自动构成拒绝。
+内置原型按实际行为声明：定址转发、条件路由为 L0；标准智能体为 L2。原型技术 ID 均为系统生成的 p-UUID，显示名不代表职业（ADR 0035）。L2 声明在原型评审中显示为风险提示，不会自动拒绝原型。
 
 L1 是文件层，没有 WASM/WASI 运行时。更强隔离的 gVisor/microVM 也不是当前实现。
 
@@ -42,7 +42,7 @@ def close() -> None
 
 `ExecutionResult` 只有 `exit_code`、`stdout`、`stderr`。`close()` 幂等释放客户端连接，不删除文件柜；关闭后的装置实例不再复用。
 
-装配层通过 `AuditedExecutionDevice` 包装装置。每次正常返回的 `run()` 记录 `device.exec` span 与 `device_exec` 日志，包括成员、工作目录、命令前 200 字符、耗时、退出码和超时标记。完整工具调用保存在 session journal 中；文件 I/O 和生命周期仅透传，不因此获得逐次 exec 审计。
+装配层通过 `AuditedExecutionDevice` 包装装置。每次正常返回的 `run()` 记录 `device.exec` span 与 `device_exec` 日志，包括成员、工作目录、命令的前 200 个字符、耗时、退出码和超时标记。完整工具调用保存在 session journal 中；文件 I/O 和生命周期调用只转发给装置，不会生成逐次 exec 审计记录。
 
 接口保持当前实现需要的最小形态，不提供文件 diff、资源计量 outcome 或通用 inputs/budget 数据结构。
 
@@ -51,13 +51,13 @@ def close() -> None
 [sandbox/docker_runtime.py](../../src/tlon/sandbox/docker_runtime.py) 的 `DockerRuntime` 实现两种容器：
 
 - **文件柜**：`tlon-agent-{agent_id}`，创建后不启动，只经 Docker archive API 服务文件 I/O。L1/L2 共用这一机制。
-- **一次性执行单元**：`tlon-agent-{agent_id}-exec-{uuid8}`，仅 L2 每次 `run()` 创建，start → wait → 分别取 stdout/stderr → finally 强制删除。避免 auto_remove 与取日志竞态。
+- **一次性执行单元**：`tlon-agent-{agent_id}-exec-{uuid8}`，仅 L2 每次 `run()` 创建，start → wait → 分别取 stdout/stderr → finally 强制删除。避免 auto_remove 在读取日志前删掉容器。
 
-`run()` 在非 L2 时立即拒绝。L2 命令使用容器内 `timeout` 加外层 `asyncio.wait_for(timeout + 5)`；超时返回退出码 -1 和 `Command timed out after … seconds`。默认镜像使用 coreutils；busybox timeout 作为 PID 1 时可能依赖外层兜底，最长多等待约 5 秒。
+`run()` 在非 L2 时立即拒绝。L2 命令使用容器内 `timeout` 加外层 `asyncio.wait_for(timeout + 5)`；超时返回退出码 -1 和 `Command timed out after … seconds`。默认镜像使用 coreutils。busybox timeout 作为 PID 1 时可能需要由外层强制结束，最长多等待约 5 秒。
 
-取消发生于容器 create/start 的阻塞线程尚未结束时，宿主等待该步骤完成后清理已创建容器，避免晚完成任务泄漏。成员自己启动的后台进程不跨命令存活；`background=true` 使用宿主任务包裹一次性容器，由 `shell-check` 查询。`/tmp`、根文件系统变化和进程状态随执行单元消失。
+取消发生于容器 create/start 的阻塞线程尚未结束时，宿主等待该步骤完成后清理已创建容器，避免后台线程结束时留下容器。成员自己启动的后台进程不跨命令存活；`background=true` 使用宿主任务包裹一次性容器，由 `shell-check` 查询。`/tmp`、根文件系统变化和进程状态随执行单元消失。
 
-文件柜跨睡眠和进程重启保留，但不是永不重建。`ensure_running` 比对镜像、挂载、内存/CPU 限额、网络、只读 rootfs 和 tmpfs，发现配置漂移便移除重建；workspace 在宿主挂载上，重建不删除它。显式删除成员与演武场拆除另有生命周期，不由 `close()` 隐式完成。
+文件柜跨睡眠和进程重启保留，但不是永不重建。`ensure_running` 比对镜像、挂载、内存/CPU 限额、网络、只读 rootfs 和 tmpfs，发现实际配置与预期不同时，删除并重建文件柜；workspace 在宿主挂载上，重建不删除它。显式删除成员与演武场拆除另有生命周期，不由 `close()` 隐式完成。
 
 ## 挂载与文件通道
 
@@ -84,7 +84,7 @@ workspace 下的 `tlon/docs` 与 `tlon/stdlib` 是 runtime 文档和标准库源
 
 网络默认 `gitea`：L2 执行单元使用预装开发镜像、实例网络和瞬时成员凭据；文件柜不启动、保持离线且没有凭据。成员仍可显式声明 `none` 或其他 `docker.network_mode`。
 
-每容器内存/CPU 限额由 Docker 执行。[sandbox/resource_monitor.py](../../src/tlon/sandbox/resource_monitor.py) 的 `ContainerResourceMonitor` 在后台采样，按成员归并执行单元，向 metrics 提供内存、CPU 与社会汇总的内存快照；metrics 读取不阻塞等待 Docker。daemon 不可达时记录警告并返回空账本。
+每容器内存/CPU 限额由 Docker 执行。[sandbox/resource_monitor.py](../../src/tlon/sandbox/resource_monitor.py) 的 `ContainerResourceMonitor` 在后台采样，按成员归并执行单元，向 metrics 提供内存、CPU 与社会汇总的内存快照；metrics 读取不阻塞等待 Docker。连不上 Docker daemon 时记录警告，返回空的资源用量记录。
 
 社会级 `TLON_CONTAINER_MEMORY_BUDGET` 目前只报警，不拒绝激活。每日 CPU 秒、磁盘总量和社会级强制预算尚不存在，不能把它们当作已有安全保证。
 

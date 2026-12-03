@@ -4,11 +4,11 @@
 
 > 更新（2026-10-20，P3b）：本文保留决策时的术语；记忆、联系人等旧 Tool 已切换为共享 Operation，当前契约见 [operations-reference](../reference/operations-reference.md)。
 
-> 阅读定位：本文保留当时的选择与理由；当前设计见 [memory](../design/memory.md)、[runtime](../design/runtime.md)。当前适用范围：Claim 模型与检索；journal 物理存储由 ADR 0032 修订。完整关系见 [决策索引](README.md)。
+> 本文记录当时的选择与理由。当前设计见 [memory](../design/memory.md)、[runtime](../design/runtime.md)。当前适用范围：Claim 模型与检索；journal 物理存储由 ADR 0032 修订。完整关系见 [决策索引](README.md)。
 
-状态：已接受（2026-09-17，方向讨论拍板）；阶段 1（水位线 + claim 数据模型）、阶段 2（sqlite-vec 向量索引 + JIT 注入）、阶段 3（冲突判定 + 失效不删除）、阶段 4（anchor 减肥 + journal 回读工具）、阶段 5（记忆回归集）已实施（2026-09-17，五阶段收官）
+状态：已接受（2026-09-17，讨论后确定）；阶段 1（水位线 + claim 数据模型）、阶段 2（sqlite-vec 向量索引 + JIT 注入）、阶段 3（冲突判定 + 失效不删除）、阶段 4（anchor 减肥 + journal 回读工具）、阶段 5（记忆回归集）已实施（2026-09-17，五个阶段均已完成）
 
-修订关系：部分取代 ADR 0009（摘要流被蒸馏管线替换；journal 为唯一真相不变）；修订 ADR 0008 的 anchor 语义（knowledge 段移出 anchor）。
+修订关系：部分取代 ADR 0009（摘要流被蒸馏管线替换；journal 仍是唯一记录来源）；修订 ADR 0008 的 anchor 语义（knowledge 段移出 anchor）。
 
 ## 背景
 
@@ -17,7 +17,7 @@
 - 中文检索失效（按空格分词 + 子串匹配）
 - 摘要链断链重摘要（进度判定依赖存留摘要，容量淘汰即断链）
 - 注入与当前消息无关（`current_message` 死参数，永远取最近 N 条）
-- 记忆与上下文时间轴错开 + anchor 超阈值时压缩无路可退
+- 记忆与上下文时间轴错开 + anchor 超阈值时没有可压缩的消息
 - 事实 supersede 只在三元组完全相等时发生，矛盾事实堆积
 
 业界调研（2026-09-17）结论：主流现成 memory 产品没有可以直接引入的（Letta 已弃 Python、Memobase 停更、Zep/Graphiti 需外挂图数据库、Mem0 开源/平台分化、框架模块绑死各自生态）；且 Anthropic/Manus/LangChain 三家独立收敛的共识是「文件 + 笔记 + 周期摘要 + 选择性注入」——Tlon 的范式方向没错，缺的是检索层与事实生命周期。拍板：**整体替换自研，不留兼容层**（项目原则 1），借机制不引库。

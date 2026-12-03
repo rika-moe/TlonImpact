@@ -2,23 +2,23 @@
 
 > 客户端退役更新：后续验收以隔离 TLON_HOME 的 dream + HTTP 投信与持久收件箱核对为准；下文已完成阶段的 SDK 验收保留为历史事实。见[退役决策](../decisions/legacy-client-retirement.md)。
 
-> 历史施工记录：本文保留当时验收与实施状态；其中近亲拒绝、偿付／配额倾斜、见习限制和导师抄送已由 [ADR 0052](../decisions/0052-remove-reproduction-social-gates.md) 删除，现行约束见 [prototypes](prototypes.md) 与 [unified-member-model](unified-member-model.md)。
+> 历史实施记录：本文保留当时验收与实施状态；其中近亲拒绝、偿付／配额倾斜、见习限制和导师抄送已由 [ADR 0052](../decisions/0052-remove-reproduction-social-gates.md) 删除，现行约束见 [prototypes](prototypes.md) 与 [unified-member-model](unified-member-model.md)。
 
 > 历史实施与验收记录：文中 claims、自动蒸馏、反思及其维护根属于当时实现，已由 [可选私有笔记](memory.md) 取代；现行接口见 [Runtime](runtime.md) 与 [操作参考](../reference/operations-reference.md)。
 
 > 后续修订：[ADR 0048](../decisions/0047-workspace-contact-files.md) 将联系人改为 workspace 普通文件，删除专用工具与正文注入；所有等级的 workspace 文件操作无需 Docker。下文阶段记录保留历史。
 > Capability 及复合 Operation 已由 [ADR 0045](../decisions/0045-remove-capabilities.md) 删除。本文保留历史实施记录，不再描述现行能力；宿主 Operation、Tool 与 Behavior 继续保留。
 
-状态：2026-10-21，EPIC A #184–#192 与 EPIC B P5 #193、P6 #194 已合并 main。用户决定 tools 尽量保持固定，P7 暂停；独立推进 P8a 文档收口与旧机制审计，其余 P8 范围待重评。合并仍由人类确认。
+状态：2026-10-21，EPIC A #184–#192 与 EPIC B P5 #193、P6 #194 已合并 main。用户决定 tools 尽量保持固定，P7 暂停；独立推进 P8a 整理文档与旧机制审计，其余 P8 范围待重评。合并仍由人类确认。
 
 设计权威：[operations](operations.md)；决策：[ADR 0044](../decisions/0044-unified-operations.md)。代码基线为 `d35c3a546a5e3dacef331b5d39d3e1cc7efd4e9a`。GitHub 跟踪链接见本文末尾；验收证据由 Issue/PR 承载，这里不复制一份会持续漂移的设计。
 
 ## 1. 施工原则
 
 - 两个 EPIC 严格串行：A 收敛宿主操作与执行；B 已开放复合依赖与统一纯条件；原动态工具视图 P7 暂停，P8a 独立文档审计。
-- 下面每个任务项对应一个独立 PR；P3 按域拆成三个任务。若实施前发现单任务过大，先在 Issue 中调整切片与依赖，不能在代码中留下未接通的半套运行时。
+- 下面每个任务项对应一个独立 PR；P3 按域拆成三个任务。若实施前发现单任务过大，先在 Issue 中调整任务拆分和依赖关系，不能在代码中留下未接通的半套运行时。
 - P1 建最小契约，P2 立即跑通真实双入口发信；不先建设抽象平台。P1-P3 保持领域行为，P4 明确收紧并发写语义，P5 后新增组合能力。
-- 操作逐域切换时，同一操作只有一个权威实现；某域切换后立即删除该域旧路径。不同域暂时处于不同施工阶段不构成回退层，不写“新失败再试旧”的分支。
+- 操作逐域切换时，同一操作只有一个权威实现；某域切换后立即删除该域旧路径。不同域暂时处于不同实施阶段不构成回退层，不写“新失败再试旧”的分支。
 - 保留现有服务与存储；不自动转换用户 artifact/数据库，不删除用户历史。切换格式时明确报不兼容及受影响对象，由人类决定处理旧运行；不为通过测试清空真实 ~/.tlon。
 - 变更前先记录场景与现有回执，验收关注行为/故障/隔离，不用类字段测试或实现镜像测试充数。旧测试仅在其对应机制明确废止时删除；无关失败应报告原因。
 
@@ -34,7 +34,7 @@
 
 ### P1 — 最小操作契约、校验与成员作用域
 
-依赖：方案评审完成并获代码施工授权。
+依赖：方案评审完成并获代码实施授权。
 
 主要位置：`tools/base.py::Tool`、`tools/base.py::ToolResult`、`agents/tool_executor.py::ToolExecutor`、`agents/assembly.py`、`pyproject.toml`/`uv.lock` 的现有依赖及 import-linter 契约。
 
@@ -165,7 +165,7 @@ P6 实施决策：
 
 ### P7 — 每成员、每请求的动态工具视图与执行约束（暂停）
 
-状态：2026-10-21 用户明确暂停，未提交运行时代码。以下实施与验收保留为原方案记录，不是当前施工承诺。tools 优先保持稳定；未来执行授权可独立讨论，不与动态工具面捆绑。
+状态：2026-10-21 用户明确暂停，未提交运行时代码。以下实施与验收保留为原方案记录，不是当前实施承诺。tools 优先保持稳定；未来执行授权可独立讨论，不与动态工具面捆绑。
 
 依赖：P6。
 
@@ -270,7 +270,7 @@ P3c 边界细化：DSL 控制请求仅允许规则唯一的直接动作，参数
 
 ## P4 实施切片（2026-10-20，#188 合并后）
 
-代码审计确认 P4 同时跨操作提交、程序重放、会话恢复，以及三处模型调用/多种预算计量。按第 1 节允许的实施前切片原则，拆为两个严格串行 PR，不把未落地的一半称为 P4 完成：
+代码审计确认 P4 同时跨操作提交、程序重放、会话恢复，以及三处模型调用/多种预算计量。按第 1 节约定，在实施前拆分任务，拆为两个严格串行 PR，两项都完成后才算 P4 完成：
 
 - **P4a：调用记录与恢复权威**（已通过 #189 合并）：OperationExecutor 统一两入口的叶子 lookup/begin/commit；ProgramStore 保存稳定 root/path/call_id、规范化输入、契约与宿主构建指纹、结果或结构化错误；state-put 与同一 invocation 行原子提交。session journal 仍记录交互，dispatch 保存调用引用，恢复查询 ProgramStore，修复操作已提交但 tool/result 未写入时误报 interrupted。程序与会话在恢复之前核对构建身份。已提交 read 重放原采样；未提交 read 可重采样；幂等写只使用原键重试，其他 intent 无回执保持 unknown。输出契约错误保留原回执及错误，不重做效果。旧调用格式明确拒绝，不做 migration 或清库。
 - **P4b：共享预算、取消与并发边界**（P4a 合并后）：根调用统一预算/取消/截止时间，覆盖 stage、压缩与嵌套 model-call，预留原子化、恢复不重置；成员写按声明顺序串行并允许同一持锁上下文重入；删除 _HOST_QUERIES 的 pure 重写，MemberCapabilities 改名 MemberServices。P4a 保留当前预算、并发和服务名称，不提前声称这些保证。
@@ -290,13 +290,13 @@ P4a 验收：DSL/Tool 对同一协议都以 ProgramStore 的真实回执恢复�
 
 ## P4b 实施细化（2026-10-20，#189 合并后）
 
-P4a #189 已合入 main。本阶段采用 Python asyncio 的任务取消、上下文传播及锁机制，不新增工作流框架或第三份结果日志。实现宿主 ExecutionScope，携带预算根、稳定调用路径、取消信号与 UTC 截止时间；模型参数不能覆盖。程序直接调用维持 output 额度口径（成员 llm.max_tokens），run-loop 明确创建 recipe.max_tokens 的 total 预算根，继承父取消与更早截止时间；不把整个会话误限为程序默认输出额度。同一套账本显式保存 measure，删除驱动按操作名维护的局部计数。会话内部 stage、上下文压缩、Tool 内嵌的提案/评审/model-call 全经成员 LLMClient 入口继承同一预算；后台反思/蒸馏另建宿主维护根，不继承已结束会话的额度。
+P4a #189 已合入 main。本阶段采用 Python asyncio 的任务取消、上下文传播及锁机制，不新增工作流框架或第三份结果日志。实现宿主 ExecutionScope，携带预算根、稳定调用路径、取消信号与 UTC 截止时间；模型参数不能覆盖。程序直接调用维持 output 的计量方式（成员 llm.max_tokens），run-loop 明确创建 recipe.max_tokens 的 total 预算根，继承父取消与更早截止时间；不把整个会话误限为程序默认输出额度。同一套账本显式保存 measure，删除驱动按操作名维护的局部计数。会话内部 stage、上下文压缩、Tool 内嵌的提案/评审/model-call 全经成员 LLMClient 入口继承同一预算；后台反思/蒸馏另建宿主维护根，不继承已结束会话的额度。
 
 模型请求先在 ProgramStore 原子检查余额并预留；请求自己的完整响应仍存同一 invocations，响应与预算结算同事务提交。历史响应直接还原，不发第二次请求、不重复记额度。output 根保持原请求额度预留不退款；total 根按实际 total 结算，缺 usage 或提交未知保留预留；实际高于估算的消费如实记入并拒绝后续请求。输入估算是准入依据，不能证明 provider 实际 total 的硬上界。未知提交不自动重试，明确的 provider 拒绝才允许释放该次预留。冻结额度、计量口径和截止时间，恢复不得重置。
 
 成员共用 task-owner 可重入写 gate；仅同一 asyncio task 的嵌套 await 可重入，同根的不同并行 task 仍互斥。同一批 Tool 的写操作显式按声明顺序建立等待链，读操作不入链。先登记全部子任务再发布分发事件，取消时等待已登记任务清理。历史调用先重放，新效果在等锁后、写 intent 前及 handler 前检查取消/截止时间；不声称取消能撤销已提交的外部效果。正常 session 结束不取消父程序延续。
 
-P4b 当时删除 _HOST_QUERIES 的运行时 pure 重写：四个宿主查询直接声明非 pure 与 read_only，规则 when 按确定性或只读准入；其他独立词表不扩张。此条件准入随后由 P6 替代，并删除 Builtin.read_only 字段：所有纯条件禁止外部查询，查询在 actions 中物化并记录。MemberCapabilities/assemble_member_capabilities 改为 MemberServices/assemble_member_services，不留别名，artifact 与 API facade 的 capability 概念不改。
+P4b 当时删除 _HOST_QUERIES 的运行时 pure 重写：四个宿主查询直接声明非 pure 与 read_only，规则 when 按确定性或只读准入；其他独立词表不扩张。此条件准入随后由 P6 替代，并删除 Builtin.read_only 字段：所有纯条件禁止外部查询，查询在 actions 中先执行查询，再保存结果。MemberCapabilities/assemble_member_capabilities 改为 MemberServices/assemble_member_services，不留别名，artifact 与 API facade 的 capability 概念不改。
 
 验收覆盖并发预留、历史响应与结算原子性、usage 缺失/超额、同进程及重启不换 ID 绕过未知模型请求、stage/压缩/内嵌调用共享额度、写顺序/读并发/同 task 重入、等锁取消与分发事件取消窗口、冻结截止恢复，以及查询采样与各词表权限边界。最终完整质量门、真实 dream + SDK 冒烟及 main PR 均完成后交付，仍由人类合并。
 
@@ -309,7 +309,7 @@ P4b 当时删除 _HOST_QUERIES 的运行时 pure 重写：四个宿主查询直�
 
 真实冒烟发现 LiteLLM 工具计数器不支持合法 boolean 子 schema，已改用同一库分别统计消息和完整工具 JSON，并以真实完整装配工具表补回归；修复维护轮询没有任务也落空预算的问题。故障审查另修锁序死锁、模型未知被预算/until 误终止、调用位置按输入 hash 绕过身份检查，以及先创建任务后登记的取消窗口。最终集成遇到已有管理测试把文件存在当作 schema 就绪的竞态，改为明确查询 sqlite_master 等待 runs 表提交，保留原断言，3 项针对性及最终 34 项集成均通过；未删除失败测试。
 
-本阶段保留两个既有 token 计量口径并统一账本与内部调用入口；旧数据库版本明确拒绝，无迁移或清库。PR 面向 main 等待人类合并；P4 与 EPIC A 只有在 P4b 合并后才能标记完成，EPIC B 未开工。
+本阶段保留两个现有 token 计量方式并统一账本与内部调用入口；旧数据库版本明确拒绝，无迁移或清库。PR 面向 main 等待人类合并；P4 与 EPIC A 只有在 P4b 合并后才能标记完成，EPIC B 未开工。
 
 ## EPIC A 审计收尾（2026-10-21，#190 合并后）
 
@@ -318,7 +318,7 @@ P4b 当时删除 _HOST_QUERIES 的运行时 pure 重写：四个宿主查询直�
 - 超时统一由 OperationExecutor 决定和执行：成员配置 tool.per_timeout 作为共享默认，操作 default_timeout 优先，已声明的显式 timeout 参数再优先；Shell 保留 10 秒结果清理宽限并声明为操作元数据。取该次调用期限与继承根期限的较早者，DSL 与 Tool 共用。LoopDriver 删除独立 wait_for 和凭工具名/效果合成超时回执的路径。先查询历史；计时覆盖等待写 gate、持久化与 handler，已提交回执优先，未进入 handler 的本次调用不能谎报已派发未知；不得将旧未知 intent 或另一并发调用的 intent 覆写成确定拒绝。
 - 调用的局部截止时间向内部模型请求传播，但不改写预算根的冻结截止时间；恢复不能通过局部超时延长根期限。外部取消继续传播，不把 shutdown 吞成正常完成，已知提交事实保留。
 - spawn 配额身份改为宿主 CallContext.run_id，模型会话和恢复使用原 session 根，直接 DSL 使用程序根；日志 ContextVar 不再承担配额授权。恢复前该会话已达配额时仍须拒绝，不能换入无会话桶。
-- 演化及其他写服务包装透传确定的预算/截止拒绝，明确的 provider 拒绝保持 rejected，真正模型未知仍保持 unknown；内部冲突判断/蒸馏不能吞掉执行控制错误后继续落盘。
+- 演化及其他写服务包装透传确定的预算/截止拒绝，明确的 provider 拒绝保持 rejected，真正模型未知仍保持 unknown；内部冲突判断/蒸馏不能吞掉执行控制错误后继续写入磁盘。
 - 成员装配一把 task-owner 可重入 write gate，显式注入 executor 与 MemoryManager。普通操作、反思、蒸馏和直接记忆修改共享它；不在父任务持锁后启动等待同锁的后台任务。读操作仍可并发。
 - 删除无人使用的 tools/prototypes/ports.py 与当前旧说明，领域类型仅保留 evolution.ports 的权威定义，无旧别名。
 
@@ -384,7 +384,7 @@ P4b 当时删除 _HOST_QUERIES 的运行时 pure 重写：四个宿主查询直�
 - 批准记录保存当前定义及传递依赖内容身份；受信加载校验批准绑定，坏定义只影响依赖它的闭包。修改依赖必须重新批准受影响定义，不能自动升级批准。宿主定义目录复用现有各域 definition factory，业务实现不复制。
 - Composite 进入同一 OperationExecutor 与 DSL/Tool 投影；复合边界不创建非幂等父 intent 阻断叶子重放。稳定 child 序号路径与调用者身份传到叶子，共享写 gate、根预算、取消/截止和语言 fuel/depth；输出仍按同一 schema 验证。
 - 全局宿主 build_id 保留代码/依赖与宿主 builtin 身份，剔除已不再注册为全局闭包的能力定义。ProgramStore 增加 root_definitions 的 create-once 快照：程序执行前冻结所需定义闭包，会话发模型前冻结所暴露复合定义；恢复以原快照重建目录、验证宿主依赖，不从当前磁盘重新拼旧运行。新增表由既有初始化创建，无数据迁移、清库或旧 artifact 解析。根快照与已有 build/回执校验共同工作，缺快照的旧复合运行不得猜测恢复。
-- 实际成员装配时区分未定义和缺失成员服务，必需依赖不可执行则拒载；本阶段不新增 P7 allowlist/动态视图或受控阶段。静态目录只用于存在性分析，不把占位词当成可执行服务。
+- 实际成员装配时区分未定义和缺失成员服务，必需依赖不可执行则拒载；本阶段不新增 P7 allowlist/动态视图或受控阶段。静态目录只用于存在性分析，不允许把目录里的占位项当作已可运行的服务。
 - 管理端展示 input/output、依赖、推导效果与批准绑定。纯 examples 真实求值；效果 examples 仅在显式 fake-results 队列的隔离宿主执行，缺 fake 即失败，审批和详情接口绝不执行真实写入。
 
 验收覆盖两层复合经 DSL/Tool 同值同拒绝、缺失/环/碰撞/闭包隐藏效果/动态目标/control 拒绝、叶子成功后崩溃恢复、能力修改删除仍用原快照、批准依赖变化拒载、无关能力变化不破坏旧根、宿主变化拒绝、共享 fuel/token 与真实 dream/SDK 冒烟。完整质量门全绿及 main PR 交付后由人类合并。
@@ -410,7 +410,7 @@ P5 已通过 [#193](https://github.com/rika-moe/TlonImpact/pull/193) 合并 main
 
 ## P6 历史交付与验收（2026-10-21，现已通过 #194 合并）
 
-从 main `c18bc8d`（#193 合并提交）新建独立分支。when、until、stage-if 共享纯目录准入，数据作用域独立显式；删除三套固定白名单、隐式谓词和已无消费者的 Builtin.read_only。纯 Operation 必须 effects 为空且 control=false。邮件先物化为记录，动态与字面量 session recipe 都使用当前运行目录校验，会话条件使用该根冻结目录。没有新增执行器，没有实施 P7/P8；预算硬上限与受限宿主终止通知保持。
+从 main `c18bc8d`（#193 合并提交）新建独立分支。when、until、stage-if 共享纯目录准入，数据作用域独立显式；删除三套固定白名单、隐式谓词和已无消费者的 Builtin.read_only。纯 Operation 必须 effects 为空且 control=false。先把邮件转换成数据记录，动态与字面量 session recipe 都使用当前运行目录校验，会话条件使用该根冻结目录。没有新增执行器，没有实施 P7/P8；预算硬上限与受限宿主终止通知保持。
 
 主会话亲自审 diff、复核调用方与独立审查结论，并重跑完整 `bash scripts/check_all.sh`：15/15 全绿，单元 2806 passed / 15 skipped，集成 34 passed，227 个源文件类型检查通过；import-linter 13 kept / 0 broken，TS 门实跑。新增 45 项纯条件验收，覆盖同一 has-actionable-facts 在三处的值与 schema 拒绝、局部函数和传递依赖隐藏效果拒绝、缺作用域与非数据对象错误、纯 control 排除、动态 recipe、共享 fuel 与旧根保留旧定义。
 
@@ -425,7 +425,7 @@ P6 当时直接向 main 交付，现已通过 #194 合并并可勾选。之后�
 
 用户明确决定 tools 尽量保持固定，以避免频繁变动工具定义破坏缓存前缀复用；P7 整体暂停，不提前实现其中 allowlist、请求级 ToolView 或受控阶段。不同成员仍可因装置/服务/信任有不同稳定工具集合。缓存收益未在本次测量；将来授权变更是否独立实施需另行讨论。
 
-原 P7 工作分支仅追加了未提交的实施草案，没有运行时变更；该草案保存后移出当前计划。本次从 main `f5a8faf`（#194）建立独立 P8a 分支。P8a 只交付文档收口与旧机制审计；P8b 未实现项单列，不以暂停阶段阻止已完成能力的准确记录。
+原 P7 工作分支仅追加了未提交的实施草案，没有运行时变更；该草案保存后移出当前计划。本次从 main `f5a8faf`（#194）建立独立 P8a 分支。P8a 只交付整理文档与旧机制审计；P8b 未实现项单列，不以暂停阶段阻止已完成能力的准确记录。
 
 
 P8a 本地验证：主会话复核源码、文档差异与保留例外，完整质量门及隔离 dream/SDK 投递通过，连续三次会话请求的序列化 tools 一致；未测 provider 缓存命中率。Python 源码无差异，过时源码注释单独登记，避免仅注释改动也改变恢复构建身份。详细数量、过程与 PR 见任务 [#195](https://github.com/rika-moe/TlonImpact/issues/195)。合并前 P8a 保持未勾选，P7 暂停，P8b 未实施。

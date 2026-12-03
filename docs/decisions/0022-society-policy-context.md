@@ -21,5 +21,5 @@ Bridge API（ADR 0020）落地了四个事件触发型求值语境；ADR 0021 �
 
 - fitness.py / trust.py 的公式函数删除，模块随迁移收缩；社会演化政策的调整不再需要发版（ADR 0014 的运维面补完）。
 - 政策语境注册表是成员注册表的纯子集（无动作词、无 host 回调）；求均值所需 `count` 补入 tlosure 通用词汇（对齐 SCI core）。
-- hook 名集合只增；词汇演进走 ADR 0020 的 deprecation 生命周期。
+- hook 名集合只增；词汇演进走 ADR 0020 的 弃用流程。
 - 被明确排除：cron 条件化（需独立 tick 语境）、act 拦截（reject-with）、retirement 政策化——各自留待单独决策。

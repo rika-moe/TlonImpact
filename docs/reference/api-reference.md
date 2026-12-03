@@ -1,6 +1,6 @@
 # API 参考（REST + SSE，协议 v2）
 
-本文覆盖 Tlon 服务端对外的完整协议面。实现：[src/tlon_server/api/rest/](../../src/tlon_server/api/rest) 包的 `RESTServer` / `RESTAPIHandler`（`rest/app.py`；路由域按模块拆分）。设计理由见 [docs/design/server-protocol.md](../design/server-protocol.md)，本文只描述当前实现。
+本文介绍 Tlon 服务端对外提供的全部 API。实现位于 [src/tlon_server/api/rest/](../../src/tlon_server/api/rest) 包的 `RESTServer` / `RESTAPIHandler`（`rest/app.py`；路由域按模块拆分）。设计理由见 [docs/design/server-protocol.md](../design/server-protocol.md)，本文只描述当前实现。
 
 ## 总述
 
@@ -49,7 +49,7 @@
 | `submission_unknown` | `POST /messages` | 存储或传输结果未知，使用原 request_id 重试确认 |
 | `stream_active` | `GET /events` | 该会话已有一条活跃 SSE 流 |
 
-两个不一致处，如实说明：
+以下两种错误响应使用各自的格式。
 
 - 404 响应（`GET /agents/{id}`、`GET /traces/{id}`、`PATCH`/`GET /events` 的会话不存在等）只有 `{"error": ...}`，**没有 `reason` 字段**。
 - 503 响应（依赖未装配时）形状是 `{"status": "error", "message": ...}`，与 4xx 的 `{"error", "reason"}` 不同。
@@ -169,7 +169,7 @@
 
 ### POST /messages
 
-人类成员发信，处理函数 `rest/mail.py` 的 `handle_send_message`。发件人身份取自实例持久 username，不接受客户端自报身份；该人类没有在线 adapter 时由 `AdapterManager.publish_as` 建临时 adapter（首次接触同时创建持久邮箱），发完即拆。返回 **202** 前已在 SQLite 事务内完成全部本地入箱；不代表收件人已阅读或处理。已注册网关仅尝试投递其信箱，不保证投递成功，也不保证外部平台实际收到。
+人类成员发信，处理函数 `rest/mail.py` 的 `handle_send_message`。发件人身份取自实例保存的 username，不接受客户端自报身份；如果该人类没有在线 adapter，`AdapterManager.publish_as` 会在发信时创建临时 adapter，发完后移除。首次接触时还会创建持久邮箱。返回 **202** 前已在 SQLite 事务内完成全部本地入箱；不代表收件人已阅读或处理。已注册网关仅尝试投递其信箱，不保证投递成功，也不保证外部平台实际收到。
 
 请求体字段（校验的唯一副本在 [tlon_server/api/send_mail.py](../../src/tlon_server/api/send_mail.py) 的 `parse_send_mail_fields`）：
 
@@ -183,12 +183,12 @@
 | `in_reply_to` | string | 否 | 被回复邮件的 id；非字符串报 `invalid_in_reply_to` |
 | `thread_id` | string | 否 | 线程根 id，缺省取本邮件自身 id；非字符串报 `invalid_thread_id` |
 
-`username` 字段返回 400 `identity_managed`，其他未知字段静默忽略。`to`/`cc` 任一地址无效或成员已退休，整封拒绝，返回全部问题地址，不写成功发件记录也不另发退信。休眠或离线成员正常入箱。
+`username` 字段返回 400 `identity_managed`，其余未知字段会被忽略，也不会报错。`to`/`cc` 任一地址无效或成员已退休，整封拒绝，返回全部问题地址，不写成功发件记录也不另发退信。休眠或离线成员正常入箱。
 
 - 202：`{"mail_id", "request_id", "local_recipients": [...], "gateways": [{"address", "status", "error"}], "message"}`。网关 status 为 delivered/failed/unknown，仅描述网关信箱，不是外部平台状态。
 - 400：`{"error", "reason", "invalid_recipients"}`。
 - 409：同 request_id 不同内容。
-- 503：邮件能力不可用，或 `submission_unknown`；未知结果应以原 request_id 确认，不能换新键盲目重发。
+- 503：邮件能力不可用，或 `submission_unknown`；未知结果应以原 request_id 确认，不要更换 request_id 后重新发送。
 
 ### GET /inbox
 
@@ -217,13 +217,13 @@
 
 ### GET /members/{member_id}/mail
 
-观察者视角读任意成员邮箱，处理函数 `handle_member_mail`，调用 `MailFacade.member_inbox_page`。`member_id` 使用 agent 裸 id 或人类 `human:<username>`。成员存在于运行注册表或历史邮件库即可以观察；未知成员返回 404。该接口纯只读：不注册成员，也不暴露 `read`。
+以观察者身份查看任意成员的邮箱，处理函数 `handle_member_mail`，调用 `MailFacade.member_inbox_page`。`member_id` 使用 agent 裸 id 或人类 `human:<username>`。成员存在于运行注册表或历史邮件库即可以观察；未知成员返回 404。这个只读接口不会注册成员，也不返回 `read`。
 
 Query 接受 `limit` 与 `before`，分页及响应元数据与 `GET /inbox` 相同，但邮件没有 `read` 字段。已知空邮箱返回空页。非法 member id、非正数 limit 或不可见游标返回 400，reason 分别为 `invalid_member_id`、`invalid_limit`、`invalid_cursor`；未知成员的 404 reason 为 `member_not_found`，未装配 facade 返回 503。`GET /inbox` 的无效游标同样返回 `invalid_cursor`。
 
 ### POST /sessions
 
-建立客户端会话，身份由实例持久配置确定，携带 username 返回 400 `identity_managed`。这是协议版本协商的唯一检查点，处理函数 `handle_create_session`。只创建会话记录，**此时不注册事件处理器、不 attach adapter**——接线发生在 `GET /events` 开流时。
+建立客户端会话，身份由实例持久配置确定，携带 username 返回 400 `identity_managed`。这是协议版本协商的唯一检查点，处理函数 `handle_create_session`。只创建会话记录，**事件处理器和 adapter 要等到 `GET /events` 建立连接时才注册和接入**。
 
 | 字段 | 类型 | 必填 | 规则 |
 |---|---|---|---|
@@ -242,7 +242,7 @@ Query 接受 `limit` 与 `before`，分页及响应元数据与 `GET /inbox` 相
 
 ### PATCH /sessions/{session_id}
 
-在线修改 mode / filters，立即生效，无需重开流，处理函数 `handle_update_session`。响应即更新后的会话状态，**不在 SSE 流上推确认帧**。
+在线修改 mode / filters，立即生效，无需重新连接 SSE，处理函数 `handle_update_session`。响应即更新后的会话状态，**不在 SSE 流上推确认帧**。
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
@@ -255,7 +255,7 @@ Query 接受 `limit` 与 `before`，分页及响应元数据与 `GET /inbox` 相
 
 ### DELETE /sessions/{session_id}
 
-幂等断开，处理函数 `handle_delete_session`：给该会话的 SSE 队列放 `None` 哨兵结束流，再 detach adapter、关闭会话。删除不存在或已断开的会话返回同样的 200：`{"session_id": "<id>", "status": "disconnected"}`。
+幂等断开，处理函数 `handle_delete_session`：向该会话的 SSE 队列写入结束标记 `None`，再移除 adapter 并关闭会话。删除不存在或已断开的会话返回同样的 200：`{"session_id": "<id>", "status": "disconnected"}`。
 
 ### GET /agents
 
@@ -267,8 +267,8 @@ Query 接受 `limit` 与 `before`，分页及响应元数据与 `GET /inbox` 相
 | `name` | 显示名 |
 | `state` | 四态：`active`、`waiting`、`sleeping`、`dead`；根据实际工作、睡眠期限和永久死亡标记派生 |
 | `wake_at` | 睡眠的 UTC ISO 到期时间，其余状态为 null |
-| `scheduling_pending` | 当前等待/睡眠/退出意图；活跃且非空表示排空中，sleeping 的 sleep 表示已入睡 |
-| `stop_pending` | 管理员永久退出正在排空 |
+| `scheduling_pending` | 当前等待/睡眠/退出意图；成员活跃且此字段非空，表示正在等待当前工作结束，sleeping 的 sleep 表示已入睡 |
+| `stop_pending` | 管理员已请求永久退出，正在等待当前工作结束 |
 | `resident` / `waking` / `error` | 实例驻留、装配中、故障诊断；error 也包含按维护类别标记的退避/阻塞原因和损坏 checkpoint 路径，均不改变四态定义 |
 | `prototype` | 行为原型 |
 | `spawned_by` | spawn 者 id |
@@ -285,9 +285,9 @@ Query 接受 `limit` 与 `before`，分页及响应元数据与 `GET /inbox` 相
 | 操作 | 请求 | 效果 |
 |---|---|---|
 | `wake` | 无请求参数 | 提前结束已有睡眠并检查真实邮箱；有可处理邮件才活跃，否则等待 |
-| `wait` | 无请求参数 | 活跃成员排空当前工作后恢复正常调度；未读邮件仍可使其再次活跃 |
-| `sleep` | JSON `{"wake_at": "2030-01-01T12:00:00+08:00"}` | 未来且带时区，归一 UTC；当前工作排空后睡眠，也可调整已有期限 |
-| `terminate` | 无请求参数 | 排空当前工作后永久死亡，拒收新邮件并保留历史；不可撤销 |
+| `wait` | 无请求参数 | 活跃成员完成当前工作后恢复正常调度；未读邮件仍可使其再次活跃 |
+| `sleep` | JSON `{"wake_at": "2030-01-01T12:00:00+08:00"}` | 未来且带时区，转为 UTC；完成当前工作后进入睡眠，也可调整已有期限 |
+| `terminate` | 无请求参数 | 完成当前工作后永久退出，拒收新邮件并保留历史；不可撤销 |
 
 200 表示请求已完成；202 表示已接受，仍在等待当前工作结束，此时成员仍可显示 active。响应包含 `status: success|pending`、`agent_id`、`stop_pending` 和权威 `agent` 快照；wake/wait/sleep 另带 `scheduling_pending`。SSE `agent.state_changed` 推送相同状态。不存在强制设置 active 的接口。202 中的管理等待/睡眠请求若遇服务重启会清除，应重新发起；已正式入睡后的期限跨重启保留，未结束模块程序按 ProgramStore 的冻结记录恢复。
 
@@ -295,7 +295,7 @@ Query 接受 `limit` 与 `before`，分页及响应元数据与 `GET /inbox` 相
 
 ### GET /participants
 
-成员目录全量（agent + 已知人类），来自 `ClientGateway.get_all_members`。200：`{"participants": [{id, name, type, metadata}], "count": n}`；人类成员 id 形如 `human:<username>`。
+完整成员目录，包含 agent 和已知人类，来自 `ClientGateway.get_all_members`。200：`{"participants": [{id, name, type, metadata}], "count": n}`；人类成员 id 形如 `human:<username>`。
 
 ### GET /config
 
@@ -311,7 +311,7 @@ Query 接受 `limit` 与 `before`，分页及响应元数据与 `GET /inbox` 相
 
 ### POST /admin/config/agents/{agent_id}/reload（条件注册）
 
-热收纳磁盘上已存在的 agent 配置（成员创建类管理操作写完后调用），实际走 [agents/agent_registry.py](../../src/tlon/agents/agent_registry.py) 的 `adopt_agent`。200：`{"status": "success", "agent_id", "result"}`，`result` 枚举：
+无需重启即可加载磁盘上已有的 agent 配置（成员创建类管理操作写完后调用），实际走 [agents/agent_registry.py](../../src/tlon/agents/agent_registry.py) 的 `adopt_agent`。200：`{"status": "success", "agent_id", "result"}`，`result` 枚举：
 
 | result | 含义 |
 |---|---|
@@ -370,7 +370,7 @@ Query 接受 `limit` 与 `before`，分页及响应元数据与 `GET /inbox` 相
 |---|---|---|---|
 | `tlon.container.memory_bytes` | gauge | `agent_id` | 成员容器实际内存占用（By） |
 | `tlon.container.cpu_percent` | gauge | `agent_id` | 成员容器 CPU 占用（docker stats 公式，%） |
-| `tlon.society.container_memory_bytes` | gauge | 无 | 全社容器内存占用总量（By，社会级暗账变明账） |
+| `tlon.society.container_memory_bytes` | gauge | 无 | 社会中所有容器的内存占用总量（By） |
 | `tlon.society.containers` | gauge | 无 | 运行中的成员容器数 |
 
 ### GET /logs
@@ -407,7 +407,7 @@ Query 接受 `limit` 与 `before`，分页及响应元数据与 `GET /inbox` 相
 - session id 走 query 参数 `session_id` 或请求头 `X-Session-Id`；**query 参数优先**。
 - 会话不存在 → 404 `{"error"}`；该会话已有活跃流 → 409 `{"error", "reason": "stream_active"}`。多端登录是多个会话，不是一个会话多条流。
 - 成功时 200，响应头 `Content-Type: text/event-stream`、`Cache-Control: no-cache`、`Connection: keep-alive`。
-- 顺序保证：服务端先把帧队列登记进 `_sse_queues`（并发重复开流撞 409），再注册事件处理器、attach `HumanAdapter`，**然后**才 `prepare()` 响应——客户端看到 200 响应头时已保证能收事件。
+- 顺序保证：服务端先把帧队列登记进 `_sse_queues`（并发请求为同一会话重复建立流时返回 409），再注册事件处理器、attach `HumanAdapter`，**然后**才 `prepare()` 响应——客户端看到 200 响应头时已保证能收事件。
 
 ### 事件帧格式
 
@@ -424,21 +424,21 @@ Query 接受 `limit` 与 `before`，分页及响应元数据与 `GET /inbox` 相
 }
 ```
 
-- payload 中带 `to_dict()` 的对象（如 `Mail`）序列化为平直 JSON。
-- `trace_id` / `span_id` / `parent_span_id` 仅在事件携带时出现，用于把事件挂回服务端 trace 树。
+- payload 中带 `to_dict()` 的对象（如 `Mail`）序列化成 JSON 对象，无需额外的类型包装。
+- `trace_id` / `span_id` / `parent_span_id` 仅在事件携带时出现，用于定位服务端 trace 树中的对应事件。
 - 心跳：每 `SSE_HEARTBEAT_SECONDS = 25` 秒无帧可发时写一行 `: ping` 注释（不是数据帧，SSE 解析器天然忽略）。**任何写失败（含心跳）即判定客户端离线**，走清理路径。
 
 ### 断开与重连
 
-三种终结触发（客户端断连、心跳写失败、`DELETE /sessions/{id}`）走同一条清理路径：detach adapter、注销事件处理器、关闭会话。**SSE 断开 = 会话销毁**：服务端不支持断点续传，客户端重连必须重新 `POST /sessions` 拿新 session id 和新快照，再开新流。断连期间的瞬时事件（agent 状态变化等）丢失；邮件不丢（磁盘事实），重连后 `GET /inbox` 补齐。
+三种断开情形（客户端断连、心跳写失败、`DELETE /sessions/{id}`）走同一条清理路径：detach adapter、注销事件处理器、关闭会话。**SSE 断开 = 会话销毁**：服务端不支持断点续传，客户端重连必须重新 `POST /sessions` 拿新 session id 和新快照，再开新流。断连期间的瞬时事件（agent 状态变化等）丢失；邮件已保存到磁盘，重连后可以用 `GET /inbox` 补齐。
 
-帧队列是无界 `asyncio.Queue`：慢客户端只积压自己的内存，不反压事件源；实际上极慢的客户端会先被心跳写失败判定离线。
+帧队列是无界 `asyncio.Queue`：客户端读得慢时，待发送的数据只会堆积在该客户端对应的内存队列里，事件源仍会继续发送；实际上极慢的客户端会先被心跳写失败判定离线。
 
 ### 推送双轨与事件清单
 
-下行推送有两条不重叠的路径，任何一个会话的任何一个事件只从一个口子进来：
+服务端通过以下两条路径向客户端推送事件。同一个事件对同一个会话只走其中一条路径。
 
-1. **chat 会话的 `mail.delivered`**：经 [organization/messaging/human_adapter.py](../../src/tlon/organization/messaging/human_adapter.py) 的 `HumanAdapter`——它订阅 `MAIL_DELIVERED`，把 `payload.recipient == 自己 member_id` 的副本 fan-out 给 attach 的会话（成员视角：你的邮箱到了一封信）。
+1. **chat 会话的 `mail.delivered`**：经 [organization/messaging/human_adapter.py](../../src/tlon/organization/messaging/human_adapter.py) 的 `HumanAdapter`——它订阅 `MAIL_DELIVERED`，把 `payload.recipient == 自己 member_id` 的副本分别发给已接入的会话（成员视角：你的邮箱到了一封信）。
 2. **其余事件**：经 [tlon_server/core/notification_service.py](../../src/tlon_server/core/notification_service.py) 的 `NotificationService`，订阅全部 `EventType`，按会话 mode + filters 逐个过滤后推送（观察者视角）。
 
 事件类型枚举在 [base/events/event.py](../../src/tlon/base/events/event.py) 的 `EventType`：
@@ -500,13 +500,13 @@ Query 接受 `limit` 与 `before`，分页及响应元数据与 `GET /inbox` 相
 
 模型调用由 `ModelService` 发布 `agent.llm_request` / `agent.llm_response`，包含成员与模型身份、消息/工具数量、耗时和 token 用量，不携带消息正文。工具由 `OperationExecutor` 在 `origin=tool` 的实际 handler 调用处发布 `tool.execute_start`、`tool.execute_end` / `tool.error`；普通程序直接调用 Operation 不冒充工具。回放持久回执和恢复已提交结果均不重新发布或累计指标。事件是尽力观测，取消、超时或进程退出可能只有 start，不能据此推断效果未发生；持久执行证据仍读取 ProgramStore/交互历史。
 
-旧 stage 的 `agent.thinking` / `agent.thinking_start` / `agent.thinking_end` 以及无发布者的 `tool.execute` / `tool.result` 已删除。以下事件名仍保留但当前无生产发布点：`agent.join`、`agent.leave`、`agent.response`、`agent.error`、`system.error`。
+旧 stage 的 `agent.thinking` / `agent.thinking_start` / `agent.thinking_end` 以及无发布者的 `tool.execute` / `tool.result` 已删除。以下事件名仍保留但生产代码目前没有发布这些事件：`agent.join`、`agent.leave`、`agent.response`、`agent.error`、`system.error`。
 
 ### mode 与 filters
 
-过滤管线在 `NotificationService._should_send_to_session`，各步按 AND 组合：
+`NotificationService._should_send_to_session` 执行以下过滤步骤。事件要通过每一步才会推送。
 
-0. **单轨排除**：chat 模式的会话**永不**经 NotificationService 收到 `mail.delivered`（那封邮件正从 HumanAdapter 过来）；event/agent 模式豁免（运维控制台要看全量邮件流量）。
+0. **避免重复投递**：chat 模式的会话**永不**经 NotificationService 收到 `mail.delivered`（那封邮件正从 HumanAdapter 过来）；event/agent 模式不受这条限制（运维控制台要看全量邮件流量）。
 1. **mode 语义**（`MODE_EVENT_PATTERNS`，唯一权威）：
 
 <!-- BEGIN GENERATED: mode-patterns -->
@@ -581,7 +581,7 @@ const identity = await response.json();
 const source = new EventSource(`/events?session_id=${encodeURIComponent(sessionId)}`);
 ```
 
-断流后应重新 POST `/sessions`、切换模式并打开新流，恢复时以 `/inbox` 持久快照补齐邮件；EventSource 重连不能复用已经销毁的会话。实现见 [WebUI REST 客户端](../../apps/webui/src/client/rest.ts) 与 [SSE 客户端](../../apps/webui/src/client/sse.ts)。
+SSE 连接断开后，应重新 POST `/sessions`、切换模式并打开新流，恢复时以 `/inbox` 持久快照补齐邮件；EventSource 重连不能复用已经销毁的会话。实现见 [WebUI REST 客户端](../../apps/webui/src/client/rest.ts) 与 [SSE 客户端](../../apps/webui/src/client/sse.ts)。
 
 ### 系统分配的技术 ID（ADR 0035）
 
@@ -599,6 +599,6 @@ POST /admin/config/agents 的请求为 `{prototype, name, model, params?, person
 
 ## 托管 Gitea 状态
 
-`GET /admin/gitea` 在注入 Gitea facade 时注册，沿用 `/admin/*` 的回环 Host、同源及 `X-Tlon-WebUI: 1` 边界。返回 HTTP 200 的状态快照；Gitea 自身不可用用 `state=unavailable` 表示，不使核心 `/health` 失败。装配成员对账后，`members.state` 单独返回 `not_started` / `ready` / `degraded` / `unavailable`，`members.errors` 按成员 ID（或 `service`）提供不含凭据的错误；后台自动重试。服务 `ready` 不等于所有成员都已完成接入。
+`GET /admin/gitea` 在注入 Gitea facade 时注册，沿用 `/admin/*` 的回环 Host、同源及 `X-Tlon-WebUI: 1` 边界。返回 HTTP 200 的状态快照；Gitea 不可用时用 `state=unavailable` 表示，不使核心 `/health` 失败。在核对并同步成员账号后，`members.state` 单独返回 `not_started` / `ready` / `degraded` / `unavailable`，`members.errors` 按成员 ID（或 `service`）提供不含凭据的错误；后台自动重试。服务 `ready` 不等于所有成员都已完成接入。
 
 字段：`state`（`not_started` / `starting` / `ready` / `unavailable`）、`url`、`message`、`container_name`（初始化前为 null）、`organization`、`operator_username`、`credentials_file`（仅人类初始凭据文件路径）。响应不含密码或管理员凭据。`ready` 是最近一次启动的初始化结果，不是持续探活；当前没有此服务的停止、删除或凭据读取 API。

@@ -1,20 +1,20 @@
 # Tlon 工具手册
 
-Tool 是宿主 Operation 的模型协议投影；普通模块函数不注册成 Tool。参数、效果与结果以 `tlon.operations` 中的定义为准。
+Tool 把宿主 Operation 的定义转成模型能使用的协议格式。普通模块函数不会注册成 Tool。参数、效果与结果以 `tlon.operations` 中的定义为准。
 
 ## 执行与恢复
 
-OperationTool 经 OperationExecutor 执行领域服务；ToolExecutor 提供成员目录、跟踪与协议投影。仅输入错误和明确拒绝会转为普通失败；unknown、预算、截止、取消和恢复失配上抛给运行器，不能由模型自行重试。
+OperationTool 经 OperationExecutor 执行领域服务；ToolExecutor 提供成员目录和跟踪，并生成工具协议格式。仅输入错误和明确拒绝会转为普通失败；结果未知、预算耗尽、达到截止时间、取消和恢复时记录不匹配都会交给运行器处理，不能由模型自行重试。
 
-model-call 返回建议，tool-execute 逐叶执行并返回真实结果。每个叶调用拥有稳定身份和持久回执；已有回执优先还原。成员写 gate 保证写序，独立读取可并发。程序与工具共享根预算与授权，不能在业务参数中改身份。
+model-call 返回建议，tool-execute 逐项执行并返回实际结果。每项调用都有固定标识和持久化回执。如果已有回执，就直接返回原回执。成员的写 gate 保证写入有序执行，互不依赖的读取可以并行。程序与工具共享根预算与授权，不能在业务参数中改身份。
 
 标准库用普通函数构造完整的 assistant/tool 消息组；压缩保留提交事实与未执行草稿的区别。没有 stage dispatch/collect、隐式 spill 或 session journal 恢复。`finish-turn` 是局部纯信号；根入口返回值决定成员调度。
 
 ## 工具装配
 
-装配目录依成员身份、信任、执行装置和领域服务确定。冻结模型请求保留目录快照；实际新效果仍校验当前目录和领域权限。固定的工具目录不构成永久授权，也不保证任意外部操作恰好执行一次（exactly-once）。
+初始化时根据成员身份、信任、执行装置和领域服务确定工具目录。保存模型请求时会一同保存工具目录的快照。每次新操作仍要检查当前工具目录和领域权限。固定的工具目录不构成永久授权，也不保证任意外部操作恰好执行一次（exactly-once）。
 
-模型、压缩、显式核验和嵌套调用共享程序 output 根：成功且用量可靠时结算并释放预留差额，用量未知时保留预留。长期笔记通过普通文件操作显式维护，无自动记忆模型根；total 账本语义保留。上下文估算将完整工具 JSON 作为文本计数，支持布尔 schema 节点；估算不是 provider 用量保证。
+模型、压缩、显式核验和嵌套调用共享程序的 output 总预算：成功且用量可靠时结算并释放预留差额，用量未知时保留预留。长期笔记通过普通文件操作显式维护，系统不会另外启动一轮模型调用来自动整理记忆；total 账本语义保留。上下文估算将完整工具 JSON 作为文本计数，支持布尔 schema 节点；估算不是 provider 用量保证。
 
 ## 注册清单
 
@@ -79,9 +79,9 @@ model-call 返回建议，tool-execute 逐叶执行并返回真实结果。每�
 
 上表列出完整工具目录；所有成员均注册 member-spawn、prototype-write，实际调用仍受资源硬限制和原型审批约束。所有成员均可使用绑定自身的四个调度工具。L0/L1/L2 均注册五个文件操作，自己的 workspace 无需 Docker，内置作者资料只读；L0/L1 不注册两个 Shell 工具；L2 也仅在成员装配时 Docker 初始化成功后注册。
 
-依赖倒置：`tlon.tools` 不许反向依赖 `tlon.agents`/`tlon.prototypes`，agents 域与 prototypes 域工具的端口（`AgentLifecycle` Protocol、`SpawnRejectedError`、`StopRejectedError`）声明在 [lifecycle/ports.py](../../src/tlon/lifecycle/ports.py)，原型端口（`PrototypeError`、`PrototypeSummary`）声明在 [evolution/ports.py](../../src/tlon/evolution/ports.py)；装配时由 `AgentRegistry` 注入成员作用域领域服务，OperationTool 只投影相应操作。
+依赖倒置：`tlon.tools` 不许反向依赖 `tlon.agents`/`tlon.prototypes`，agents 域与 prototypes 域工具的端口（`AgentLifecycle` Protocol、`SpawnRejectedError`、`StopRejectedError`）声明在 [lifecycle/ports.py](../../src/tlon/lifecycle/ports.py)，原型端口（`PrototypeError`、`PrototypeSummary`）声明在 [evolution/ports.py](../../src/tlon/evolution/ports.py)；装配时由 `AgentRegistry` 注入成员作用域领域服务，OperationTool 只将对应操作转换成工具协议。
 
-workspace 的五个文件操作直接访问成员自己的持久目录，无需 Docker；文档与标准库映射只读。workspace 外的 filesystem 访问和 shell 工具共享同一个 `DockerRuntime` 实例（[sandbox/docker_runtime.py](../../src/tlon/sandbox/docker_runtime.py)）。文件柜容器创建后**从不启动**（issue #25），首次文件 I/O 时才惰性创建或按名重挂；装置通道经 get_archive/put_archive 读写（list/search 把目录 tar 拉回 host 侧解包，write 把缺失父目录作为 tar 目录条目带入），容器内不执行任何命令。成员装配时 Docker daemon 不可用则不注册 Shell 工具；依赖装置的文件调用返回 `error="Docker runtime not initialized"`，agent 本体照常启动。`docker.level: L0` 的成员没有 Docker 装置，但可通过普通文件工具访问自己的 workspace 和只读作者资料；`docker.level: L1` 的成员（issue #40）只有五个文件工具，shell 工具不注册且 `run()` 由装置层直接拒绝。
+workspace 的五个文件操作直接访问成员自己的持久目录，无需 Docker；文档与标准库映射只读。workspace 外的 filesystem 访问和 shell 工具共享同一个 `DockerRuntime` 实例（[sandbox/docker_runtime.py](../../src/tlon/sandbox/docker_runtime.py)）。文件柜容器创建后**从不启动**（issue #25），到首次文件读写时才创建，或者按名称重新挂接；装置通道经 get_archive/put_archive 读写（list/search 把目录 tar 拉回 host 侧解包，write 把缺失父目录作为 tar 目录条目带入），容器内不执行任何命令。成员装配时 Docker daemon 不可用则不注册 Shell 工具；依赖装置的文件调用返回 `error="Docker runtime not initialized"`，agent 本体照常启动。`docker.level: L0` 的成员没有 Docker 装置，但可通过普通文件工具访问自己的 workspace 和只读作者资料；`docker.level: L1` 的成员（issue #40）只有五个文件工具，shell 工具不注册且 `run()` 由装置层直接拒绝。
 
 ## mail
 
@@ -209,10 +209,10 @@ Operation 单一契约；输入与输出字段保留 snake_case。（本区块�
 
 ## filesystem
 
-五个工具在自己的 workspace 内由成员绑定的宿主文件通道处理，L0/L1/L2 均无需 Docker；调用者只能使用逻辑工作目录路径，不能选择宿主根或其他成员。`CONTACTS.md` 是其中的普通文件，按需读取和修改，框架不解析联系人格式。`tlon/docs`、`tlon/stdlib` 保持只读，宿主通道拒绝路径逃逸及符号链接。workspace 外的访问仍依赖原装置权限。路径经 [sandbox/path_guard.py](../../src/tlon/sandbox/path_guard.py) 的 `resolve_container_path` 校验：
+五个工具在自己的 workspace 内由成员绑定的宿主文件通道处理，L0/L1/L2 均无需 Docker；调用者只能使用逻辑工作目录路径，不能选择宿主根或其他成员。`CONTACTS.md` 是其中的普通文件，按需读取和修改，框架不解析联系人格式。`tlon/docs`、`tlon/stdlib` 保持只读，宿主通道拒绝越出允许范围的路径和符号链接。workspace 外的访问仍依赖原装置权限。路径经 [sandbox/path_guard.py](../../src/tlon/sandbox/path_guard.py) 的 `resolve_container_path` 校验：
 
 - 相对路径先拼到逻辑工作目录（`DockerRuntimeConfig.working_dir`，默认 `/workspace`），再按 POSIX 语义规范化（折叠 [.](./.)/[..](./..)/重复分隔符，[..](./..) 越出根时在 `/` 处截断）。
-- 解析结果必须等于或位于 `allowed_paths`（agent 配置 `tool.allowed_paths`，默认 `["/workspace"]`）之下，否则抛 `ValueError`，工具返回 `success=False` 和越界说明。读侧三工具（file-read/file-list/file-search）在配置白名单之外额外放行 `/tlon-home`——agent 自己的家目录（`~/.tlon/{agent_id}/`）以只读 bind-mount 挂进容器（见 docs/design/execution-device.md 的纵深防御），装置可用时可读取自己的行为定义、人格与记忆；邮箱通过邮件操作访问；file-write/file-edit 不含此路径，且挂载本身是 `ro`，双保险。其他成员的家目录不挂载进本容器，无法跨 agent 读取。
+- 解析结果必须等于或位于 `allowed_paths`（agent 配置 `tool.allowed_paths`，默认 `["/workspace"]`）之下，否则抛 `ValueError`，工具返回 `success=False` 和越界说明。读侧三工具（file-read/file-list/file-search）在配置白名单之外额外放行 `/tlon-home`——agent 自己的家目录（`~/.tlon/{agent_id}/`）以只读 bind-mount 挂进容器（见 docs/design/execution-device.md 的纵深防御），装置可用时可读取自己的行为定义、人格与记忆；邮箱通过邮件操作访问；file-write/file-edit 不含此路径，且挂载本身是 `ro`，因此工具和挂载都会限制写入。其他成员的家目录不挂载进本容器，无法跨 agent 读取。
 - 空路径直接拒绝。workspace 宿主通道使用受约束文件访问；装置通道在词法检查后由装置逐级检查目标及祖先，拒绝 symlink；不解析宿主路径。stat 和 archive 之间仍存在并发修改窗口，边界与限制见[执行装置设计](../design/execution-device.md#挂载与文件通道)。
 
 文件操作的字段与输出统一由下方权威定义生成，DSL 和 Tool 使用同一名称及 snake_case 参数。`file-read` 读取 UTF-8 文本，支持分页；`file-write` 整体覆盖并创建缺失父目录；`file-edit` 要求 old_string 唯一匹配。`file-list` 非递归列目录，`file-search` 提供内容正则与文件名 glob 两种模式，跳过 `.git`，保留截断上限。
@@ -364,7 +364,7 @@ Read current host local time with timezone and Unix timestamp.
 
 `shell-run` 在当前成员的 Docker 沙箱执行 bash。每次使用一个独立执行容器，结束后删除；需要跨命令保留的文件应写入 `/workspace`。后台模式立即返回 task_id，`shell-check` 查询同一 ShellService 持有的任务。任务只属于当前成员，已完成结果保留最近 50 个，运行中最多 20 个。任务表不跨进程重启；需长期保存的命令输出应自行写文件，再用 `file-read` 读取。
 
-前台、后台命令都受其 timeout 约束。成员 shutdown 先取消并等待服务任务清理，再关闭执行装置。Shell 属于非幂等 write；中断后无法确认结果时保留 unknown，不能自动重跑。后台任务句柄只能查询当前服务，不能作为重启后的执行证明。
+前台、后台命令都受其 timeout 约束。成员关闭时会先取消服务任务并等待清理完成，再关闭执行装置。Shell 属于非幂等 write；中断后无法确认结果时保留 unknown，不能自动重跑。后台任务句柄只能在当前服务中用于查询，不能作为重启后的执行证明。
 
 <!-- BEGIN GENERATED: shell-operations -->
 Operation 单一契约；输入与输出字段保留 snake_case。（本区块由 `scripts/gen_reference_docs.py` 生成，勿手改；改了会被 `--check` 打回）

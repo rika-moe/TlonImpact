@@ -10,13 +10,13 @@
 
 为保持模型请求前缀稳定，tools 尽量保持固定；不同成员可按其装配服务拥有不同的稳定工具集。暂停 P7 的逐请求动态 ToolView、统一 allowlist 和受控业务阶段。本次不新增授权机制，也不把隐藏工具视为权限检查。已存在的级别、成员身份和领域约束继续生效。
 
-P8a 只收口当前文档、核查旧实现是否仍运行，并列出未完成项。原 P8 的 Prototype 显式依赖声明与完整动态撤权验收不属于本次交付；P7 暂停不意味着这些能力已经完成。
+P8a 只更新当前文档、核查旧实现是否还在运行，并列出未完成项。原 P8 的 Prototype 显式依赖声明与完整动态撤权验收不属于本次交付；P7 暂停不意味着这些能力已经完成。
 
 ## 审计结果
 
 | 检查项 | 当前证据与结论 |
 |---|---|
-| 旧 Tool 基类及业务实现 | `src/tlon/tools/base.py` 只定义 `ToolResult`；`src/tlon/operations/adapters.py::OperationTool` 投影共享名称、描述、schema，执行委托 `OperationExecutor.call`。`src/tlon/agents/tool_executor.py::_execute_inner` 仅选择投影、跟踪和转换协议错误，不定义第二套业务实现。保留这些组件是协议分层，不能因名称含 Tool 就删除。 |
+| 旧 Tool 基类及业务实现 | `src/tlon/tools/base.py` 只定义 `ToolResult`；`src/tlon/operations/adapters.py::OperationTool` 投影共享名称、描述、schema，执行委托 `OperationExecutor.call`。`src/tlon/agents/tool_executor.py::_execute_inner` 仅选择投影、跟踪和转换协议错误，不定义第二套业务实现。这些组件负责处理协议，不能因为名称含 Tool 就删除。 |
 | `_HOST_QUERIES`、ProgramEffects、MemberCapabilities | 生产源码中无这些旧标识；当前领域定义在 `src/tlon/operations/`，运行装配使用 MemberServices。文件名 `src/tests/agents/test_program_effects.py` 仍表示程序效果回归，不是同名旧执行器仍存在的证据。 |
 | 控制操作名单 | `operations/control.py::control_names`、`operations/dsl.py::DSLAdapter.control_names` 与 `agents/tool_executor.py::control_names` 都读取 `Operation.control`；无 CONTROL_NAMES 或 ENDING_TOOLS 常量。`test_composites.py::test_control_flag_blocks_direct_and_hidden_wrapping_without_name_list` 验证任意新控制名不能被复合包装。 |
 | Capability v1 | `operations/composite.py::CompositeSpec.from_edn` 与 `agents/capabilities/spec.py::CapabilityArtifact.from_edn` 要求 version=2 和单对象 input/output schema；不保留旧 args/pure 解析器。`test_composites.py::test_artifact_immutable_single_schema_and_no_legacy_format` 与 `capabilities/test_spec.py::test_reject_invalid_artifacts` 覆盖拒绝旧格式。Behavior 的 version=1 是另一份格式，不能一并误删。 |
@@ -32,13 +32,13 @@ P8a 只收口当前文档、核查旧实现是否仍运行，并列出未完成�
 
 `agents/vocabulary.py::ScriptHostQueries` 和 `make_member_builtins` 仍注入 `sleeping?`、`running?`、`lazy?`、`member-roster`，由 `agents/agent_registry.py::RegistryQueries` 查询实时注册表。它们标记 pure=false，不能进入 when/until/stage-if；它们也不经 OperationExecutor 的逐调用回执，不能作为已编译 Composite 的操作依赖。
 
-这是活跃路径，不能写成“所有外部读取已经统一到 Operation”。`member-roster` 返回格式化的公开路由文本，`member-list` 返回操作契约的数据，两者不是可以直接删除一个的同名兼容入口。本次记录其边界；是否将这些读取转成有回执的操作、或保留有明确语义的宿主编排查询，应单独设计并覆盖 Adam 的调度策略。P8a 不更改运行行为。生成器继续提取 ScriptHostQueries，属于现存文档来源。
+这是活跃路径，不能写成“所有外部读取已经统一到 Operation”。`member-roster` 返回格式化的公开路由文本，`member-list` 返回操作契约的数据，两者不是可以直接删除一个的同名兼容入口。本次记录其边界；是否将这些读取转成有回执的操作、或保留用途明确的宿主查询，应单独设计并覆盖 Adam 的调度策略。P8a 不更改运行行为。生成器继续提取 ScriptHostQueries，属于现存文档来源。
 
 ### 宿主终止通知保留独立出口
 
 `agents/loop_driver.py::_send_termination_reply` 检查执行 scope 后调用 `EffectExecutor.send_mail`，后者仅委托 MemberMailService，并用稳定 request_id 去重。这是宿主生成的终止/失败通知，不是模型或 DSL 可组合业务操作；它没有普通操作的 invocation 回执和写 gate。
 
-因此，`EffectExecutor` 不是应整类删除的旧业务执行器，但“所有外部效果均经 OperationExecutor”的说法不准确。P7 的统一授权暂停后，通知与未来授权/只读策略的关系仍待单独决策，不能宣称已经通过统一闸验收。
+因此，`EffectExecutor` 不是应整类删除的旧业务执行器，但“所有外部效果均经 OperationExecutor”的说法不准确。P7 的统一授权暂停后，通知与未来授权/只读策略的关系仍需另行决定，不能宣称已经通过统一闸验收。
 
 ### 当前固定集合与未来授权
 
@@ -57,11 +57,11 @@ uv run python scripts/gen_reference_docs.py --check
 bash scripts/check_all.sh
 ```
 
-历史 ADR 中出现旧名是决策沿革；应标明现行决策覆盖，不能据此认定旧实现还在。反之，现行手册与注释误述已删除的 on-complete 或旧模型工具名，属于本次文档收口应修正的事实欠账，不能以历史为由保留误导。
+历史 ADR 中出现旧名是决策沿革；应标明现行决策覆盖，不能据此认定旧实现还在。反之，现行手册与注释误述已删除的 on-complete 或旧模型工具名，需要在本次文档更新中纠正，不能以历史为由保留误导。
 
 
 ## 源码注释欠账与构建身份
 
-loop_driver.py 顶部和 _apply_outcome 的历史注释仍笼统称外部效果经 EffectExecutor；实际业务 Tool 走共享 Operation，EffectExecutor 负责受限宿主通知。本次现行文档已按代码修正。该源码注释保留为后续有运行时代码变更时同步清理的欠账，不据此误判旧业务执行器仍运行。
+loop_driver.py 顶部和 _apply_outcome 的历史注释仍笼统称外部效果经 EffectExecutor；实际业务 Tool 走共享 Operation，EffectExecutor 负责受限宿主通知。本次已按代码修正文档。这些源码注释留到以后修改运行时代码时一并修正，不据此误判旧业务执行器仍运行。
 
 runtime_identity.py::build_identity 对 tlon/tlosure 的 Python 文件原始字节计算身份，改注释也会改变恢复构建身份。本次仅改 docs，不改 Python 源码、schema、配置或持久化格式；不会因本 PR 的源码变化引发在途根构建失配。不承诺不同部署环境或依赖变化仍可恢复。

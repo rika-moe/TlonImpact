@@ -2,9 +2,9 @@
 
 > 后续变更（2026-10-31）：Operator TUI、Python SDK 与 Telegram 已[退役删除](legacy-client-retirement.md)；下文涉及它们的实现和验证记录属于历史。当前客户端为 WebUI，包结构与入口以[当前架构](../architecture.md)为准。
 
-> 阅读定位：本文保留当时的选择与理由；当前设计见 [infrastructure](../design/infrastructure.md)、[webui](../design/webui.md)。当前适用范围：成员级模型配置；不自动创建标准团队的条款已由 [ADR 0036](0036-initial-society.md) 覆盖。完整关系见 [决策索引](README.md)。
+> 本文记录当时的选择与理由。当前设计见 [infrastructure](../design/infrastructure.md)、[webui](../design/webui.md)。当前适用范围：成员级模型配置；不自动创建标准团队的条款已由 [ADR 0036](0036-initial-society.md) 覆盖。完整关系见 [决策索引](README.md)。
 
-状态：已接受（2026-09-16，方向讨论拍板；修订 ADR 0012）
+状态：已接受（2026-09-16，讨论后确定；修订 ADR 0012）
 
 ## 背景
 
@@ -45,7 +45,7 @@ ADR 0012 把 LLM 配置统一到进程级 `LLM_*` 环境变量，后续迭代补
 
 ## 后果
 
-- 配置真相只剩一层：成员 agent.yaml。没有静默兜底，没有写了不生效的假旋钮。
+- 模型配置统一以成员的 agent.yaml 为准。配置缺失会报错，保留的设置都会生效。
 - 密钥管理回归供应商/工具链原生约定（litellm 生态文档直接适用），Tlon 不再维护 key 路由代码。
 - 历史开箱流程（已由 ADR 0036 覆盖）：首次启动是空社会 + 原型库，人类在 WebUI 创建成员时选模型——以一步手工换取配置显式性。
 - quickstart / README / config-reference / ADR 0012 同步修订（ADR 0012 被本文废止的部分用删除线标注）。

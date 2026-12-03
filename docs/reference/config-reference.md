@@ -1,6 +1,6 @@
 # Tlon 配置参考
 
-运行配置与普通笔记职责分开：**每 agent 的行为**在 `~/.tlon/{agent_id}/config/`（`agent.yaml` + 人格 `.md` + `behavior.tlon`），**进程级基础设施与密钥**走环境变量（[base/settings.py](../../src/tlon/base/settings.py) 的 `Settings`）；长期笔记是 workspace 中的普通文件，没有专用配置。本文只描述当前实现，配置项以代码中的字段/默认值为准。
+**每位 agent 的行为文件**保存在 `~/.tlon/{agent_id}/config/`（`agent.yaml` + 人格 `.md` + `behavior.tlon`），**进程级基础设施配置和密钥**通过环境变量提供（[base/settings.py](../../src/tlon/base/settings.py) 的 `Settings`）；长期笔记是 workspace 中的普通文件，没有专用配置。本文只描述当前实现，配置项以代码中的字段/默认值为准。
 
 ## 1. agent.yaml（每 agent 配置）
 
@@ -26,13 +26,13 @@
 | `mail_rescan_interval_seconds` | `float` | 900.0 |  |
 <!-- END GENERATED: agent-yaml-fields-agent -->
 
-生成表只搬字段形状，语义补充（手写）：
+上表由代码生成，列出字段结构。下文补充字段用途。
 
 - `id` / `name` 必填；`id` 只允许字母/数字/`-`/`_`（校验器强制），agent 目录名即此 id，`name` 是显示名（他人 `@` 此名可与之对话）。
 - `program_token_budget`：单次工作程序入口的共享输出预算，正整数，默认 100000；规划、行动、自评与压缩共享。请求前原子预留，成功后按可靠 completion_tokens 结算并释放差额；缺少可靠用量则保留预留。恢复使用原冻结预算。
-- `prototype` / `spawned_by` / `spawn_depth`：血缘审计（统一成员模型，ADR 0006）——spawn 出本成员的 agent id 与 spawn 链深度，非 spawn 为 `null` / `0`。
+- `prototype` / `spawned_by` / `spawn_depth`：用于核查成员是如何产生的（统一成员模型，ADR 0006），包括创建本成员的 agent id 与 spawn 链深度，非 spawn 为 `null` / `0`。
 - `idle_timeout_seconds`：lazy 成员空闲多少秒后睡（scale-to-zero；成员永不删除，档案归档）。
-- `mail_rescan_interval_seconds`：慢速重扫未读邮件的间隔（ADR 0028 决策 4）——agent 搁置未处理的未读与被崩溃吞掉的投递由这个重扫兜底唤醒。
+- `mail_rescan_interval_seconds`：慢速重扫未读邮件的间隔（ADR 0028 决策 4）——重扫会发现成员搁置的未读邮件和崩溃导致未触发唤醒的投递，再唤醒成员。
 
 ### `llm`
 
@@ -53,7 +53,7 @@
 
 首装 5 位预设成员使用 `deepseek/deepseek-flash`，明确写入各自配置；后续可在 WebUI 调整，不是进程级兜底。
 
-`model_name` 是**必填**的成员级声明（ADR 0016——没有进程级兜底）：`provider/model` 形式（如 `deepseek/deepseek-chat`），创建成员时经 WebUI / admin API 的 `model` 字段落盘，未声明的成员装配期硬报错；API key 不在此配置——litellm 原生读取 `{PROVIDER}_API_KEY` 环境变量（见第 4 节）。采样参数不配置——请求从不携带 temperature，供应商默认生效。`top_p` 每 agent 可调。单次输出默认按 LiteLLM 元数据中的模型输出能力、剩余上下文和 run 剩余预算取小值（含推理消耗）；不再配置 `llm.max_tokens`，程序显式传入 `max_tokens` 只能进一步收紧。模型输出能力是冻结的运行时字段，不写入成员 YAML；无法解析时明确报错。`api_base`（默认 `null`）是成员级的端点覆盖：私有部署 / 代理 / OpenAI 兼容端点配 `model_name: openai/<model>` + `api_base: <url>`，`null` 时走 litellm 注册表路由。`context_window` 为 `null`（默认）时启动组装自动从 litellm 模型注册表解析（ADR 0012 阶段 2），显式值作为注册表缺失/滞后时的覆盖。运行时字段（`max_retries`、`base_delay`、`request_timeout`）只有代码默认值（不再有环境变量来源），Pydantic 标注 `exclude=True`，不落盘。
+`model_name` 是**必填**的成员级声明（ADR 0016——进程不提供全局默认模型）：`provider/model` 形式（如 `deepseek/deepseek-chat`），创建成员时经 WebUI / admin API 的 `model` 字段落盘，成员未声明模型时，初始化会直接报错；API key 不在此配置——litellm 原生读取 `{PROVIDER}_API_KEY` 环境变量（见第 4 节）。采样参数不配置——请求从不携带 temperature，供应商默认生效。`top_p` 每 agent 可调。单次输出默认按 LiteLLM 元数据中的模型输出能力、剩余上下文和 run 剩余预算取小值（含推理消耗）；不再配置 `llm.max_tokens`，程序显式传入 `max_tokens` 只能进一步收紧。模型输出能力是冻结的运行时字段，不写入成员 YAML；无法解析时明确报错。`api_base`（默认 `null`）是成员级的端点覆盖：私有部署 / 代理 / OpenAI 兼容端点配 `model_name: openai/<model>` + `api_base: <url>`，`null` 时走 litellm 注册表路由。`context_window` 为 `null`（默认）时启动组装自动从 litellm 模型注册表解析（ADR 0012 阶段 2），显式值作为注册表缺失/滞后时的覆盖。运行时字段（`max_retries`、`base_delay`、`request_timeout`）只有代码默认值（不再有环境变量来源），Pydantic 标注 `exclude=True`，不落盘。
 
 ### `docker`
 
@@ -72,7 +72,7 @@
 
 `network_mode` 默认 `gitea`，L2 使用实例协作网络和预装 Node/Python/Git/tea 的托管开发镜像，每次执行注入本成员凭据。L0/L1 不获得执行权限；此模式的 `image` 仅用于离线文件柜。需要离线时可显式设置 `none`。见 [成员接入设计](../design/gitea-collaboration.md#当前实现成员与执行接入257)。
 
-`level`（issue #26，L1 落地于 #40）是执行装置能力阶梯声明：`"L0"` = 无执行装置——不创建 DockerRuntime、不注册 Shell，但五个文件工具可读写自己的 workspace 和读取只读作者资料；`"L1"`（默认，issue #31 于 2026-10-05 拍板翻转）= 文件层——archive-only，workspace 外文件访问可使用文件柜容器，但代码执行被结构性排除（容器从不启动、exec 单元从不存在，run() 由装置层直接拒绝）；`"L2"` = Docker 完整 userland。声明即数据，随原型提案一起评审。`docker.level` 也可由原型 spec 的顶层 `:execution` 段（见 [dsl-reference.md](./dsl-reference.md) 1.1 节）在实例化时一次性投影而来——此后运行时权威是本字段，成员自改 behavior.tlon 的 `:execution` 不会重新投影（防自提权）。
+`level`（issue #26，L1 落地于 #40）是执行装置等级配置：`"L0"` = 无执行装置——不创建 DockerRuntime、不注册 Shell，但五个文件工具可读写自己的 workspace 和读取只读作者资料；`"L1"`（默认，issue #31 于 2026-10-05 决定更改默认值）= 文件层——archive-only，workspace 外文件访问可使用文件柜容器，但这个等级无法执行代码（容器从不启动、exec 单元从不存在，run() 由装置层直接拒绝）；`"L2"` = Docker 完整 userland。声明即数据，随原型提案一起评审。`docker.level` 也可由原型 spec 的顶层 `:execution` 段（见 [dsl-reference.md](./dsl-reference.md) 1.1 节）在创建成员时写入。此后运行时只根据本字段决定权限，成员自行修改 behavior.tlon 的 `:execution` 无法提升权限。
 
 ### `tool`
 
@@ -125,7 +125,7 @@ agent:
 
 ## 4. 环境变量
 
-读取方是 [base/settings.py](../../src/tlon/base/settings.py) 的 `Settings`（只处理进程级基建与密钥；业务配置在 `AgentConfig`）与 [base/tracing/otel.py](../../src/tlon/base/tracing/otel.py)。`.env` 在 **`{TLON_HOME}/.env`**（默认 `~/.tlon/.env`，配置与数据同目录）加载，且不覆盖已设置的真实环境变量（`load_process_env`，`override=False`）；`TLON_HOME` 本身只认真实环境变量，不来自 `.env`。
+读取方是 [base/settings.py](../../src/tlon/base/settings.py) 的 `Settings`（负责进程级基础设施与密钥，业务配置在 `AgentConfig`）与 [base/tracing/otel.py](../../src/tlon/base/tracing/otel.py)。`.env` 在 **`{TLON_HOME}/.env`**（默认 `~/.tlon/.env`，配置与数据同目录）加载，且不覆盖已设置的真实环境变量（`load_process_env`，`override=False`）；`TLON_HOME` 本身只认真实环境变量，不来自 `.env`。
 
 <!-- BEGIN GENERATED: env-vars -->
 `Settings` 读取的环境变量（12 个，按源码顺序）：（本区块由 `scripts/gen_reference_docs.py` 生成，勿手改；改了会被 `--check` 打回）
@@ -146,7 +146,7 @@ agent:
 | `TLON_GITEA_WEBHOOK_PORT` | 3001 |
 <!-- END GENERATED: env-vars -->
 
-上表是 `Settings` 的全部读取点；另有两个环境变量由其他模块读取（手写维护）：
+上表列出 `Settings` 读取的所有变量。下面两个变量由其他模块读取。
 
 | 变量 | 默认 | 说明 |
 |---|---|---|
@@ -159,7 +159,7 @@ LLM 的 API key 不走 `Settings`（ADR 0016——进程级 `LLM_*` 变量已全
 
 ## 5. `~/.tlon` 目录布局
 
-[base/paths.py](../../src/tlon/base/paths.py) 的 `TlonPaths` 是**唯一**的路径构造入口——无模块级单例，实例在进程入口构造一次，随后显式注入贯穿各层。`TlonPaths` 是**纯路径解析器**：所有访问器零副作用，目录创建在真实写入点（各写入方自建父目录）；唯一例外是进程引导的 `_resolve_tlon_home`（默认 `~/.tlon` 根）。布局（按用途列示，具体路径以 TlonPaths 为准）：
+[base/paths.py](../../src/tlon/base/paths.py) 的 `TlonPaths` 是**唯一**的路径构造入口——无模块级单例，实例在进程入口只创建一次，然后作为参数传给各层。`TlonPaths` 是**纯路径解析器**：所有访问器只计算路径，各写入方在实际写入时自行创建父目录；唯一例外是进程引导的 `_resolve_tlon_home`（默认 `~/.tlon` 根）。布局（按用途列示，具体路径以 TlonPaths 为准）：
 
 ```
 ~/.tlon/
@@ -199,13 +199,13 @@ LLM 的 API key 不走 `Settings`（ADR 0016——进程级 `LLM_*` 变量已全
 
 - 人类 id `human:{username}` 在共享 SQLite 中拥有邮箱归属，首次 attach 或投信时注册。
 - 在 SQLite 中已注册的人类即为 known；离线不影响本地入箱。旧 JSONL 邮箱仅保留为离线档案，不读取、不导入、不双写、不删除。
-- `prototypes/` 与 `prototypes-staging/` 不存在即视为空（`exists()` 检查无副作用——整个 `TlonPaths` 都是纯解析）；`prototypes/` 是受信任源，`prototypes-staging/` 是信任闸（人工批准后才能被 spawn）。
+- `prototypes/` 与 `prototypes-staging/` 不存在即视为空（`exists()` 检查无副作用——整个 `TlonPaths` 都是纯解析）；`prototypes/` 是受信任源，`prototypes-staging/` 存放待审提案（人工批准后才能被 spawn）。
 - `cron.yaml` 是声明式周期任务（`{name, to, subject, content}` + `interval_seconds` 或 5 字段 `cron` 表达式），由 [agents/cron.py](../../src/tlon/agents/cron.py) 的 `CronScheduler` 在启动时读一次——改动需重启生效；不存在或为空即无周期任务，没有内置社会文摘。报社等业务由普通 Lisp 成员处理，调度器只投递静态任务。格式与示例见 [design/mail.md](../design/mail.md)「周期任务：tick 即邮件」。
 
 ## 6. 配置相关的常用操作
 
-- **增/删 agent**：[base/config.py](../../src/tlon/base/config.py) 的 `yaml_save` / `yaml_delete`（删除即 `rm -rf ~/.tlon/{agent_id}/`）；热加载走 REST `POST /admin/config/agents/{agent_id}/reload`（条件注册，见 `reference/api-reference.md`）。
-- **交互式管理**：ops 的 Agents 视图——创建成员（`c`，需选模型）/ 编辑人格与模型（`e`）/ 删除（`d`）/ 原型审批（`s`）；全新实例首启创建 5 位预设成员（[初始社会](../design/initial-society.md)，ADR 0036）；已有实例不补种。
+- **增/删 agent**：[base/config.py](../../src/tlon/base/config.py) 的 `yaml_save` / `yaml_delete`（删除即 `rm -rf ~/.tlon/{agent_id}/`）；运行中重新加载配置时调用 REST `POST /admin/config/agents/{agent_id}/reload`（条件注册，见 `reference/api-reference.md`）。
+- **交互式管理**：ops 的 Agents 视图——创建成员（`c`，需选模型）/ 编辑人格与模型（`e`）/ 删除（`d`）/ 原型审批（`s`）；全新实例首启创建 5 位预设成员（[初始社会](../design/initial-society.md)，ADR 0036）；已有实例不会补建这些成员。
 - **agent 目录结构假设**：任何新路径需求必须加进 `TlonPaths`，不许在其他模块硬编码目录结构；路径解析统一由 [base/paths.py](../../src/tlon/base/paths.py) 提供。
 
 模型请求和普通工具分别限时：model-call 使用模型 request_timeout（当前为运行时默认 300 秒），普通工具使用 tool.per_timeout（默认 30 秒），两者均受当前执行域更早的截止时间约束。嵌套模型调用不能扩大父工具期限。派发后未知请求不会自动重发，详见 [ADR 0050](../decisions/0050-model-operation-timeouts.md)。
@@ -216,4 +216,4 @@ LLM 的 API key 不走 `Settings`（ADR 0016——进程级 `LLM_*` 变量已全
 
 数据目录为 `{TLON_HOME}/infrastructure/gitea/`，必须由 Docker daemon 共享且可写。`state.json` 保存实例归属；`data/`、`config/` 保存 Gitea 数据和配置；私有 `credentials.json` 保存宿主凭据，`operator-credentials.json` 保存 `tlon-operator` 的初始密码。首次登录需改密，后续启动不会重置。不要把这些文件放进成员 workspace 或提交到仓库。
 
-状态见启动终端及 `GET /admin/gitea`。Docker 不可用或初始化失败不阻断核心邮件；退出 dream 不停止 Gitea。成员账号后台对账并单独显示同步状态；当前没有持续服务健康监控或自动 CI，详细边界见 [设计](../design/gitea-collaboration.md)。
+状态见启动终端及 `GET /admin/gitea`。Docker 不可用或初始化失败不阻断核心邮件；退出 dream 不停止 Gitea。系统在后台核对并同步成员账号，成员账号的同步状态会单独显示；当前没有持续服务健康监控或自动 CI，详细边界见 [设计](../design/gitea-collaboration.md)。

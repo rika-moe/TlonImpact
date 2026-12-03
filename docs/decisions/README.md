@@ -62,7 +62,7 @@ ADR 按历史编号保留，不按重要程度搬迁。理解当前系统先读 
 | [ADR 0009：Working Memory 退役——session journal 是唯一交互真相](0009-working-memory-retirement.md) | [memory](../design/memory.md)、[runtime](../design/runtime.md) | Working Memory 退役保留；摘要管线由 ADR 0017 部分替代，journal 存储由 ADR 0032 修订 |
 | [ADR 0017：记忆系统重设计——claim 模型 + 向量检索 + JIT 注入，整体替换旧 episodic 记忆](0017-claim-based-memory.md) | [memory](../design/memory.md)、[runtime](../design/runtime.md) | Claim 模型与检索；journal 物理存储由 ADR 0032 修订 |
 | [ADR 0029：成员转发走 forwardMail 工具](0029-forwardmail-tool.md) | [mail](../design/mail.md) | 转发归因、线程及引用选择保留；规则范围由 ADR 0042 修订，失败通知由 ADR 0030 修订 |
-| [ADR 0030：SQLite 邮局与明确的投信契约](0030-sqlite-post-office.md) | [mail](../design/mail.md) | SQLite 邮局、事务提交与明确回执；旧验收流水作为历史证据保留 |
+| [ADR 0030：SQLite 邮局与明确的投信契约](0030-sqlite-post-office.md) | [mail](../design/mail.md) | SQLite 邮局、事务提交与明确回执；保留当时的验收记录，便于查证 |
 
 ## 行为与扩展
 
@@ -85,7 +85,7 @@ ADR 按历史编号保留，不按重要程度搬迁。理解当前系统先读 
 | [ADR 0033：本地单人 WebUI 身份与浏览器来源边界](0033-local-webui-identity.md) | [server-protocol](../design/server-protocol.md)、[webui](../design/webui.md) | 实例持久身份、同源 API、回环限定；替代 ADR 0013，关闭 #144 跨域入口 |
 | [ADR 0013：admin 端点共享 token 鉴权（TLON_ADMIN_TOKEN）](0013-admin-token-auth.md) | [server-protocol](../design/server-protocol.md) | 已废止，由 ADR 0033 的本地来源边界替代 |
 | [ADR 0016：LLM 配置成员级化——删除进程级 LLM_* 设置](0016-member-level-llm-config.md) | [infrastructure](../design/infrastructure.md)、[webui](../design/webui.md) | 成员级模型配置与不自动创建标准团队 |
-| [ADR 0031：WebUI 邮箱同步、线程展示与人类已读管理](0031-webui-mail-consistency.md) | [webui](../design/webui.md)、[server-protocol](../design/server-protocol.md)、[mail](../design/mail.md) | 客户端同步及已读管理；旧验收流水作为历史证据保留 |
+| [ADR 0031：WebUI 邮箱同步、线程展示与人类已读管理](0031-webui-mail-consistency.md) | [webui](../design/webui.md)、[server-protocol](../design/server-protocol.md)、[mail](../design/mail.md) | 客户端同步及已读管理；保留当时的验收记录，便于查证 |
 
 [ADR 0045：删除 Capability](0045-remove-capabilities.md)：删除复合操作、提案审批及管理界面，保留宿主 Operation 与现有 Behavior。
 

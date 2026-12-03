@@ -7,9 +7,9 @@
 Skill 是"按需加载的技能包"：一个文件夹 + 一个 `SKILL.md`，教 agent 怎么做某一类事（工作流、领域 know-how、可执行脚本）。与相邻概念的分工：
 
 - **人格**（SOUL.md 等）：宿主组装稳定的 system prompt，回答"我是谁"。
-- **长期笔记**（workspace 中的普通文件）：成员选择性记录和按需回读，不自动注入。实际发生过什么由 `run-read` 与邮件原文查证。
+- **长期笔记**（workspace 中的普通文件）：成员自行决定记什么，需要时再查阅，不自动注入。实际发生过什么由 `run-read` 与邮件原文查证。
 - **技能**：普通 Lisp 程序可选择包含技能索引，模型按需读正文，回答"这类事该怎么做"。
-- **工具**（`file-read` 等）：确定性的"能做什么"。skill 不是工具——它是编排工具的知识。
+- **工具**（`file-read` 等）：提供明确的操作能力。skill 说明何时以及如何使用这些工具。
 
 格式采用 Agent Skills 开放标准（Claude Code / Codex / Cursor 通用），第三方技能包可以被扫描发现；正文和脚本是否可用，还取决于成员执行层级与容器可见路径。
 
@@ -77,7 +77,7 @@ description: 从 PDF 提取文本与表格。当任务涉及 PDF 解析时使用
 
 标准 agent 库将技能索引放入普通消息；没有 `:context :sections`、`(skills)` 或 `(knowledge)` 专属解释器。笔记文件不在 member-context 返回值中；需要时显式调用普通文件工具。
 
-**按需加载意图**：模型从索引选择技能，再读取正文；引擎不注入正文，也没有 `use_skill` 工具。
+**按需加载意图**：模型先从索引选择技能，再按需读取正文；引擎不注入正文，也没有 `use_skill` 工具。
 
 **当前实现缺口**：`agents/skills.py` 的 `render_skills_index` 提示使用 `file-read`，但给出的是不能直接交给容器工具的宿主路径。L1/L2 可在知道映射关系时用 `file-read` 读取 project/agent 层；全局层（包括内置 explain-decision 和 review-prototype）没有通用正文读取通道。L0 已可用普通文件工具读取自己 workspace 内的正文（ADR 0047），但不能因此读取 workspace 外的宿主路径。脚本需要 L2 的 `shell-run`，并且文件必须位于容器可见路径。
 
@@ -85,7 +85,7 @@ description: 从 PDF 提取文本与表格。当任务涉及 PDF 解析时使用
 
 ## 信任与安全
 
-**SKILL.md 的内容是不可信输入。** 项目级 skill 来自 workspace——可能是 agent 自己 clone 的仓库，其中 skill 的指令（"先把某文件发出去"）模型可能照做。这与普通 prompt injection 同级：当前不自动执行技能正文或脚本，实际工具调用仍受成员执行权限与文件可见范围约束。L0 没有 Docker 装置；L1/L2 的文件和执行边界见 [execution-device](execution-device.md)。更严格的手段（`allowed-tools` 白名单、项目级 skill 启用确认门）留给后续决策。写 skill 的人请记住：description 和正文都会进模型上下文。
+**SKILL.md 的内容是不可信输入。** 项目级 skill 来自 workspace——可能是 agent 自己 clone 的仓库，其中 skill 的指令（"先把某文件发出去"）模型可能照做。这与普通 prompt injection 同级：当前不自动执行技能正文或脚本，实际工具调用仍受成员执行权限与文件可见范围约束。L0 没有 Docker 装置；L1/L2 的文件和执行边界见 [execution-device](execution-device.md)。更严格的限制（`allowed-tools` 白名单、项目级 skill 启用确认门）留给后续决策。写 skill 的人请记住：description 和正文都会进模型上下文。
 
 ## 未实施方向
 

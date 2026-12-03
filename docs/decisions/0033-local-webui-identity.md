@@ -7,9 +7,9 @@
 
 ## 决策
 
-Tlon 作为本机单人应用运行，不建立账号密码、认证 Cookie、JWT、开放注册或角色系统。首次打开 WebUI 时设置一个 username，随后自动进入。username 是实例持久数据，保存在 `~/.tlon/webui-identity.json`，通过入口构造的 TlonPaths 显式注入；换浏览器、重启服务不改变身份。只允许初始化一次，不提供改地址功能。旧 guest 邮箱与关系原样保留，不迁移、不关联。
+Tlon 作为本机单人应用运行，不建立账号密码、认证 Cookie、JWT、开放注册或角色系统。首次打开 WebUI 时设置 username，之后打开页面会自动进入。username 是实例持久数据，保存在 `~/.tlon/webui-identity.json`，通过入口构造的 TlonPaths 显式注入；换浏览器、重启服务不改变身份。只允许初始化一次，不提供改地址功能。旧 guest 的邮箱及关系按原样保留，不迁移，也不关联到新身份。
 
-username 使用 ASCII 地址 local-part 子集（字母数字开头，后续字母数字、点、下划线、连字符，最长 64）；拒绝系统保留地址与已有 agent id，避免寻址冲突。地址为 `<username>@tlon.internal`，内部适配仍用 `human:<username>`；agents 只看到普通 member 邮件，不增加人类、管理员或认证标识。
+username 使用 ASCII 地址 local-part 子集（字母数字开头，后续字母数字、点、下划线、连字符，最长 64）；拒绝系统保留地址与已有 agent id，避免寻址冲突。地址为 `<username>@tlon.internal`，系统内部仍使用 `human:<username>`；agents 只看到普通 member 邮件，不增加人类、管理员或认证标识。
 
 地址不冲突是整个实例生命周期的不变式：创建、reload 和 PATCH 成员时，必须在任何配置／人格写入和 adopt 之前先检查；冷启动加载持久身份后必须与磁盘上的启动成员比对，在 HTTP 开始服务前拒绝冲突，并清理已装配资源。不能只在首次设置身份时检查。
 

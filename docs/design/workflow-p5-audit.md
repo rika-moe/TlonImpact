@@ -3,9 +3,9 @@
 > 历史实施与验收记录：文中 claims、自动蒸馏、反思及其维护根属于当时实现，已由 [可选私有笔记](memory.md) 取代；现行接口见 [Runtime](runtime.md) 与 [操作参考](../reference/operations-reference.md)。
 
 > 后续修订：[ADR 0049](../decisions/0049-retire-agent-session.md) 已删除 agent session 及旧历史读取；下文旧阶段验收记录保留为历史，不代表当前兼容能力。
-> 后续清理：宿主查询已转为普通 Operation，旧写入 API、handler 重复投影及独立 effects 路径已删除。本文保留 P5 阶段结论，现行边界见 [退役代码清理](workflow-retirement-cleanup.md)。
+> 后续清理：宿主查询已转为普通 Operation，旧写入 API、handler 中重复生成入口表示的逻辑及独立 effects 路径已删除。本文保留 P5 阶段结论，现行边界见 [退役代码清理](workflow-retirement-cleanup.md)。
 
-基线 main `04e48da`（#212）；对应任务 [#206](https://github.com/rika-moe/TlonImpact/issues/206)。本文记录本阶段实际边界；旧记录操作手册见 [实施计划](programmable-workflows-plan.md#p5-实施记录与旧记录处置)。
+基线 main `04e48da`（#212）；对应任务 [#206](https://github.com/rika-moe/TlonImpact/issues/206)。本文记录本阶段实际完成的工作及其限制；旧记录操作手册见 [实施计划](programmable-workflows-plan.md#p5-实施记录与旧记录处置)。
 
 ## 调用图
 
@@ -59,7 +59,7 @@ loader 在准入和初始化前以 SQLite mode=ro 扫描旧 session 与非入口
 - 包内标准 L0 原型：真实 member-context、模型选择 time-now、投递前核验；3 次模型调用、预留 1536 输出、一封回信。
 - 三个模块交互与自动蒸馏：4 次模型调用（含蒸馏）、3 个稳定来源、2 条来源可追踪 claims；读失败后重建、重复读取/消费不新增调用或扣费。旧 sessions 数据库未创建。
 
-初次包内原型冒烟因 model-context 使用 LiteLLM schema walker 不能处理布尔 schema 而超时；已统一为预算侧既有的工具 JSON 文本估算，并增加真实装配目录回归覆盖，重跑通过。所有冒烟服务和临时目录均清理；未操作真实成员生命周期。
+初次包内原型冒烟因 model-context 使用 LiteLLM schema walker 不能处理布尔 schema 而超时；已改用预算计算中已有的方法，根据工具 JSON 文本估算，并增加回归测试，覆盖实际装配出的工具目录，重跑通过。所有冒烟服务和临时目录均清理；未操作真实成员生命周期。
 
 全量质量门：`scripts/check_all.sh` 14/14 全绿；单元 2413 passed / 15 skipped，集成 40 passed。静态检查含 Ruff、mypy、import-linter、生成 reference、TS 测试/构建与完整 wheel 资源检查。
 
@@ -72,6 +72,6 @@ loader 在准入和初始化前以 SQLite mode=ro 扫描旧 session 与非入口
 
 补充 operations 层 38 项超时准入测试：拒绝非法 default_timeout/timeout_grace、超时来源优先级、加 grace 后受父/根 deadline 限制，以及内存/SQLite 已提交成功优先、回放不重复执行。原有 dispatch 前拒绝、dispatch 后 unknown 与历史回执优先测试保留；组合 75 项通过，没有放弃活代码契约。
 
-行为确认和升级操作见 [P5 发布说明](../releases/p5.md)：round-limit 改明确失败而非静默标读；计划上限为 10 轮且共享资源约束不变；旧内置目录人工备份并移出后才重新播种，不通配删除自定义包；arena 从新程序已提交的真实 fuel 错误生成红旗，历史归档仍可读。删除无人调用的 ToolSpill 及其 5 项专属测试，两种局部 finish-turn 选择的边界已写明。
+行为确认和升级操作见 [P5 发布说明](../releases/p5.md)：达到 round-limit 时报错，且不自动标读；计划上限为 10 轮且共享资源约束不变；旧内置目录手动备份并移出后，才重新写入内置原型，不通配删除自定义包；arena 从新程序已提交的真实 fuel 错误生成红旗，历史归档仍可读。删除无人调用的 ToolSpill 及其 5 项专属测试，已说明何时使用两种局部 finish-turn 选择。
 
 本轮全量质量门 14/14：单元 2450 passed / 15 skipped，集成 40 passed。标准原型真实 DeepSeek 冒烟再次通过（3 次模型、一次 time-now、一封回信）；新增真实 round-limit 冒烟确认一次模型和 time-now 后明确失败、一封宿主通知、原邮件未读。冒烟脚本首轮抢在 runs 表初始化前读取，调整为只读等待建表后重跑通过；未改变生产建表机制。服务、隔离目录和端口均清理。

@@ -1,8 +1,8 @@
 # ADR 0012：引入 LiteLLM 作为 LLM 传输层 + provider 预设（方案 B）
 
-> 阅读定位：本文保留当时的选择与理由；当前设计见 [infrastructure](../design/infrastructure.md)。当前适用范围：LiteLLM 传输层保留；进程级 LLM 配置由 ADR 0016 替代，成员字段见配置参考。完整关系见 [决策索引](README.md)。
+> 本文记录当时的选择与理由。当前设计见 [infrastructure](../design/infrastructure.md)。当前适用范围：LiteLLM 传输层保留；进程级 LLM 配置由 ADR 0016 替代，成员字段见配置参考。完整关系见 [决策索引](README.md)。
 
-- 状态：已接受（2026-08-30，方向讨论拍板）
+- 状态：已接受（2026-08-30，讨论后确定）
 - 相关：[0008-context-pressure.md](0008-context-pressure.md)（context window 驱动压缩）、[0007-session-event-sourcing.md](0007-session-event-sourcing.md)（LLMResponse journal 序列化契约）
 
 ## 背景
@@ -24,7 +24,7 @@
 **阶段 2（provider 预设，用户只填 token）：**
 
 - ~~配置简化为 `LLM_MODEL=<provider>/<model>`（如 `deepseek/deepseek-chat`）+ 各家约定的 key 环境变量（`DEEPSEEK_API_KEY`、`ANTHROPIC_API_KEY` 等，litellm 按前缀自动匹配）；不再需要手配 base_url~~ **已被 ADR 0016 修订**：进程级 `LLM_*` 配置全部删除——模型是成员级配置（agent.yaml `llm.model_name`，创建成员时选择），key 只剩 litellm 原生 `{PROVIDER}_API_KEY` 约定
-- `context_window` 启动时从 `litellm.get_model_info()` 自动填充，agent.yaml 中的值降级为可选覆盖（元数据缺失/滞后时的兜底）
+- `context_window` 启动时从 `litellm.get_model_info()` 自动填充，agent.yaml 中的值降级为可选覆盖（元数据缺失/滞后时的备选方式）
 - ~~`OPENAI_BASE_URL` 保留为 escape hatch（私有部署 / 代理 / 注册表未收录的 provider）~~ **已被 ADR 0016 修订**：escape hatch 成员级化为 `LLMConfig.api_base`（`openai/<model>` + 成员级端点），进程级 base_url 删除
 - 更新 `.env.example`、Settings 视图、`admin_agents.py` 的配置写入路径、配置指南文档与 AGENTS.md 快速开始
 

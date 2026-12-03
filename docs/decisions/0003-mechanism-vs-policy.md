@@ -33,14 +33,14 @@
 
 ## 备选方案
 
-- **注册表内置策略**：把 boot 集合与 idle 排空直接写进注册表。被否：策略硬化进机制，注册表既执行又裁决，机制的可测性被策略的易变性污染，且策略从此只能由人类改代码。
-- **独立调度服务**：策略独立成第三个组件。被否：多一个组件、多一份状态同步问题，而 MemberRuntime 已经能表达策略——复用统一解释器零新机制，Adam 与普通成员同构也降低了认知成本。
+- **注册表内置策略**：把 boot 集合与 idle 排空直接写进注册表。被否：策略写死在机制代码里，注册表既执行又裁决，策略经常变化，机制会更难测试，且策略从此只能由人类改代码。
+- **独立调度服务**：策略独立成第三个组件。被否：多一个组件、多一份状态同步问题，而 MemberRuntime 已经能表达策略——复用统一解释器即可，无需新增执行机制，Adam 与普通成员同构也降低了认知成本。
 
 ## 后果
 
 - **边界靠纪律与检查维持**。"注册表不含策略"没有机器强制，依赖代码评审与 import-linter 的依赖方向契约维持；wake-on-mail 归入机制的论证（spec 派生而非自由裁量）需要随实现演进持续回看。
-- **宿主谓词是注入特权，而非 Adam 独占**。`sleeping?` / `running?` / `lazy?` 谓词与 `start-all` 动作从不注册在模块级 builtin 表，必须由调用方闭包注入宿主查询（[agents/vocabulary.py](../../src/tlon/agents/vocabulary.py) 的 `make_member_builtins` + `ScriptHostQueries`）。当前注入面有两处：Adam（`make_adam`）与注册表全体成员的 spec（`AgentRegistry._host_builtins`，D6.6 向成员开放了宿主谓词）。即特权边界画在"宿主注入 vs 默认求值环境"，而非"Adam vs 其他成员"——未来若要收紧成员侧的宿主可见性，只需收窄 `_host_builtins` 的注入。
-- **排空等决策的最终落点仍在机制侧复查**。Adam 的策略只是请求；`_drain_agent` 在 wake lock 下重新校验空闲条件，竞态窗口里新开的会话能保住成员。策略可以是陈旧的，机制必须自己兜底。
+- **宿主谓词是注入特权，而非 Adam 独占**。`sleeping?` / `running?` / `lazy?` 谓词与 `start-all` 动作从不注册在模块级 builtin 表，必须由调用方闭包注入宿主查询（[agents/vocabulary.py](../../src/tlon/agents/vocabulary.py) 的 `make_member_builtins` + `ScriptHostQueries`）。当前有两处注入宿主查询：Adam（`make_adam`）与注册表全体成员的 spec（`AgentRegistry._host_builtins`，D6.6 向成员开放了宿主谓词）。即特权边界画在"宿主注入 vs 默认求值环境"，而非"Adam vs 其他成员"——未来若要收紧成员侧的宿主可见性，只需收窄 `_host_builtins` 的注入。
+- **执行排空等决策前，仍由注册表复查条件**。Adam 的策略只是请求；`_drain_agent` 在 wake lock 下重新校验空闲条件，竞态窗口里新开的会话能保住成员。策略依据的状态可能已过时，注册表仍须复查执行条件。
 
 ## 补注
 
