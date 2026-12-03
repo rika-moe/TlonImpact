@@ -1,5 +1,3 @@
-"""Real Windows handle semantics; missing link privileges are failures, not skips."""
-
 import importlib
 import io
 import os

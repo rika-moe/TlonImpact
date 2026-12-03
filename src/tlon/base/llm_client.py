@@ -1,8 +1,3 @@
-"""LLM Client for Tlon.
-
-Supports multiple model providers with retry logic.
-"""
-
 import asyncio
 import copy
 import json
@@ -41,12 +36,6 @@ logger = get_logger(__name__)
 
 
 class ContextWindowExceededError(ModelRequestRejectedError):
-    """The provider rejected the request because the context is too long.
-
-    Raised instead of retrying (ADR 0008): a context-length 4xx can never
-    succeed with the same request. Ordinary programs must fit context
-    before requesting a model; the host preserves the rejection outcome.
-    """
 
     def __init__(self, message: str) -> None:
         super().__init__(message, "ContextWindowExceededError")
@@ -61,12 +50,6 @@ _CONTEXT_LENGTH_MARKERS = (
 
 
 def _is_context_length_error(error: BadRequestError) -> bool:
-    """True when the 4xx is a context-length rejection (ADR 0008).
-
-    Two paths are recognized: litellm maps provider context-length errors to
-    its own ContextWindowExceededError directly, and for providers it does
-    not recognize the raw error text is matched against the markers below.
-    """
     if isinstance(error, _LitellmContextWindowExceeded):
         return True
     code = getattr(error, "code", None)
@@ -75,25 +58,11 @@ def _is_context_length_error(error: BadRequestError) -> bool:
 
 
 def _cache_token_counts(usage: dict[str, Any]) -> tuple[int, int]:
-    """Extract ``(cached_tokens, cache_write_tokens)`` from a usage dict.
-
-    litellm normalizes every provider's cache accounting into
-    ``prompt_tokens_details``: OpenAI's ``cached_tokens``, DeepSeek/Moonshot's
-    ``prompt_cache_hit_tokens`` and Anthropic's ``cache_read_input_tokens``
-    all land in ``cached_tokens``; Anthropic's ``cache_creation_input_tokens``
-    lands in ``cache_write_tokens``. Absent fields count as zero.
-    """
     details = usage.get("prompt_tokens_details") or {}
     return int(details.get("cached_tokens") or 0), int(details.get("cache_write_tokens") or 0)
 
 
 def usage_total_tokens(usage: dict[str, int] | None) -> int:
-    """Total tokens consumed by one LLM call, from its usage dict.
-
-    ``total_tokens`` wins; when absent the sum of
-    ``prompt_tokens + completion_tokens`` stands in; ``None`` (or a usage
-    dict without any of the three fields) counts as zero.
-    """
     if usage is None:
         return 0
     total = usage.get("total_tokens")
@@ -110,18 +79,6 @@ _EXPLICIT_CACHE_PROVIDERS = ("anthropic", "bedrock", "vertex_ai")
 def _apply_cache_breakpoints(
     model: str, all_messages: list[dict[str, Any]], cache_prefix_len: int | None
 ) -> list[dict[str, Any]]:
-    """Return request messages with cache breakpoints for explicit-caching
-    providers; the input list is returned untouched for everyone else.
-
-    Two breakpoints (Anthropic allows four): the system message — whose
-    breakpoint also covers the tool schemas in Anthropic's
-    tools → system → messages cache hierarchy — and the last message of
-    the caller-declared stable prefix (``cache_prefix_len`` counts entries
-    of the *conversation* list; index 0 here is the system message, so the
-    anchor's last message sits at index ``cache_prefix_len``). The caller's
-    messages are never mutated: marked entries are copies, keeping the
-    journaled run context marker-free.
-    """
     if model.split("/", 1)[0] not in _EXPLICIT_CACHE_PROVIDERS:
         return all_messages
     indexes = [0]
@@ -142,14 +99,12 @@ def _apply_cache_breakpoints(
 
 @dataclass
 class ToolCall:
-    """A tool call from LLM."""
 
     id: str
     function_name: str
     arguments: dict[str, Any]
 
     def to_dict(self) -> dict[str, Any]:
-        """Convert to dictionary."""
         return {
             "id": self.id,
             "type": "function",
@@ -161,11 +116,6 @@ class ToolCall:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "ToolCall":
-        """Parse the to_dict (OpenAI wire) shape back into a ToolCall.
-
-        Malformed arguments JSON degrades to an empty dict, same as the
-        LLM response parser.
-        """
         function = data.get("function") or {}
         try:
             arguments = json.loads(function.get("arguments") or "{}")
@@ -179,7 +129,6 @@ class ToolCall:
 
 
 def validate_tool_call_ids(calls: list[ToolCall]) -> None:
-    """Reject ambiguous identities within one provider response before dispatch."""
     seen: set[str] = set()
     for call in calls:
         if call.id in seen:
@@ -189,7 +138,6 @@ def validate_tool_call_ids(calls: list[ToolCall]) -> None:
 
 @dataclass
 class LLMResponse:
-    """Response from LLM."""
 
     content: str | None
     tool_calls: list[ToolCall] | None = None
@@ -198,7 +146,6 @@ class LLMResponse:
     reasoning_content: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        """Convert to dictionary (run journal persistence, ADR 0007)."""
         return {
             "content": self.content,
             "tool_calls": ([tc.to_dict() for tc in self.tool_calls] if self.tool_calls else None),
@@ -209,7 +156,6 @@ class LLMResponse:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "LLMResponse":
-        """Parse the to_dict shape back into an LLMResponse."""
         raw_calls = data.get("tool_calls")
         return cls(
             content=data.get("content"),
@@ -221,26 +167,6 @@ class LLMResponse:
 
 
 class LLMClient:
-    """Client for LLM API calls with retry logic.
-
-    Calls go through litellm (ADR 0012/0016): the model is always
-    ``provider/model`` form, routed via litellm's provider table; the API
-    key is never passed explicitly — litellm reads the provider's own
-    ``{PROVIDER}_API_KEY`` env var (a preflight check fails fast with the
-    exact variable name when it is missing). A member-level ``api_base``
-    (private deployment / proxy) overrides the registry endpoint. Retries
-    use Tlon's own exponential backoff loop, litellm's internal retry is
-    disabled (num_retries=0) to avoid double backoff.
-
-    Example:
-        >>> config = LLMConfig(model_name="deepseek/deepseek-chat")
-        >>> client = LLMClient(config)
-        >>> response = await client.chat(
-        ...     system_prompt="You are a helpful assistant",
-        ...     messages=[{"role": "user", "content": "Hello"}],
-        ...     tools=[...]
-        ... )
-    """
 
     def __init__(
         self,
@@ -248,19 +174,6 @@ class LLMClient:
         agent_id: str | None = None,
         tlon_paths: TlonPaths | None = None,
     ):
-        """Initialize the LLM client.
-
-        Args:
-            config: LLM configuration
-            agent_id: Owning member id for ledger attribution (ADR 0014
-                ). When set, every chat() whose response carries
-                usage appends one record to the member's
-                ``ledger.jsonl``; None = system-level client, no
-                accounting.
-            tlon_paths: Path resolver for the ledger file; required when
-                ``agent_id`` is set (the ledger lives under that member's
-                home in the injected layout).
-        """
         self.config = config
         self.max_retries = config.max_retries
         self.base_delay = config.base_delay
@@ -271,7 +184,6 @@ class LLMClient:
             self._ledger = LedgerWriter(tlon_paths.agent_ledger_file(agent_id))
 
     def configuration_snapshot(self) -> dict[str, Any]:
-        """Effective non-secret configuration, including runtime-only retry settings."""
         config = resolve_model_limits(self.config)
         return {name: getattr(config, name) for name in LLMConfig.model_fields}
 
@@ -396,31 +308,6 @@ class LLMClient:
         max_tokens: int | None = None,
         response_format: dict[str, Any] | None = None,
     ) -> LLMResponse:
-        """Send a chat completion request with retry logic.
-
-        Args:
-            system_prompt: System prompt message
-            messages: List of conversation messages
-            tools: Optional list of tool definitions
-            timeout: Request timeout in seconds
-            purpose: Ledger attribution label (e.g. "think",
-                "summarize"); None = unattributed
-            run_id: Run the call belongs to, when known
-            max_tokens: Optional output cap, bounded by the member model configuration
-            cache_prefix_len: How many leading entries of ``messages``
-                form the stable prefix (the run anchor). Only used by
-                explicit-caching providers (Anthropic family) to place a
-                cache breakpoint on the prefix's last message; automatic-
-                caching providers ignore it entirely
-
-        Returns:
-            LLMResponse with content and/or tool calls
-
-        Raises:
-            ValueError: If the model is not in provider/model form or the
-                provider's API key env var is missing (preflight)
-            Exception: If all retries fail or a permanent 4xx is returned
-        """
         all_messages = [{"role": "system", "content": system_prompt}] + messages
 
         logger.info(
@@ -502,11 +389,6 @@ class LLMClient:
         duration_ms: int,
         cpu_ms: int,
     ) -> None:
-        """Append one ledger record for the call (ADR 0014).
-
-        Best-effort: a ledger write failure is logged, never raised — a
-        bookkeeping error must not fail cognition.
-        """
         if self._ledger is None or not response.usage:
             return
         cached_tokens, cache_write_tokens = _cache_token_counts(response.usage)
@@ -537,26 +419,6 @@ class LLMClient:
         max_tokens: int | None = None,
         response_format: dict[str, Any] | None = None,
     ) -> LLMResponse:
-        """Send the chat completion request with exponential backoff retry.
-
-        Args:
-            all_messages: System prompt plus conversation messages
-            tools: Optional list of tool definitions
-            timeout: Request timeout in seconds
-            cache_prefix_len: Stable-prefix length for cache breakpoint
-                placement (explicit-caching providers only)
-
-        Returns:
-            LLMResponse with content and/or tool calls
-
-        Raises:
-            ValueError: If the model is not in provider/model form or the
-                provider's API key env var is missing (preflight)
-            ContextWindowExceededError: If the provider rejects the request
-                for context length (ADR 0008)
-            Exception: If all retries fail, or a permanent 4xx (other than
-                context-length) is returned
-        """
         model_name = self.config.model_name
         if model_name is None or "/" not in model_name:
             raise ValueError(
@@ -671,14 +533,6 @@ class LLMClient:
         raise last_error or Exception("LLM call failed after all retries")
 
     def _parse_response(self, response: Any) -> LLMResponse:
-        """Parse the API response.
-
-        Args:
-            response: Raw API response
-
-        Returns:
-            Parsed LLMResponse
-        """
         choice = response.choices[0]
         message = choice.message
 

@@ -1,5 +1,3 @@
-"""Real HTTP mail delivery preserves history without automatic memory maintenance."""
-
 import asyncio
 from pathlib import Path
 from typing import Any

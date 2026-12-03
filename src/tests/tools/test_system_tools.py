@@ -1,5 +1,3 @@
-"""Host clock operation has no execution-device dependency."""
-
 from datetime import datetime
 
 from tlon.operations.adapters import OperationTool

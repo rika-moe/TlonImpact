@@ -1,34 +1,3 @@
-"""Static validation for the agent behavior DSL (split out of ``eval.py``).
-
-:func:`validate_form` walks a parsed EDN form without executing it:
-every form head must be a whitelisted special form, a registered
-:class:`Builtin`, or a name in ``scope`` (a user function defined by
-``defn`` — ADR 0021); every symbol must resolve in the registry or ``scope`` (extended
-by ``let`` / loop bindings and ``defn`` / ``fn`` parameters), and
-special-form shapes must be well-formed — raising :class:`EvalError` on
-the first violation. The ``while`` / ``recur`` tail-position rules are
-tracked through :class:`_WhileCtx`: ``recur`` is only legal in a
-``while`` body's tail position (``if`` branches, trailing
-``when``/``let`` bodies, and the final ``and``/``or`` argument inherit
-tail position), and never crosses a function boundary — ``fn`` /
-``defn`` bodies are validated with no enclosing loop.
-
-``defn`` scope threading is sequential (define-before-use): a body is
-validated form by form, and each ``defn`` adds its name to the scope of
-the *following* sibling forms — referencing a function before its
-``defn`` is rejected even though evaluation (by-reference env capture)
-would resolve it.
-
-Action-position validation is host business (it names the host's action
-vocabulary) and lives with the host — for tlon that is
-``tlon/agents/vocabulary.py`` (ADR 0018 修订).
-
-The ``_binding_names`` / ``_params`` helpers are shared with the
-evaluator kernel (``tlosure/eval.py``), which uses them for ``let`` /
-``while`` binding vectors and ``defn`` / ``fn`` parameter vectors at
-evaluation time, and with host-side action validators.
-"""
-
 from dataclasses import dataclass
 from typing import Any
 
@@ -53,41 +22,22 @@ SPECIAL_FORMS = frozenset(
 
 @dataclass(frozen=True)
 class _WhileCtx:
-    """Nearest enclosing ``while`` context threaded through static validation.
-
-    ``arity`` is the loop's binding count (the ``recur`` argument count it
-    accepts); ``tail`` marks whether the current position is a tail
-    position of that loop (where ``recur`` is legal).
-    """
 
     arity: int
     tail: bool
 
 
 def validate_form(form: Any, builtins: dict[str, Builtin], scope: set[str]) -> None:
-    """Statically check an expression without executing it.
-
-    Walks the form verifying that every form head is a whitelisted
-    special form or a registered builtin, every symbol resolves in
-    ``scope`` (extended by ``let`` bindings), and special-form shapes are
-    well-formed. Raises :class:`EvalError` on the first violation.
-    """
     _validate(form, builtins, set(scope))
 
 
 def _non_tail(loop: _WhileCtx | None) -> _WhileCtx | None:
-    """The same loop, but the current position is not a tail position."""
     return _WhileCtx(loop.arity, False) if loop is not None else None
 
 
 def _validate_seq(
     forms: list[Any], builtins: dict[str, Builtin], scope: set[str], loop: _WhileCtx | None
 ) -> None:
-    """Validate a body: only its final form may carry the loop's tail slot.
-
-    Threads ``defn`` names forward (define-before-use): each ``defn``
-    adds its name to the scope the *following* sibling forms see.
-    """
     local = set(scope)
     n = len(forms)
     for i, form in enumerate(forms):
@@ -108,10 +58,6 @@ def _is_defn(value: Any) -> bool:
 
 
 def _binding_names(bindings: Any, what: str) -> list[str]:
-    """Extract the names from a ``[name init ...]`` binding vector.
-
-    ``what`` names the construct in error messages ("let" / "while").
-    """
     if isinstance(bindings, Form) or not isinstance(bindings, list):
         raise EvalError(f"{what} bindings must be a vector, got {dumps(bindings)}")
     if len(bindings) % 2 != 0:
@@ -126,13 +72,6 @@ def _binding_names(bindings: Any, what: str) -> list[str]:
 
 
 def _params(params: Any, what: str) -> tuple[list[str], str | None]:
-    """Parse a function parameter vector: ``[a b]`` or ``[a b & rest]``.
-
-    ``what`` names the construct in error messages ("defn" / "fn").
-    Returns the fixed parameter names and the variadic collector name
-    (``None`` when absent). ``&`` must sit exactly in the penultimate
-    position, followed by one symbol.
-    """
     if isinstance(params, Form) or not isinstance(params, list):
         raise EvalError(f"{what} parameters must be a vector, got {dumps(params)}")
     items = list(params)
@@ -230,12 +169,6 @@ def _validate(
 def _validate_defn(
     form: Form, builtins: dict[str, Builtin], scope: set[str], loop: _WhileCtx | None = None
 ) -> str:
-    """Validate ``(defn name [params] body...)``; return the defined name.
-
-    The body sees the definition scope plus the parameters, the variadic
-    collector, and the function's own name (recursion). It is validated
-    with no enclosing loop: ``recur`` never crosses a function boundary.
-    """
     args = form[1:]
     if len(args) < 3:
         raise EvalError("defn expects a name, a parameter vector, and at least one body form")
@@ -253,12 +186,6 @@ def _validate_defn(
 def _validate_fn(
     form: Form, builtins: dict[str, Builtin], scope: set[str], loop: _WhileCtx | None = None
 ) -> None:
-    """Validate ``(fn [params] body...)``: an anonymous closure value.
-
-    The body sees the definition scope plus the parameters (and the
-    variadic collector); ``recur`` inside is rejected (no enclosing
-    loop crosses a function boundary).
-    """
     args = form[1:]
     if len(args) < 2:
         raise EvalError("fn expects a parameter vector and at least one body form")

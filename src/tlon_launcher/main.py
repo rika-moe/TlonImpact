@@ -1,13 +1,3 @@
-"""Tlon CLI - Command line interface.
-
-Provides commands (Borgesian metaphor):
-- tlon dream    : Maintain the dream (start server) - from "The Circular Ruins"
-
-Usage:
-    $ tlon dream            # Start server on the default port (8080)
-    $ tlon dream --lucid    # Debug mode (lucid dream)
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -27,11 +17,6 @@ if TYPE_CHECKING:
 
 
 def create_parser() -> argparse.ArgumentParser:
-    """Create the argument parser.
-
-    Returns:
-        Configured ArgumentParser
-    """
     parser = argparse.ArgumentParser(
         prog="tlon",
         description="🐙 Tlon - A universe constructed of ideas, invading reality",
@@ -80,14 +65,6 @@ The server is the dream that sustains the Tlon universe.""",
 
 
 async def main_async(args: Namespace | None = None) -> int:
-    """Main async entry point.
-
-    Args:
-        args: Pre-parsed arguments (optional)
-
-    Returns:
-        Exit code
-    """
     if args is None:
         parser = create_parser()
         args = parser.parse_args()
@@ -125,11 +102,6 @@ Run 'tlon --help' for more information.
 
 
 def main() -> int:
-    """Main entry point.
-
-    Returns:
-        Exit code
-    """
     for stream in (sys.stdout, sys.stderr):
         if isinstance(stream, TextIOWrapper):
             stream.reconfigure(encoding="utf-8", errors=stream.errors)

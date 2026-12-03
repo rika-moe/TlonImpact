@@ -1,26 +1,3 @@
-"""Restricted evaluator — phase D bounded loops and data transformation.
-
-The evaluator (``tlosure.eval``) is the DSL's semantics: a closed
-special-form whitelist, fuel-metered evaluation (:class:`FuelExhaustedError`
-guarantees termination), and static validation (:func:`validate_form`).
-Phase D broke the "no loops" rule — ``while``/``recur`` (Clojure loop/recur
-style) and ``map``/``filter``/``reduce`` iterate under the same fuel bound —
-so this suite pins the new semantics and the flipped assertions: ``loop`` /
-bare ``recur`` are still rejected, ``while`` is now a special form whose
-binding vector is enforced, and ``recur`` is only legal in a ``while``
-body's tail position. ADR 0021 added full function capability (``defn`` /
-``fn`` / closures / variadic parameters / recursion / first-class
-functions), pinned in ``TestFunctions`` below; the constraint levers stay
-the same fuel budget and depth cap.
-
-This suite covers the language core only (ADR 0018 修订): the registry
-is the host-agnostic general vocabulary (``CORE_BUILTINS`` +
-``ARITHMETIC_BUILTINS``). Domain vocabulary — mail predicates, the
-action family, ``make_member_builtins``, host injection,
-``validate_member_actions`` — is tested in
-``src/tests/agents/test_vocabulary.py``.
-"""
-
 import pytest
 
 from tlosure.builtins import ARITHMETIC_BUILTINS, CORE_BUILTINS, Builtin, Closure
@@ -40,7 +17,6 @@ _BUILTINS = {**CORE_BUILTINS, **ARITHMETIC_BUILTINS}
 
 
 def _recorded(recorded: list) -> dict:
-    """A registry with a side-channel ``record`` builtin for loop observation."""
     builtins = dict(_BUILTINS)
     builtins["record"] = Builtin(lambda env, value: recorded.append(value) or value)
     return builtins
@@ -112,7 +88,6 @@ class TestSpecialForms:
 
 
 class TestArithmetic:
-    """Phase D: bounded loops and data transformation need numbers."""
 
     def test_add_sub_mul(self):
         assert eval_form(loads("(+ 1 2 3)"), {}, _BUILTINS) == 6
@@ -135,7 +110,6 @@ class TestArithmetic:
 
 
 class TestStr:
-    """Issue : variadic string concatenation for spec-side text assembly."""
 
     def test_strings_concatenate_verbatim(self):
         assert eval_form(loads('(str "a" "b" "c")'), {}, _BUILTINS) == "abc"
@@ -154,7 +128,6 @@ class TestStr:
 
 
 class TestWhileRecur:
-    """Phase D: Clojure-style bounded loops, state through the binding vector."""
 
     def test_recur_rebinds_and_accumulates(self):
         recorded: list = []
@@ -249,7 +222,6 @@ class TestWhileRecur:
 
 
 class TestMapFilterReduce:
-    """Data transformation through first-class callback functions."""
 
     def test_map(self) -> None:
         assert eval_form(loads("(map (fn [x] (+ x 1)) [1 2 3])"), {}, _BUILTINS) == [2, 3, 4]
@@ -326,10 +298,6 @@ class TestErrors:
 
 
 class TestBillingModel:
-    """The precise fuel contract (ADR 0001): one step per evaluated
-    node, untaken branches free, the hard cap enforced at the API
-    boundary, exhaustion carrying the budget, one Evaluator = one
-    shared counter."""
 
     def test_builtin_call_exact_steps(self):
         assert eval_form(loads("(+ 1 2)"), {}, _BUILTINS, fuel=3) == 3
@@ -406,8 +374,6 @@ class TestValidateForm:
 
 
 class TestFunctions:
-    """ADR 0021: defn / fn / closures / variadic parameters / recursion /
-    first-class functions — bounded by the same fuel and depth levers."""
 
     def test_defn_defines_and_calls(self):
         assert eval_form(loads("(when true (defn f [x] (inc x)) (f 41))"), {}, _BUILTINS) == 42
@@ -574,13 +540,6 @@ class TestFunctions:
 
 
 class TestFlippedAssertions:
-    """Phase D: loops are legal now — but still bounded and guarded.
-
-    The pre-D suite asserted ``(loop [x 1] x)`` / ``(recur 1)`` /
-    ``(while true)`` were rejected wholesale. ``while`` is now a special
-    form and ``recur`` works inside one; what remains rejected is the
-    unloopable core (``loop``, bare ``recur``) and a malformed ``while``.
-    """
 
     def test_loop_is_still_unknown(self):
         with pytest.raises(EvalError, match="unknown function or special form: loop"):

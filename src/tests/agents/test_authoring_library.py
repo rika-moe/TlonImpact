@@ -1,5 +1,3 @@
-"""Drafting is an ordinary, bounded tool conversation with repair feedback."""
-
 from pathlib import Path
 from typing import Any
 

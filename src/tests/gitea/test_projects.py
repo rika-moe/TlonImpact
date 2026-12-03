@@ -1,5 +1,3 @@
-"""Fork contributors stay read-only upstream; only reviewers receive upstream write."""
-
 from copy import deepcopy
 from typing import Any
 from urllib.parse import unquote

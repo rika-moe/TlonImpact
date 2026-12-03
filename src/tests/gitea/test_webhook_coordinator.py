@@ -1,5 +1,3 @@
-"""Signed ingress, durable plans, and ordinary idempotent mail delivery."""
-
 import asyncio
 import hashlib
 import hmac
@@ -23,7 +21,6 @@ SECRET = "private-webhook-secret"
 
 
 class IdempotentPostOffice:
-    """Models PostOffice's durable request ID contract, with no agent execution API."""
 
     def __init__(self) -> None:
         self.store = MagicMock()

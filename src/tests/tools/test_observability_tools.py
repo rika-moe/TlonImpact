@@ -1,10 +1,3 @@
-"""Tests for the observability tools (tools/observability/, docs/design/mail.md).
-
-All four tools are strictly read-only: metrics come from an injected
-snapshot callable, traces from the read-only ``TraceStore`` ABC, and the
-mail stats from the agents-layer provider over the agent's own mailbox.
-"""
-
 from datetime import UTC, datetime
 from typing import Any
 from unittest.mock import Mock
@@ -113,7 +106,6 @@ class TestGetMetricsTool:
 
 
 class _FakeTraceStore(TraceStore):
-    """In-memory TraceStore recording list_traces calls."""
 
     def __init__(self, traces: list[TraceRecord]) -> None:
         self._traces = traces
@@ -286,9 +278,6 @@ class TestCollectMailStats:
     async def test_never_replied_includes_retired_all_address(
         self, tlon_paths: TlonPaths, mailbox: Mailbox
     ):
-        """all@ is retired (ADR 0024 决策 6): no exclusion logic — a
-        historical mail to it is just an ordinary address that never
-        replies."""
         await _seed_mailbox(mailbox)
 
         stats = await collect_mail_stats(AGENT_ID, tlon_paths=tlon_paths)
@@ -350,8 +339,6 @@ class TestGetMailStatsTool:
 
 
 class TestGetReputationTool:
-    """getReputation (): reputation is public in the Republic —
-    the tool defaults to the caller but can query any member."""
 
     @staticmethod
     def _fake_provider(seen: list[str]):
@@ -406,8 +393,6 @@ class TestGetReputationTool:
 
 
 class TestGetSocialHealthTool:
-    """getSocialHealth (): the orphan-mail scan, on demand over the
-    real mailbox layout — same collector the health monitor publishes."""
 
     @staticmethod
     def _tool(tlon_paths: TlonPaths, member_ids: list[str]) -> OperationTool:

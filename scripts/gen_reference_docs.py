@@ -1,39 +1,3 @@
-"""Generate the mechanically-derivable sections of docs/reference/ from source.
-
-Inspired by deepseek-harness's doc generation + freshness gate.
-Handwritten narrative stays
-handwritten; only the drift-prone inventories are generated:
-
-- ``tool-registry`` in docs/reference/tools-reference.md — the
-  member tool inventory from the shared operation definitions;
-  domain tables use those same input and output schemas.
-- ``event-types`` in docs/reference/api-reference.md — the flat EventType
-  enum table from base/events/event.py (wire value + trailing comment).
-- ``dsl-special-forms`` / ``dsl-builtins-core`` / ``dsl-builtins-arithmetic``
-  in docs/reference/tlosure-reference.md — the language-level whitelists
-  (special forms from tlosure/validate.py, the general ``CORE_BUILTINS`` and
-  ``ARITHMETIC_BUILTINS`` vocabularies from tlosure/builtins.py).
-- ``dsl-on-events`` / ``dsl-builtins-pure`` /
-  ``dsl-fuel-defaults`` / ``bridge-query-ports`` in dsl-reference.md —
-  event names, ordinary vocabularies, resource bounds and explicit query ports.
-- ``rest-endpoints`` / ``mode-patterns`` in docs/reference/api-reference.md —
-  the route table from ``RESTAPIHandler.create_app`` (with registration
-  conditions) and the ``MODE_EVENT_PATTERNS`` mode semantics.
-- ``agent-yaml-fields-*`` / ``env-vars`` in docs/reference/config-reference.md —
-  the pydantic model fields of base/config.py and the ``os.getenv`` calls
-  of base/settings.py.
-
-Generated blocks live between markers in the target documents::
-
-    <!-- BEGIN GENERATED: <section> -->
-    ...
-    <!-- END GENERATED: <section> -->
-
-Usage:
-    uv run python scripts/gen_reference_docs.py          # regenerate in place
-    uv run python scripts/gen_reference_docs.py --check  # freshness gate (CI)
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -85,15 +49,12 @@ GENERATED_NOTE = (
 
 
 class GenerationError(RuntimeError):
-    """A source construct the generator relies on could not be extracted."""
+    pass
 
 
 
 
 def _literal(node: ast.expr) -> Any:
-    """Evaluate a literal-only AST expression (Constants, containers, string
-    concatenation). Anything else is a loud failure — generated docs must
-    never silently guess."""
     if isinstance(node, ast.Constant):
         return node.value
     if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
@@ -115,13 +76,10 @@ def _literal(node: ast.expr) -> Any:
 class EventInfo:
     member: str
     value: str
-    comment: str
 
 
 def event_types() -> list[EventInfo]:
-    """Flat EventType table: member name, wire value, trailing comment."""
     source = EVENTS_FILE.read_text(encoding="utf-8")
-    lines = source.splitlines()
     tree = ast.parse(source, filename=str(EVENTS_FILE))
     for node in tree.body:
         if isinstance(node, ast.ClassDef) and node.name == "EventType":
@@ -133,11 +91,7 @@ def event_types() -> list[EventInfo]:
                     and isinstance(stmt.targets[0], ast.Name)
                 ):
                     value = _literal(stmt.value)
-                    line = lines[stmt.lineno - 1]
-                    comment = line.split("#", 1)[1].strip() if "#" in line else ""
-                    events.append(
-                        EventInfo(member=stmt.targets[0].id, value=str(value), comment=comment)
-                    )
+                    events.append(EventInfo(member=stmt.targets[0].id, value=str(value)))
             return events
     raise GenerationError(f"{EVENTS_FILE}: class EventType not found")
 
@@ -147,7 +101,6 @@ def _parse(path: Path) -> ast.Module:
 
 
 def _module_value(tree: ast.Module, name: str, path: Path) -> ast.expr:
-    """The value of a module-level ``name = ...`` / ``name: T = ...``."""
     for node in tree.body:
         if isinstance(node, ast.Assign) and any(
             isinstance(t, ast.Name) and t.id == name for t in node.targets
@@ -164,7 +117,6 @@ def _module_value(tree: ast.Module, name: str, path: Path) -> ast.expr:
 
 
 def _frozenset_strings(path: Path, name: str) -> list[str]:
-    """Members of a ``name = frozenset({...})`` literal, in source order."""
     value = _module_value(_parse(path), name, path)
     if not (
         isinstance(value, ast.Call)
@@ -177,36 +129,14 @@ def _frozenset_strings(path: Path, name: str) -> list[str]:
     return [str(_literal(elt)) for elt in value.args[0].elts]
 
 
-def _function_doc_first_line(fn_name: str, sources: list[tuple[ast.Module, Path]]) -> str:
-    """First docstring line of a module-level function ("" when undocumented).
-
-    Searches ``sources`` in order: a registry may reference functions
-    defined in another module (the host vocabulary in
-    ``agents/vocabulary.py`` reuses tlosure's general functions).
-    """
-    for tree, _path in sources:
-        for node in tree.body:
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == fn_name:
-                doc = ast.get_docstring(node)
-                return doc.splitlines()[0] if doc else ""
-    paths = ", ".join(str(path) for _tree, path in sources)
-    raise GenerationError(f"function {fn_name} not found in {paths}")
-
-
 @dataclass(frozen=True)
 class BuiltinEntry:
     name: str
     pure: bool
-    doc: str
 
 
 def builtin_registry(name: str, path: Path) -> list[BuiltinEntry]:
-    """A ``NAME: dict[str, Builtin] = {"x": Builtin(_fn, pure=...)}`` registry
-    from ``path``, in source order. Function docstrings are looked up in
-    ``path`` first, then in tlosure/builtins.py (the host vocabulary
-    reuses the general functions defined there)."""
     tree = _parse(path)
-    doc_sources = [(tree, path), (_parse(BUILTINS_FILE), BUILTINS_FILE)]
     value = _module_value(tree, name, path)
     if not isinstance(value, ast.Dict):
         raise GenerationError(f"{path}: {name} is not a dict literal")
@@ -226,7 +156,6 @@ def builtin_registry(name: str, path: Path) -> list[BuiltinEntry]:
             and isinstance(val.args[0], ast.Name)
         ):
             raise GenerationError(f"{path}: {name}[{builtin_name!r}] is not Builtin(<fn>, ...)")
-        fn_name = val.args[0].id
         pure = True
         for kw in val.keywords:
             if kw.arg == "pure":
@@ -235,21 +164,13 @@ def builtin_registry(name: str, path: Path) -> list[BuiltinEntry]:
                 raise GenerationError(
                     f"{path}: {name}[{builtin_name!r}] has unexpected kwarg {kw.arg}"
                 )
-        entries.append(
-            BuiltinEntry(
-                name=builtin_name,
-                pure=pure,
-                doc=_function_doc_first_line(fn_name, doc_sources),
-            )
-        )
+        entries.append(BuiltinEntry(name=builtin_name, pure=pure))
     if not entries:
         raise GenerationError(f"{path}: {name} is empty")
     return entries
 
 
 def _resolve_unpacked_registry(name: str, path: Path) -> list[BuiltinEntry]:
-    """The entries of a registry named in a ``**NAME`` unpacking, looked up
-    in ``path`` first, then in tlosure/builtins.py."""
     for candidate in (path, BUILTINS_FILE):
         try:
             _module_value(_parse(candidate), name, candidate)
@@ -280,7 +201,6 @@ _ROUTER_METHODS = {
 
 
 def _route_condition(test: ast.expr) -> str:
-    """Label one enclosing ``if`` guard of a route registration."""
     if isinstance(test, ast.BoolOp) and isinstance(test.op, ast.And):
         return " + ".join(_route_condition(value) for value in test.values)
     if (
@@ -311,7 +231,6 @@ def _route_condition(test: ast.expr) -> str:
 
 
 def rest_endpoints() -> list[EndpointInfo]:
-    """Route registrations of ``RESTAPIHandler.create_app``, in source order."""
     tree = _parse(REST_FILE)
     fn = next(
         (
@@ -405,7 +324,6 @@ def rest_endpoints() -> list[EndpointInfo]:
 
 
 def mode_event_patterns() -> dict[str, list[str]]:
-    """The ``MODE_EVENT_PATTERNS`` dict literal from notification_service.py."""
     value = _module_value(_parse(NOTIFICATION_FILE), "MODE_EVENT_PATTERNS", NOTIFICATION_FILE)
     if not isinstance(value, ast.Dict):
         raise GenerationError(f"{NOTIFICATION_FILE}: MODE_EVENT_PATTERNS is not a dict literal")
@@ -443,7 +361,6 @@ def _default_repr(node: ast.expr) -> str:
 
 
 def config_model_fields(class_name: str) -> list[FieldInfo]:
-    """Annotated fields of one pydantic BaseModel in base/config.py."""
     tree = _parse(CONFIG_FILE)
     cls = next(
         (n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == class_name),
@@ -498,14 +415,11 @@ def config_model_fields(class_name: str) -> list[FieldInfo]:
 class EnvVarInfo:
     name: str
     default: str
-    comment: str
     lineno: int
 
 
 def env_vars() -> list[EnvVarInfo]:
-    """Every ``os.getenv("NAME", default)`` call in base/settings.py."""
     source = SETTINGS_FILE.read_text(encoding="utf-8")
-    lines = source.splitlines()
     tree = ast.parse(source, filename=str(SETTINGS_FILE))
     found: list[EnvVarInfo] = []
     for node in ast.walk(tree):
@@ -525,19 +439,7 @@ def env_vars() -> list[EnvVarInfo]:
             default = '""' if raw_default == "" else str(raw_default)
         else:
             default = "（未设置）"
-        comment = ""
-        if node.end_col_offset is not None:
-            trailing = lines[node.lineno - 1][node.end_col_offset :].strip()
-            if trailing.startswith("#"):
-                comment = trailing[1:].strip()
-        if not comment:
-            block: list[str] = []
-            i = node.lineno - 2
-            while i >= 0 and lines[i].strip().startswith("#"):
-                block.append(lines[i].strip()[1:].strip())
-                i -= 1
-            comment = " ".join(reversed(block))
-        found.append(EnvVarInfo(name=name, default=default, comment=comment, lineno=node.lineno))
+        found.append(EnvVarInfo(name=name, default=default, lineno=node.lineno))
     if not found:
         raise GenerationError(f"{SETTINGS_FILE}: no os.getenv calls found")
     return sorted(found, key=lambda v: v.lineno)
@@ -546,7 +448,6 @@ def env_vars() -> list[EnvVarInfo]:
 
 
 def render_tool_registry() -> str:
-    """Registration table for docs/reference/tools-reference.md."""
     rows: list[str] = []
     for domain, definitions in operation_domains().items():
         module = "runs" if domain == "run" else domain
@@ -570,7 +471,6 @@ def render_tool_registry() -> str:
 
 
 def operation_domains() -> dict[str, list[Operation]]:
-    """Definitions shared with production adapters, with no copied operation inventory."""
     return {
         "context": [member_context_operation()],
         "mail": list(mail_operation_definitions()),
@@ -601,7 +501,6 @@ def _schema_type(schema: Any) -> str:
 
 
 def render_operations(domain: str) -> str:
-    """Schemas come from the same definitions used by both runtime adapters."""
     blocks = [f"Operation 单一契约；输入与输出字段保留 snake_case。{GENERATED_NOTE}"]
     for operation in operation_domains()[domain]:
         blocks.extend([f"### {operation.name}", operation.description])
@@ -643,65 +542,55 @@ def render_operations(domain: str) -> str:
 
 
 def render_event_types() -> str:
-    """Flat EventType table for docs/reference/api-reference.md."""
-    rows = [f"| `{e.value}` | `{e.member}` | {e.comment} |" for e in event_types()]
+    rows = [f"| `{e.value}` | `{e.member}` |" for e in event_types()]
     header = (
-        f"枚举全集（{len(rows)} 个，生成自源码，注释即源码行内注释）：{GENERATED_NOTE}\n\n"
-        "| event_type | 枚举成员 | 说明 |\n"
-        "|---|---|---|"
+        f"枚举全集（{len(rows)} 个，生成自源码）：{GENERATED_NOTE}\n\n"
+        "| event_type | 枚举成员 |\n"
+        "|---|---|"
     )
     return header + "\n" + "\n".join(rows)
 
 
 def _cell(text: str) -> str:
-    """Escape a value for a markdown table cell."""
     return text.replace("|", "\\|").replace("\n", " ")
 
 
 def render_dsl_special_forms() -> str:
-    """SPECIAL_FORMS whitelist for docs/reference/tlosure-reference.md §2.1."""
     forms = _frozenset_strings(TLOSURE_SRC / "validate.py", "SPECIAL_FORMS")
     names = "、".join(f"`{f}`" for f in forms)
     return f"封闭白名单（{len(forms)} 个）：{names}。{GENERATED_NOTE}"
 
 
 def render_dsl_on_events() -> str:
-    """Legal ``:on`` keywords for docs/reference/dsl-reference.md §2.1."""
     events = event_types()
-    rows = [
-        "| `:boot` | — | 启动入口：映射 `None`，订阅就绪后运行一次，`msg` / `event` 均为 `nil` |"
-    ]
+    rows = ["| `:boot` | — |"]
     for e in events:
         keyword = ":" + e.member.lower().replace("_", "-")
-        rows.append(f"| `{keyword}` | `{e.value}` | {_cell(e.comment)} |")
+        rows.append(f"| `{keyword}` | `{e.value}` |")
     header = (
         f"合法值共 {len(rows)} 个（`:boot` + 全部 `EventType` 成员，"
         f"转换逻辑 `member_spec._handler_event` / `MemberHandler.event_name`）：{GENERATED_NOTE}\n\n"
-        "| `:on` 关键字 | 事件值 | 说明 |\n"
-        "|---|---|---|"
+        "| `:on` 关键字 | 事件值 |\n"
+        "|---|---|"
     )
     return header + "\n" + "\n".join(rows)
 
 
 def render_builtin_table(registry: str, path: Path) -> str:
-    """One builtin registry table for the DSL reference docs (the general
-    vocabularies land in tlosure-reference.md §3, the host registries in
-    dsl-reference.md §4)."""
     entries = builtin_registry(registry, path)
     rows = []
     for e in entries:
         pure = "是" if e.pure else "否"
-        rows.append(f"| `{e.name}` | {pure} | {_cell(e.doc)} |")
+        rows.append(f"| `{e.name}` | {pure} |")
     header = (
         f"`{registry}`（{len(rows)} 个，按源码定义顺序）：{GENERATED_NOTE}\n\n"
-        "| 名称 | pure | 说明 |\n"
-        "|---|---|---|"
+        "| 名称 | pure |\n"
+        "|---|---|"
     )
     return header + "\n" + "\n".join(rows)
 
 
 def render_rest_endpoints() -> str:
-    """Route table for docs/reference/api-reference.md 端点总表."""
     endpoints = rest_endpoints()
     rows = [
         f"| {e.method} | `{e.path}` | `{_cell(e.handler)}` | {_cell(e.condition)} |"
@@ -717,7 +606,6 @@ def render_rest_endpoints() -> str:
 
 
 def render_mode_patterns() -> str:
-    """MODE_EVENT_PATTERNS table for docs/reference/api-reference.md."""
     patterns = mode_event_patterns()
     rows = []
     for mode, pats in patterns.items():
@@ -733,7 +621,6 @@ def render_mode_patterns() -> str:
 
 
 def render_model_table(class_name: str) -> str:
-    """One pydantic model's field table for docs/reference/config-reference.md."""
     fields = config_model_fields(class_name)
     rows = [
         f"| `{f.name}` | `{_cell(f.type)}` | {_cell(f.default)} | {_cell(f.desc)} |" for f in fields
@@ -747,13 +634,12 @@ def render_model_table(class_name: str) -> str:
 
 
 def render_env_vars() -> str:
-    """os.getenv inventory for docs/reference/config-reference.md §4."""
     variables = env_vars()
-    rows = [f"| `{v.name}` | {_cell(v.default)} | {_cell(v.comment)} |" for v in variables]
+    rows = [f"| `{v.name}` | {_cell(v.default)} |" for v in variables]
     header = (
         f"`Settings` 读取的环境变量（{len(rows)} 个，按源码顺序）：{GENERATED_NOTE}\n\n"
-        "| 变量 | 默认 | 说明 |\n"
-        "|---|---|---|"
+        "| 变量 | 默认 |\n"
+        "|---|---|"
     )
     return header + "\n" + "\n".join(rows)
 
@@ -768,7 +654,6 @@ _FUEL_CONSTANT_PURPOSES = {
 
 
 def render_dsl_fuel_defaults() -> str:
-    """Fuel/depth constants from tlosure/eval.py for dsl-reference.md §3."""
     tree = _parse(EVAL_FILE)
     rows: list[str] = []
     for name, purpose in _FUEL_CONSTANT_PURPOSES.items():
@@ -786,7 +671,6 @@ def render_dsl_fuel_defaults() -> str:
 
 
 def render_bridge_query_ports() -> str:
-    """Registry queries share ordinary operation contracts and receipts."""
     return (
         "注册表读取使用普通只读 Operation：`member-sleeping`、`member-running`、"
         '`member-lazy` 接受 `{:agent_id "…"}`，`member-roster` 接受 `{}`。'
@@ -833,7 +717,7 @@ def _apply(text: str, marker: str, content: str, path: Path) -> str:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description="Generate reference documentation from source.")
     parser.add_argument(
         "--check",
         action="store_true",

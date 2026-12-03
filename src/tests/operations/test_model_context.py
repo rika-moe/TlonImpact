@@ -1,5 +1,3 @@
-"""Window inspection uses frozen host inputs without sampling or spending tokens."""
-
 import json
 from pathlib import Path
 from typing import Any

@@ -1,5 +1,3 @@
-"""First-class collection functions share the evaluator's application boundary."""
-
 import asyncio
 from collections.abc import Generator
 from typing import Any

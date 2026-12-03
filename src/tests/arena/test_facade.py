@@ -1,5 +1,3 @@
-"""ArenaFacade — 薄透传校验（runner 工厂注入 + start/get/list 转发）。"""
-
 from pathlib import Path
 from typing import Any, cast
 
@@ -10,7 +8,6 @@ from tlon.base.settings import Settings
 
 
 class _StubRunner:
-    """记录调用的 duck-typed runner。"""
 
     def __init__(self) -> None:
         self.started: list[dict[str, Any]] = []

@@ -1,5 +1,3 @@
-"""Self scheduling operations declare transitions without touching the registry."""
-
 from unittest.mock import AsyncMock, MagicMock
 
 from tlon.lifecycle.ports import SelfStateReader

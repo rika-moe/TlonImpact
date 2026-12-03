@@ -1,5 +1,3 @@
-"""Model capabilities and durable program allowances are independent."""
-
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast

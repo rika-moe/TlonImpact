@@ -1,5 +1,3 @@
-"""Public member projection of process metric snapshots."""
-
 from copy import deepcopy
 from typing import Any
 
@@ -7,7 +5,6 @@ from tlon.organization.mail.mail import HUMAN_ID_PREFIX
 
 
 def _member_snapshot(snapshot: dict[str, Any]) -> dict[str, Any]:
-    """Present member identities without changing the underlying metrics ledger."""
     result = deepcopy(snapshot)
     for name, entry in result.get("metrics", {}).items():
         for point in entry["points"]:

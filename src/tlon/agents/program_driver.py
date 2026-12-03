@@ -1,5 +1,3 @@
-"""Replay one frozen member program, returning committed effect values to DSL."""
-
 import asyncio
 import json
 from collections.abc import Callable
@@ -20,7 +18,6 @@ from tlosure.eval import DEFAULT_MAX_DEPTH, Evaluator
 
 
 class ProgramDriver:
-    """One budget and effect cursor; a fresh driver replays recorded results."""
 
     def __init__(
         self,
@@ -46,7 +43,6 @@ class ProgramDriver:
         )
 
     async def run_entry(self, entry: Closure, event: dict[str, Any], *, fuel: int) -> Any:
-        """Run one module entry with the same effect cursor and root budget."""
         with bind_execution(self.execution_scope):
             await asyncio.to_thread(self.store.ensure_root, self.run_id)
             await self.execution_scope.initialize()

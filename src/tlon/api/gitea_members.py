@@ -1,5 +1,3 @@
-"""Reconcile member identity without coupling Gitea to the organization layer."""
-
 import asyncio
 import threading
 from collections.abc import Callable, Mapping

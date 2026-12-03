@@ -1,15 +1,3 @@
-"""Tests for the OTel-based tracing infrastructure.
-
-Covers:
-a) JsonlSpanExporter output is readable by FileTraceStore.get_trace and
-   the span tree nests correctly.
-b) The trace_context facade (start_span / continue_trace / get_current_trace)
-   links parent/child spans and keeps trace IDs consistent.
-c) The end-to-end propagation chain (gateway → router → agent → llm) via
-   init_tracing + JSONL files.
-d) llm.request and tool.{name} spans and their attributes/status.
-"""
-
 from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock
@@ -35,7 +23,6 @@ from tlon.operations.core import CallContext, Operation, OperationExecutor, Oper
 
 @pytest.fixture
 def trace_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Install a fresh TracerProvider exporting JSONL into a temp dir."""
     provider = TracerProvider()
     provider.add_span_processor(SimpleSpanProcessor(JsonlSpanExporter(tmp_path)))
     monkeypatch.setattr(trace, "_TRACER_PROVIDER", provider)
@@ -43,7 +30,6 @@ def trace_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 async def test_exporter_output_readable_by_file_trace_store(trace_dir: Path) -> None:
-    """Exporter JSONL round-trips through FileTraceStore with a nested tree."""
     with (
         start_span(
             "message.received",
@@ -87,7 +73,6 @@ async def test_exporter_output_readable_by_file_trace_store(trace_dir: Path) -> 
 
 
 def test_facade_start_span_and_continue_trace(trace_dir: Path) -> None:
-    """start_span / continue_trace preserve trace ID and parent linkage."""
     assert get_current_trace() is None
 
     with start_span("message.received", source="client_gateway") as root_ctx:
@@ -110,7 +95,6 @@ def test_facade_start_span_and_continue_trace(trace_dir: Path) -> None:
 
 
 def test_continue_trace_with_invalid_carrier_detaches(trace_dir: Path) -> None:
-    """An invalid carrier must not crash; inner spans start a new trace."""
     with continue_trace("not-a-hex-trace-id", "zz"), start_span("orphan", source="test") as ctx:
         assert ctx.trace_id is not None
         assert ctx.parent_span_id is None
@@ -120,7 +104,6 @@ def test_continue_trace_with_invalid_carrier_detaches(trace_dir: Path) -> None:
 
 @pytest.fixture
 def otel_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Run init_tracing against a temp dir with full test isolation."""
     monkeypatch.setattr(otel, "_initialized", False)
     provider = otel.init_tracing(tmp_path)
     monkeypatch.setattr(trace, "_TRACER_PROVIDER", provider)
@@ -130,7 +113,6 @@ def otel_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 @pytest.fixture
 def memory_spans(monkeypatch: pytest.MonkeyPatch) -> InMemorySpanExporter:
-    """Install a fresh TracerProvider backed by an in-memory exporter."""
     exporter = InMemorySpanExporter()
     provider = TracerProvider()
     provider.add_span_processor(SimpleSpanProcessor(exporter))
@@ -161,7 +143,6 @@ class _FakeResponse:
 def _make_llm_client(
     monkeypatch: pytest.MonkeyPatch, create_return: Any = None, create_side_effect: Any = None
 ) -> LLMClient:
-    """Build an LLMClient whose underlying litellm call is mocked out."""
     config = LLMConfig(
         model_name="openai/test-model",
         max_output_tokens=8192,
@@ -181,7 +162,6 @@ def _make_llm_client(
 async def test_end_to_end_propagation_chain(
     otel_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """gateway → router → agent session → think → llm.request form one tree."""
     with start_span("message.received", source="client_gateway") as gw_ctx:
         gw_trace_id, gw_span_id = gw_ctx.trace_id, gw_ctx.span_id
     assert gw_trace_id is not None
@@ -231,7 +211,6 @@ async def test_end_to_end_propagation_chain(
 async def test_llm_request_span_success(
     memory_spans: InMemorySpanExporter, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """llm.request span records model, message count and usage attributes."""
     client = _make_llm_client(monkeypatch, create_return=_FakeResponse())
     await client.chat(system_prompt="sys", messages=[{"role": "user", "content": "hi"}])
 
@@ -248,7 +227,6 @@ async def test_llm_request_span_success(
 async def test_llm_request_span_failure(
     memory_spans: InMemorySpanExporter, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A failing LLM call sets ERROR status and records the exception."""
     client = _make_llm_client(monkeypatch, create_side_effect=RuntimeError("boom"))
     with pytest.raises(RuntimeError, match="boom"):
         await client.chat(system_prompt="sys", messages=[{"role": "user", "content": "hi"}])
@@ -278,7 +256,6 @@ def _projection(name: str) -> OperationTool:
 
 
 async def test_tool_span_success(memory_spans: InMemorySpanExporter) -> None:
-    """tool.{name} span records name, argument summary and success."""
     executor = ToolExecutor()
     executor.register_tool(_projection("echo"))
 
@@ -295,7 +272,6 @@ async def test_tool_span_success(memory_spans: InMemorySpanExporter) -> None:
 
 
 async def test_tool_span_failure(memory_spans: InMemorySpanExporter) -> None:
-    """A failing tool sets ERROR status and tool.error on the span."""
     executor = ToolExecutor()
     executor.register_tool(_projection("boom"))
 

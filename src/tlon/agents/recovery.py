@@ -1,15 +1,12 @@
-"""Classify roots whose original effects cannot safely be resumed."""
-
 from tlon.base.execution import UnknownModelOutcomeError
 from tlon.operations.schema import RecoveryMismatchError, ReplayConflictError, UnknownOutcomeError
 
 
 class RecoveryBlockedError(RecoveryMismatchError):
-    """A durably quarantined root must never resume its old continuation."""
+    pass
 
 
 def blocks_recovery(error: BaseException) -> bool:
-    """Identity mismatches and unsafe unknown effects cannot resume automatically."""
     seen: set[int] = set()
     while id(error) not in seen:
         seen.add(id(error))

@@ -1,5 +1,3 @@
-"""The shipped newspaper DSL against durable program state and the real post office."""
-
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -38,11 +36,10 @@ ADMIN = "operator@tlon.internal"
 
 
 class PowerLoss(BaseException):
-    """A process interruption, including the committed-mail/unrecorded-result window."""
+    pass
 
 
 class NewspaperHarness:
-    """Generic program interpreter fixture; all business decisions stay in the DSL."""
 
     def __init__(self, home: Path) -> None:
         self.home = home
@@ -241,7 +238,6 @@ async def test_invalid_editorial_is_not_frozen_or_sent(
 async def test_member_runtime_recovers_a_read_publication_before_program_completion(
     tmp_path: Path,
 ) -> None:
-    """Real event delivery and startup recovery do not depend on unread mail."""
     import asyncio
 
     from tlon.agents.member_runtime import MemberRuntime
@@ -358,7 +354,6 @@ async def test_member_runtime_recovers_a_read_publication_before_program_complet
 async def test_runtime_recovers_later_program_effect_after_first_effect_interrupts(
     tmp_path: Path, mail_event: bool
 ) -> None:
-    """One ordinary entry restores its cursor after a prior effect consumes mail."""
     import asyncio
 
     from tlon.agents.member_runtime import MemberRuntime
@@ -440,7 +435,6 @@ async def test_runtime_recovers_later_program_effect_after_first_effect_interrup
 async def test_terminal_expression_error_preserves_effects_and_does_not_block_new_mail(
     tmp_path: Path,
 ) -> None:
-    """A failed program remains visibly failed, while later mail can make progress."""
     import asyncio
 
     from tlon.agents.member_runtime import MemberRuntime

@@ -1,5 +1,3 @@
-"""Ordinary private note access preserves member and execution-record boundaries."""
-
 from pathlib import Path
 
 import pytest

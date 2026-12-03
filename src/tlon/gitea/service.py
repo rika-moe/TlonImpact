@@ -1,5 +1,3 @@
-"""Async boundary for the locked, persistent service bootstrap."""
-
 import asyncio
 import threading
 
@@ -39,7 +37,6 @@ class GiteaService:
         return self._status.copy()
 
     def member_manager(self) -> tuple[MemberManager, str]:
-        """Construct the host-only account client under the caller's instance lock."""
         if self._status["state"] != "ready":
             raise GiteaError("Gitea is unavailable")
         state, credentials = load_records(self._paths, self._port)
@@ -49,7 +46,6 @@ class GiteaService:
         )
 
     def project_manager(self, control: StartupControl) -> ProjectManager:
-        """Construct the human governance client under the caller's instance lock."""
         if self._status["state"] != "ready":
             raise GiteaError("Gitea is unavailable")
         _, credentials = load_records(self._paths, self._port)
@@ -58,7 +54,6 @@ class GiteaService:
         )
 
     def webhook_remote(self, control: StartupControl) -> WebhookRemote:
-        """Construct the host-only webhook client under the caller's instance lock."""
         if self._status["state"] != "ready":
             raise GiteaError("Gitea is unavailable")
         _, credentials = load_records(self._paths, self._port)
@@ -67,7 +62,6 @@ class GiteaService:
         )
 
     def prepare_webhooks(self, port: int, control: StartupControl) -> dict[str, str]:
-        """Prepare a callback under the caller's instance lock; preserve the container."""
         if self._status["state"] != "ready":
             raise GiteaError("Gitea is unavailable")
         state, _ = load_records(self._paths, self._port)
@@ -90,7 +84,6 @@ class GiteaService:
             client.close()
 
     def probe_webhook(self, transport: dict[str, str], control: StartupControl) -> None:
-        """Verify callback reachability from the strictly owned service container."""
         state, _ = load_records(self._paths, self._port)
         if transport["instance_id"] != str(state["instance_id"]):
             raise GiteaError("Gitea webhook instance mismatch")

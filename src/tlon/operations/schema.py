@@ -1,5 +1,3 @@
-"""Strict JSON data boundary and admitted JSON Schema 2020-12 subset."""
-
 import json
 import math
 from functools import lru_cache
@@ -13,19 +11,18 @@ from tlosure.eval import EvalError
 
 
 class OperationError(EvalError):
-    """A failure at the shared operation boundary."""
+    pass
 
 
 class RecoveryMismatchError(OperationError):
-    """A frozen root or leaf identity differs from the active runtime."""
+    pass
 
 
 class ReplayConflictError(ValueError):
-    """A durable invocation key conflicts with its committed identity or result."""
+    pass
 
 
 class RejectedError(OperationError):
-    """Known rejection of a business operation."""
 
     def __init__(self, message: str, data: dict[str, Any]) -> None:
         super().__init__(message)
@@ -33,7 +30,6 @@ class RejectedError(OperationError):
 
 
 class UnknownOutcomeError(OperationError):
-    """The operation may have committed; retry with its stable request id."""
 
     def __init__(self, message: str, data: dict[str, Any]) -> None:
         super().__init__(message)
@@ -41,15 +37,15 @@ class UnknownOutcomeError(OperationError):
 
 
 class InputError(OperationError):
-    """Arguments do not satisfy the operation contract."""
+    pass
 
 
 class OutputError(OperationError):
-    """Handler output does not satisfy the operation contract; do not retry blindly."""
+    pass
 
 
 class DefinitionError(ValueError):
-    """An operation definition cannot be admitted."""
+    pass
 
 
 _KEYWORDS = frozenset(
@@ -81,17 +77,10 @@ _SCHEMA_CACHE_MAX_LENGTH = 65_536
 
 @lru_cache(maxsize=256)
 def _check_schema_cached(serialized: str) -> None:
-    """Remember successful meta-validation without retaining mutable schemas."""
     Draft202012Validator.check_schema(json.loads(serialized))
 
 
 def json_value(value: Any, *, edn_keys: bool = False) -> Any:
-    """Copy strict JSON data; reject code, ambiguous keys, cycles and depth >100.
-
-    DSL accepts Keyword map keys, never Keyword values. Existing Python dicts
-    may already have lost equal cross-type keys; the EDN parser rejects those
-    before insertion. Exact types exclude EDN str/list subclasses.
-    """
     active: set[int] = set()
 
     def copy(item: Any, depth: int) -> Any:
@@ -127,7 +116,6 @@ def json_value(value: Any, *, edn_keys: bool = False) -> Any:
 
 
 def edn_value(value: Any) -> Any:
-    """Project already validated JSON results to DSL data."""
     if type(value) is dict:
         result: dict[str, Any] = {}
         for key, item in value.items():
@@ -146,7 +134,6 @@ def edn_value(value: Any) -> Any:
 def admit_schema(
     schema: dict[str, Any] | bool, *, input_schema: bool = False
 ) -> dict[str, Any] | bool:
-    """Check schemas once on admission; never silently ignore unknown keywords."""
     try:
         copied = json_value(schema)
     except InputError as error:
@@ -212,7 +199,6 @@ def admit_schema(
 
 
 def validate(schema: dict[str, Any] | bool, value: Any, *, output: bool = False) -> Any:
-    """Normalize and validate one input/output, returning an isolated copy."""
     error_type = OutputError if output else InputError
     try:
         normalized = json_value(value)

@@ -1,5 +1,3 @@
-"""Interpret Gitea discussion events without choosing Tlon identities or sending mail."""
-
 import hashlib
 import json
 import re
@@ -75,7 +73,6 @@ class WebhookEvent:
 
 
 def parse_event(event_type: str, payload: dict[str, Any]) -> WebhookEvent | None:
-    """Ignore irrelevant events; reject incomplete actionable discussion payloads."""
     if event_type not in EVENT_TYPES:
         return None
     if not isinstance(payload, dict) or not isinstance(payload.get("action"), str):

@@ -1,9 +1,3 @@
-"""演武场语料：内置对抗套件 + LLM 典型场景生成（docs/design/arena.md 「语料」）。
-
-Pins：套件固定 5 封；典型场景按上限补位；LLM 异常 / 输出不可解析 / 条目
-全不可用全部 fail-soft 为仅对抗套件并记 note；发件人非法地址被替换为剧本地址。
-"""
-
 import json
 from typing import Any, cast
 
@@ -17,7 +11,6 @@ from tlon.base.llm_client import LLMResponse
 
 
 class _FakeLLM:
-    """Duck-typed corpus LLM returning one canned response."""
 
     def __init__(self, content: str) -> None:
         self._content = content

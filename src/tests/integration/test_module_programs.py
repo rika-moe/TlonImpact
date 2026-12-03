@@ -1,5 +1,3 @@
-"""HTTP prototype publication and member adoption execute a two-module reply."""
-
 import asyncio
 import sqlite3
 import uuid
@@ -90,7 +88,6 @@ async def test_http_rejects_module_entry_without_sources(inproc_server: tuple[st
 async def test_module_generation_review_revision_share_root_model_budget(
     inproc_server: tuple[str, Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Publish ordinary functions over HTTP and run the actual model client boundary."""
     from types import SimpleNamespace
     from typing import Any
 

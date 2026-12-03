@@ -1,5 +1,3 @@
-"""Standard agents preserve committed model prefixes across independent mail runs."""
-
 import asyncio
 import json
 import sqlite3

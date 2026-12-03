@@ -1,12 +1,3 @@
-"""Direct unit tests for the general vocabulary (``tlosure.builtins``).
-
-``test_eval.py`` exercises the builtins through the evaluator; this suite
-calls ``Builtin.fn(env, *args)`` directly to pin each function's full
-contract — the totality of ``get``, the type-distinct equality of ``=``,
-the ``_num`` coercion rules (bool is rejected even though it is an int
-subclass), and the frozen dataclass contracts of :class:`Builtin`.
-"""
-
 import dataclasses
 from typing import Any
 
@@ -26,7 +17,6 @@ _ENV: dict[str, Any] = {}
 
 
 def _call(name: str, *args: Any) -> Any:
-    """Invoke a general-vocabulary builtin by name with an empty env."""
     builtins = {**CORE_BUILTINS, **ARITHMETIC_BUILTINS}
     return builtins[name].fn(_ENV, *args)
 
@@ -150,7 +140,6 @@ class TestContains:
 
 
 class TestGet:
-    """``get`` is total: it never raises, whatever the payload."""
 
     def test_present_key(self):
         assert _call("get", {"a": 1}, "a") == 1
@@ -181,7 +170,6 @@ class TestStr:
 
 
 class TestStringVocabulary:
-    """``split`` / ``join`` / ``substring`` — pure, strict on types."""
 
     def test_split(self):
         assert _call("split", "a,b,c", ",") == ["a", "b", "c"]
@@ -276,7 +264,6 @@ class TestArithmetic:
 
 
 class TestNumCoercion:
-    """``_num`` rejects bool (an int subclass) and every non-number."""
 
     @pytest.mark.parametrize("name", ["+", "-", "*", "/", "<", ">", "<=", ">="])
     def test_bool_is_not_a_number(self, name: str):

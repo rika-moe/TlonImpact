@@ -1,12 +1,3 @@
-"""Shared Docker client probing for the sandbox layer.
-
-Single source of truth for connecting to the Docker daemon, used by both
-``DockerRuntime`` (container lifecycle) and ``ContainerResourceMonitor``
-(resource ledger, issue #24). Extraction keeps the probe chain — env vars,
-then well-known socket paths — identical for every docker consumer, so a
-daemon connection problem is diagnosed in exactly one place.
-"""
-
 from pathlib import Path
 
 import docker
@@ -17,17 +8,6 @@ logger = get_logger(__name__)
 
 
 def create_docker_client() -> docker.DockerClient:
-    """Create a Docker client, trying multiple connection methods.
-
-    Supports:
-    - DOCKER_HOST env var (Colima, Docker Desktop, custom setups)
-    - Default Unix socket (/var/run/docker.sock)
-    - macOS Colima socket (~/.colima/default/docker.sock)
-    - macOS Docker Desktop socket (~/.docker/run/docker.sock)
-
-    Each probe failure is logged at debug level so a daemon connection
-    problem is diagnosable before the final raise.
-    """
     try:
         return docker.from_env()
     except Exception as e:

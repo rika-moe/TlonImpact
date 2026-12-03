@@ -1,5 +1,3 @@
-"""Member-owned persona contract shared by DSL and Tool."""
-
 from typing import Any
 
 from tlon.base.paths import TlonPaths
@@ -21,7 +19,6 @@ _STRING = {"type": "string"}
 
 
 def make_identity_operations(tlon_paths: TlonPaths | None, member_id: str) -> tuple[Operation, ...]:
-    """Bind private paths once; callers cannot choose another owner."""
 
     async def persona(context: CallContext, args: dict[str, Any]) -> dict[str, Any]:
         if tlon_paths is None:
@@ -57,5 +54,4 @@ def make_identity_operations(tlon_paths: TlonPaths | None, member_id: str) -> tu
 
 
 def identity_operation_definitions() -> tuple[Operation, ...]:
-    """Inspect contracts without touching member files."""
     return make_identity_operations(None, "")

@@ -1,39 +1,3 @@
-"""GitHub Adapter: GitHub webhook events as external mail (see
-docs/design/mail.md).
-
-The first external gateway of the "外部来信" mechanism (see
-docs/design/mail.md 「外部来信与信任面」), covering both directions:
-
-- **Ingress**: the REST endpoint ``POST /webhooks/github`` verifies the
-  HMAC signature and hands the decoded event here; the adapter maps
-  supported events onto one ``Mail`` from the real external address
-  ``notifications@github.com`` and submits it through PostOffice. Local
-  inbox copies commit before delivery events are published; every rendering
-  point marks the mail as untrusted external input.
-- **Egress**: ``initialize`` claims ``notifications@github.com`` for the
-  gateway member ``gateway:github`` in the ExternalGatewayRegistry, so
-  replies to that address resolve and land in the gateway mailbox (the
-  outbound audit trail); the adapter's ``MAIL_DELIVERED`` subscription
-  then posts the mail body as a GitHub issue/PR comment. Thread mapping
-  is "in-memory table + subject anchor fallback" (documented limits in
-  docs/design/mail.md); unmapped mail stays in the mailbox, logged, no
-  bounce, no retry.
-
-v1 ingress supports a fixed event mapping (no per-event routing
-configuration): ``issues`` (opened/assigned), ``issue_comment``
-(created), ``pull_request_review`` (submitted) and ``check_run``
-(completed with a failure/timed_out conclusion). Everything else —
-unknown event types, unsupported actions, malformed payloads — is
-skipped (returns None, logged); an unsupported delivery is acknowledged
-with 200 "ignored" so GitHub does not retry.
-
-Addressing: the configured ``recipient_id`` member when set, otherwise
-all known humans (``known_human_ids()``); with neither, the event is
-skipped with a warning. The issue/PR number goes into the subject
-(``[owner/repo]``) — the anchor the egress direction falls back to
-when its in-memory thread table has no entry (e.g. after a restart).
-"""
-
 import asyncio
 import re
 from collections.abc import Awaitable, Callable
@@ -73,7 +37,6 @@ HttpPost = Callable[[str, dict[str, str], dict[str, Any]], Awaitable[int]]
 
 
 async def _aiohttp_post(url: str, headers: dict[str, str], body: dict[str, Any]) -> int:
-    """Default egress transport: one short-lived session per call."""
     async with (
         aiohttp.ClientSession(timeout=_HTTP_TIMEOUT) as session,
         session.post(url, headers=headers, json=body) as response,
@@ -82,12 +45,10 @@ async def _aiohttp_post(url: str, headers: dict[str, str], body: dict[str, Any])
 
 
 def _str(value: Any) -> str:
-    """Best-effort string coercion for untrusted payload fields."""
     return value if isinstance(value, str) else ""
 
 
 def _excerpt(body: Any) -> str:
-    """Trim a payload body to a bounded excerpt."""
     text = _str(body).strip()
     if len(text) > _BODY_EXCERPT_CHARS:
         return text[:_BODY_EXCERPT_CHARS] + "…"
@@ -95,16 +56,6 @@ def _excerpt(body: Any) -> str:
 
 
 class GitHubAdapter(Device):
-    """Maps GitHub webhook events onto external mail, both directions.
-
-    A Device (not a managed Component): constructed at assembly time with
-    the event bus, the agent info provider (recipient existence check),
-    the paths resolver (known humans), the external gateway registry and
-    the egress configuration; ``initialize``/``shutdown`` are called by
-    the assembly site (serverapp). Ingress events arrive via the REST
-    endpoint calling ``receive``; egress is driven by the
-    ``MAIL_DELIVERED`` subscription ``initialize`` installs.
-    """
 
     def __init__(
         self,
@@ -117,21 +68,6 @@ class GitHubAdapter(Device):
         github_token: str | None = None,
         http_post: HttpPost | None = None,
     ):
-        """Initialize the GitHub adapter.
-
-        Args:
-            event_bus: Event bus to publish/subscribe on
-            agent_info_provider: Agent existence queries (recipient check)
-            gateway_registry: External address claim table; ``initialize``
-                claims ``notifications@github.com`` for ``gateway:github``
-            tlon_paths: Path resolver (known-humans enumeration)
-            recipient_id: Default recipient member id from settings;
-                None routes GitHub mail to all known humans
-            github_token: GitHub API token for egress comments; None or
-                empty disables egress only (ingress unaffected)
-            http_post: Egress HTTP injection point (tests); None uses
-                the default aiohttp implementation
-        """
         super().__init__(event_bus=event_bus, name="GitHubAdapter")
         self._agent_info = agent_info_provider
         self._registry = gateway_registry
@@ -143,27 +79,14 @@ class GitHubAdapter(Device):
         self._threads: dict[str, tuple[str, int]] = {}
 
     async def initialize(self) -> None:
-        """Claim the gateway address and subscribe to deliveries."""
         self._registry.claim(GITHUB_FROM_ADDRESS, GATEWAY_MEMBER_ID)
         self.subscribe(EventType.MAIL_DELIVERED, self._on_mail_delivered)
         logger.info("github_adapter_initialized", egress_enabled=bool(self._github_token))
 
     async def shutdown(self) -> None:
-        """Stop the adapter (the address claim is assembly-lifetime)."""
         self.unsubscribe_all()
 
     async def receive(self, event_type: str, payload: dict[str, Any]) -> Mail | None:
-        """Map one GitHub webhook event onto an incoming mail and publish it.
-
-        Args:
-            event_type: The ``X-GitHub-Event`` header value
-            payload: The decoded JSON delivery body
-
-        Returns:
-            The published mail, or None when the event was skipped
-            (unsupported type/action, malformed payload, no routable
-            recipient)
-        """
         mapped = self._map_event(event_type, payload)
         if mapped is None:
             return None
@@ -190,13 +113,6 @@ class GitHubAdapter(Device):
 
 
     async def _on_mail_delivered(self, event: Event) -> None:
-        """Post mail delivered to this gateway as a GitHub comment.
-
-        Errors never propagate: the bus isolates handler failures, but
-        the failure facts (mail id, target, status) must be logged here
-        — the mail itself stays in the gateway mailbox as the audit
-        trail, with no bounce and no retry (docs/design/mail.md).
-        """
         payload = event.payload
         if not isinstance(payload, dict) or payload.get("recipient") != GATEWAY_MEMBER_ID:
             return
@@ -235,12 +151,6 @@ class GitHubAdapter(Device):
         logger.info("github_egress_sent", mail_id=mail.id, repo=repo, number=number)
 
     def _thread_target(self, mail: Mail) -> tuple[str, int] | None:
-        """Map an outbound mail to ``(repo, issue number)``.
-
-        The in-memory thread table (keyed by ``in_reply_to``) wins; the
-        subject anchor is the fallback — it survives restarts as long as
-        the reply keeps the ``[owner/repo#N]`` subject.
-        """
         if mail.in_reply_to:
             hit = self._threads.get(mail.in_reply_to)
             if hit is not None:
@@ -249,7 +159,6 @@ class GitHubAdapter(Device):
 
     @staticmethod
     def _parse_anchor(subject: str | None) -> tuple[str, int] | None:
-        """Extract ``(repo, number)`` from a ``[owner/repo#N]`` subject."""
         if not subject:
             return None
         match = _ANCHOR_RE.search(subject)
@@ -259,7 +168,6 @@ class GitHubAdapter(Device):
 
 
     def _map_event(self, event_type: str, payload: dict[str, Any]) -> tuple[str, str] | None:
-        """Map an event to ``(subject, content)``; None = skip."""
         repository = payload.get("repository")
         repo = _str(repository.get("full_name")) if isinstance(repository, dict) else ""
         if not repo:
@@ -418,7 +326,6 @@ class GitHubAdapter(Device):
 
 
     def _recipient_addresses(self) -> list[str]:
-        """Route: configured recipient, else all known humans; [] = unroutable."""
         if self._recipient_id:
             if self._member_exists(self._recipient_id):
                 return [address_for_member(self._recipient_id)]
@@ -429,14 +336,12 @@ class GitHubAdapter(Device):
         ]
 
     def _member_exists(self, member_id: str) -> bool:
-        """Recipient existence: agent ids from the registry, humans from disk."""
         if member_id.startswith(HUMAN_ID_PREFIX):
             return member_id in self._post_office.store.known_human_ids()
         return member_id in self._agent_info.get_all_ids()
 
     @staticmethod
     def _user_login(obj: Any) -> Any:
-        """``obj["user"]["login"]`` with dict guards."""
         if not isinstance(obj, dict):
             return None
         user = obj.get("user")
@@ -454,7 +359,6 @@ class GitHubAdapter(Device):
 
     @staticmethod
     def _bad_payload(event_type: str, field: str) -> tuple[str, str] | None:
-        """Log a malformed payload; callers return its None right away."""
         logger.warning(
             "github_event_skipped", reason="bad_payload", event_type=event_type, field=field
         )
@@ -462,7 +366,6 @@ class GitHubAdapter(Device):
 
     @staticmethod
     def _content(lead: str, fields: list[tuple[str, str]], body: Any) -> str:
-        """Assemble the mail body: lead line, key fields, body excerpt."""
         lines = [lead, "这是 GitHub webhook 的外部来信。", ""]
         lines.extend(f"{label}: {value}" for label, value in fields if value)
         excerpt = _excerpt(body)

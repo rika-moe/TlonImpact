@@ -1,5 +1,3 @@
-"""Shared operation failures preserve the ToolExecutor tracing boundary."""
-
 import asyncio
 from typing import Any
 from unittest.mock import AsyncMock

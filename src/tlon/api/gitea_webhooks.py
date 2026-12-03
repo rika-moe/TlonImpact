@@ -1,5 +1,3 @@
-"""Durable signed Gitea notifications delivered through the ordinary post office."""
-
 import asyncio
 import hashlib
 import hmac
@@ -69,7 +67,6 @@ class GiteaWebhookCoordinator:
         self._status.update(state="unavailable", message=message)
 
     async def recover(self) -> None:
-        """Resume accepted mail even if Docker or callback startup is unavailable."""
         if not self._store.database.exists() or self._task is not None:
             return
         try:

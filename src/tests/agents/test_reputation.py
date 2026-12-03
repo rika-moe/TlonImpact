@@ -1,13 +1,3 @@
-"""Tests for the reputation derivation (agents/reputation.py,
-docs/design/mail.md).
-
-Reputation is derived, never stored: every number is recomputed from
-the society's mail files. Covered: endorsements given/received across
-members, (endorser, mail_id) dedup, the top-endorsed-mails ranking,
-the embedded mail-behavior summary, and the read-only discipline (a
-query never creates a mailbox).
-"""
-
 from pathlib import Path
 
 import pytest
@@ -55,8 +45,6 @@ def tlon_paths(tmp_path: Path) -> TlonPaths:
 
 
 async def _seed_society(tlon_paths: TlonPaths) -> None:
-    """a-001's mail m1 gets endorsed by b-002 (twice) and c-003;
-    a-001 endorses b-002's m2 once."""
     m1 = _mail("m1", TARGET_ADDR, [BOB_ADDR, CAROL_ADDR], subject="m1主题")
     await Mailbox(tlon_paths.mail_database_file(), TARGET).append_sent(m1)
     for member in (BOB, CAROL):

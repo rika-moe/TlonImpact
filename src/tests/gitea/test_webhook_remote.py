@@ -1,5 +1,3 @@
-"""Remote reconciliation changes only this instance callback and reads all participants."""
-
 from copy import deepcopy
 from typing import Any
 

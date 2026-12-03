@@ -1,5 +1,3 @@
-"""Pure publication policy in the shipped Lisp newspaper module."""
-
 from pathlib import Path
 from typing import Any
 

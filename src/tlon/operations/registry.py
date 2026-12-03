@@ -1,5 +1,3 @@
-"""Sample public registry reads through the shared invocation journal."""
-
 from typing import Any, Protocol
 
 from tlon.operations.core import CallContext, Operation
@@ -7,30 +5,21 @@ from tlon.operations.schema import OperationError
 
 
 class RegistryQueryPort(Protocol):
-    """Public registry read ports, bound by the member assembly."""
 
     def is_sleeping(self, agent_id: Any) -> bool:
-        """Whether the registry holds an explicit sleep intent."""
         ...
 
     def is_running(self, agent_id: Any) -> bool:
-        """Currently in the run table."""
         ...
 
     def is_lazy(self, agent_id: Any) -> bool:
-        """A member that can sleep / be drained: no boot handler.
-
-        Unified member model (ADR 0006): laziness is spec-derived (a
-        missing or unreadable spec also counts), never a birth marker."""
         ...
 
     def member_roster(self) -> str:
-        """Formatted public delivery directory, including offline members."""
         ...
 
 
 def make_registry_query_operations(host: RegistryQueryPort | None = None) -> tuple[Operation, ...]:
-    """Bind registry reads; each call uses named arguments and durable receipts."""
 
     def bound() -> RegistryQueryPort:
         if host is None:

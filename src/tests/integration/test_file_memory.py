@@ -1,5 +1,3 @@
-"""Private notes are optional ordinary tool effects, never automatic model input."""
-
 import asyncio
 import copy
 import json

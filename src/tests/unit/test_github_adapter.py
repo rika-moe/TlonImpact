@@ -1,16 +1,3 @@
-"""GitHubAdapter — GitHub webhook events as external mail ().
-
-Ingress: pins the v1 event mapping (issues opened/assigned, issue_comment
-created, pull_request_review submitted, check_run failure), the
-addressing rule (configured recipient → all known humans → skip), the
-real external sender address, and the skip-not-raise semantics for
-unsupported events and malformed payloads.
-
-Egress: pins the reply → GitHub comment flow — address claim at
-initialize, thread mapping (in-memory table + subject anchor fallback),
-and the log-only failure semantics (no bounce, no retry, never raise).
-"""
-
 import asyncio
 import threading
 from pathlib import Path
@@ -38,7 +25,6 @@ REPO = "alice/Tlon"
 
 
 class _AgentInfoStub(AgentInfoProvider):
-    """Read-only member enumeration for the adapter."""
 
     def __init__(self, agent_ids: list[str]):
         self._agents = {aid: AgentConfig(id=aid, name=aid) for aid in agent_ids}
@@ -69,7 +55,6 @@ async def _wait_for(predicate, timeout: float = 2.0) -> None:
 
 
 def _make_human(tmp_path: Path, username: str) -> None:
-    """A "known human" is a persistent mailbox directory on disk."""
     MailStore(TlonPaths(home=tmp_path).mail_database_file()).register_member(f"human:{username}")
 
 
@@ -313,7 +298,6 @@ class TestSkips:
 
 class TestAddressing:
     async def test_configured_recipient(self, bus, tmp_path):
-        """A configured agent recipient receives the mail, not the humans."""
         _make_human(tmp_path, "alice")
         adapter = _adapter(bus, tmp_path, agent_ids=["gu-yanxi"], recipient_id="gu-yanxi")
 
@@ -389,7 +373,6 @@ class TestAddressing:
 
 
 class _FakePost:
-    """Fake egress transport: records calls, returns a fixed status."""
 
     def __init__(self, status: int = 201, error: Exception | None = None):
         self.status = status
@@ -423,7 +406,6 @@ def _delivered_event(mail: Mail, recipient: str = GATEWAY_MEMBER_ID) -> Event:
 
 
 class TestEgress:
-    """Reply → GitHub comment (docs/design/mail.md, outbound direction)."""
 
     async def _inbound(self, bus: EventBus, adapter: GitHubAdapter) -> Mail:
         mail = await adapter.receive(
@@ -457,8 +439,6 @@ class TestEgress:
         await adapter.shutdown()
 
     async def test_subject_anchor_fallback(self, bus, tmp_path):
-        """No thread-table entry (e.g. after a restart): the subject's
-        [owner/repo#N] anchor still maps the reply to its GitHub object."""
         post = _FakePost()
         adapter = _adapter(bus, tmp_path, github_token="tok", http_post=post)
         await adapter.initialize()
@@ -473,8 +453,6 @@ class TestEgress:
         await adapter.shutdown()
 
     async def test_unmapped_reply_only_logged(self, bus, tmp_path):
-        """Neither table hit nor anchor: log and keep the mail in the
-        gateway mailbox (audit) — no post, no raise, no retry."""
         post = _FakePost()
         adapter = _adapter(bus, tmp_path, github_token="tok", http_post=post)
         await adapter.initialize()
@@ -487,7 +465,6 @@ class TestEgress:
         await adapter.shutdown()
 
     async def test_missing_token_skips_egress(self, bus, tmp_path):
-        """No GITHUB_TOKEN: egress disabled, ingress unaffected."""
         _make_human(tmp_path, "alice")
         post = _FakePost()
         adapter = _adapter(bus, tmp_path, github_token=None, http_post=post)

@@ -1,5 +1,3 @@
-"""Explicit prototype material reads and durable, advisory review receipts."""
-
 import hashlib
 import json
 import os
@@ -28,7 +26,6 @@ _VERDICTS = {"通过", "不通过", "弃权"}
 
 @contextmanager
 def staging_lock(tlon_paths: TlonPaths) -> Iterator[None]:
-    """Serialize material reads, human updates/decisions and review writes."""
     with directory_lock(tlon_paths.prototypes_staging_dir()):
         yield
 
@@ -88,7 +85,6 @@ def read_prototype(
     limit: int = 12000,
     digest: str | None = None,
 ) -> dict[str, Any]:
-    """Read a manifest or a bounded file page from one exact material version."""
     if type(offset) is not int or offset < 0 or type(limit) is not int or not 1 <= limit <= 12000:
         raise PrototypeError("offset must be nonnegative and limit must be between 1 and 12000")
     with staging_lock(tlon_paths):
@@ -196,7 +192,6 @@ def recover_prototype_review(
     call_id: str,
     tlon_paths: TlonPaths,
 ) -> dict[str, str] | None:
-    """Recover the original receipt even after human approval moved the package."""
     request = _request(name, digest, verdict, reason, reviewer_id, run_id, call_id)
     with staging_lock(tlon_paths):
         try:
@@ -225,7 +220,6 @@ def submit_prototype_review(
     call_id: str,
     tlon_paths: TlonPaths,
 ) -> dict[str, str]:
-    """Commit an opinion and its recovery receipt in one atomic file replacement."""
     request = _request(name, digest, verdict, reason, reviewer_id, run_id, call_id)
     with staging_lock(tlon_paths):
         directory = _directory(name, tlon_paths)

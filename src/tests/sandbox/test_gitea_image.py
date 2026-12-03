@@ -1,5 +1,3 @@
-"""Execution auth stays ephemeral and is restricted to the injected Git origin."""
-
 import io
 import os
 import subprocess

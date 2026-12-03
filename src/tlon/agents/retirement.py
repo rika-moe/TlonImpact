@@ -1,11 +1,3 @@
-"""Offline handover inventory after permanent member exit.
-
-AGENT_STOPPED triggers read-only inventory of unfinished tasks, unreplied
-threads and private note filenames. AGENT_RETIRED publishes the inventory without
-running the dead member's model or sending any mail. Administrative deletion
-has no archive to inspect and is skipped. Historical records remain unchanged.
-"""
-
 import os
 from datetime import UTC, datetime
 from pathlib import Path
@@ -26,7 +18,6 @@ logger = get_logger(__name__)
 
 
 def _parse_timestamp(value: str) -> datetime | None:
-    """Parse a Mail timestamp; naive values read as UTC, junk as None."""
     try:
         ts = datetime.fromisoformat(value)
     except ValueError:
@@ -37,7 +28,6 @@ def _parse_timestamp(value: str) -> datetime | None:
 
 
 class RetirementCeremony(Component, Device):
-    """System archive inventory; never resumes or impersonates the dead member."""
 
     def __init__(self, event_bus: EventBus, tlon_paths: TlonPaths) -> None:
         Component.__init__(self, name="RetirementCeremony")
@@ -45,25 +35,16 @@ class RetirementCeremony(Component, Device):
         self._paths = tlon_paths
 
     async def initialize(self) -> None:
-        """Start the ceremony by subscribing to AGENT_STOPPED."""
         self.subscribe(EventType.AGENT_STOPPED, self._on_agent_stopped)
         self._initialized = True
         logger.info("retirement_ceremony_initialized")
 
     async def shutdown(self) -> None:
-        """Stop the ceremony by unsubscribing from the bus."""
         self.unsubscribe_all()
         self._initialized = False
         logger.info("retirement_ceremony_shutdown")
 
     async def _on_agent_stopped(self, event: Event) -> None:
-        """Hold one stopped member's ceremony; never raised failures.
-
-        Administrative removal is not retirement: ``removed=True`` in the
-        payload (AgentRegistry.remove_member) means the member's home was
-        already deleted, so there is no archive to inventory — the whole
-        ceremony is skipped (no inventory or AGENT_RETIRED).
-        """
         agent_id = ""
         stopped_by = ""
         removed = False
@@ -83,7 +64,6 @@ class RetirementCeremony(Component, Device):
             logger.warning("retirement_ceremony_failed", agent_id=agent_id, error=str(e))
 
     async def _hold_ceremony(self, agent_id: str, stopped_by: str) -> None:
-        """Read the archive and publish its handover inventory."""
         config = yaml_load_file(self._paths.agent_config_file(agent_id))
         name = config.name if config is not None else agent_id
 
@@ -113,16 +93,11 @@ class RetirementCeremony(Component, Device):
 
 
     def _open_tasks(self, agent_id: str) -> list[str]:
-        """Unfinished task titles (todo/doing/paused) from the archive."""
         tasks = TaskManager(agent_id, self._paths)
         tasks.load()
         return [t.title for t in tasks.list_tasks() if t.status != TaskStatus.DONE]
 
     async def _open_threads(self, agent_id: str) -> list[dict[str, str]]:
-        """Unreplied inbox threads: the thread's last inbox mail is from
-        someone else and the retiree's sent file holds no later reply in
-        that thread (the mirror image of the orphan-mail scan, which
-        finds "I wrote and nobody answered")."""
         mailbox = Mailbox(self._paths.mail_database_file(), agent_id)
         own_address = address_for_member(agent_id)
 
@@ -156,7 +131,6 @@ class RetirementCeremony(Component, Device):
         return open_threads
 
     def _memory_files(self, agent_id: str) -> list[str]:
-        """List existing private notes without reading them or following symlinks."""
         workspace = self._paths.agent_workspace_dir(agent_id)
         notes = workspace / "memory"
         if workspace.is_symlink() or notes.is_symlink() or not notes.is_dir():

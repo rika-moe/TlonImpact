@@ -1,5 +1,3 @@
-"""Portable path ownership, authenticated duplicate launch, and real control lifecycle."""
-
 from __future__ import annotations
 
 import asyncio
@@ -309,7 +307,7 @@ def test_native_tray_dispatch_and_cleanup(
     watchdog = threading.Timer(5, worker.stop)
     watchdog.start()
     try:
-        tray.run(worker)  # type: ignore[arg-type] -- a deterministic worker for the native UI boundary.
+        tray.run(worker)  # type: ignore[arg-type]
     finally:
         watchdog.cancel()
     assert worker.joined

@@ -1,25 +1,3 @@
-"""Spawn budget and derivation logic (split from agent_registry).
-
-``SpawnManager`` owns the stage-6b spawn budget (global activation cap,
-spawn depth, per-run quota) and executes the two member-derivation
-flows: ``spawn_member`` (prototype instantiation under the budget) and
-``adopt_agent`` (hot adoption of an out-of-process creation).
-
-Of the three budgets, only the per-(spawner, run) quota is a ledger,
-and it is persisted (``TlonPaths.spawn_quota_ledger_file``, atomic
-replace): program runs survive a restart via journal replay
-(ADR 0007), so a memory-only quota would let a spawner refill its quota
-by restarting. The activation cap is a runtime fact (the run table is
-empty after a restart — persisting it would import dead members'
-activations) and the spawn depth derives from lineage already persisted
-in each member's ``agent.yaml`` (``spawn_depth``).
-
-The registry is constructor-injected and used for the run table,
-registration, and assembly callbacks; the import direction stays
-one-directional (agent_registry → spawn, the back-reference is a type
-annotation only).
-"""
-
 import json
 import os
 from pathlib import Path
@@ -42,11 +20,6 @@ logger = get_logger(__name__)
 
 
 class SpawnManager:
-    """Spawn budget ledger + spawn/adopt execution for a registry.
-
-    Created and owned by ``AgentRegistry``; the registry's public
-    ``spawn_member`` / ``adopt_agent`` delegate here.
-    """
 
     def __init__(
         self,
@@ -63,21 +36,9 @@ class SpawnManager:
         self._quota: dict[tuple[str, str], int] = self._load_ledger()
 
     def reset(self) -> None:
-        """Zero the in-memory quota ledger (registry shutdown).
-
-        The persisted ledger file is deliberately left in place: the
-        quota must survive a process restart or the anti-runaway cap
-        would reset with it.
-        """
         self._quota.clear()
 
     def _load_ledger(self) -> dict[tuple[str, str], int]:
-        """Load the persisted quota ledger.
-
-        A missing file is the normal first-run state. Corrupt data (bad
-        JSON, wrong shape, malformed entries) warns and starts empty —
-        a broken ledger must never block the server from booting.
-        """
         path = self._ledger_path
         if not path.exists():
             return {}
@@ -104,11 +65,6 @@ class SpawnManager:
         return quota
 
     def _save_ledger(self) -> None:
-        """Persist the quota ledger (atomic replace: temp file + rename).
-
-        A failed save logs and leaves the in-memory ledger authoritative
-        for this process — the cap still holds until the next restart.
-        """
         entries = [
             {"spawner": spawner, "run": run, "count": count}
             for (spawner, run), count in sorted(self._quota.items())
@@ -132,43 +88,6 @@ class SpawnManager:
         run_id: str,
         params: dict[str, Any] | None = None,
     ) -> AgentConfig:
-        """Spawn a new member from a prototype and start it immediately.
-
-        Unified member model (ADR 0006): a spawned member is a member like
-        any other — laziness/boot membership derive from the prototype's
-        spec, and its home directory is never deleted (retirement
-        archives, members only sleep). Lineage is kept for audit:
-        ``spawned_by`` / ``spawn_depth`` / ``prototype``.
-
-        Pipeline: budget checks -> id generation -> ``instantiate()``
-        (writes persona + behavior + agent.yaml to disk) -> lineage fields
-        -> ``reload_agent`` so the config is visible to the provider ->
-        ``register`` + ``_start_agent`` -> ``AGENT_SPAWNED`` event.
-
-        Permissions cannot escalate: the only source is the prototype
-        library (trusted, Tlon-prebuilt or user-installed), and the
-        behavior file is copied verbatim — a spec is total, so there is
-        nothing to override and a spawner cannot grant capabilities beyond
-        the prototype.
-
-        Orphan policy (reparent, not kill): the member is registered
-        independently of its spawner; when the spawner sleeps or stops,
-        the member keeps running and is reclaimed by its own idle policy.
-
-        Args:
-            prototype: prototype directory name under ~/.tlon/prototypes/
-            name: display name of the new member
-            spawner_id: id of the agent requesting the spawn (audit + depth)
-            run_id: nonempty program run identifier owning the spawn quota
-
-        Returns:
-            The new member's AgentConfig (with lineage fields).
-
-        Raises:
-            SpawnRejectedError: a budget cap was hit (see ``.reason``)
-            PrototypeError: prototype missing, or the spawner declares no
-                model for the child to inherit (ADR 0016)
-        """
         if not isinstance(run_id, str) or not run_id.strip():
             self._reject_spawn(
                 "invalid_run",
@@ -301,7 +220,6 @@ class SpawnManager:
         prototype: str,
         detail: str,
     ) -> NoReturn:
-        """Log and raise a budget rejection (single funnel for audit)."""
         logger.warning(
             "spawn_rejected",
             reason=reason,
@@ -313,26 +231,6 @@ class SpawnManager:
         raise SpawnRejectedError(reason, f"spawn rejected ({reason}): {detail}")
 
     async def adopt_agent(self, agent_id: str) -> str:
-        """Adopt an agent created out-of-process (WebUI/ops), no restart.
-
-        External tools write ``agent.yaml`` directly; this makes the running
-        server pick the new agent up: the provider reloads the config, the
-        agent is registered, and non-lazy agents are started immediately
-        (same assembly path as boot/spawn). A lazy agent is registered only
-        and wakes on its first mail, same as at boot.
-
-        Args:
-            agent_id: id of the agent to adopt
-
-        Returns:
-            One of "already-known" (running or registered — not (re)started
-            here, but the config IS reloaded from disk: the agent.yaml may
-            have been edited out-of-process, e.g. a WebUI member edit, and
-            the next start must assemble the fresh config rather than the
-            stale provider cache), "config-not-found" (no agent.yaml on
-            disk), "registered-lazy", "started", "start-failed"
-            (``agent_start_failed`` already logged by ``_start_agent``).
-        """
         registry = self._registry
         if agent_id in registry._agents or agent_id in registry._registered_ids:
             await registry._agent_info.reload_agent(agent_id)

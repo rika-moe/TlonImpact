@@ -1,5 +1,3 @@
-"""One member-bound model boundary for ordinary programs."""
-
 import asyncio
 import json
 import time
@@ -32,7 +30,6 @@ class ModelClient(Protocol):
 
 
 def response_data(response: LLMResponse) -> dict[str, Any]:
-    """Public program representation; never erase a tool-only response's null content."""
     return {
         "content": response.content,
         "tool_calls": [
@@ -159,7 +156,6 @@ class ModelService:
     async def recover(
         self, scope: ExecutionScope, arguments: dict[str, Any], call_id: str
     ) -> InvocationOutcome | None:
-        """Read only: bridge a committed model result to a missing outer receipt."""
         state = await asyncio.to_thread(
             scope.store.lookup_model_path, scope.root_id, (*scope.path, "model:0")
         )

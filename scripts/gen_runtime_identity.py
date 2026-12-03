@@ -1,5 +1,3 @@
-"""Generate/check the packaged fingerprint of the locked dependency resolution."""
-
 import argparse
 import hashlib
 from pathlib import Path
@@ -9,15 +7,12 @@ TARGET = ROOT / "src/tlon/base/_locked_dependencies.py"
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="Generate the locked dependency fingerprint.")
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     lock_text = (ROOT / "uv.lock").read_text(encoding="utf-8")
     digest = hashlib.sha256(lock_text.encode("utf-8")).hexdigest()
-    expected = (
-        '\"\"\"Generated from uv.lock by scripts/gen_runtime_identity.py; do not edit.\"\"\"\n\n'
-        f'LOCK_DIGEST = "{digest}"\n'
-    )
+    expected = f'LOCK_DIGEST = "{digest}"\n'
     if args.check:
         if not TARGET.exists() or TARGET.read_text(encoding="utf-8") != expected:
             raise SystemExit("Runtime dependency fingerprint is stale; run scripts/gen_runtime_identity.py")

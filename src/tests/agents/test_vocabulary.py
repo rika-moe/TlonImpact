@@ -1,14 +1,3 @@
-"""tlon's DSL domain vocabulary (``tlon/agents/vocabulary.py``, ADR 0018 修订).
-
-The host layer over the tlosure language core: the mail predicates
-(reading explicit mail records and a supplied ``self.address``),
-the action family and the unified member registry
-(:func:`make_member_builtins`), host query injection
-(:class:`ScriptHostQueries`), and the action-position static gate
-(:func:`validate_member_actions`, ADR 0021). The pure language semantics
-are tested in ``src/tests/tlosure/test_eval.py``.
-"""
-
 import pytest
 
 from tlon.agents.vocabulary import (
@@ -31,7 +20,6 @@ def _mail(
 
 
 class TestMailPredicates:
-    """Mail predicates receive explicit materialized mail records."""
 
     def _env(self, msg: Mail | None) -> dict:
         return {"msg": msg.to_dict() if msg else None, "self": {"address": "me@tlon.internal"}}
@@ -95,7 +83,6 @@ class TestMailPredicates:
 
 
 def test_registry_reads_are_operation_placeholders() -> None:
-    """Queries have one named input map and require ordinary async dispatch."""
     assert not _BUILTINS["member-roster"].pure
     with pytest.raises(EvalError, match="Operation unavailable"):
         eval_form(loads("(member-roster {})"), {}, _BUILTINS)

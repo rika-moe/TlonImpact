@@ -1,5 +1,3 @@
-"""Shell domain retains per-member tasks and projects structured failures."""
-
 import asyncio
 from unittest.mock import AsyncMock
 

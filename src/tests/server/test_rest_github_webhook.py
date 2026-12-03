@@ -1,17 +1,3 @@
-"""Unit tests for the REST POST /webhooks/github endpoint
-(docs/design/mail.md).
-
-No HTTP server is started: handle_github_webhook is called directly with
-a stub request (raw body + headers), against a stub GitHubAdapter behind
-the events facade.
-
-Covers:
-- Valid signature + mapped event: 202 accepted, adapter called
-- Valid signature + skipped event: 200 ignored
-- Bad or missing signature: 401, adapter never called
-- Missing event header / invalid JSON: 400
-"""
-
 import hashlib
 import hmac
 import json
@@ -27,7 +13,6 @@ SECRET = "test-secret"
 
 
 class StubRequest:
-    """Minimal stand-in for aiohttp.web.Request (raw body + headers)."""
 
     def __init__(self, body: bytes, headers: dict[str, str] | None = None):
         self._body = body
@@ -38,7 +23,6 @@ class StubRequest:
 
 
 class StubGitHubAdapter:
-    """Records receive() calls; returns a fixed mail or None (skip)."""
 
     def __init__(self, mail: Mail | None):
         self._mail = mail
@@ -118,7 +102,6 @@ class TestSignature:
         assert adapter.calls == []
 
     async def test_signature_covers_raw_body(self):
-        """The HMAC runs over the raw bytes, not the re-serialized JSON."""
         adapter = StubGitHubAdapter(_accepted_mail())
         body = b'{ "weird" :  "spacing" }'
         request = StubRequest(
@@ -169,7 +152,6 @@ class TestDelivery:
         assert adapter.calls == []
 
     async def test_unconfigured_returns_503(self):
-        """Defensive guard: the route is not registered in this state."""
         request = _request("issues", {})
 
         response = await _handler(None).handle_github_webhook(request)  # type: ignore[arg-type]

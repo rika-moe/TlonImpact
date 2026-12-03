@@ -1,9 +1,3 @@
-"""Trace storage implementation for Tlon.
-
-Read-only query interface over the per-trace JSONL files written by the
-OpenTelemetry JsonlSpanExporter (see ``otel.py`` / ``jsonl_exporter.py``).
-"""
-
 import asyncio
 import json
 from abc import ABC, abstractmethod
@@ -19,20 +13,6 @@ logger = get_logger(__name__)
 
 @dataclass
 class SpanRecord:
-    """A span within a trace representing a single operation.
-
-    Attributes:
-        span_id: Unique span identifier
-        trace_id: Parent trace identifier
-        parent_span_id: Parent span identifier (for nested spans)
-        name: Span name (operation name)
-        start_time: When the span started
-        end_time: When the span ended (None if still open)
-        source: Component that created this span
-        event_type: Type of event this span represents
-        payload: Additional span data
-        metadata: Additional metadata
-    """
 
     span_id: str
     trace_id: str
@@ -46,7 +26,6 @@ class SpanRecord:
     metadata: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        """Convert span to dictionary."""
         result: dict[str, Any] = {
             "span_id": self.span_id,
             "trace_id": self.trace_id,
@@ -69,7 +48,6 @@ class SpanRecord:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "SpanRecord":
-        """Create span from dictionary."""
         return cls(
             span_id=data["span_id"],
             trace_id=data["trace_id"],
@@ -86,18 +64,6 @@ class SpanRecord:
 
 @dataclass
 class TraceRecord:
-    """A complete trace record containing all spans.
-
-    Attributes:
-        trace_id: Unique trace identifier
-        root_span_id: ID of the root span
-        start_time: When the trace started
-        end_time: When the trace ended
-        source: Component that initiated the trace
-        name: Trace name/description
-        spans: List of spans in this trace
-        metadata: Additional trace metadata
-    """
 
     trace_id: str
     root_span_id: str
@@ -109,7 +75,6 @@ class TraceRecord:
     metadata: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        """Convert trace to dictionary."""
         result: dict[str, Any] = {
             "trace_id": self.trace_id,
             "root_span_id": self.root_span_id,
@@ -126,11 +91,6 @@ class TraceRecord:
         return result
 
     def get_span_tree(self) -> dict[str, Any]:
-        """Get spans as a hierarchical tree structure.
-
-        Returns:
-            Tree structure with nested children
-        """
         span_map = {span.span_id: span.to_dict() for span in self.spans}
         for span_dict in span_map.values():
             span_dict["children"] = []
@@ -147,66 +107,28 @@ class TraceRecord:
 
 
 class TraceStore(ABC):
-    """Abstract base class for trace storage (read-only).
-
-    Spans are written by the OpenTelemetry pipeline; implementations only
-    need to load and list persisted traces.
-    """
 
     @abstractmethod
     async def get_trace(self, trace_id: str) -> TraceRecord | None:
-        """Get a trace by ID.
-
-        Args:
-            trace_id: Trace identifier
-
-        Returns:
-            Trace record or None if not found
-        """
         pass
 
     @abstractmethod
     async def list_traces(
         self, limit: int = 100, before: datetime | None = None, source: str | None = None
     ) -> list[TraceRecord]:
-        """List traces with optional filtering.
-
-        Args:
-            limit: Maximum number of traces
-            before: Only return traces before this time
-            source: Filter by source
-
-        Returns:
-            List of trace records
-        """
         pass
 
 
 class FileTraceStore(TraceStore):
-    """Read-only file-based trace storage using JSONL format.
-
-    Each trace lives in a file named trace-{trace_id}.jsonl, written by the
-    OTel JsonlSpanExporter; this class only loads and lists them.
-
-    Attributes:
-        data_dir: Directory for trace files
-    """
 
     def __init__(self, data_dir: Path):
-        """Initialize file trace store.
-
-        Args:
-            data_dir: Directory to store trace files
-        """
         self.data_dir = data_dir
         self.data_dir.mkdir(parents=True, exist_ok=True)
 
     def _get_trace_file(self, trace_id: str) -> Path:
-        """Get the file path for a trace."""
         return self.data_dir / f"trace-{trace_id}.jsonl"
 
     def _load_trace_from_file(self, file_path: Path) -> TraceRecord | None:
-        """Load a trace from a JSONL file (runs in thread pool)."""
         trace = None
         spans: dict[str, SpanRecord] = {}
 
@@ -257,7 +179,6 @@ class FileTraceStore(TraceStore):
         return trace
 
     async def get_trace(self, trace_id: str) -> TraceRecord | None:
-        """Get a trace by loading from file."""
         file_path = self._get_trace_file(trace_id)
         if not file_path.exists():
             return None
@@ -266,7 +187,6 @@ class FileTraceStore(TraceStore):
     async def list_traces(
         self, limit: int = 100, before: datetime | None = None, source: str | None = None
     ) -> list[TraceRecord]:
-        """List traces from files."""
         traces = []
 
         for file_path in self.data_dir.glob("trace-*.jsonl"):

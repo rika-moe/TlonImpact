@@ -5,7 +5,6 @@ import type { MailItem } from "../src/types";
 
 type FetchCall = { url: string; init?: RequestInit };
 
-/** Stub global fetch, recording calls and answering with `status`/`body`. */
 function stubFetch(status: number, body: unknown = {}): FetchCall[] {
   const calls: FetchCall[] = [];
   globalThis.fetch = (async (url: unknown, init?: RequestInit) => {
@@ -27,7 +26,6 @@ function mail(id: string): MailItem {
     thread_id: "t1",
     forward_of: null,
     timestamp: "2026-10-07T09:00:00+00:00",
-    // No read flag: the observer endpoint never carries one.
   };
 }
 

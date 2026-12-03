@@ -1,12 +1,3 @@
-"""Staging-area write gate (stage 4a trust gate).
-
-``write_staging_prototype`` validates before anything touches disk: EDN
-parse + ``MemberSpec.from_edn`` + the single ``validate_member_spec``
-validator (host-less registry — Adam's host predicates must not pass).
-Also covers the ``prototype-staging-list`` tool (): the staging
-proposals an agent's digest can surface as pending human decisions.
-"""
-
 from pathlib import Path
 
 import pytest
@@ -45,8 +36,6 @@ class TestWriteStagingValidation:
         assert not p.prototypes_staging_dir().exists()
 
     def test_invalid_execution_level_rejected(self, tmp_path):
-        """The write gate inherits the spec grammar: an illegal
-        ``:execution/:level`` fails validation before anything hits disk."""
         p = TlonPaths(home=tmp_path)
         with pytest.raises(PrototypeError, match=":execution/:level"):
             write_staging_prototype(
@@ -70,8 +59,6 @@ VALID_SPEC = "{:version 2 :handlers {:mail-delivered work.fixturec9a1e4ca/handle
 
 
 class TestListStagingPrototypesTool:
-    """prototype-staging-list (): untrusted proposals awaiting the
-    human trust decision, listed with author for audit."""
 
     async def test_lists_staged_proposals(self, tmp_path):
         p = TlonPaths(home=tmp_path)
@@ -112,10 +99,6 @@ class TestListStagingPrototypesTool:
 
 
 class TestStagingLineageFields:
-    """write_staging_prototype lineage fields (docs/design/prototypes.md):
-    :parent links a
-    proposal to the prototype it derives from; :generation is derived
-    server-side as the parent's + 1."""
 
     def test_root_proposal_defaults(self, tmp_path):
         p = TlonPaths(home=tmp_path)
@@ -197,9 +180,6 @@ class TestStagingLineageFields:
 
 
 class TestWritePrototypeToolLessons:
-    """prototype-write passes the optional ``lessons`` parameter through to
-    the staging writer (docs/design/prototypes.md): the prototype lands
-    with LESSONS.md."""
 
     async def test_lessons_passthrough(self, tmp_path):
         p = TlonPaths(home=tmp_path)

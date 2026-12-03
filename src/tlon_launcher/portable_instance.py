@@ -1,5 +1,3 @@
-"""Single-data-directory ownership and authenticated loopback control."""
-
 from __future__ import annotations
 
 import hashlib
@@ -22,7 +20,6 @@ def signature(secret: str, payload: dict[str, Any]) -> str:
 
 
 class InstanceLease:
-    """The OS releases the lock after crashes; only its owner replaces stale state."""
 
     def __init__(self, control: Path) -> None:
         self.state_path = control / "instance.json"
@@ -60,7 +57,6 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def request_existing(data: Path, action: str = "status", *, timeout: float = 15) -> dict[str, Any]:
-    """Never send a secret or accept an unauthenticated listener as our instance."""
     deadline = time.monotonic() + timeout
     last_error: Exception | None = None
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())

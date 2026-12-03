@@ -1,5 +1,3 @@
-"""The existing reading consumers see module runs without stage execution."""
-
 from pathlib import Path
 
 from tlon.agents.context_builder import _render_thread_recap

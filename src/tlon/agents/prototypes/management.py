@@ -1,5 +1,3 @@
-"""Trusted-library management: human-authored create / update / delete."""
-
 import shutil
 from typing import Any
 
@@ -41,32 +39,6 @@ def write_trusted_prototype(
     modules: dict[str, str] | None = None,
     tlon_paths: TlonPaths,
 ) -> PrototypeInfo:
-    """Write a human-authored prototype directly into the trusted library.
-
-    Handwritten implies trusted (the same rule the metadata reader encodes):
-    the metadata is written with ``:trusted true`` and no ``:author``.
-    Validation happens **before** anything touches disk — the same
-    chain as the staging gate. Lineage fields (see
-    docs/design/prototypes.md) work exactly as in the staging write path.
-
-    Args:
-        behavior_edn: raw EDN text of the unified behavior spec
-        display_name: required non-empty behavior label; does not assign a profession
-        description: human-facing description
-        parent: name of the prototype this one derives from (must exist in
-            either area; None = a new root)
-        proposal_note: free-text description of this generation's change
-        lessons: lessons text (see docs/design/prototypes.md), written as
-            ``LESSONS.md`` (None = the prototype carries no lessons file)
-        tlon_paths: path resolver for the target layout
-
-    Returns:
-        Metadata of the created prototype (``trusted=True``).
-
-    Raises:
-        PrototypeError: empty behavior label, generated ID conflict, unknown parent, or spec
-            failed validation (nothing is written in any case)
-    """
     p = tlon_paths
     _validate_display_name(display_name)
     generation = _resolve_parent_generation(parent, p) if parent is not None else 1
@@ -111,36 +83,6 @@ def update_prototype(
     staging: bool = False,
     tlon_paths: TlonPaths,
 ) -> PrototypeInfo:
-    """Update metadata while preserving the immutable approved source package.
-
-    Author a new prototype to change behavior or modules. The metadata rewrite preserves
-    the existing ``:trusted``/``:author`` fields (only the explicitly
-    provided fields change). Lineage (see docs/design/prototypes.md):
-    providing ``parent`` re-links the prototype and re-derives its
-    ``:generation`` server-side; ``proposal_note`` records what a
-    generation changes.
-
-    Args:
-        name: prototype directory name
-        display_name: new display name (None = keep)
-        description: new description (None = keep)
-        behavior_edn: source replacement request, rejected; create a derived prototype
-        parent: new lineage parent (None = keep; must exist in either area)
-        proposal_note: new change note (None = keep)
-        lessons: new lessons text, rewritten as ``LESSONS.md``
-            (None = keep)
-        staging: update in the staging area instead of the trusted library
-            (metadata and lessons only, before human approval)
-        tlon_paths: path resolver for the target layout
-
-    Returns:
-        Metadata of the updated prototype.
-
-    Raises:
-        PrototypeError: invalid name, prototype not found, unknown parent,
-            nothing to update, or the new behavior failed validation
-            (nothing is written in the last cases)
-    """
     with staging_lock(tlon_paths):
         p = tlon_paths
         _validate_name(name)
@@ -219,16 +161,6 @@ def update_prototype(
 
 
 def delete_prototype(name: str, tlon_paths: TlonPaths) -> None:
-    """Delete a prototype from the trusted library.
-
-    Deleting a staged prototype is the existing ``reject_prototype``; this
-    is the trusted-library counterpart. Path-injection guard: the name
-    must pass the charset check and resolve strictly inside the library
-    root.
-
-    Raises:
-        PrototypeError: invalid name or no trusted prototype under that name
-    """
     p = tlon_paths
     _validate_name(name)
     library_root = p.prototypes_dir().resolve()

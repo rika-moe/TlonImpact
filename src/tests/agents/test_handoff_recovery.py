@@ -1,5 +1,3 @@
-"""Source-defined boundary handoff reuses the root's committed model receipt and budget."""
-
 import asyncio
 from pathlib import Path
 from typing import Any

@@ -1,5 +1,3 @@
-"""Model Tool projection of the shared operation executor."""
-
 from typing import Any
 
 from tlon.operations.core import CallContext, Effect, OperationExecutor
@@ -8,7 +6,6 @@ from tlon.tools.base import ToolResult
 
 
 class OperationTool:
-    """Protocol projection; definitions and execution use the operation authority."""
 
     def __init__(self, executor: OperationExecutor, name: str) -> None:
         self._executor = executor

@@ -1,5 +1,3 @@
-"""Member write admission preserves replay and separates task ownership from roots."""
-
 import asyncio
 import time
 from dataclasses import replace

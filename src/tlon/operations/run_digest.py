@@ -1,5 +1,3 @@
-"""Bounded rendering of member run journal events."""
-
 import json
 from typing import Any
 
@@ -10,19 +8,11 @@ _TOTAL_MAX = 12_000
 
 
 def _clip(text: str, limit: int) -> str:
-    """Clip text to ``limit`` chars, marking the truncation."""
     text = text.strip()
     return text if len(text) <= limit else text[:limit] + "…"
 
 
 def render_run_digest(events: list[dict[str, Any]]) -> str:
-    """Render one run's journal events as a bounded readable digest.
-
-    Contents: the wake trigger text, the end reason, every LLM reply in
-    order, and a per-name tool-call count — the same event vocabulary as
-    the run-recap renderer, but exhaustive over the run instead of
-    a one-run recap.
-    """
     trigger = ""
     end_reason = ""
     source = ""

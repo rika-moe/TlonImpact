@@ -1,5 +1,3 @@
-"""Persistent identity for the single local WebUI operator (ADR 0033)."""
-
 import json
 import os
 import re
@@ -11,7 +9,6 @@ _RESERVED = frozenset({"postmaster", "adam"})
 
 
 def validate_username(username: object) -> str:
-    """Validate an address local part without silently changing its identity."""
     if not isinstance(username, str) or _USERNAME.fullmatch(username) is None:
         raise ValueError(
             "Use 1–64 ASCII letters, numbers, dots, underscores or hyphens; start with a letter or number"
@@ -22,7 +19,6 @@ def validate_username(username: object) -> str:
 
 
 class LocalIdentity:
-    """An explicitly injected identity file; initialization is atomic and exclusive."""
 
     def __init__(self, path: Path):
         self._path = path
@@ -52,13 +48,11 @@ class LocalIdentity:
         return f"{self._username}@tlon.internal" if self._username is not None else None
 
     def require_username(self) -> str:
-        """Return the initialized username; API middleware guards this invariant."""
         if self._username is None:
             raise RuntimeError("WebUI identity has not been initialized")
         return self._username
 
     def initialize(self, username: str) -> None:
-        """Publish a complete file exactly once, including across server processes."""
         username = validate_username(username)
         if self._username is not None:
             raise FileExistsError("WebUI identity already initialized")

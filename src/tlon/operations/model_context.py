@@ -1,5 +1,3 @@
-"""Read the frozen model window and estimate the complete request without sampling."""
-
 import asyncio
 from typing import Any
 

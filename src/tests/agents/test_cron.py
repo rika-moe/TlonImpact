@@ -1,5 +1,3 @@
-"""Declared cron mails preserve static content and isolate delivery failures."""
-
 import asyncio
 import threading
 from collections.abc import AsyncIterator, Callable
@@ -25,7 +23,6 @@ REPORTER_ID = "newspaper"
 
 
 class _AgentInfoStub(AgentInfoProvider):
-    """Read-only member enumeration for the scheduler."""
 
     def __init__(self, agent_ids: list[str]) -> None:
         self._agents = {aid: AgentConfig(id=aid, name=aid) for aid in agent_ids}
@@ -70,7 +67,6 @@ def _scheduler(
 
 
 def _make_human(tmp_path: Path, username: str) -> None:
-    """A "known human" is registered in the persistent mail store."""
     MailStore(TlonPaths(home=tmp_path).mail_database_file()).register_member(f"human:{username}")
 
 

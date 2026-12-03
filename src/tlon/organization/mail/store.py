@@ -1,5 +1,3 @@
-"""Transactional authority for mail; notifications are deliberately separate."""
-
 import json
 import sqlite3
 import threading
@@ -20,11 +18,10 @@ class MailPage(TypedDict):
 
 
 class IdempotencyConflict(ValueError):  # noqa: N818
-    """A request key was reused for different content."""
+    pass
 
 
 class RetiredRecipients(ValueError):  # noqa: N818
-    """One or more recipients retired before the transaction committed."""
 
     def __init__(self, member_ids: list[str]) -> None:
         self.member_ids = member_ids
@@ -105,7 +102,6 @@ class MailStore:
         self.database = database
 
     def initialize(self) -> None:
-        """Create the complete schema atomically before accepting service traffic."""
         with _INITIALIZE_LOCK:
             self.database.parent.mkdir(parents=True, exist_ok=True)
             connection = sqlite3.connect(self.database, timeout=30)
@@ -119,7 +115,6 @@ class MailStore:
                 connection.close()
 
     def _initialized(self) -> bool:
-        """An existing file is not visible as a mailbox until schema commit."""
         if not self.database.exists():
             return False
         with self._connection(write=False) as connection:
@@ -376,7 +371,6 @@ class MailStore:
         *,
         include_read: bool = False,
     ) -> MailPage:
-        """Read a stable chronological page and recipient state in one snapshot."""
         if limit <= 0:
             raise ValueError("limit must be positive")
         if not self._initialized():
@@ -425,7 +419,6 @@ class MailStore:
         mail_id: str | None = None,
         thread_id: str | None = None,
     ) -> list[str]:
-        """Change only incoming relations, atomically for the entire thread."""
         if (mail_id is None) == (thread_id is None):
             raise ValueError("Exactly one of mail_id and thread_id is required")
         if not self._initialized():
@@ -448,7 +441,6 @@ class MailStore:
             return mail_ids
 
     def unread_member_ids(self) -> list[str]:
-        """Recovery scan of active mailboxes, without loading message bodies."""
         if not self._initialized():
             return []
         with self._connection(write=False) as connection:

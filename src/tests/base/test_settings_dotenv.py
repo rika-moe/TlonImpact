@@ -1,14 +1,3 @@
-"""Tests for load_process_env / Settings.from_env semantics.
-
-The env config lives in the data directory — ``{TLON_HOME}/.env``
-(default ``~/.tlon/.env``) — and real environment variables always win
-(the .env only fills in variables that are not already set,
-``override=False``). A .env in the checkout or cwd is never picked up.
-
-The .env load is an explicit entry-point action taking the entry's own
-``TlonPaths`` — no module-level state, no implicit paths resolution.
-"""
-
 import os
 from pathlib import Path
 
@@ -19,7 +8,6 @@ from tlon.base.settings import Settings, load_process_env
 
 
 def _home(tmp_path: Path, *, with_env: bool) -> TlonPaths:
-    """An isolated TlonPaths rooted at tmp_path, optionally with a .env."""
     p = TlonPaths(home=tmp_path)
     if with_env:
         (tmp_path / ".env").write_text(
@@ -33,7 +21,6 @@ class TestLoadProcessEnv:
     def test_real_env_var_not_overridden_by_dotenv(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """A real environment variable beats the {TLON_HOME}/.env value."""
         paths = _home(tmp_path, with_env=True)
         monkeypatch.setenv("TLON_TEST_DOTENV_KEY", "from_environment")
         monkeypatch.delenv("TLON_TEST_DOTENV_FALLBACK", raising=False)
@@ -45,7 +32,6 @@ class TestLoadProcessEnv:
     def test_dotenv_fills_missing_vars(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """The {TLON_HOME}/.env supplies variables absent from the environment."""
         paths = _home(tmp_path, with_env=True)
         monkeypatch.delenv("TLON_TEST_DOTENV_KEY", raising=False)
         monkeypatch.delenv("TLON_TEST_DOTENV_FALLBACK", raising=False)
@@ -57,8 +43,6 @@ class TestLoadProcessEnv:
     def test_cwd_and_checkout_dotenv_are_ignored(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """A .env in the cwd or next to the checkout is never picked up —
-        only {TLON_HOME}/.env counts."""
         paths = _home(tmp_path, with_env=False)
         cwd = tmp_path / "elsewhere"
         cwd.mkdir()
@@ -72,8 +56,6 @@ class TestLoadProcessEnv:
 
 
 class TestSettingsFromEnv:
-    """Settings.from_env snapshots the GitHub webhook ingress variables
-    (docs/design/mail.md)."""
 
     def test_reads_github_env_vars(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setenv("GITHUB_WEBHOOK_SECRET", "whsec")
@@ -85,7 +67,6 @@ class TestSettingsFromEnv:
         assert settings.github_recipient == "human:alice"
 
     def test_defaults_empty(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """Empty secret = the /webhooks/github route is not registered."""
         monkeypatch.delenv("GITHUB_WEBHOOK_SECRET", raising=False)
         monkeypatch.delenv("GITHUB_RECIPIENT", raising=False)
 
@@ -96,8 +77,6 @@ class TestSettingsFromEnv:
 
 
 def test_settings_import_has_no_filesystem_side_effect(tmp_path: Path) -> None:
-    """Importing/reading settings never resolves $TLON_HOME or creates
-    directories — the module holds no module-level paths instance."""
     import tlon.base.settings as settings_module
 
     assert not hasattr(settings_module, "_paths")

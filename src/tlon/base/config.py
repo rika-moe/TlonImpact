@@ -1,8 +1,3 @@
-"""Configuration system for Tlon using Pydantic.
-
-Unified configuration management with validation and EventBus integration.
-"""
-
 from abc import ABC, abstractmethod
 from pathlib import Path
 
@@ -24,39 +19,26 @@ DEFAULT_CONTEXT_WINDOW = 262144
 
 
 class AgentInfoProvider(ABC):
-    """Abstract interface for agent configuration queries."""
 
     @abstractmethod
     def get_config(self, agent_id: str) -> "AgentConfig | None":
-        """Get agent configuration by ID."""
         pass
 
     @abstractmethod
     def get_all_ids(self) -> set[str]:
-        """Get all agent IDs."""
         pass
 
 
     async def reload_agent(self, agent_id: str) -> bool:
-        """Hot-load one agent's config from its YAML file into the cache.
-
-        Returns True when the config was (re)loaded; the default
-        implementation reports the provider as read-only.
-        """
         return False
 
     def delete_agent(self, agent_id: str) -> None:
-        """Remove one agent from the cache and delete its home directory.
-
-        The default implementation reports the provider as read-only.
-        """
         raise NotImplementedError(f"{type(self).__name__} does not support delete_agent")
 
 
 
 
 class LLMConfig(BaseModel):
-    """LLM configuration for an agent."""
 
     model_name: str | None = None
     max_output_tokens: int | None = Field(default=None, gt=0, exclude=True)
@@ -69,7 +51,6 @@ class LLMConfig(BaseModel):
 
 
 class DockerRuntimeConfig(BaseModel):
-    """Docker runtime configuration."""
 
     level: str = "L1"
     image: str = "ubuntu:22.04"
@@ -90,7 +71,6 @@ class DockerRuntimeConfig(BaseModel):
 
 
 class ToolConfig(BaseModel):
-    """Tool execution configuration for an agent."""
 
     per_timeout: float = 30.0
     allowed_paths: list[str] = Field(default_factory=lambda: ["/workspace"])
@@ -107,12 +87,6 @@ class ToolConfig(BaseModel):
 
 
 class AgentConfig(BaseModel):
-    """Complete agent configuration.
-
-    Narrative identity/personality/rules are stored as .md files
-    (IDENTITY.md, SOUL.md, RULES.md) in the agent's ``config/``
-    subdirectory (``~/.tlon/{id}/config/``).
-    """
 
     id: str
     name: str
@@ -148,7 +122,6 @@ class AgentConfig(BaseModel):
 
 
 def yaml_load_file(filepath: Path) -> AgentConfig | None:
-    """Load a single agent from a YAML file."""
     try:
         data = yaml.safe_load(filepath.read_text(encoding="utf-8"))
         if not isinstance(data, dict) or "agent" not in data:
@@ -159,10 +132,6 @@ def yaml_load_file(filepath: Path) -> AgentConfig | None:
 
 
 def yaml_load_all(tlon_home: Path) -> dict[str, AgentConfig]:
-    """Load all agents by scanning ~/.tlon/*/config/agent.yaml.
-
-    Skips the 'shared' directory and non-directory entries.
-    """
     p = TlonPaths(home=tlon_home)
     home = p.tlon_home()
     agents: dict[str, AgentConfig] = {}
@@ -180,11 +149,6 @@ def yaml_load_all(tlon_home: Path) -> dict[str, AgentConfig]:
 
 
 def yaml_save(agent: AgentConfig, tlon_home: Path) -> None:
-    """Save an agent to its per-agent config directory.
-
-    Writes ~/.tlon/{agent.id}/config/agent.yaml and ensures
-    the member workspace exists; optional note directories are created by explicit file writes.
-    """
     p = TlonPaths(home=tlon_home)
     yaml_file = p.agent_config_file(agent.id)
     yaml_file.parent.mkdir(parents=True, exist_ok=True)
@@ -197,7 +161,6 @@ def yaml_save(agent: AgentConfig, tlon_home: Path) -> None:
 
 
 def yaml_delete(agent_id: str, tlon_home: Path) -> None:
-    """Delete an agent entirely — removes ~/.tlon/{agent_id}/ directory."""
     import shutil
 
     p = TlonPaths(home=tlon_home)
@@ -208,7 +171,6 @@ def yaml_delete(agent_id: str, tlon_home: Path) -> None:
 
 
 def yaml_exists(agent_id: str, tlon_home: Path) -> bool:
-    """Check if an agent config exists at ~/.tlon/{agent_id}/config/agent.yaml."""
     p = TlonPaths(home=tlon_home)
     return p.agent_config_file(agent_id).exists()
 
@@ -216,14 +178,6 @@ def yaml_exists(agent_id: str, tlon_home: Path) -> bool:
 
 
 class ConfigService(Component, Device, AgentInfoProvider):
-    """Unified configuration service with loading, caching, and EventBus notifications.
-
-    Responsibilities:
-    - Load configuration from per-agent YAML files (~/.tlon/{id}/config/agent.yaml)
-    - Maintain cached configuration state
-    - Notify subscribers of configuration changes via EventBus
-    - Save configuration changes to files
-    """
 
     def __init__(
         self,
@@ -237,35 +191,29 @@ class ConfigService(Component, Device, AgentInfoProvider):
         logger.info("config_service_constructed")
 
     async def initialize(self) -> None:
-        """Initialize by loading all configurations."""
         logger.info("config_load_started")
         self._load_all_agents()
         self._initialized = True
         logger.info("agents_loaded", agent_count=len(self._agents))
 
     async def shutdown(self) -> None:
-        """Shutdown the configuration service."""
         self.unsubscribe_all()
         self._initialized = False
         logger.info("config_service_shutdown")
 
     def _load_all_agents(self) -> None:
-        """Load all agents by scanning ~/.tlon/*/config/agent.yaml."""
         self._agents = yaml_load_all(self._tlon_home)
 
     def _load_agent_file(self, filepath: Path) -> AgentConfig | None:
-        """Load a single agent from YAML file."""
         data = yaml.safe_load(filepath.read_text(encoding="utf-8"))
         if not isinstance(data, dict) or "agent" not in data:
             raise ValueError("Invalid structure: missing 'agent' key")
         return AgentConfig.model_validate(data["agent"])
 
     def get_agent(self, agent_id: str) -> AgentConfig | None:
-        """Get a specific agent by ID."""
         return self._agents.get(agent_id)
 
     def get_agent_by_name(self, name: str) -> AgentConfig | None:
-        """Get an agent by display name."""
         for agent in self._agents.values():
             if agent.name == name:
                 return agent
@@ -273,19 +221,15 @@ class ConfigService(Component, Device, AgentInfoProvider):
 
     @property
     def agents(self) -> dict[str, AgentConfig]:
-        """Get current agent configurations (returns copy)."""
         return self._agents.copy()
 
     def get_all_ids(self) -> set[str]:
-        """Get all agent IDs (AgentInfoProvider interface)."""
         return set(self._agents.keys())
 
     def get_config(self, agent_id: str) -> AgentConfig | None:
-        """Get agent configuration by ID (AgentInfoProvider interface)."""
         return self._agents.get(agent_id)
 
     async def reload_agent(self, agent_id: str) -> bool:
-        """Reload a specific agent from file and emit update event."""
         filepath = TlonPaths(home=self._tlon_home).agent_config_file(agent_id)
         if not filepath.exists():
             return False
@@ -305,16 +249,11 @@ class ConfigService(Component, Device, AgentInfoProvider):
         return False
 
     def save_agent(self, agent: AgentConfig, create_data_dir: bool = True) -> None:
-        """Save an agent to YAML file.
-
-        Writes to ~/.tlon/{agent.id}/config/agent.yaml, then updates memory cache.
-        """
         yaml_save(agent, self._tlon_home)
         self._agents[agent.id] = agent
         logger.info("agent_saved", agent_id=agent.id)
 
     def delete_agent(self, agent_id: str) -> None:
-        """Delete an agent: removes the entire ~/.tlon/{agent_id}/ directory."""
         yaml_delete(agent_id, self._tlon_home)
         self._agents.pop(agent_id, None)
         logger.info("agent_deleted", agent_id=agent_id)

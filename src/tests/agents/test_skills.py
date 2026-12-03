@@ -1,13 +1,3 @@
-"""Skill scanning and index rendering (ADR 0010).
-
-Pins the three-layer scan (project > agent > global), the frontmatter
-validation rules, name-conflict shadowing, the mtime signature used for
-caching, and the ``[可用技能]`` index format. Also pins the DSL side
-(``(skills)`` is a valid no-argument section), the built-in skill
-seeding (``seed_skills``), and the repo-carried
-``explain-decision`` skill's frontmatter/body contract.
-"""
-
 from pathlib import Path
 
 import yaml
@@ -189,11 +179,6 @@ def _builtin_skill_file() -> Path:
 
 
 class TestBuiltinSkillPin:
-    """Repo 内的 explain-decision/SKILL.md 是全员可问责性的落地载体：
-
-    frontmatter 必须能被扫描器解析（name/description 合规），否则播种后
-    会被静默跳过、内置 skill 形同虚设。
-    """
 
     def test_builtin_skill_exists_with_valid_frontmatter(self) -> None:
         text = _builtin_skill_file().read_text(encoding="utf-8")
@@ -219,7 +204,6 @@ class TestBuiltinSkillPin:
 
 
 class TestSeedSkills:
-    """镜像 seed_prototypes 的语义：幂等、不覆盖、返回拷贝计数。"""
 
     def test_seeds_builtin_skills_to_global_layer(self, tmp_path: Path) -> None:
         p = TlonPaths(home=tmp_path)

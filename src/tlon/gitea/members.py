@@ -1,5 +1,3 @@
-"""Recoverable host-only member identities and irrevocable retirement."""
-
 import hashlib
 import json
 import secrets
@@ -29,7 +27,6 @@ def member_username(member_id: str) -> str:
 
 
 class MemberManager:
-    """Call serially; credentials are available only after a successful reconciliation."""
 
     def __init__(self, paths: TlonPaths, url: str, admin_password: str) -> None:
         self._root = paths.gitea_dir() / "members"

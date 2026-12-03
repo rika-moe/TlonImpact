@@ -1,5 +1,3 @@
-"""System IDs survive proposal/member creation, delivery and process restart."""
-
 import re
 from pathlib import Path
 

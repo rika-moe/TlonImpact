@@ -1,5 +1,3 @@
-"""The two model entry points keep their owning client's prompt and ledger."""
-
 import json
 from pathlib import Path
 from unittest.mock import AsyncMock

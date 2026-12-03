@@ -1,14 +1,3 @@
-"""Unit tests for server-side event filtering (NotificationService).
-
-The NotificationService is the push point for system/agent events to
-clients. These tests cover:
-- Mode semantics (chat / event / agent)
-- Single-track mail delivery: chat-mode mail.delivered is never pushed
-  (R2) — human mail delivery goes through the HumanAdapter
-- Session filters: event_types, exclude_event_types, trace_id, agent
-- Session creation with initial filters (SessionManager)
-"""
-
 import pytest
 
 from tlon.api.events import EventsFacade
@@ -24,7 +13,6 @@ def make_session(
     client_type: str = "tui",
     metadata: dict | None = None,
 ) -> ClientSession:
-    """Create a ClientSession for filtering tests."""
     return ClientSession(
         id=f"{client_type}-0001",
         client_type=client_type,
@@ -41,7 +29,6 @@ def make_event(
     trace_id: str | None = None,
     payload: dict | None = None,
 ) -> Event:
-    """Create an Event for filtering tests."""
     return Event(
         type=event_type,
         payload=payload if payload is not None else {},
@@ -51,11 +38,9 @@ def make_event(
 
 
 class TestShouldSendToSession:
-    """Tests for NotificationService._should_send_to_session."""
 
     @pytest.fixture
     def service(self):
-        """Create a NotificationService (no initialize needed for filtering)."""
         return NotificationService(
             events=EventsFacade(event_bus=EventBus()),
             session_manager=SessionManager(),
@@ -63,7 +48,6 @@ class TestShouldSendToSession:
 
 
     def test_chat_mode_allows_chat_event_set(self, service):
-        """Chat mode: messages, agent lifecycle highlights, system events."""
         session = make_session(mode="chat", metadata={"username": "alice"})
 
         assert service._should_send_to_session(session, make_event(EventType.MAIL_NEW))
@@ -75,7 +59,6 @@ class TestShouldSendToSession:
         assert service._should_send_to_session(session, make_event(EventType.SYSTEM_STARTUP))
 
     def test_chat_mode_rejects_other_events(self, service):
-        """Chat mode rejects detailed agent/tool/trace events."""
         session = make_session(mode="chat")
 
         assert not service._should_send_to_session(session, make_event(EventType.AGENT_IDLE))
@@ -84,7 +67,6 @@ class TestShouldSendToSession:
         assert not service._should_send_to_session(session, make_event(EventType.CONFIG_UPDATED))
 
     def test_agent_mode_allows_only_agent_events(self, service):
-        """Agent mode: only agent.* events (including high-frequency ones)."""
         session = make_session(mode="agent")
 
         assert service._should_send_to_session(session, make_event(EventType.AGENT_IDLE))
@@ -95,7 +77,6 @@ class TestShouldSendToSession:
         assert not service._should_send_to_session(session, make_event(EventType.SYSTEM_STARTUP))
 
     def test_event_mode_allows_everything(self, service):
-        """Event mode imposes no event-type restriction."""
         session = make_session(mode="event")
 
         for event_type in EventType:
@@ -103,12 +84,6 @@ class TestShouldSendToSession:
 
 
     def test_chat_mode_mail_delivered_never_pushed(self, service):
-        """Chat mode: mail.delivered never goes through this service.
-
-        Human mail delivery is single-track through the HumanAdapter
-        (member layer), so the NotificationService blocks mail.delivered
-        for chat sessions regardless of the recipient.
-        """
         session = make_session(mode="chat", metadata={"username": "alice"})
 
         assert not service._should_send_to_session(
@@ -125,7 +100,6 @@ class TestShouldSendToSession:
         )
 
     def test_event_mode_mail_delivered_not_filtered(self, service):
-        """Event mode (operator console) sees all mail traffic."""
         session = make_session(mode="event", metadata={"username": "alice"})
 
         assert service._should_send_to_session(
@@ -138,7 +112,6 @@ class TestShouldSendToSession:
         )
 
     def test_non_mail_events_unaffected_by_delivery_rule(self, service):
-        """The mail.delivered block applies to that event type only."""
         session = make_session(mode="chat", metadata={"username": "alice"})
 
         assert service._should_send_to_session(session, make_event(EventType.MAIL_NEW))
@@ -146,7 +119,6 @@ class TestShouldSendToSession:
 
 
     def test_trace_id_filter(self, service):
-        """trace_id filter matches the event envelope trace_id."""
         session = make_session(mode="event", filters={"trace_id": "trace-abc"})
 
         assert service._should_send_to_session(
@@ -158,14 +130,12 @@ class TestShouldSendToSession:
         assert not service._should_send_to_session(session, make_event(EventType.AGENT_IDLE))
 
     def test_trace_id_filter_falls_back_to_payload(self, service):
-        """trace_id filter also matches a trace_id inside a dict payload."""
         session = make_session(mode="event", filters={"trace_id": "trace-abc"})
 
         event = make_event(EventType.MAIL_NEW, payload={"trace_id": "trace-abc"})
         assert service._should_send_to_session(session, event)
 
     def test_event_types_include_list(self, service):
-        """event_types restricts to the listed types."""
         session = make_session(
             mode="event", filters={"event_types": ["mail.new", "agent.response"]}
         )
@@ -176,14 +146,12 @@ class TestShouldSendToSession:
         assert not service._should_send_to_session(session, make_event(EventType.TOOL_EXECUTE_START))
 
     def test_event_types_prefix_wildcard(self, service):
-        """event_types supports 'prefix.*' wildcards."""
         session = make_session(mode="event", filters={"event_types": ["agent.*"]})
 
         assert service._should_send_to_session(session, make_event(EventType.AGENT_IDLE))
         assert not service._should_send_to_session(session, make_event(EventType.MAIL_NEW))
 
     def test_exclude_event_types(self, service):
-        """exclude_event_types drops the listed types."""
         session = make_session(
             mode="event",
             filters={"exclude_event_types": ["agent.llm_request", "agent.llm_response"]},
@@ -197,7 +165,6 @@ class TestShouldSendToSession:
         assert service._should_send_to_session(session, make_event(EventType.AGENT_IDLE))
 
     def test_agent_source_filter(self, service):
-        """The pre-existing 'agent' source pattern filter still works."""
         session = make_session(mode="event", filters={"agent": "dev-*"})
 
         assert service._should_send_to_session(
@@ -208,14 +175,12 @@ class TestShouldSendToSession:
         )
 
     def test_filters_combine_with_mode(self, service):
-        """Filters and mode semantics are ANDed."""
         session = make_session(mode="chat", filters={"event_types": ["agent.idle"]})
 
         assert not service._should_send_to_session(session, make_event(EventType.AGENT_IDLE))
         assert not service._should_send_to_session(session, make_event(EventType.MAIL_NEW))
 
     def test_filters_combine_with_each_other(self, service):
-        """Multiple filter dimensions are ANDed."""
         session = make_session(
             mode="event",
             filters={"event_types": ["agent.*"], "exclude_event_types": ["agent.llm_request"]},
@@ -227,11 +192,9 @@ class TestShouldSendToSession:
 
 
 class TestSessionManagerFilters:
-    """Tests for session creation with initial filters."""
 
     @pytest.mark.asyncio
     async def test_create_session_with_filters(self):
-        """Initial filters declared at connect time are stored on the session."""
         manager = SessionManager()
         filters = {"exclude_event_types": ["agent.llm_request"]}
 
@@ -242,14 +205,12 @@ class TestSessionManagerFilters:
 
     @pytest.mark.asyncio
     async def test_create_session_without_filters(self):
-        """Sessions default to empty filters."""
         manager = SessionManager()
         session = await manager.create_session("tui")
         assert session.filters == {}
 
     @pytest.mark.asyncio
     async def test_update_session_filters_replaces_wholesale(self):
-        """update_session_filters replaces the filter dict entirely."""
         manager = SessionManager()
         session = await manager.create_session("tui", filters={"trace_id": "t-1"})
 

@@ -1,5 +1,3 @@
-"""Construct real ProgramStore execution facts for read-only history tests."""
-
 import json
 import sqlite3
 from contextlib import closing
@@ -15,7 +13,6 @@ from tlosure.edn import dumps
 
 
 async def append_history(journal: RunJournal, run_id: str, event_type: str, **payload: Any) -> None:
-    """Record run inputs and model/tool receipts through the execution authority."""
     if journal._program_store is None:
         journal._program_store = ProgramStore(journal._program_database)
     store = journal._program_store
@@ -68,7 +65,6 @@ async def append_history(journal: RunJournal, run_id: str, event_type: str, **pa
 def insert_legacy_run(
     database: Path, run_id: str, source: str = "{}", input_edn: str = "{}"
 ) -> None:
-    """Insert retired evidence into an already initialized program database."""
     with closing(sqlite3.connect(database)) as connection:
         connection.execute(
             "INSERT INTO runs(run_id,rule_edn,input_edn) VALUES (?,?,?)",

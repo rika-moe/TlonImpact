@@ -1,5 +1,3 @@
-"""Exercise catalog exclusion with real independent processes."""
-
 import subprocess
 import sys
 from pathlib import Path

@@ -1,5 +1,3 @@
-"""Lifecycle contracts preserve authority, registry budgets and deferred controls."""
-
 from pathlib import Path
 from typing import Literal
 from unittest.mock import AsyncMock, MagicMock

@@ -1,16 +1,3 @@
-"""End-to-end mail smoke test against a real ``tlon dream`` subprocess.
-
-Automates the manual smoke flow from AGENTS.md: boot the server with an
-isolated TLON_HOME, send mail through the WebUI HTTP protocol, assert it lands in the
-recipient's SQLite inbox. The delivery path (POST /messages -> SQLite
-transaction) touches neither LLM nor Docker, so it runs in plain CI.
-
-Division of labor: this file deliberately keeps the ``tlon_server``
-subprocess fixture as the standing pin for the launcher/CLI entry point
-and the process boundary; every other integration test drives ServerApp
-in-process via the ``inproc_server`` fixture (see conftest.py).
-"""
-
 import uuid
 from pathlib import Path
 
@@ -22,11 +9,6 @@ from .conftest import WEBUI_HEADERS, _assert_delivered, _register_human, _send_m
 
 
 async def test_mail_to_agent_lands_in_inbox(tlon_server: tuple[str, Path]) -> None:
-    """POST /messages commits the agent inbox before returning.
-
-    Create an explicit test-model member alongside the initial society,
-    so this delivery test does not invoke the seeded DeepSeek models.
-    """
     base_url, tlon_home = tlon_server
     token = f"smoke-{uuid.uuid4().hex}"
 
@@ -56,7 +38,6 @@ async def test_mail_to_agent_lands_in_inbox(tlon_server: tuple[str, Path]) -> No
 
 
 async def test_mail_to_known_human_lands_in_inbox(tlon_server: tuple[str, Path]) -> None:
-    """Mail to a known human waits in their inbox (human -> human path)."""
     base_url, tlon_home = tlon_server
     token = f"smoke-{uuid.uuid4().hex}"
 

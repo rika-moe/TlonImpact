@@ -1,5 +1,3 @@
-"""Only ordinary module handler declarations are admitted."""
-
 import pytest
 
 from tlon.agents.member_spec import MemberSpec, MemberSpecValidationError

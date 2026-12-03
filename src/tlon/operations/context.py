@@ -1,5 +1,3 @@
-"""Read member-owned materials as ordinary data for program composition."""
-
 from collections.abc import Callable
 from typing import Any, Protocol
 

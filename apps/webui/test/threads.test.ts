@@ -53,7 +53,6 @@ test("groupByThread groups by thread_id and sorts mails chronologically", () => 
   );
   assert.equal(threads[0]?.count, 2);
   assert.equal(threads[0]?.latest.id, "m2");
-  // Participants exclude my own address, deduplicated.
   assert.deepEqual(threads[0]?.participants, [AGENT]);
 });
 

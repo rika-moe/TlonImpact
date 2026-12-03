@@ -1,19 +1,3 @@
-"""JSONL span exporter for OpenTelemetry.
-
-Appends ended spans to ``{data_dir}/trace-{trace_id}.jsonl`` using the
-line format read by FileTraceStore (trace_start / span_start / span_end /
-trace_end), so the existing read path (FileTraceStore.get_trace /
-list_traces / get_span_tree and the REST /traces endpoints) works unchanged
-and old trace files stay readable.
-
-When a root span (no parent) ends, a ``trace_start`` line is written before
-its ``span_start`` (once per trace), and a ``trace_end`` line after its
-``span_end``.
-
-The exporter interface is synchronous: writes happen directly under a
-threading lock.
-"""
-
 import json
 from collections.abc import Sequence
 from datetime import UTC, datetime
@@ -32,58 +16,35 @@ SOURCE_ATTRIBUTE = "tlon.source"
 
 
 def format_trace_id(trace_id: int) -> str:
-    """Format an OTel trace ID int as a 32-char hex string (no dashes)."""
     return format(trace_id, "032x")
 
 
 def format_span_id(span_id: int) -> str:
-    """Format an OTel span ID int as a 16-char hex string."""
     return format(span_id, "016x")
 
 
 def _ns_to_iso(timestamp_ns: int | None) -> str:
-    """Convert an OTel nanosecond timestamp to a UTC ISO string."""
     return datetime.fromtimestamp((timestamp_ns or 0) / 1e9, UTC).isoformat()
 
 
 class JsonlSpanExporter(SpanExporter):
-    """SpanExporter that appends span records to per-trace JSONL files.
-
-    Attributes:
-        data_dir: Directory for trace files
-    """
 
     def __init__(self, data_dir: Path):
-        """Initialize the exporter.
-
-        Args:
-            data_dir: Directory to store trace files
-        """
         self.data_dir = Path(data_dir)
         self.data_dir.mkdir(parents=True, exist_ok=True)
         self._file_lock = Lock()
         self._started_traces: set[str] = set()
 
     def _get_trace_file(self, trace_id: str) -> Path:
-        """Get the file path for a trace."""
         return self.data_dir / f"trace-{trace_id}.jsonl"
 
     def _append_lines(self, trace_id: str, events: list[dict[str, Any]]) -> None:
-        """Append events to a trace file (called under the file lock)."""
         file_path = self._get_trace_file(trace_id)
         text = "".join(json.dumps(e, ensure_ascii=False, default=str) + "\n" for e in events)
         with open(file_path, "a", encoding="utf-8") as f:
             f.write(text)
 
     def export(self, spans: Sequence[ReadableSpan]) -> SpanExportResult:
-        """Write ended spans to their trace files.
-
-        Args:
-            spans: Ended spans to export
-
-        Returns:
-            SpanExportResult.SUCCESS on success, FAILURE otherwise
-        """
         try:
             with self._file_lock:
                 for span in spans:
@@ -94,7 +55,6 @@ class JsonlSpanExporter(SpanExporter):
             return SpanExportResult.FAILURE
 
     def _write_span(self, span: ReadableSpan) -> None:
-        """Write a single ended span (called under the file lock)."""
         span_context = span.get_span_context()
         if span_context is None:
             return
@@ -159,8 +119,7 @@ class JsonlSpanExporter(SpanExporter):
         self._append_lines(trace_id, events)
 
     def shutdown(self) -> None:
-        """Shutdown the exporter (no-op; writes are synchronous)."""
+        pass
 
     def force_flush(self, timeout_millis: int = 30000) -> bool:
-        """Flush pending spans (no-op; writes are synchronous)."""
         return True

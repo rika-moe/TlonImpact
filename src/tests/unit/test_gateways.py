@@ -1,10 +1,3 @@
-"""Tests for the external gateway registry (organization/mail/gateways.py).
-
-Issue  egress: a gateway claims an external address, after which the
-shared resolver routes mail to the gateway's member id. Pins claim /
-owner_of / re-claim-overwrites semantics.
-"""
-
 from tlon.organization.mail.gateways import ExternalGatewayRegistry
 
 ADDRESS = "notifications@github.com"
@@ -23,7 +16,6 @@ class TestExternalGatewayRegistry:
         assert registry.owner_of("nobody@example.com") is None
 
     def test_reclaim_overwrites(self):
-        """Re-claiming an address overwrites the owner (logged warning)."""
         registry = ExternalGatewayRegistry()
         registry.claim(ADDRESS, "gateway:old")
         registry.claim(ADDRESS, GATEWAY)

@@ -1,5 +1,3 @@
-"""Read original run evidence through an independent bounded read operation."""
-
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -129,9 +127,6 @@ async def test_reply_count_is_capped(tmp_path: Path) -> None:
 
 
 async def test_total_output_is_hard_capped(tmp_path: Path) -> None:
-    """The backstop: whatever the events contain, the rendering never
-    exceeds the total cap (here: a tool-activity line with thousands of
-    distinct tool names)."""
     events = [
         {"type": "run/start", "trigger_content": "t"},
         *[

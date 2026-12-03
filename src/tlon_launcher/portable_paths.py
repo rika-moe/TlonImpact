@@ -1,5 +1,3 @@
-"""Portable process bootstrap; imports only the standard library."""
-
 from __future__ import annotations
 
 import importlib.util
@@ -51,7 +49,6 @@ def validate_drive(root: Path) -> None:
 
 
 def prepare_layout(executable: Path) -> PortableLayout:
-    """Ignore cwd/TLON_HOME and place all managed files beside the executable."""
     root = executable.absolute().parent
     validate_drive(root)
     _plain_directory(root)
@@ -67,7 +64,6 @@ def prepare_layout(executable: Path) -> PortableLayout:
 
 
 def configure_environment(layout: PortableLayout) -> None:
-    """Run before importing dependencies that select persistent cache locations."""
     sys.dont_write_bytecode = True
     cache = layout.data / "cache"
     locations = {
@@ -97,7 +93,6 @@ def configure_environment(layout: PortableLayout) -> None:
 
 
 def seed_tokenizer_cache(layout: PortableLayout) -> None:
-    """Only the instance-lock owner seeds bundled tables before importing LiteLLM."""
     cache = layout.data / "cache"
     spec = importlib.util.find_spec("litellm")
     if spec is not None and spec.origin:

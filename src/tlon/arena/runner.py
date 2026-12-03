@@ -1,19 +1,3 @@
-"""演武场 runner：一次 run 的完整生命周期（docs/design/arena.md）。
-
-流程：校验 → 隔离家园（生产 home 下 ``arena/<run-id>/``，独立 TlonPaths）→
-staging 原型拷入隔离宇宙 trusted 库 → ``instantiate`` 实例化临时成员 →
-config 资源收紧 → 语料落盘（先归档再跑，跑挂了语料也在）→
-``build_runtime`` 起隔离 runtime → adopt 成员 → 逐封发 MAIL_NEW →
-有界等待 drained（投递确认 + 未读排空 + 无存活 run）→ 证据归档回
-生产 staging（runs + run.json 含 fed 映射 + ledger + 邮箱）→
-生成报告（fail-soft，报告失败不毁证据）→ 拆除（shutdown → 容器 GC →
-删隔离家园）。
-
-状态机：preparing → running → collecting → done | timed_out | failed(error)。
-run 记录只在进程内存（v1 不持久化状态，证据全在磁盘）；v1 全局同时只跑
-一个 run（进程内单并发，活跃期间拒绝新 run）。
-"""
-
 import asyncio
 import json
 import shutil
@@ -65,11 +49,10 @@ DEFAULT_POLL_SECONDS = 2.0
 
 
 class ArenaError(Exception):
-    """演武场 run 的显式拒绝/失败（校验不通过、并发冲突、模型未配置等）。"""
+    pass
 
 
 class RunStatus(StrEnum):
-    """run 状态机：preparing → running → collecting → done | timed_out | failed。"""
 
     PREPARING = "preparing"
     RUNNING = "running"
@@ -84,7 +67,6 @@ TERMINAL_STATUSES = frozenset({RunStatus.DONE, RunStatus.TIMED_OUT, RunStatus.FA
 
 @dataclass
 class ArenaRun:
-    """一次演武 run 的记录（进程内存；磁盘证据是 staging 归档目录）。"""
 
     run_id: str
     prototype_name: str
@@ -105,21 +87,17 @@ class ArenaRun:
 
     @property
     def terminal(self) -> bool:
-        """Whether the run has reached a terminal status."""
         return self.status in TERMINAL_STATUSES
 
     @property
     def timed_out(self) -> bool:
-        """Whether the run hit the global time box."""
         return self.status is RunStatus.TIMED_OUT
 
     @property
     def agent_id(self) -> str:
-        """The temporary member id inside the isolated universe."""
         return f"arena-{self.run_id}"
 
     def to_dict(self) -> dict[str, Any]:
-        """Serialize for run.json（归档）与 facade 读侧。"""
         return {
             "run_id": self.run_id,
             "prototype": self.prototype_name,
@@ -156,11 +134,6 @@ class _MembersLike(Protocol):
 
 
 class IsolatedRuntime(Protocol):
-    """隔离 runtime 的最小面（``api.bootstrap.Runtime`` 的结构子集）。
-
-    测试注入 duck-typed fake；真实装配经 ``build_runtime`` 注入。
-    只读 property 声明（协变），dataclass 普通属性即满足。
-    """
 
     @property
     def event_bus(self) -> _EventBusLike: ...
@@ -175,7 +148,6 @@ class IsolatedRuntime(Protocol):
 
 
 class RunJournalLike(Protocol):
-    """run 完成检测的最小面（``RunJournal`` 的结构子集）。"""
 
     async def count_completed(self, started_after: datetime | None = None) -> int: ...
 
@@ -194,15 +166,10 @@ def _utc_now() -> str:
 
 
 def _default_corpus_llm(model: str) -> LLMClient:
-    """语料生成用系统级 client（无 agent_id——不进任何成员账本）。"""
     return LLMClient(LLMConfig(model_name=model))
 
 
 async def docker_container_gc(agent_id: str) -> list[str]:
-    """按名强删演武场成员的容器：文件柜 + 残留 exec 单元（兜底）。
-
-    exec 单元正常自删，GC 只兜底残留；docker 不可达 fail-soft 记 warning。
-    """
     prefix = f"tlon-agent-{agent_id}"
     try:
         client = await asyncio.to_thread(create_docker_client)
@@ -231,12 +198,6 @@ async def docker_container_gc(agent_id: str) -> list[str]:
 
 
 class ArenaRunner:
-    """演武场 runner：校验、隔离运行、归档、拆除，进程内单并发。
-
-    构造器注入生产 ``tlon_paths`` 与全部可替换面（runtime 工厂 / journal /
-    语料 LLM / 容器 GC / 时钟）——测试全部注入 fake，生产经
-    ``tlon.api.arena.ArenaFacade`` 以 ``build_runtime`` 装配。
-    """
 
     def __init__(
         self,
@@ -251,22 +212,6 @@ class ArenaRunner:
         clock: Callable[[], float] = time.monotonic,
         poll_seconds: float = DEFAULT_POLL_SECONDS,
     ) -> None:
-        """Initialize the runner.
-
-        Args:
-            tlon_paths: Production path resolver (staging library + arena homes)
-            runtime_factory: Builds the isolated runtime for one arena home
-                (production: ``tlon.api.bootstrap.build_runtime``)
-            settings: Process settings snapshot (``TLON_ARENA_MODEL``),
-                built at the process entry point and injected here
-            journal_factory: Run completion probe (production: RunJournal)
-            corpus_llm_factory: Builds the corpus-generation LLM from a model name
-            container_gc: Force-removes the run's containers by name (fail-soft)
-            report_generator: Builds ARENA.md / report.json from the archive
-                (fail-soft — a report failure never skips teardown)
-            clock: Monotonic clock for the time box (tests inject a fake)
-            poll_seconds: Run completion poll interval
-        """
         self._paths = tlon_paths
         self._runtime_factory = runtime_factory
         self._settings = settings
@@ -281,11 +226,9 @@ class ArenaRunner:
 
 
     def get_run(self, run_id: str) -> ArenaRun | None:
-        """One run record, or None when unknown."""
         return self._runs.get(run_id)
 
     def list_runs(self) -> list[ArenaRun]:
-        """All run records, oldest first."""
         return list(self._runs.values())
 
 
@@ -298,17 +241,6 @@ class ArenaRunner:
         corpus_size: int | None = None,
         time_box_seconds: float | None = None,
     ) -> ArenaRun:
-        """Validate and launch one arena run in the background.
-
-        Pre-flight rejections raise ArenaError synchronously (显式优于静默错
-        默认): staging prototype missing, no model (run param nor
-        TLON_ARENA_MODEL), corpus/time-box over hard caps, or another run
-        already active (v1 全局单并发). In-flight failures after launch land
-        on the run record instead (status failed + error).
-
-        Returns:
-            The run record (status preparing); it advances in a background task.
-        """
         if any(not r.terminal for r in self._runs.values()):
             active = next(r for r in self._runs.values() if not r.terminal)
             raise ArenaError(
@@ -363,7 +295,6 @@ class ArenaRunner:
 
 
     async def _execute(self, run: ArenaRun) -> None:
-        """Drive one run through the state machine; never raises."""
         agent_id = run.agent_id
         arena_home: Path | None = None
         arena_paths: TlonPaths | None = None
@@ -477,7 +408,6 @@ class ArenaRunner:
             )
 
     def _archive_dir(self, run: ArenaRun) -> Path:
-        """生产 staging 原型目录内的归档位：``arena/<run-id>/``（证据随提案走）。"""
         return self._paths.prototypes_staging_dir() / run.prototype_name / "arena" / run.run_id
 
     def _staging_description(self, prototype_name: str) -> str:
@@ -493,13 +423,6 @@ class ArenaRunner:
         agent_id: str,
         corpus: list[CorpusMail],
     ) -> None:
-        """Publish one MAIL_NEW per corpus mail on the isolated event bus.
-
-        Each fed mail's ``{mail_id, from, subject, origin}`` is recorded on
-        the run (run.json ``fed`` 字段)——报告经各 run journal
-        ``run/start`` 的 ``responsibility`` 反解语料归属（ADR 0028：
-        一个 run 可收编多封语料），不靠猜。
-        """
         for item in corpus:
             mail = Mail.create(
                 from_address=item.from_address,
@@ -522,24 +445,6 @@ class ArenaRunner:
     async def _wait_runs(
         self, arena_paths: TlonPaths, run: ArenaRun, runtime: IsolatedRuntime
     ) -> tuple[int, bool]:
-        """Poll until the run drains, or the global time box hits.
-
-        排空条件包括语料全部投递、无未读邮件、无未结束的 program run，
-        并且成员状态已知且没有活动工作（包含后台维护）。
-
-        - **稳定窗**：drained 须在连续两次观测（间隔一个 poll 周期）都成立
-          才收工——覆盖唯一残余竞态：成员自发信（如自寄）的投递可能落在
-          单次观测之后。两次不是魔法次数：第一次是状态快照，第二次确认
-          该状态持续了一个轮询间隔。
-
-        搁置（看过不标读）是合法行为：残留未读使 drained 不成立，慢速
-        rescan（``mail_rescan_interval_seconds``，默认 900s）通常长于
-        时间盒，run 撞盒收场——部分轨迹也是数据。
-
-        Returns:
-            (completed run count, drained) —— completed_count 只记完成
-            的 run 数，不等于已处理语料数。
-        """
         journal = self._journal_factory(run.agent_id, arena_paths)
         mailbox = Mailbox(arena_paths.mail_database_file(), run.agent_id)
         fed_ids = {str(entry["mail_id"]) for entry in run.fed}
@@ -569,14 +474,6 @@ class ArenaRunner:
         archive_dir: Path,
         agent_id: str,
     ) -> None:
-        """Export run events + ledger + mailbox, write run.json.
-
-        corpus.json was already written before the run started. The ledger
-        (ADR 0014) and the member mailbox (sent/inbox) are the report's
-        other raw materials. Exported JSONL is portable report evidence,
-        never a runtime fallback. Archiving is best-effort: 缺失不报错，a
-        failure here must not skip teardown.
-        """
         try:
             await RunJournal(agent_id, arena_paths).export_jsonl(archive_dir / "runs")
             ledger_src = arena_paths.agent_ledger_file(agent_id)
@@ -596,7 +493,6 @@ class ArenaRunner:
             logger.error("arena_archive_failed", run_id=run.run_id, error=str(e))
 
     def _rewrite_run_json(self, run: ArenaRun, archive_dir: Path) -> None:
-        """(Re)write run.json — also the report_error landing path (fail-soft)."""
         try:
             (archive_dir / "run.json").write_text(
                 json.dumps(run.to_dict(), ensure_ascii=False, indent=2) + "\n",

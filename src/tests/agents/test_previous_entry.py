@@ -1,5 +1,3 @@
-"""Previous results are a read-only view of completed entry facts."""
-
 import sqlite3
 from pathlib import Path
 from typing import Any

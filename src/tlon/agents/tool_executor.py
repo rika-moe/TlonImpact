@@ -1,9 +1,3 @@
-"""Tool Executor - simple direct tool execution.
-
-Manages tool registration and direct async execution.
-No EventBus involvement - Agent calls execute() directly.
-"""
-
 import json
 from typing import Any
 
@@ -20,27 +14,11 @@ logger = get_logger(__name__)
 
 
 class ToolExecutor:
-    """Tool registry and direct executor.
-
-    Simple, synchronous-style async tool execution.
-    Agent calls execute() directly; no EventBus, no RPC, no futures.
-
-    Example:
-        >>> executor = ToolExecutor()
-        >>> executor.register_tool(OperationTool(operations, "shell-run"))
-        >>> result = await executor.execute("shell-run", {"command": "ls"})
-    """
 
     def __init__(self) -> None:
-        """Initialize the tool executor."""
         self._tools: dict[str, OperationTool] = {}
 
     def register_tool(self, tool: OperationTool) -> None:
-        """Register a tool.
-
-        Args:
-            tool: The tool to register
-        """
         if tool.name in self._tools:
             logger.warning("tool_overwritten", tool_name=tool.name)
 
@@ -48,60 +26,22 @@ class ToolExecutor:
         logger.debug("tool_registered", tool_name=tool.name)
 
     def get_tool(self, tool_name: str) -> OperationTool:
-        """Get a tool by name.
-
-        Args:
-            tool_name: Name of the tool
-
-        Returns:
-            The tool instance
-
-        Raises:
-            ValueError: If tool not found
-        """
         if tool_name not in self._tools:
             raise ValueError(f"Tool not found: {tool_name}")
         return self._tools[tool_name]
 
     def get_tool_definitions(self) -> list[dict[str, Any]]:
-        """Get all tool definitions for LLM.
-
-        Returns:
-            List of OpenAI tool definitions
-        """
         return [tool.to_openai_definition() for tool in self._tools.values()]
 
     def list_tools(self) -> list[str]:
-        """Get list of registered tool names.
-
-        Returns:
-            List of tool names
-        """
         return list(self._tools.keys())
 
     def has_tool(self, tool_name: str) -> bool:
-        """Check if a tool is registered.
-
-        Args:
-            tool_name: Name of the tool
-
-        Returns:
-            True if tool is registered
-        """
         return tool_name in self._tools
 
     async def execute(
         self, tool_name: str, arguments: dict[str, Any], context: CallContext | None = None
     ) -> ToolResult:
-        """Execute a tool directly.
-
-        Args:
-            tool_name: Name of the tool to execute
-            arguments: Tool arguments as a dictionary
-
-        Returns:
-            ToolResult with execution outcome
-        """
         try:
             args_summary = json.dumps(arguments, ensure_ascii=False, default=str)[:200]
         except (TypeError, ValueError, RecursionError):
@@ -139,15 +79,6 @@ class ToolExecutor:
     async def _execute_inner(
         self, tool_name: str, arguments: dict[str, Any], context: CallContext | None = None
     ) -> ToolResult:
-        """Run the tool; only known input and domain rejections become results.
-
-        Args:
-            tool_name: Name of the tool to execute
-            arguments: Tool arguments as a dictionary
-
-        Returns:
-            ToolResult for success or a definite model-correctable rejection
-        """
         tool = self._tools.get(tool_name)
         if not tool:
             logger.error("tool_not_found", tool_name=tool_name)

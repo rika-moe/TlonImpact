@@ -1,5 +1,3 @@
-"""Declared cron mail drives the ordinary Lisp social newspaper end to end."""
-
 import asyncio
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
@@ -34,7 +32,6 @@ ADDRESS = "newspaper@tlon.internal"
 
 
 class SocialNewspaper:
-    """Real runtime, durable effects and post office, with deterministic model/observations."""
 
     def __init__(self, home: Path) -> None:
         self.home = home

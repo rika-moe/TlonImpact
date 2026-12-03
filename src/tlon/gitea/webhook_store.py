@@ -1,5 +1,3 @@
-"""Transactional webhook inbox and immutable outgoing mail plans."""
-
 import hashlib
 import json
 import sqlite3
@@ -30,7 +28,6 @@ def stable_mail_id(event_key: str, member_id: str) -> str:
 
 
 class WebhookStore:
-    """Each operation owns a connection; acceptance is one SQLite transaction."""
 
     def __init__(self, database: Path) -> None:
         self.database = database
@@ -122,7 +119,6 @@ class WebhookStore:
             )
 
     def fail(self, event_key: str, member_id: str, error: str) -> None:
-        """Caller supplies a safe diagnostic, never raw exceptions or credentials."""
         with self._connect() as connection:
             connection.execute(
                 "UPDATE outgoing SET attempts = attempts + 1, last_error = ? "

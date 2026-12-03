@@ -1,5 +1,3 @@
-"""Program composition port: durable leaf calls, without a batch effect intent."""
-
 import asyncio
 import json
 from collections.abc import Callable
@@ -40,7 +38,6 @@ TOOL_EXECUTE_SCHEMA: dict[str, Any] = {
 
 
 class ToolDispatch:
-    """Dispatch only frozen, requested member tools through their existing executor."""
 
     def __init__(
         self,

@@ -1,5 +1,3 @@
-"""Cold starts preserve the address boundary after supported offline edits."""
-
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -15,7 +13,6 @@ from tlon_server.serverapp import ServerApp
 
 
 async def _first_boot(paths: TlonPaths) -> None:
-    """Seed a real instance before persisting identity and editing offline."""
     app = ServerApp(tlon_paths=paths, settings=Settings.from_env())
     try:
         await app.initialize()

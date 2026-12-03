@@ -1,5 +1,3 @@
-"""Own test subprocess trees, including descendants surviving their launcher."""
-
 import asyncio
 import contextlib
 import os
@@ -13,7 +11,6 @@ _GATE = "import sys; sys.stdin.buffer.read(1) == b'1' or sys.exit(1); exec(sys.a
 
 
 class ProcessTree:
-    """A POSIX process group or a Windows job owned by the test controller."""
 
     def __init__(self, proc: asyncio.subprocess.Process, job: Any = None) -> None:
         self.proc = proc
@@ -81,7 +78,6 @@ class ProcessTree:
             raise
 
     def request_stop(self) -> None:
-        """Send the platform's cooperative console signal, even after parent exit."""
         if sys.platform == "win32":
             with contextlib.suppress(OSError):
                 os.kill(self.proc.pid, signal.CTRL_BREAK_EVENT)
@@ -90,7 +86,6 @@ class ProcessTree:
                 os.killpg(self.proc.pid, signal.SIGTERM)
 
     def kill(self) -> None:
-        """Terminate all members, including orphaned descendants."""
         if self._job is not None:
             import win32job
 
@@ -100,7 +95,6 @@ class ProcessTree:
                 os.killpg(self.proc.pid, signal.SIGKILL)
 
     def close(self) -> None:
-        """Release the sole job handle; closing also kills remaining members."""
         if self._job is not None:
             self._job.Close()
             self._job = None

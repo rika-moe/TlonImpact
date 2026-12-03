@@ -1,5 +1,3 @@
-"""Host governance resolves stable identities and owns its blocking worker lifetime."""
-
 import asyncio
 import threading
 from pathlib import Path

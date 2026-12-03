@@ -1,4 +1,3 @@
-# PyInstaller onedir distribution. Built on Windows x64, never cross-compiled.
 from pathlib import Path
 import sys
 
@@ -10,15 +9,12 @@ packages = ("tlon", "tlosure", "tlon_server", "tlon_launcher")
 data = []
 hidden = []
 for package in packages:
-    # Source data also preserves runtime_identity's code-content fingerprint.
     data += collect_data_files(package, include_py_files=True)
     hidden += collect_submodules(package)
 data += [(str(root / "docs"), "tlon/resources/docs")]
 data += [(str(root / "apps/webui/dist"), "tlon_server/webui_dist")]
 data += copy_metadata("tlon-impact", recursive=True)
 data += collect_data_files("litellm")
-# LiteLLM loads provider adapters dynamically; bundle core adapters, not its
-# unrelated proxy/server product or developer tests and CLI.
 hidden += collect_submodules(
     "litellm", filter=lambda name: not any(
         name == prefix or name.startswith(prefix + ".")

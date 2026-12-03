@@ -1,5 +1,3 @@
-"""Maintenance pacing cannot grant a fresh root or spin terminal receipts."""
-
 import pytest
 
 from tlon.base.execution import (

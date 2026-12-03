@@ -1,17 +1,3 @@
-"""SpawnManager — the persisted (spawner, run) quota ledger.
-
-Runs survive a process restart via journal replay (ADR 0007), so the
-anti-runaway spawn quota must survive it too: the ledger lives at
-``~/.tlon/shared/spawn-quota.json`` (atomic replace) and a fresh
-SpawnManager over the same home picks up the previous process's counts.
-Corrupt ledger data warns and starts empty — a broken ledger must never
-block the server from booting.
-
-Model inheritance (ADR 0016): the child member runs the spawner's model
-(``config.llm.model_name``) — no process-level fallback exists, so a
-spawner without a declared model fails the spawn at instantiation.
-"""
-
 import json
 from pathlib import Path
 from uuid import UUID
@@ -38,8 +24,6 @@ _SPAWNER_MODEL = "test/spawner-model"
 
 
 class _FakeProvider:
-    """Config provider stand-in: every spawner carries a declared model
-    (ADR 0016 — the child inherits it); reloads fine."""
 
     def __init__(self, model: str | None = _SPAWNER_MODEL):
         self._model = model
@@ -60,7 +44,6 @@ class _FakeBus:
 
 
 class _FakeRegistry:
-    """The registry surface SpawnManager touches, minus all assembly."""
 
     def __init__(self, paths: TlonPaths, provider: _FakeProvider | None = None):
         self._paths: TlonPaths | None = paths
@@ -98,8 +81,6 @@ class TestQuotaPersistence:
         assert not p.spawn_quota_ledger_file().exists()
 
     async def test_quota_survives_restart(self, tmp_path):
-        """A fresh SpawnManager over the same home keeps the spent quota —
-        a restart no longer refills it."""
         p = TlonPaths(home=tmp_path)
         _write_prototype(p, "worker")
         manager = SpawnManager(_FakeRegistry(p), 8, 3, 2)  # type: ignore[arg-type]
@@ -117,8 +98,6 @@ class TestQuotaPersistence:
         await restarted.spawn_member("worker", "丁", "boss-1", "run-2")
 
     async def test_quota_counts_accumulate_across_restart(self, tmp_path):
-        """Counts add up across processes: one spawn before the restart
-        leaves only one spawn of headroom after it."""
         p = TlonPaths(home=tmp_path)
         _write_prototype(p, "worker")
         manager = SpawnManager(_FakeRegistry(p), 8, 3, 2)  # type: ignore[arg-type]
@@ -147,19 +126,17 @@ class TestQuotaPersistence:
         assert entries == [{"spawner": "boss-1", "run": "run-1", "count": 1}]
 
     async def test_corrupt_ledger_starts_empty(self, tmp_path):
-        """An unparseable ledger warns and starts empty — never a boot blocker."""
         p = TlonPaths(home=tmp_path)
         _write_prototype(p, "worker")
         ledger = p.spawn_quota_ledger_file()
         ledger.parent.mkdir(parents=True, exist_ok=True)
         ledger.write_text("not json {{{", encoding="utf-8")
 
-        manager = SpawnManager(_FakeRegistry(p), 8, 3, 2)  # type: ignore[arg-type]  # must not raise
+        manager = SpawnManager(_FakeRegistry(p), 8, 3, 2)  # type: ignore[arg-type]
         await manager.spawn_member("worker", "甲", "boss-1", "run-1")
         json.loads(p.spawn_quota_ledger_file().read_text(encoding="utf-8"))
 
     async def test_malformed_ledger_shape_starts_empty(self, tmp_path):
-        """Valid JSON with the wrong top-level shape starts empty too."""
         p = TlonPaths(home=tmp_path)
         _write_prototype(p, "worker")
         ledger = p.spawn_quota_ledger_file()
@@ -170,7 +147,6 @@ class TestQuotaPersistence:
         await manager.spawn_member("worker", "甲", "boss-1", "run-1")
 
     async def test_malformed_entries_skipped_valid_kept(self, tmp_path):
-        """Per-entry tolerance: bad rows are skipped, valid rows still bind."""
         p = TlonPaths(home=tmp_path)
         _write_prototype(p, "worker")
         ledger = p.spawn_quota_ledger_file()
@@ -258,10 +234,6 @@ class TestResourceLimits:
 
 
 class TestModelInheritance:
-    """ADR 0016: the child member inherits the spawner's model — the
-    cost/capability profile follows the bloodline (ADR 0014). No
-    process-level fallback: a spawner without a declared model fails the
-    spawn at instantiation."""
 
     async def test_child_inherits_spawner_model(self, tmp_path):
         p = TlonPaths(home=tmp_path)
@@ -282,8 +254,6 @@ class TestModelInheritance:
         assert on_disk.llm.model_name == _SPAWNER_MODEL
 
     async def test_spawner_without_model_fails(self, tmp_path):
-        """No fallback: the spawn errors out instead of silently picking
-        a process-level default."""
         p = TlonPaths(home=tmp_path)
         _write_prototype(p, "worker")
         manager = SpawnManager(  # type: ignore[arg-type]
@@ -295,14 +265,8 @@ class TestModelInheritance:
 
 
 class TestAdoptAgent:
-    """Hot adoption of an out-of-process creation/edit (stage 6b)."""
 
     async def test_known_agent_config_reloaded_not_restarted(self, tmp_path):
-        """already-known: the agent is not (re)started, but an out-of-process
-        agent.yaml edit (e.g. a WebUI member edit setting llm.model_name)
-        must reach the provider cache — otherwise the next start assembles
-        the stale config and fails again (a start-failed member stays
-        registered, so this branch is exactly what its repair path hits)."""
         p = TlonPaths(home=tmp_path)
         provider = _FakeProvider()
         registry = _FakeRegistry(p, provider)

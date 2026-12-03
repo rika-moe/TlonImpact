@@ -1,5 +1,3 @@
-"""Async member-scoped mailbox backed by the shared SQLite post office."""
-
 import asyncio
 from pathlib import Path
 

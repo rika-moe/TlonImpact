@@ -1,5 +1,3 @@
-"""Execution diagnostics identify stalled SDK phases without exposing payloads."""
-
 import asyncio
 import threading
 from pathlib import Path

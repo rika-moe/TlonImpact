@@ -1,16 +1,3 @@
-"""Tests for the ExecutionDevice interface and AuditedExecutionDevice.
-
-Covers:
-a) DockerRuntime structurally satisfies the runtime_checkable Protocol.
-b) AuditedExecutionDevice passes run arguments/results through untouched.
-c) Every run emits a ``device_exec`` structlog event and a ``device.exec``
-   span with creation-time and end-of-run attributes.
-d) The span path is safe without an initialized tracer provider
-   (NonRecordingSpan).
-e) read_file / write_file / file_exists / close pass through (audit scope
-   is exec only).
-"""
-
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -32,7 +19,6 @@ from tlon.sandbox.docker_runtime import DockerRuntime
 
 
 class _FakeDevice:
-    """In-memory ExecutionDevice recording every call."""
 
     def __init__(self, result: ExecutionResult | None = None) -> None:
         self.result = result or ExecutionResult(exit_code=0, stdout="ok", stderr="")
@@ -67,7 +53,6 @@ class _FakeDevice:
 def test_docker_runtime_satisfies_execution_device_protocol(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """isinstance check against the runtime_checkable Protocol."""
     monkeypatch.setattr(DockerRuntime, "_create_client", lambda self: MagicMock())
     runtime = DockerRuntime(
         DockerRuntimeConfig(), agent_id="dev-001", tlon_paths=TlonPaths(home=tmp_path)
@@ -135,7 +120,6 @@ async def test_run_truncates_command_in_audit_records() -> None:
 
 
 async def test_run_without_tracer_provider_is_safe() -> None:
-    """No initialized provider → NonRecordingSpan; set_attribute is a no-op."""
     device = AuditedExecutionDevice(_FakeDevice(), agent_id="a-1")
 
     result = await device.run("echo hi")

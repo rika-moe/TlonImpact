@@ -1,5 +1,3 @@
-"""Immutable host operation definitions, member-scoped registry and invocation."""
-
 import asyncio
 import hashlib
 import inspect
@@ -47,7 +45,6 @@ Effect = Literal["read", "write"]
 
 @dataclass(frozen=True)
 class CallContext:
-    """Host-created identity, bound outside business arguments."""
 
     member_id: str
     run_id: str
@@ -66,11 +63,6 @@ RecoverHandler = Callable[[CallContext, dict[str, Any]], Awaitable[InvocationOut
 
 @dataclass(frozen=True, init=False)
 class Operation:
-    """Single schema authority; pure handlers are synchronous, effectful async.
-
-    Schema bytes are immutable. Every public schema projection is a new copy.
-    Host assembly supplies scoped handler closures; no global service lookup.
-    """
 
     name: str
     description: str
@@ -145,7 +137,6 @@ class Operation:
 
 
 class OperationRegistry:
-    """Fixed member-scoped operation catalog; duplicate names are errors."""
 
     def __init__(self, operations: Iterable[Operation]) -> None:
         self._operations: dict[str, Operation] = {}
@@ -165,7 +156,6 @@ class OperationRegistry:
 
 
 class _InvocationLock(asyncio.Lock):
-    """Reject identical recursive invocations instead of waiting on ourselves."""
 
     def __init__(self) -> None:
         super().__init__()
@@ -183,11 +173,6 @@ class _InvocationLock(asyncio.Lock):
 
 
 class OperationExecutor:
-    """Shared input/output boundary, bound to a host-created call context.
-
-    Each invocation may bind its own context without mutating the member scope.
-    Domain handlers and their host services own effect submission and persistence.
-    """
 
     _store_writers: ClassVar[weakref.WeakKeyDictionary[Any, MemberWriteGate]] = (
         weakref.WeakKeyDictionary()
@@ -236,7 +221,6 @@ class OperationExecutor:
             self._locks = locks
 
     def bind(self, context: CallContext) -> "OperationExecutor":
-        """Bind a nested host identity while retaining the same member authority."""
         bound = self._context(context)
         executor = OperationExecutor(
             self.registry,
@@ -291,7 +275,6 @@ class OperationExecutor:
         )
 
     async def replay(self, name: str, arguments: Any, context: CallContext) -> tuple[bool, Any]:
-        """Inspect committed history before a driver applies a fresh-call budget cap."""
         bound = self._context(context)
         operation = self.registry.get(name)
         inputs = validate(operation.input_schema, arguments)

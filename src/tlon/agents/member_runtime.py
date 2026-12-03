@@ -1,5 +1,3 @@
-"""Member programs execute one serial stream of effects per member."""
-
 import asyncio
 import contextlib
 import json
@@ -77,7 +75,6 @@ logger = get_logger(__name__)
 
 
 class MemberState(Enum):
-    """Internal lifecycle diagnostics, separate from public scheduling states."""
 
     INITIALIZING = "initializing"
     ACTIVE = "active"
@@ -88,7 +85,6 @@ class MemberState(Enum):
 
 @dataclass
 class MemberServices:
-    """Services available to a member program; assembled lazily by the runtime."""
 
     config: AgentConfig
     llm_client: LLMClient
@@ -104,7 +100,6 @@ class MemberServices:
 
 
 class MemberRuntime(Member):
-    """Execute matching event handlers through one serial member-owned worker."""
 
     def __init__(
         self,
@@ -120,25 +115,6 @@ class MemberRuntime(Member):
         registry: "AgentRegistry | None" = None,
         tlon_paths: TlonPaths | None = None,
     ) -> None:
-        """Initialize the member runtime.
-
-        Args:
-            member_id: Member identity on the bus
-            name: Display name (component/device name)
-            event_bus: Event bus for subscriptions and request publishing
-            spec: The policy spec (pure data, validated at parse time)
-            builtins: Language vocabulary and operation placeholders
-                (built by the caller via make_member_builtins)
-            mailbox: The member's mailbox for unread rescue scans and
-                read-marking (None only for bare test instances; Adam
-                carries ``~/.tlon/adam/mail/`` — docs/design/mail.md
-                「守护者信箱」)
-            services: The member's services (LLM/tasks/tools).
-                Programs invoke module entries directly.
-                Bare host-service members may omit these services.
-            registry: Agent registry for ``spawn`` actions (None, e.g.
-                Adam, disables them)
-        """
         Component.__init__(self, name=name)
         Device.__init__(self, event_bus=event_bus, name=name)
         self._member_id = member_id
@@ -259,32 +235,26 @@ class MemberRuntime(Member):
 
     @property
     def member_id(self) -> str:
-        """Member identity on the bus."""
         return self._member_id
 
     @property
     def spec(self) -> MemberSpec:
-        """The member's behavior spec (the semantic authority)."""
         return self._spec
 
     def get_state(self) -> str:
-        """Public scheduling state includes active program effects."""
         return "active" if self.is_busy else "waiting"
 
     def get_diagnostic_error(self) -> str | None:
-        """Runtime failure is a diagnostic, never a scheduling state."""
         return self._behavior_error or (
             "runtime error" if self._state is MemberState.ERROR else None
         )
 
     @property
     def is_busy(self) -> bool:
-        """Whether program handlers or their external effects are running."""
         return self._active_actions > 0
 
     @property
     def idle_seconds(self) -> float:
-        """Idle time covers program effects."""
         if self.is_busy or self._initialized_at is None:
             return 0.0
         since = self._last_action_at or self._initialized_at
@@ -293,7 +263,6 @@ class MemberRuntime(Member):
 
 
     async def initialize(self) -> None:
-        """Load services, recover module entries, and start the program worker."""
         self._state = MemberState.INITIALIZING
         if self._paths is not None:
             legacy_error = await asyncio.to_thread(legacy_work_error, self._member_id, self._paths)
@@ -322,9 +291,6 @@ class MemberRuntime(Member):
         self._state = MemberState.ACTIVE
 
     async def shutdown(self) -> None:
-        """Stop the worker, release subscriptions, shut down tools (cancelling background bash tasks),
-        and close the Docker client (its connection pool must not leak
-        across sleep→wake re-assembly)."""
         with bound_contextvars(agent_id=self._member_id):
             if self._rescan_task is not None:
                 self._rescan_task.cancel()
@@ -490,7 +456,6 @@ class MemberRuntime(Member):
         )
 
     async def _program_model_contexts(self) -> dict[str, Any]:
-        """Snapshot host-controlled model inputs before accepting a module run."""
         if self._services is None:
             return {}
         return {
@@ -661,11 +626,6 @@ class MemberRuntime(Member):
             await self._notify_entry_failure(record)
 
     async def _notify_entry_failure(self, record: ProgramRun) -> None:
-        """Reconcile a host courtesy mail through the ordinary durable mail receipt.
-
-        A separate stable maintenance root leaves program budgets and cancelled
-        controls intact. Original mail, draft responses and failure are retained.
-        """
         if self._paths is None or self._mailbox is None or self._post_office is None:
             return
         if record.run_id in self._failure_notification_done:
@@ -850,7 +810,6 @@ class MemberRuntime(Member):
         *,
         action: str,
     ) -> None:
-        """Publish a lifecycle request decision, joining the trigger's trace."""
         logger.info(
             "member_action_requested",
             member_id=self._member_id,
@@ -871,7 +830,6 @@ class MemberRuntime(Member):
 
 
     async def _mark_read(self, mail: Mail | None) -> None:
-        """Mark a processed mail read; failures are logged only."""
         if mail is None or self._mailbox is None:
             return
         try:
@@ -916,5 +874,4 @@ class MemberRuntime(Member):
             await self._scan_unread_mail()
 
     def _env(self, payload: Any) -> dict[str, Any]:
-        """Materialize the ordinary entry environment."""
         return dict(entry_env(payload, member_id=self._member_id, name=self._name))

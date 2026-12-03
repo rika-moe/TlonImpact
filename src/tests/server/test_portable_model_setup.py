@@ -1,5 +1,3 @@
-"""Model setup uses real member configs and never exposes provider credentials."""
-
 import asyncio
 import json
 import os

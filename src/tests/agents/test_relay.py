@@ -1,5 +1,3 @@
-"""Relay parameter declarations render into a copied ordinary module package."""
-
 import pytest
 
 from tests.prototype_helpers import builtin_id
@@ -18,9 +16,6 @@ def _paths(tmp_path) -> TlonPaths:
 
 class TestRelayPrototype:
     def test_prototype_declares_no_runtime(self, tmp_path):
-        """Unified member model (ADR 0006): a prototype is a behavior
-        template, not a member class — no runtime is declared or derived
-        in its metadata."""
         p = _paths(tmp_path)
         info = get_prototype_info(builtin_id("定址转发"), tlon_paths=p)
         assert info is not None

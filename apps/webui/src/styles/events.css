@@ -1,4 +1,3 @@
-/* EVENTS view (src/views/EventsView.tsx). Colors come from tokens.css only. */
 
 .events-toolbar {
   display: flex;
@@ -16,7 +15,6 @@
   flex: 1;
 }
 
-/* pause / follow-off flags: yellow accent (attention, not danger). */
 .events-flag {
   color: var(--neon-yellow);
 }
@@ -50,9 +48,6 @@
   color: var(--text-dim);
 }
 
-/* Kind chip: small neon square marking the entry's category.
-   Palette discipline (tokens.css): cyan primary, yellow accent,
-   magenta danger, dim for low-signal kinds. */
 .event-kind {
   display: inline-block;
   width: 8px;

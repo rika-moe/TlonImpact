@@ -1,5 +1,3 @@
-"""Version 2 member entry declarations; workflows live in ordinary modules."""
-
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -13,12 +11,11 @@ EXECUTION_LEVELS = frozenset({"L0", "L1", "L2"})
 
 
 class MemberSpecValidationError(ValueError):
-    """A member declaration failed structural validation."""
+    pass
 
 
 @dataclass(frozen=True)
 class MemberHandler:
-    """One event subscription and its ordinary module entry."""
 
     on: EventType | None
     entry: str
@@ -30,7 +27,6 @@ class MemberHandler:
 
 @dataclass(frozen=True)
 class MemberSpec:
-    """Event handlers and reviewed execution level for a source package."""
 
     version: int
     handlers: tuple[MemberHandler, ...]
@@ -113,17 +109,11 @@ class MemberSpec:
 def validate_member_spec(
     member: MemberSpec, *, builtins: dict[str, Builtin] | None = None
 ) -> MemberSpec:
-    """Validate declarations; complete module admission is program_package's job."""
     MemberSpec.from_dict(member.to_dict())
     return member
 
 
 def _normalize_data(value: Any) -> Any:
-    """Recursively normalize EDN data: map keys become snake_case strings.
-
-    Forms (``(...)``) are expressions, not data — they pass through
-    untouched so their keywords/symbols keep their literal names.
-    """
     if isinstance(value, Form):
         return value
     if isinstance(value, dict):
@@ -134,14 +124,12 @@ def _normalize_data(value: Any) -> Any:
 
 
 def _normalize_key(key: Any) -> str:
-    """Map an EDN key (``:source-hash``) to a snake_case field name."""
     if isinstance(key, (Keyword, str)):
         return str(key).replace("-", "_")
     raise MemberSpecValidationError(f"spec keys must be keywords, got {_type_name(key)}: {key!r}")
 
 
 def _handler_event(name: str) -> EventType | None:
-    """Map a handler event key to EventType; ``:boot`` has no bus event."""
     if name == "boot":
         return None
     try:

@@ -1,5 +1,3 @@
-"""Durable effects replay as values while unfinished work remains resumable."""
-
 import asyncio
 import time
 from pathlib import Path
@@ -182,7 +180,6 @@ async def test_expired_program_scope_stops_before_new_state_write(store: Program
 
 
 async def test_higher_order_effect_alias_replays_original_operations(store: ProgramStore) -> None:
-    """A passed operation retains its adapter identity and durable call ordering."""
     program = """(let [save state-put transform map]
       (transform save [{:key "first" :value 1} {:key "second" :value 2}]))"""
     first = await run_program(driver(store), program)

@@ -1,32 +1,3 @@
-"""Contract types and general vocabulary for the language core.
-
-Everything here is host-agnostic (ADR 0018 修订 — the core naming test:
-a construct belongs in tlosure only if it can be explained without
-naming a host business concept):
-
-- the shared contract types the vocabulary and the evaluator kernel
-  (``tlosure/eval.py``) are both written against — the :class:`EvalError`
-  family, :class:`Builtin` (one registry entry: a purity marker plus
-  either a host ``fn`` or a data-defined :class:`Closure`),
-  :class:`Closure` (the user function value ``defn`` / ``fn`` produce,
-  ADR 0021), and :class:`BuiltinCall` (a suspended host call
-  whose result an asynchronous host supplies back to the expression);
-- the general vocabulary: pure, total functions any host composes into
-  its own registries — :data:`CORE_BUILTINS` (``=`` / ``not`` /
-  ``contains?`` / ``get`` / ``str`` / ``split`` / ``join`` /
-  ``substring`` / immutable collection updates) and :data:`ARITHMETIC_BUILTINS`
-  (``+`` / ``-`` / ``*`` / ``/`` / ``inc`` / ``dec`` / comparisons). Pure only,
-  so evaluation against either registry is side-effect free by
-  construction.
-
-Domain vocabulary — host-specific predicates, action families, host
-query ports — lives with the host, never here.
-
-This module is the leaf of the evaluator pair: it imports nothing from
-``tlosure/eval.py``; the kernel imports the contract types from here, so
-there is no import cycle.
-"""
-
 import json
 import math
 from collections.abc import Callable, Generator
@@ -37,15 +8,10 @@ from tlosure.edn import Form, Keyword, dumps
 
 
 class EvalError(Exception):
-    """Any evaluation or static-validation failure of a DSL expression."""
+    pass
 
 
 class FuelExhaustedError(EvalError):
-    """The evaluation step budget ran out.
-
-    Carries the ``budget`` the evaluation was launched with, so hosts can
-    log/meter exhaustion structurally instead of parsing the message.
-    """
 
     def __init__(self, message: str, *, budget: int):
         super().__init__(message)
@@ -53,21 +19,11 @@ class FuelExhaustedError(EvalError):
 
 
 class EvalDepthError(EvalError):
-    """The form nesting depth cap was exceeded."""
+    pass
 
 
 @dataclass(frozen=True)
 class Closure:
-    """A user function value (ADR 0021) — what ``defn`` / ``fn`` evaluate to.
-
-    A language-core value, host-agnostic like the rest of this module:
-    ``params`` are the fixed parameter names, ``rest`` the variadic
-    collector name (``[a b & rest]``), ``body`` the unevaluated forms,
-    and ``env`` the definition-time environment captured **by reference**
-    (recursion depends on it: ``defn`` writes the closure into the same
-    dict object, so the body's self-reference resolves). ``name`` is the
-    ``defn`` name, for error messages only.
-    """
 
     params: list[str]
     rest: str | None
@@ -78,30 +34,6 @@ class Closure:
 
 @dataclass(frozen=True)
 class Builtin:
-    """A registry entry with a purity marker — two implementation shapes.
-
-    Host shape (``fn`` set): ``fn`` receives ``(env, *evaluated_args)``;
-    its internals are **unmetered** — a host builtin's own computation
-    is the host's resource domain, not the language's. A host function may
-    return a generator yielding :class:`FunctionCall` requests; the kernel
-    applies these callbacks with shared fuel, depth, and effect handling.
-
-    Closure-backed shape (``closure`` set): a data-defined word — the
-    entry carries a :class:`Closure` instead of host code, and the
-    evaluator applies it like any closure application: the body
-    evaluates through the kernel, so **fuel draw-down and the depth cap
-    count into the caller's budget** (the substantive semantic
-    difference from the host shape). The body sees exactly the closure's
-    captured ``env`` plus its parameter bindings — registering an empty
-    env means the body sees its arguments and nothing else (zero
-    injection); words inside the body resolve through the *caller's*
-    registry like any other form head.
-
-    Exactly one of ``fn`` / ``closure`` must be set. ``pure`` marks the
-    implementation itself, not callbacks supplied by its caller: a pure
-    higher-order function still suspends for an effectful callback. External
-    reads suspend like writes and are excluded from pure vocabularies.
-    """
 
     fn: Callable[..., Any] | None = None
     pure: bool = True
@@ -113,13 +45,11 @@ class Builtin:
 
     @staticmethod
     def from_closure(closure: Closure, *, pure: bool = True) -> "Builtin":
-        """A closure-backed (data-defined) registry entry."""
         return Builtin(pure=pure, closure=closure)
 
 
 @dataclass(frozen=True)
 class BuiltinFunction:
-    """First-class registry function retaining its original effect identity."""
 
     name: str
     builtin: Builtin
@@ -127,7 +57,6 @@ class BuiltinFunction:
 
 @dataclass(frozen=True)
 class FunctionCall:
-    """Request to apply a language function through the evaluator kernel."""
 
     target: Closure | BuiltinFunction
     args: list[Any]
@@ -141,7 +70,6 @@ def _collection_callback(name: str, fn: Any, coll: Any) -> None:
 
 
 def builtin_map(env: dict[str, Any], fn: Any, coll: Any) -> Generator[FunctionCall, Any, Any]:
-    """Apply a function to each vector element, returning a vector."""
     _collection_callback("map", fn, coll)
     result: list[Any] = []
     for item in coll:
@@ -150,7 +78,6 @@ def builtin_map(env: dict[str, Any], fn: Any, coll: Any) -> Generator[FunctionCa
 
 
 def builtin_filter(env: dict[str, Any], fn: Any, coll: Any) -> Generator[FunctionCall, Any, Any]:
-    """Return vector elements whose predicate result is truthy."""
     _collection_callback("filter", fn, coll)
     result: list[Any] = []
     for item in coll:
@@ -162,7 +89,6 @@ def builtin_filter(env: dict[str, Any], fn: Any, coll: Any) -> Generator[Functio
 def builtin_reduce(
     env: dict[str, Any], fn: Any, init: Any, coll: Any
 ) -> Generator[FunctionCall, Any, Any]:
-    """Fold a vector left with a function and an explicit initial value."""
     _collection_callback("reduce", fn, coll)
     result = init
     for item in coll:
@@ -172,12 +98,6 @@ def builtin_reduce(
 
 @dataclass(frozen=True)
 class BuiltinCall:
-    """A suspended impure host call, before its function has been invoked.
-
-    Hosts may return a recorded result without invoking the function. The
-    environment and registry entry are runtime objects; durable journals
-    record the name, positional arguments and result instead.
-    """
 
     name: str
     builtin: Builtin
@@ -186,7 +106,6 @@ class BuiltinCall:
     depth: int = 0
 
     def invoke(self) -> Any:
-        """Invoke the host function to validate arguments and produce its data."""
         fn = self.builtin.fn
         if fn is None:
             raise EvalError("closure-backed words must run through the evaluator")
@@ -220,40 +139,22 @@ def builtin_not(env: dict[str, Any], value: Any) -> bool:
 
 
 def builtin_get(env: dict[str, Any], target: Any, key: Any, default: Any = None) -> Any:
-    """Read ``key`` from a dict payload; missing keys yield ``default``.
-
-    Non-dict targets also yield the default: the accessor is total and
-    must never raise on malformed payloads.
-    """
     if not isinstance(target, dict):
         return default
     return target.get(key, default)
 
 
 def builtin_str(env: dict[str, Any], *args: Any) -> str:
-    """Concatenate arguments into one string.
-
-    String arguments are inserted verbatim; anything else is rendered in
-    its EDN write form (``:foo`` → ``":foo"``, ``[1 2]`` → ``"[1 2]"``),
-    so a payload value can never smash the surrounding text unawares.
-    Pure and total; the fuel counter already bounds the argument count.
-    """
     return "".join(arg if type(arg) is str else dumps(arg) for arg in args)
 
 
 def _str_arg(name: str, value: Any) -> str:
-    """Coerce to a plain string; everything else is a spec bug."""
     if type(value) is not str:
         raise EvalError(f"{name} expects a string, got {type(value).__name__}")
     return value
 
 
 def builtin_split(env: dict[str, Any], s: Any, sep: Any) -> list[str]:
-    """Split a string on a separator into a vector of strings.
-
-    An empty separator is rejected (Python raises ``ValueError`` there);
-    a non-string argument is a spec bug and raises.
-    """
     text = _str_arg("split", s)
     separator = _str_arg("split", sep)
     if not separator:
@@ -262,11 +163,6 @@ def builtin_split(env: dict[str, Any], s: Any, sep: Any) -> list[str]:
 
 
 def builtin_join(env: dict[str, Any], sep: Any, coll: Any) -> str:
-    """Join a vector of strings with a separator into one string.
-
-    The collection must be a vector of plain strings — a non-string item
-    is a spec bug (use ``str`` first to render EDN values) and raises.
-    """
     separator = _str_arg("join", sep)
     if not isinstance(coll, list):
         raise EvalError(f"join expects a vector, got {type(coll).__name__}")
@@ -274,11 +170,6 @@ def builtin_join(env: dict[str, Any], sep: Any, coll: Any) -> str:
 
 
 def builtin_substring(env: dict[str, Any], s: Any, start: Any, end: Any = None) -> str:
-    """``s[start:end]`` — Python slice semantics, total by construction.
-
-    Out-of-range bounds clamp, negative indices count from the end; only
-    non-int bounds (bool included) raise.
-    """
     text = _str_arg("substring", s)
     for name, bound in (("start", start), ("end", end)):
         if bound is not None and (not isinstance(bound, int) or isinstance(bound, bool)):
@@ -287,12 +178,6 @@ def builtin_substring(env: dict[str, Any], s: Any, start: Any, end: Any = None) 
 
 
 def builtin_count(env: dict[str, Any], coll: Any) -> int:
-    """Item count of a vector / map / string; ``nil`` counts as 0.
-
-    Clojure semantics (ADR 0011): ``(count nil)`` is 0, a map counts its
-    entries, a string its characters. Any other type is a spec bug and
-    raises.
-    """
     if coll is None:
         return 0
     if isinstance(coll, (list, dict, str)):
@@ -303,7 +188,6 @@ def builtin_count(env: dict[str, Any], coll: Any) -> int:
 def _put_map_entry(
     mapping: dict[Any, Any], key_types: dict[Any, type], key: Any, value: Any
 ) -> None:
-    """Reject cross-type equal keys before Python dict silently erases one."""
     if key in key_types and key_types[key] is not type(key):
         raise EvalError("map keys collide across EDN types")
     key_types[key] = type(key)
@@ -311,11 +195,6 @@ def _put_map_entry(
 
 
 def builtin_assoc(env: dict[str, Any], target: Any, *pairs: Any) -> dict[Any, Any] | list[Any]:
-    """Return a map/vector copy with key-value pairs applied in order.
-
-    Vector indices must already exist, or equal its length to append.
-    Maps use literal EDN keys; no input collection is mutated.
-    """
     if len(pairs) % 2:
         raise EvalError("assoc expects key-value pairs")
     if isinstance(target, dict):
@@ -341,7 +220,6 @@ def builtin_assoc(env: dict[str, Any], target: Any, *pairs: Any) -> dict[Any, An
 
 
 def builtin_dissoc(env: dict[str, Any], target: Any, *keys: Any) -> dict[Any, Any]:
-    """Return a map copy without the supplied keys; missing keys are harmless."""
     if not isinstance(target, dict):
         raise EvalError("dissoc expects a map")
     result = dict(target)
@@ -355,7 +233,6 @@ def builtin_dissoc(env: dict[str, Any], target: Any, *keys: Any) -> dict[Any, An
 
 
 def builtin_conj(env: dict[str, Any], target: Any, *items: Any) -> dict[Any, Any] | list[Any]:
-    """Append to a vector, or add two-element entry vectors to a map copy."""
     if type(target) is list:
         return [*target, *items]
     if isinstance(target, dict):
@@ -373,26 +250,22 @@ def builtin_conj(env: dict[str, Any], target: Any, *items: Any) -> dict[Any, Any
 
 
 def builtin_keys(env: dict[str, Any], target: Any) -> list[Any]:
-    """Return map keys in insertion order."""
     if not isinstance(target, dict):
         raise EvalError("keys expects a map")
     return list(target)
 
 
 def builtin_vals(env: dict[str, Any], target: Any) -> list[Any]:
-    """Return map values in insertion order, matching ``keys``."""
     if not isinstance(target, dict):
         raise EvalError("vals expects a map")
     return list(target.values())
 
 
 def builtin_integer(env: dict[str, Any], value: Any) -> bool:
-    """Test for an integer value, excluding booleans."""
     return type(value) is int
 
 
 def builtin_assert(env: dict[str, Any], condition: Any, message: str) -> Any:
-    """Reject invalid data without introducing a host effect."""
     if not condition:
         raise EvalError(str(message))
     return condition
@@ -404,7 +277,6 @@ JSON_MAX_DEPTH = 100
 
 
 def builtin_json_encode(env: dict[str, Any], value: Any) -> str:
-    """Encode strict JSON data, accepting EDN keywords only as object keys."""
     active: set[int] = set()
     nodes = 0
     output_bytes = 0
@@ -513,7 +385,6 @@ CORE_BUILTINS: dict[str, Builtin] = {
 
 
 def _num(x: Any) -> int | float:
-    """Coerce to a number; bool and non-numbers are rejected."""
     if not isinstance(x, (int, float)) or isinstance(x, bool):
         raise EvalError(f"expected a number, got {type(x).__name__}")
     return x
@@ -534,11 +405,6 @@ def builtin_mul(env: dict[str, Any], *args: Any) -> int | float:
 
 
 def builtin_div(env: dict[str, Any], a: Any, b: Any, *rest: Any) -> float:
-    """Left-fold float division: ``(/ a b c)`` = ``a / b / c``.
-
-    Always float division (no ratio type in the language); a zero divisor
-    is a spec bug and raises.
-    """
     result = _num(a)
     for divisor in (b, *rest):
         divisor = _num(divisor)
@@ -553,7 +419,6 @@ def builtin_sub(env: dict[str, Any], a: Any, b: Any | None = None) -> int | floa
 
 
 def builtin_quot(env: dict[str, Any], a: Any, b: Any) -> int:
-    """Integer quotient truncated toward zero, without float precision loss."""
     if type(a) is not int or type(b) is not int:
         raise EvalError("quot expects integers")
     if b == 0:

@@ -1,5 +1,3 @@
-"""Administrative state controls drive real HTTP, runtime, mailbox and timers."""
-
 import asyncio
 import sqlite3
 from datetime import UTC, datetime, timedelta

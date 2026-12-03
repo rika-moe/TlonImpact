@@ -1,5 +1,3 @@
-"""One-time, resumable creation of the packaged initial society (ADR 0036)."""
-
 import shutil
 import sqlite3
 from importlib import resources
@@ -229,7 +227,6 @@ def _publish_member(paths: TlonPaths, key: str, address: str) -> None:
 
 
 def seed_initial_society(paths: TlonPaths) -> int:
-    """Seed only fresh homes; serialize concurrent initializers and resume saved plans."""
     state = _read_state(paths)
     if state is not None and state.status != "pending":
         return 0

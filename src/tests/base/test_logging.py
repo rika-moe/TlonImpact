@@ -1,13 +1,3 @@
-"""Tests for structured logging: file sink, contextvars injection, log endpoints.
-
-Covers:
-a) configure_logging(log_dir=...) writes valid JSONL to server-{date}.jsonl,
-   with trace_id/span_id injected inside a span.
-b) structlog contextvars (agent_id) are merged into log entries and reset
-   after bound_contextvars exits.
-c) /agents/{id}/logs and /logs REST endpoints filter and paginate correctly.
-"""
-
 import json
 import logging
 from datetime import date
@@ -31,7 +21,6 @@ from tlon_server.api.rest import RESTAPIHandler
 
 @pytest.fixture(autouse=True)
 def _reset_logging_state():
-    """configure_logging mutates global state; restore neutral defaults."""
     yield
     logging.basicConfig(handlers=[logging.NullHandler()], force=True)
     structlog.contextvars.clear_contextvars()
@@ -40,7 +29,6 @@ def _reset_logging_state():
 
 @pytest.fixture
 def tracer_provider(monkeypatch: pytest.MonkeyPatch) -> TracerProvider:
-    """Install a fresh TracerProvider so spans produce real trace/span IDs."""
     provider = TracerProvider()
     monkeypatch.setattr(trace, "_TRACER_PROVIDER", provider)
     return provider
@@ -112,7 +100,6 @@ def test_agent_id_contextvars(tmp_path: Path) -> None:
 
 
 def test_content_field_full_text_not_truncated(tmp_path: Path) -> None:
-    """A long message must land in JSONL verbatim (no [:50]-style truncation)."""
     configure_logging(log_level="INFO", log_dir=tmp_path)
     long_content = "很长的用户消息" * 500
 
@@ -123,7 +110,6 @@ def test_content_field_full_text_not_truncated(tmp_path: Path) -> None:
 
 
 def test_messages_field_keeps_native_list_structure(tmp_path: Path) -> None:
-    """LLM request messages stay a native list of dicts in the JSON output."""
     configure_logging(log_level="INFO", log_dir=tmp_path)
     messages = [
         {"role": "system", "content": "你是一个乐于助人的助手。"},
@@ -140,7 +126,6 @@ def test_messages_field_keeps_native_list_structure(tmp_path: Path) -> None:
 
 
 def test_result_field_non_ascii_preserved(tmp_path: Path) -> None:
-    """Tool results with non-ASCII content round-trip unescaped (ensure_ascii=False)."""
     configure_logging(log_level="INFO", log_dir=tmp_path)
     result = {"success": True, "data": {"content": "回复：你好，世界 🌍"}}
 
@@ -203,7 +188,6 @@ class _FakeAgentRegistry:
 
 
 class _FakeRequest:
-    """Minimal stand-in for aiohttp.web.Request for handler unit tests."""
 
     def __init__(
         self, match_info: dict[str, str] | None = None, query: dict[str, str] | None = None

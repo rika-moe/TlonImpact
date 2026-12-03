@@ -1,5 +1,3 @@
-"""Publish a complete staging package with a single directory rename."""
-
 import os
 from collections.abc import Mapping
 from pathlib import Path
@@ -9,7 +7,6 @@ from tlon.base.directory_lock import directory_lock
 
 
 def publish_directory(target: Path, files: Mapping[str, str | bytes]) -> None:
-    """Keep incomplete packages outside the catalog and remove them on failure."""
     target.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=".proposal-", dir=target.parent.parent) as temporary:
         package = Path(temporary) / "package"

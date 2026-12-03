@@ -1,5 +1,3 @@
-"""Four-state scheduling admission, durable deadlines and terminal death."""
-
 import asyncio
 from collections.abc import AsyncGenerator, Callable
 from datetime import UTC, datetime, timedelta

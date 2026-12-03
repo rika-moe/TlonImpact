@@ -1,5 +1,3 @@
-"""Recovery fingerprints follow runtime semantics rather than checkout location."""
-
 import shutil
 import subprocess
 import sys

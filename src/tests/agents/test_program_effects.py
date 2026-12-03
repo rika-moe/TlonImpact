@@ -1,5 +1,3 @@
-"""Durable program effects preserve committed state and actual mail receipts."""
-
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace

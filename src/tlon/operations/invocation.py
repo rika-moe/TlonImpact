@@ -1,5 +1,3 @@
-"""Durable leaf-call identities and outcomes, independent of either driver."""
-
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Protocol
 
@@ -38,7 +36,6 @@ class InvocationStore(Protocol):
 
 
 def registry_identity(builtins: dict[str, "Builtin"]) -> str:
-    """Freeze host vocabulary and build identity."""
     import hashlib
     import json
 

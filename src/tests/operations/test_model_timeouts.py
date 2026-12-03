@@ -1,5 +1,3 @@
-"""Model requests own their timeout while inherited execution deadlines stay authoritative."""
-
 import asyncio
 import time
 from dataclasses import replace

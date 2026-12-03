@@ -1,13 +1,3 @@
-"""Unit tests for ``ServerApp.shutdown`` idempotency.
-
-A kill used to end in a traceback: the signal handler's shutdown task ran
-the full teardown, then ``run_server``'s ``finally`` called ``shutdown()``
-a second time — the re-entry guard only covered the never-initialized
-case, so the second pass re-published ``SYSTEM_SHUTDOWN`` onto the
-already-stopped EventBus and raised ``RuntimeError``. Shutdown is now
-guarded at entry: sequential and concurrent re-entry both no-op.
-"""
-
 import asyncio
 from pathlib import Path
 from typing import cast
@@ -36,7 +26,6 @@ class _StubRuntime:
 
 
 def _started_app(tmp_path: Path) -> tuple[ServerApp, _StubRuntime]:
-    """A ServerApp past initialize(): running, with a stub runtime wired in."""
     app = ServerApp(tlon_paths=TlonPaths(tmp_path))
     runtime = _StubRuntime()
     app._runtime = cast(Runtime, runtime)
@@ -45,8 +34,6 @@ def _started_app(tmp_path: Path) -> tuple[ServerApp, _StubRuntime]:
 
 
 async def test_shutdown_is_idempotent(tmp_path: Path) -> None:
-    """A second shutdown (run_server's finally) does nothing: SYSTEM_SHUTDOWN
-    is published exactly once and the runtime is torn down exactly once."""
     app, runtime = _started_app(tmp_path)
 
     await app.shutdown()
@@ -57,7 +44,6 @@ async def test_shutdown_is_idempotent(tmp_path: Path) -> None:
 
 
 async def test_concurrent_shutdown_tasks_run_teardown_once(tmp_path: Path) -> None:
-    """Concurrent shutdown calls cannot publish the shutdown event twice."""
     app, runtime = _started_app(tmp_path)
 
     await asyncio.gather(app.shutdown(), app.shutdown())
@@ -67,8 +53,6 @@ async def test_concurrent_shutdown_tasks_run_teardown_once(tmp_path: Path) -> No
 
 
 async def test_shutdown_before_initialize_is_a_noop(tmp_path: Path) -> None:
-    """The finally-path shutdown after a failed initialize() must not raise
-    or touch the (uninitialized) runtime/pillars."""
     app = ServerApp(tlon_paths=TlonPaths(tmp_path))
 
     await app.shutdown()

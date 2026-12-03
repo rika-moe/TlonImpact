@@ -1,14 +1,3 @@
-"""Closure-backed registry entries (data-defined words).
-
-A ``Builtin`` carrying a ``Closure`` instead of a host ``fn`` is applied
-like any closure: arity is checked by ``_apply``, the body resolves
-words through the caller's registry, and — the substantive semantic
-difference from a host builtin — the body's evaluation draws fuel and
-depth from the caller's budget. The entry's captured env is exactly
-what the closure was registered with; an empty env means the body sees
-its arguments and nothing else (zero injection).
-"""
-
 from typing import Any
 
 import pytest
@@ -27,7 +16,6 @@ _BUILTINS: dict[str, Builtin] = {**CORE_BUILTINS, **ARITHMETIC_BUILTINS}
 
 
 def _word(impl_source: str, *, pure: bool = True, name: str | None = None) -> Builtin:
-    """A closure-backed entry from a ``(fn [params] body...)`` literal."""
     impl = loads(impl_source)
     assert isinstance(impl, Form)
     params = [str(p) for p in impl[1]]
@@ -74,8 +62,6 @@ class TestEvaluation:
         assert _run('(shout "hi")', builtins) == "hi!"
 
     def test_nested_closure_backed_application(self):
-        """A closure-backed word calling another closure-backed word: both
-        bodies go through ``_apply`` and draw from the one budget."""
         builtins = {
             **_BUILTINS,
             "double": _word("(fn [x] (* x 2))", name="double"),
@@ -92,9 +78,6 @@ class TestEvaluation:
 
 
 class TestFuelAccounting:
-    """The semantic-difference anchor: the same computation consumes fuel
-    as a closure-backed word and none (beyond the call node itself) as a
-    host builtin."""
 
     def test_closure_backed_body_draws_fuel_host_builtin_does_not(self):
         def host_double(env: dict[str, Any], x: Any) -> Any:
@@ -132,8 +115,6 @@ class TestZeroInjection:
         assert entry.closure.env == {}
 
     def test_body_cannot_see_caller_env(self):
-        """A symbol bound in the caller's env is invisible inside the body —
-        the closure captured nothing, so the body sees only its params."""
         builtins = {**_BUILTINS, "leak": _word("(fn [] secret)", name="leak")}
         with pytest.raises(EvalError, match="undefined symbol: secret"):
             _run("(leak)", builtins, env={"secret": 42})

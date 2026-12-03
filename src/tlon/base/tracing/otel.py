@@ -1,19 +1,3 @@
-"""OpenTelemetry initialization for Tlon.
-
-Builds the process-wide TracerProvider with a JsonlSpanExporter so spans
-are persisted to per-trace JSONL files (same format as FileTraceStore).
-
-Sampling defaults to ALWAYS_ON; setting the env var
-``TLON_TRACE_SAMPLE_RATIO`` to a float in [0, 1] switches to
-TraceIdRatioBased sampling.
-
-An OTLP/HTTP exporter is attached when an endpoint is configured (env var
-``OTEL_EXPORTER_OTLP_ENDPOINT``, passed in by ServerApp). It requires the
-optional dependency ``opentelemetry-exporter-otlp-proto-http``
-(``uv sync --extra otlp``); without it, a warning is logged and OTLP
-export is skipped.
-"""
-
 import os
 from pathlib import Path
 
@@ -33,19 +17,6 @@ _initialized = False
 
 
 def init_tracing(trace_store_dir: Path, otlp_endpoint: str | None = None) -> TracerProvider:
-    """Initialize the global TracerProvider (idempotent).
-
-    Repeated calls return the existing provider without attaching
-    additional span processors.
-
-    Args:
-        trace_store_dir: Directory for per-trace JSONL files
-        otlp_endpoint: Optional OTLP collector base URL; only effective when
-            the ``otlp`` extra is installed, otherwise a warning is logged
-
-    Returns:
-        The configured TracerProvider
-    """
     global _initialized
     provider = trace.get_tracer_provider()
     if _initialized:
@@ -73,12 +44,6 @@ def init_tracing(trace_store_dir: Path, otlp_endpoint: str | None = None) -> Tra
 
 
 def _try_add_otlp_exporter(provider: TracerProvider, endpoint: str) -> None:
-    """Attach an OTLP/HTTP span exporter if the optional package is installed.
-
-    Args:
-        provider: The TracerProvider to attach the exporter to
-        endpoint: OTLP collector base URL (``/v1/traces`` is appended)
-    """
     try:
         from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
     except ImportError:
@@ -95,11 +60,6 @@ def _try_add_otlp_exporter(provider: TracerProvider, endpoint: str) -> None:
 
 
 def shutdown_tracing() -> None:
-    """Shutdown the global TracerProvider, flushing pending spans.
-
-    Safe to call when tracing was never initialized (no-op). Also resets
-    the idempotency flag so tests can re-initialize afterwards.
-    """
     global _initialized
     if not _initialized:
         return

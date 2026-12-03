@@ -1,5 +1,3 @@
-"""Account synchronization follows durable membership, not activation state."""
-
 import asyncio
 from pathlib import Path
 from unittest.mock import ANY, MagicMock

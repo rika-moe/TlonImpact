@@ -1,5 +1,3 @@
-"""Validate the shipped society as a coherent, instance-independent seed."""
-
 import json
 import re
 from importlib.resources import files

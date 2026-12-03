@@ -1,11 +1,3 @@
-"""Integration tests for mail semantics: cc fan-out and reply threading.
-
-Threading is linked by id, not subject: ``in_reply_to`` points at the
-upstream mail and ``thread_id`` is the thread root's id. The server does
-NOT inherit thread_id from in_reply_to — a reply without an explicit
-thread_id starts a new thread rooted at itself (Mail.create semantics).
-"""
-
 import uuid
 from pathlib import Path
 
@@ -21,7 +13,6 @@ from .conftest import (
 
 
 async def test_cc_reaches_all_recipients(inproc_server: tuple[str, Path]) -> None:
-    """A mail with to + cc lands in both mailboxes with correct fields."""
     base_url, tlon_home = inproc_server
     token = f"cc-{uuid.uuid4().hex}"
 
@@ -42,7 +33,6 @@ async def test_cc_reaches_all_recipients(inproc_server: tuple[str, Path]) -> Non
 
 
 async def test_reply_threads(inproc_server: tuple[str, Path]) -> None:
-    """Replies record in_reply_to; thread_id is inherited only when passed."""
     base_url, tlon_home = inproc_server
     token_a = f"thread-a-{uuid.uuid4().hex}"
     token_b = f"thread-b-{uuid.uuid4().hex}"

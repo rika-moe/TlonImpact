@@ -1,5 +1,3 @@
-"""Durable member program inputs, effects and private structured state."""
-
 import hashlib
 import json
 import sqlite3
@@ -31,7 +29,6 @@ class ProgramRun:
 
 
 class ProgramStore:
-    """One member's authority; every disk operation closes its connection."""
 
     def __init__(self, database: Path | None, *, build_id: str | None = None) -> None:
         if build_id is None:
@@ -106,7 +103,6 @@ class ProgramStore:
     def ensure_entry(
         self, run_id: str, rule_edn: str, input_edn: str, package: dict[str, Any]
     ) -> ProgramRun:
-        """Freeze the source package and input atomically; retain existing snapshots."""
         encoded = dumps(edn_value(json_value(package)))
         contexts = {
             slot: json.dumps(json_value(value), sort_keys=True, allow_nan=False)
@@ -163,7 +159,6 @@ class ProgramStore:
                 return [r for (key,) in ids if (r := self._read_run(connection, key)) is not None]
 
     def failed_entries(self) -> list[ProgramRun]:
-        """Terminal module failures whose courtesy mail may need reconciliation."""
         with self._lock:
             if self.database is None:
                 return [r for r in self._runs.values() if r.package_edn is not None and r.error]
@@ -177,7 +172,6 @@ class ProgramStore:
                 return [r for (key,) in ids if (r := self._read_run(connection, key)) is not None]
 
     def get_run(self, run_id: str) -> ProgramRun | None:
-        """Inspect durable lifecycle status without authorizing execution."""
         with self._lock:
             if self.database is None:
                 return self._runs.get(run_id)
@@ -187,7 +181,6 @@ class ProgramStore:
     def complete_entry(
         self, run_id: str, result: Any, scheduling: dict[str, Any] | None = None
     ) -> ProgramRun:
-        """Commit result, completion and scheduling intent atomically, once."""
         result_edn = dumps(edn_value(json_value(result, edn_keys=True)))
         scheduling_edn = (
             dumps(edn_value(json_value(scheduling, edn_keys=True)))
@@ -230,7 +223,6 @@ class ProgramStore:
                 return stored_run
 
     def pending_scheduling(self) -> list[ProgramRun]:
-        """Committed entry intents awaiting idempotent scheduler application."""
         with self._lock:
             if self.database is None:
                 return [
@@ -356,11 +348,6 @@ class ProgramStore:
     def read_invocation_fact(
         self, root_id: str, path: tuple[str, ...]
     ) -> tuple[Invocation, InvocationOutcome | None] | None:
-        """Read one leaf's identity and outcome, without authorizing execution.
-
-        No row means no recorded intent; a row with no outcome is unresolved.
-        Callers must validate the identity before treating a success as evidence.
-        """
         with self._lock:
             if self.database is None:
                 rows = (
@@ -453,7 +440,6 @@ class ProgramStore:
                     self._commit(invocation, outcome, connection)
 
     def atomic_state_put(self, invocation: Invocation, key: str, value: Any) -> Any:
-        """State and the sole invocation receipt commit in one transaction."""
         result = json_value(value, edn_keys=True)
         encoded = dumps(edn_value(result))
         outcome = InvocationOutcome(True, value=result)
@@ -619,7 +605,6 @@ class ProgramStore:
     def freeze_model_context(
         self, root_id: str, slot: str, value: dict[str, Any]
     ) -> dict[str, Any]:
-        """Freeze host inputs once, returning isolated JSON data."""
         encoded = json.dumps(json_value(value), sort_keys=True, ensure_ascii=False, allow_nan=False)
         with self._lock:
             if self.database is None:
@@ -639,7 +624,6 @@ class ProgramStore:
             return cast(dict[str, Any], json.loads(frozen))
 
     def load_model_context(self, root_id: str, slot: str) -> dict[str, Any] | None:
-        """Read frozen inputs without exposing mutable storage."""
         with self._lock:
             if self.database is None:
                 self._root(root_id)
@@ -655,7 +639,6 @@ class ProgramStore:
             return json.loads(encoded) if encoded is not None else None
 
     def lookup_model_path(self, root_id: str, path: tuple[str, ...]) -> dict[str, Any] | None:
-        """Query authoritative model state without dispatching a request."""
 
         def lookup(connection: sqlite3.Connection | None = None) -> dict[str, Any] | None:
             self._root(root_id, connection)
@@ -830,7 +813,6 @@ class ProgramStore:
                     self._finish_model(root_id, path, None, 0, error_type, message, connection)
 
     def fail(self, run_id: str, error: str) -> None:
-        """Finish a failed program without claiming success or discarding committed effects."""
         with self._lock:
             if self.database is None:
                 run = self._runs[run_id]
@@ -846,7 +828,6 @@ class ProgramStore:
                     self._finish_history(run_id, connection)
 
     def _finish_history(self, run_id: str, connection: sqlite3.Connection | None = None) -> None:
-        """Commit terminal ordering alongside the authoritative lifecycle fact."""
         ended_at = datetime.now(UTC).isoformat()
         if connection is None:
             previous = self._history_times.get(run_id)
@@ -860,7 +841,6 @@ class ProgramStore:
 
     @contextmanager
     def _history_connection(self) -> Iterator[sqlite3.Connection]:
-        """A read-only snapshot; opening history never initializes authority tables."""
         assert self.database is not None
         connection = sqlite3.connect(self.database.resolve().as_uri() + "?mode=ro", uri=True)
         try:
@@ -902,11 +882,6 @@ class ProgramStore:
         }
 
     def previous_entry(self, run_id: str) -> dict[str, Any]:
-        """Read the latest successful same-entry result preceding this run's start.
-
-        Packages are decoded one at a time; no invocation history is loaded.
-        Module source identity is deliberately absent from the model contract.
-        """
         with self._lock:
             if self.database is None:
                 current = self._runs.get(run_id)
@@ -965,7 +940,6 @@ class ProgramStore:
             return {"run_id": run_id, "contract": owner["contract"], "previous": previous}
 
     def entry_metadata(self) -> list[dict[str, Any]]:
-        """Read terminal clocks without reading source packages or invocations."""
         with self._lock:
             if self.database is None:
                 return [
@@ -1000,10 +974,6 @@ class ProgramStore:
     def entry_history(
         self, run_id: str | None = None, *, include_invocations: bool = True
     ) -> list[dict[str, Any]]:
-        """Read a consistent snapshot without build verification or execution.
-
-        Preexisting entries without clock metadata remain explicitly undated.
-        """
         with self._lock:
             if self.database is None:
                 return [
@@ -1057,4 +1027,4 @@ class ProgramStore:
                 ]
 
     def close(self) -> None:
-        """No persistent SQLite connection is held, including for bare instances."""
+        pass

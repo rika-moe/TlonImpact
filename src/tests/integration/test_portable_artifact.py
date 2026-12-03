@@ -1,5 +1,3 @@
-"""Run the shipped frozen EXE, never a Python approximation of its entry point."""
-
 from __future__ import annotations
 
 import json

@@ -1,5 +1,3 @@
-"""Atomic private bootstrap records; missing credentials never reset users."""
-
 import json
 import os
 import secrets
@@ -10,7 +8,7 @@ from tlon.base.paths import TlonPaths
 
 
 class GiteaError(Exception):
-    """An intentionally credential-free diagnostic."""
+    pass
 
 
 def write_private(path: Path, value: dict[str, str | int]) -> None:

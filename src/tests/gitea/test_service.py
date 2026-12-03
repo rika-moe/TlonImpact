@@ -1,5 +1,3 @@
-"""Persistent bootstrap recovery and safe public lifecycle."""
-
 import asyncio
 import json
 import threading

@@ -1,5 +1,3 @@
-"""Explicit review writes recover their own committed receipt without model calls."""
-
 from functools import partial
 from pathlib import Path
 from unittest.mock import Mock, patch

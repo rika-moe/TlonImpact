@@ -1,5 +1,3 @@
-"""Small ordinary module packages shared by domain tests."""
-
 import sqlite3
 from contextlib import closing
 from pathlib import Path
@@ -15,7 +13,6 @@ MINIMAL_MODULES = {
 
 
 def member_boot_idle(home: Path, agent: dict[str, Any]) -> bool:
-    """Require persisted boot completion as well as an idle resident snapshot."""
     if not agent["resident"] or agent["state"] != "waiting" or agent["waking"]:
         return False
     database = home / agent["id"] / "program.sqlite3"
@@ -36,7 +33,6 @@ def member_boot_idle(home: Path, agent: dict[str, Any]) -> bool:
 
 
 def fixture_modules(behavior: str) -> dict[str, str]:
-    """The two explicit package shapes used by prototype REST tests."""
     if ":parameters" in behavior:
         return {"work.tlon": "(ns work (:export handle)) (defn handle [event] {:result ${to}})"}
     return dict(MINIMAL_MODULES)

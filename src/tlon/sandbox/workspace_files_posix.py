@@ -1,5 +1,3 @@
-"""Descriptor-relative access to one explicitly bound member workspace."""
-
 from __future__ import annotations
 
 import io
@@ -13,7 +11,6 @@ from pathlib import Path
 
 
 class WorkspaceFiles:
-    """Never follow links or reopen a checked path through the host namespace."""
 
     def __init__(self, root: Path) -> None:
         self.root = root

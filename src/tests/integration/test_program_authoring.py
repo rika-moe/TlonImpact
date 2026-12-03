@@ -1,5 +1,3 @@
-"""An agent authors a complete program through the real mail and HTTP boundaries."""
-
 import asyncio
 import json
 import sqlite3

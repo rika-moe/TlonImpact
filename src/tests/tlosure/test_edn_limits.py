@@ -1,5 +1,3 @@
-"""Finite parsing budgets apply to all public EDN entry points."""
-
 import sys
 from collections.abc import Callable
 from typing import Any

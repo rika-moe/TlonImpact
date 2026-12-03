@@ -1,5 +1,3 @@
-"""Local human governance of upstream repositories and reviewer membership."""
-
 import asyncio
 import threading
 from collections.abc import Callable, Mapping

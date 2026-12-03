@@ -1,5 +1,3 @@
-"""Tests for the tlon CLI subcommands (tlon_launcher.commands)."""
-
 import argparse
 from types import SimpleNamespace
 from typing import Any
@@ -22,8 +20,6 @@ class TestRunDream:
         return run_server
 
     def _infra(self, log_level: str = "INFO") -> tuple[Any, Any]:
-        """The entry-point injectables: a stand-in TlonPaths and a settings
-        snapshot with the given log level."""
         return SimpleNamespace(name="fake-paths"), SimpleNamespace(log_level=log_level)
 
     async def test_passthrough_and_exit_code(self, monkeypatch: pytest.MonkeyPatch) -> None:

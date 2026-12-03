@@ -1,6 +1,3 @@
-"""Tests for filesystem tools (ReadFile, WriteFile, EditFile, ListDirectory,
-SearchFiles) via the ExecutionDevice interface."""
-
 import io
 import posixpath
 import tarfile
@@ -20,7 +17,6 @@ from tlon.sandbox.path_guard import normalize_container_path, resolve_container_
 
 
 class _Projection:
-    """Tests inspect the device boundary while calls use the real contract."""
 
     def __init__(self, name, config=None, device=None):
         self.name = name
@@ -55,7 +51,6 @@ def _projection(name, config=None, device=None):
 
 
 def _make_mock_runtime():
-    """Create a mock ExecutionDevice with async file I/O methods."""
     runtime = MagicMock()
     runtime.check_path = AsyncMock()
     runtime.read_file = AsyncMock()
@@ -67,16 +62,10 @@ def _make_mock_runtime():
 
 
 def _epoch(iso: str) -> float:
-    """'2026-09-04T09:10' (UTC, container clock) → epoch seconds."""
     return datetime.fromisoformat(iso).replace(tzinfo=UTC).timestamp()
 
 
 def _make_dir_tar(members: list[tuple[str, bytes | str | None, float]]) -> bytes:
-    """Build a get_archive-style directory tar in memory.
-
-    Each member is (name, payload, mtime): payload None = directory,
-    bytes = file, str = symlink target.
-    """
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w") as tar:
         for name, payload, mtime in members:
@@ -198,8 +187,6 @@ class TestWriteFileTool:
         )
 
     async def test_write_creates_parent_dirs(self, write_tool):
-        """父目录创建由装置层 write_file 负责（tar 里带目录条目，issue
-        #40）——工具自身不再 shell out mkdir。"""
         write_tool._docker_runtime.file_exists.return_value = False
 
         result = await write_tool.execute_context(
@@ -307,9 +294,6 @@ class TestEditFileTool:
 
 
 class TestListDirectoryTool:
-    """file-list unpacks the directory's get_archive tar host-side
-    (issue #40) — the output contract (entry fields, dir-first sorting,
-    truncation) is unchanged, and no command runs in the container."""
 
     @pytest.fixture
     def list_tool(self):
@@ -388,12 +372,6 @@ class TestListDirectoryTool:
 
 
 class TestSearchFilesTool:
-    """file-search fetches the search root's get_archive tar and matches
-    host-side (issue #40): filename mode = case-insensitive glob on
-    basenames (the old find -iname), content mode = regex with line
-    numbers (the old grep -rnIsE). The output contract (match fields,
-    caps, truncation, .git exclusion) is unchanged; no command runs in
-    the container."""
 
     @pytest.fixture
     def search_tool(self):
@@ -449,7 +427,6 @@ class TestSearchFilesTool:
         assert [m["file"] for m in result.data["matches"]] == ["/workspace/src/ok.txt"]
 
     async def test_search_content_file_root(self, search_tool):
-        """grep -r accepted a plain file as root; the archive path keeps that."""
         search_tool._docker_runtime.fetch_archive.return_value = _make_dir_tar(
             [("main.py", b"def main():\n", 0.0)]
         )
@@ -576,7 +553,6 @@ class TestSearchFilesTool:
 
 
 class TestPathGuard:
-    """Unit tests for container-path normalization and whitelist checks."""
 
     def test_normalize_collapses_dot_and_duplicate_separators(self):
         assert normalize_container_path("/workspace//a/./b/") == "/workspace/a/b"
@@ -638,7 +614,6 @@ class TestPathGuard:
 
 
 class TestFilesystemToolSandbox:
-    """Tools must reject paths outside the whitelist before touching Docker."""
 
     async def test_read_rejects_absolute_path_outside_whitelist(self):
         tool = _projection("file-read")
@@ -746,9 +721,6 @@ class TestFilesystemToolSandbox:
 
 
 class TestAgentHomeAccess:
-    """Agent home read access (docs/reference/tools-reference.md): the
-    agent's own home is mounted
-    read-only at /tlon-home; read/list/search whitelist it, write/edit don't."""
 
     _READ_PATHS = ["/workspace", "/tlon-home"]
     _WRITE_PATHS = ["/workspace"]

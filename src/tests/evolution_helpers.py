@@ -1,5 +1,3 @@
-"""Construct real operation projections for evolution domain tests."""
-
 from typing import Any
 
 from tlon.evolution.get_lineage import PrototypeLineage

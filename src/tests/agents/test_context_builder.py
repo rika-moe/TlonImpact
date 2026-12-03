@@ -1,5 +1,3 @@
-"""Member context consists of ordinary reads, independent of workflow configuration."""
-
 from pathlib import Path
 from unittest.mock import AsyncMock, Mock
 

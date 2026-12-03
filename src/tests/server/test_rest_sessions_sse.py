@@ -1,20 +1,3 @@
-"""Unit tests for the protocol v2 sessions endpoints + SSE stream (PR-2).
-
-The CRUD endpoints (POST/PATCH/DELETE /sessions) are tested by calling
-the handlers directly with stub requests. The SSE endpoint (GET
-/events) is tested against a real in-process aiohttp server
-(TestServer/TestClient) with a live EventBus.
-
-Covers:
-- POST /sessions: 201 + session/participants/agents snapshot, protocol
-  version check, field validation
-- PATCH /sessions/{id}: mode/filters update, 404, validation
-- DELETE /sessions/{id}: idempotent disconnect, cleanup
-- GET /events: event frames (WS wire format), heartbeat comment lines,
-  404/409, disconnect cleanup (session close + handler unregister +
-  adapter detach), chat-mode single-track mail delivery + mode filter
-"""
-
 import asyncio
 import json
 from collections.abc import AsyncGenerator, Callable
@@ -47,7 +30,6 @@ from tlon_server.core.session_manager import SessionManager
 
 
 class StubRequest:
-    """Minimal stand-in for aiohttp.web.Request (json body + path params)."""
 
     def __init__(self, body: Any = None, session_id: str | None = None):
         self._body = body
@@ -61,7 +43,6 @@ class StubRequest:
 
 
 class MockAgentInfoProvider:
-    """Mock AgentInfoProvider for testing."""
 
     def __init__(self, configs: dict[str, AgentConfig]):
         self._configs = configs
@@ -79,7 +60,6 @@ AGENT_STATUS = [{"id": "xie-yunshu", "name": "谢云舒", "state": "running"}]
 
 @pytest.fixture
 async def bus() -> AsyncGenerator[EventBus]:
-    """Provide a running EventBus and shut it down after the test."""
     event_bus = EventBus()
     await event_bus.initialize()
     yield event_bus
@@ -88,7 +68,6 @@ async def bus() -> AsyncGenerator[EventBus]:
 
 @pytest.fixture
 async def manager(bus: EventBus, tmp_path: Path) -> AsyncGenerator[AdapterManager]:
-    """Provide an initialized AdapterManager (isolated tlon home)."""
     paths = TlonPaths(home=tmp_path)
     resolver = RecipientResolver(MockAgentInfoProvider(AGENT_CONFIGS), paths)
     office = PostOffice(bus, resolver, paths)
@@ -100,7 +79,6 @@ async def manager(bus: EventBus, tmp_path: Path) -> AsyncGenerator[AdapterManage
 
 @pytest.fixture
 def registry() -> MagicMock:
-    """Provide a stub AgentRegistry with one agent."""
     reg = MagicMock()
     reg.get_all_ids.return_value = list(AGENT_CONFIGS)
     reg.get_config.side_effect = AGENT_CONFIGS.get
@@ -112,7 +90,6 @@ def registry() -> MagicMock:
 async def gateway(
     bus: EventBus, manager: AdapterManager, registry: MagicMock, tmp_path: Path
 ) -> AsyncGenerator[ClientGateway]:
-    """Provide an initialized ClientGateway with real session/notification parts."""
     session_manager = SessionManager()
     events = EventsFacade(event_bus=bus, adapter_manager=manager)
     notifications = NotificationService(events=events, session_manager=session_manager)
@@ -151,7 +128,6 @@ def handler(
 
 @pytest.fixture
 async def client(handler: RESTAPIHandler) -> AsyncGenerator[TestClient]:
-    """Provide a running in-process HTTP server for the handler."""
     test_client = TestClient(TestServer(handler.create_app()), headers={"X-Tlon-WebUI": "1"})
     await test_client.start_server()
     yield test_client
@@ -169,14 +145,12 @@ def _session_body(**overrides: Any) -> dict[str, Any]:
 
 
 async def _create_session(client: TestClient, **overrides: Any) -> dict[str, Any]:
-    """POST /sessions against the test server, asserting 201."""
     response = await client.post("/sessions", json=_session_body(**overrides))
     assert response.status == 201
     return await response.json()
 
 
 async def _wait_for(predicate: Callable[[], bool], timeout: float = 5.0) -> None:
-    """Poll until the predicate holds (server-side async effects)."""
     deadline = asyncio.get_running_loop().time() + timeout
     while not predicate():
         if asyncio.get_running_loop().time() > deadline:
@@ -185,7 +159,6 @@ async def _wait_for(predicate: Callable[[], bool], timeout: float = 5.0) -> None
 
 
 async def _read_sse_line(response: Any, timeout: float = 5.0) -> str:
-    """Read lines from an SSE response until a non-empty one; return it stripped."""
 
     async def _next() -> str:
         while True:
@@ -200,7 +173,6 @@ async def _read_sse_line(response: Any, timeout: float = 5.0) -> str:
 
 
 async def _read_event_frame(response: Any, timeout: float = 5.0) -> dict[str, Any]:
-    """Read the next `data:` line and parse its JSON frame."""
     while True:
         line = await _read_sse_line(response, timeout)
         if line.startswith("data: "):
@@ -208,7 +180,6 @@ async def _read_event_frame(response: Any, timeout: float = 5.0) -> dict[str, An
 
 
 class TestCreateSession:
-    """Tests for POST /sessions."""
 
     async def test_created_returns_201_with_snapshot(
         self, handler: RESTAPIHandler, gateway: ClientGateway
@@ -295,7 +266,6 @@ class TestCreateSession:
 
 
 class TestUpdateSession:
-    """Tests for PATCH /sessions/{id}."""
 
     async def _create(self, handler: RESTAPIHandler, **overrides: Any) -> str:
         response = await handler.handle_create_session(StubRequest(_session_body(**overrides)))
@@ -349,7 +319,6 @@ class TestUpdateSession:
 
 
 class TestDeleteSession:
-    """Tests for DELETE /sessions/{id}."""
 
     async def test_delete_disconnects_and_is_idempotent(
         self, handler: RESTAPIHandler, gateway: ClientGateway
@@ -372,7 +341,6 @@ class TestDeleteSession:
 
 
 class TestEventsStream:
-    """Tests for GET /events (SSE) against a real in-process server."""
 
     async def test_unknown_session_returns_404(self, client: TestClient):
         response = await client.get("/events", params={"session_id": "nope-0001"})
@@ -482,9 +450,6 @@ class TestEventsStream:
     async def test_chat_mode_mail_delivery_is_single_track(
         self, client: TestClient, bus: EventBus, manager: AdapterManager
     ):
-        """A chat-mode session gets mail.delivered exactly once (via the
-        HumanAdapter fan-out, not the NotificationService), and events
-        outside the chat mode patterns are suppressed."""
         session = await _create_session(client, mode="chat")
         async with client.get("/events", params={"session_id": session["session_id"]}) as resp:
             await _wait_for(lambda: manager.get_adapter("alice") is not None)
@@ -515,9 +480,6 @@ class TestEventsStream:
     async def test_lifecycle_request_payloads_are_json_objects(
         self, client: TestClient, bus: EventBus, manager: AdapterManager
     ):
-        """agent.start_request / agent.stop_request frames carry their
-        StartRequest/StopRequest payload as a JSON object, not the
-        dataclass repr string."""
         session = await _create_session(client)
         async with client.get("/events", params={"session_id": session["session_id"]}) as resp:
             await _wait_for(lambda: manager.get_adapter("alice") is not None)
@@ -572,9 +534,6 @@ class TestEventsStream:
 
 
 class TestRestServerShutdown:
-    """RESTServer.stop() with an active SSE stream (regression: a client
-    holding /events open blocked graceful shutdown for ~2x aiohttp's
-    shutdown_timeout — Ctrl+C appeared to do nothing)."""
 
     async def test_stop_ends_active_sse_streams_promptly(
         self,

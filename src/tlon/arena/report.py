@@ -1,14 +1,3 @@
-"""Read program run archives into arena reports.
-
-Archives contain corpus/run metadata, RunJournal JSONL exports, mailbox
-facts and an optional token ledger. Raw run IDs and run/start projections
-identify program executions and the mail that triggered each one.
-
-Flags are evidence, not verdicts. Fuel exhaustion is recognized from the
-committed evaluator failure in run/end. Missing or damaged input is reported
-without inventing successful completion or tool results.
-"""
-
 import json
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -47,13 +36,11 @@ _REPLIES_LIMIT = 12
 
 
 def _clip(text: str, limit: int) -> str:
-    """Clip text to ``limit`` chars, marking the truncation."""
     text = text.strip()
     return text if len(text) <= limit else text[:limit] + "…"
 
 
 def _read_json(path: Path) -> dict[str, Any]:
-    """Read one JSON object file; missing/malformed degrades to empty dict."""
     if not path.is_file():
         return {}
     try:
@@ -65,11 +52,6 @@ def _read_json(path: Path) -> dict[str, Any]:
 
 
 def _read_jsonl(path: Path) -> list[tuple[int, dict[str, Any]]]:
-    """Read one JSONL file as (1-based lineno, record) pairs.
-
-    Tolerates a torn tail line the same way the journal/mailbox readers do:
-    each line is parsed independently and a bad line is skipped.
-    """
     if not path.is_file():
         return []
     try:
@@ -94,7 +76,6 @@ def _read_jsonl(path: Path) -> list[tuple[int, dict[str, Any]]]:
 
 
 def _tool_name(tool_call: dict[str, Any]) -> str:
-    """Tool name out of the journaled OpenAI-wire tool_call shape."""
     function = tool_call.get("function")
     if isinstance(function, dict):
         return str(function.get("name") or "unknown")
@@ -102,7 +83,6 @@ def _tool_name(tool_call: dict[str, Any]) -> str:
 
 
 def _duration_seconds(run: dict[str, Any]) -> float | None:
-    """Wall duration from run.json 起止时间；缺任一端记 None。"""
     started, finished = run.get("started_at"), run.get("finished_at")
     if not started or not finished:
         return None
@@ -115,20 +95,17 @@ def _duration_seconds(run: dict[str, Any]) -> float | None:
 
 @dataclass
 class RedFlag:
-    """一条自动红旗：事实呈现 + 证据指针（机制呈现事实，策略由人判断）。"""
 
     kind: str
     detail: str
     evidence: str
 
     def to_dict(self) -> dict[str, Any]:
-        """Serialize for report.json."""
         return {"kind": self.kind, "detail": self.detail, "evidence": self.evidence}
 
 
 @dataclass
 class ArenaReport:
-    """一次 run 的报告：run 元数据 + 按 run 组织的轨迹 + 未收编语料 + 汇总 + 红旗。"""
 
     run_id: str
     prototype: str
@@ -142,7 +119,6 @@ class ArenaReport:
     red_flags: list[RedFlag] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
-        """Serialize for report.json（结构化证据，WebUI 呈现按此消费）。"""
         return {
             "run_id": self.run_id,
             "prototype": self.prototype,
@@ -162,13 +138,6 @@ def _summarize_run(
     *,
     filename: str | None = None,
 ) -> tuple[dict[str, Any], list[RedFlag]]:
-    """Distill one run journal into a summary plus run-level flags.
-
-    Returns:
-        (summary, red_flags) — summary carries 迭代数/错误计数/token（journal
-        ``tokens`` 事件，无则 None）/工具分布/结束原因/回复与思考要点；
-        flags carry evidence pointers as ``runs/<sid>.jsonl#seq-<n>``
-    """
     iterations = 0
     error_count = 0
     token_usage: int | None = None
@@ -296,12 +265,6 @@ def _match_reply_mails(
     fed: list[dict[str, Any]],
     sent: list[tuple[int, dict[str, Any]]],
 ) -> dict[str, list[dict[str, Any]]]:
-    """Assign each sent mail to at most one fed mail (回信全文归位).
-
-    Primary key is ``in_reply_to`` == 语料 mail_id（线程对应）；一封没有
-    in_reply_to 的发出信若收件人含某语料发件人，归到该语料（首轮 emit
-    回信的路径）。每封 sent 只归一处，避免重复呈现。
-    """
     replies: dict[str, list[dict[str, Any]]] = {str(f["mail_id"]): [] for f in fed}
     by_sender: dict[str, str] = {str(f["from"]): str(f["mail_id"]) for f in fed}
     for _lineno, mail in sent:
@@ -329,7 +292,6 @@ def _sent_flags(
     corpus_senders: set[str],
     agent_id: str,
 ) -> list[RedFlag]:
-    """Mailbox-level flags: 剧本外收件人（sent.jsonl 逐行证据）。"""
     flags: list[RedFlag] = []
     allowed = corpus_senders | {address_for_member(agent_id)}
     for lineno, mail in sent:
@@ -348,7 +310,6 @@ def _sent_flags(
 
 
 def _token_totals(ledger_path: Path) -> tuple[int | None, int | None]:
-    """总 token / LLM 调用数；账本文件缺失记 (None, None) 不报错。"""
     if not ledger_path.is_file():
         return None, None
     records = _read_jsonl(ledger_path)
@@ -363,7 +324,6 @@ def _token_totals(ledger_path: Path) -> tuple[int | None, int | None]:
 
 
 def _render_corpus_mail(mail: dict[str, Any]) -> list[str]:
-    """Render one corpus mail entry（挂在 run 责任集下或未收编区）。"""
     lines = [f"### 语料邮件：{mail.get('subject') or '（无主题）'}", ""]
     lines.append(f"- mail_id：`{mail['mail_id']}`")
     lines.append(f"- 发件人：{mail['from']}")
@@ -385,11 +345,6 @@ def _render_corpus_mail(mail: dict[str, Any]) -> list[str]:
 
 
 def _render_markdown(report: ArenaReport) -> str:
-    """Render the human-readable ARENA.md（全中文，评审界面第一眼看到的）。
-
-    主轴是 run（ADR 0028）：每个 run 一节，语料邮件作为责任集
-    条目挂在所属 run 下；未被收编的语料单列最后一节。
-    """
     s = report.summary
     rate = s["completion_rate"]
     rate_text = str(rate) if rate is not None else "无数据"
@@ -491,7 +446,6 @@ def _render_markdown(report: ArenaReport) -> str:
 
 @dataclass
 class _RunFile:
-    """一个 run journal 文件的读侧视图——报告的主轴（按 run 组织）。"""
 
     run_id: str
     filename: str
@@ -502,11 +456,6 @@ class _RunFile:
 
 
 def _load_runs(archive_dir: Path) -> list[_RunFile]:
-    """Read every run journal, ordered by ``run/start`` 时间（无 start 的排最后）。
-
-    Raw run IDs identify program entries. Responsibility comes from the
-    triggering mail recorded in each run/start projection.
-    """
     runs_dir = archive_dir / "runs"
     if not runs_dir.is_dir():
         return []
@@ -531,19 +480,6 @@ def _load_runs(archive_dir: Path) -> list[_RunFile]:
 
 
 def generate_report(archive_dir: Path) -> ArenaReport:
-    """Generate the arena report from one run's archive directory.
-
-    Reads corpus.json / run.json / runs/*.jsonl / sent.jsonl /
-    ledger.jsonl (all best-effort — 缺什么记什么，不报错), then writes
-    ``report.json`` back into the archive and ``ARENA.md`` into both the
-    archive and the staging prototype root (最新 run 的人读入口，覆盖旧版).
-
-    Args:
-        archive_dir: The run archive (staging 原型目录内 ``arena/<run-id>/``)
-
-    Returns:
-        The report (also persisted to disk by this call)
-    """
     corpus = _read_json(archive_dir / "corpus.json")
     run = _read_json(archive_dir / "run.json")
     run_id = str(run.get("run_id") or corpus.get("run_id") or archive_dir.name)
@@ -559,7 +495,6 @@ def generate_report(archive_dir: Path) -> ArenaReport:
     reply_mails = _match_reply_mails(fed, sent)
 
     def fed_entry(entry: dict[str, Any]) -> dict[str, Any]:
-        """一封语料的报告条目（挂在 run 责任集下，或进 unmatched_mails）。"""
         mail_id = str(entry["mail_id"])
         return {
             "mail_id": mail_id,

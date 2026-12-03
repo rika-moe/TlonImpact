@@ -1,5 +1,3 @@
-"""Owned Gitea callback transport and persistent host-only signing secret."""
-
 import ipaddress
 import json
 import os
@@ -18,7 +16,6 @@ from tlon.gitea.storage import GiteaError, write_private
 
 
 def callback_address(client: Any, container: Any) -> str:
-    """Resolve the host from the container, or use native Linux's bridge gateway."""
     system = str(client.info().get("OperatingSystem", "")).lower()
     if platform.system() in {"Darwin", "Windows"} or "docker desktop" in system:
         result = container.exec_run(
@@ -60,7 +57,6 @@ def _secret(path: Path) -> str:
 
 
 def _configure(path: Path, allowed: str, pending_restart: Path | None = None) -> bool:
-    """Edit just one INI setting, retaining Gitea's unnamed global section."""
     text = path.read_text()
     sections = list(re.finditer(r"(?m)^\s*\[([^]\n]+)\]\s*$", text))
     security = [i for i, match in enumerate(sections) if match[1].lower() == "security"]
@@ -110,7 +106,6 @@ def prepare_transport(
     service_url: str,
     control: StartupControl,
 ) -> dict[str, str]:
-    """Called only after ownership validation, under the instance lock."""
     if not 1 <= port <= 65535:
         raise GiteaError("Invalid Gitea webhook listener port")
     control.check()
@@ -153,7 +148,6 @@ def prepare_transport(
 
 
 def probe_transport(container: Any, transport: dict[str, str], control: StartupControl) -> None:
-    """Require an authenticated round trip from the owned container before ready."""
     import hashlib
     import hmac
     import uuid

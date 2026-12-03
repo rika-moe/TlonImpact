@@ -1,5 +1,3 @@
-"""Read-only provider signatures for member and society observations."""
-
 from collections.abc import Awaitable, Callable
 from typing import Any
 

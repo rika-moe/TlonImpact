@@ -1,5 +1,3 @@
-"""The runtime tool and DSL share durable member discovery and actual delivery."""
-
 import asyncio
 from pathlib import Path
 

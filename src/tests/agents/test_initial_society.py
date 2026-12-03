@@ -1,5 +1,3 @@
-"""Initial society lifecycle checks: all homes are temporary and entirely offline."""
-
 import json
 import shutil
 from concurrent.futures import ThreadPoolExecutor

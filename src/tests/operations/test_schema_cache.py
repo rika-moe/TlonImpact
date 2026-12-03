@@ -1,5 +1,3 @@
-"""Admission caches only successful meta-validation, never mutable contracts."""
-
 from collections.abc import Iterator
 from typing import Any
 from unittest.mock import Mock

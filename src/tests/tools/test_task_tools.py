@@ -1,5 +1,3 @@
-"""Task operation projection and domain transition regressions."""
-
 from pathlib import Path
 from unittest.mock import Mock
 

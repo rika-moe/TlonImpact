@@ -75,8 +75,6 @@ test("mutation beats older snapshot including a mail not loaded at mutation time
   sse.changeStatus(true);
   sse.delivery(mail("a"));
   await box.setRead(true, { thread_id: "a" });
-  // The thread mutation also covers copies not loaded yet. A delayed
-  // delivery notice must not reset such a copy to unread before its snapshot.
   sse.delivery(mail("hidden", { read: undefined }));
   assert.equal(box.getSnapshot().mails.find((m) => m.id === "hidden")?.read, true);
   snapshot.resolve(page([mail("a"), mail("hidden")])); await flush();

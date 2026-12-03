@@ -1,5 +1,3 @@
-"""Real HTTP regressions for malicious websites reaching the local WebUI API."""
-
 from collections.abc import AsyncIterator
 from pathlib import Path
 

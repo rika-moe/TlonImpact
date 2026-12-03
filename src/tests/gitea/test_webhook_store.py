@@ -1,5 +1,3 @@
-"""Acceptance and delivery recover independently without regenerating mail content."""
-
 from pathlib import Path
 
 import pytest

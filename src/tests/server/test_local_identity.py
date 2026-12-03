@@ -1,5 +1,3 @@
-"""The instance address survives browsers/restarts and cannot be silently replaced."""
-
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 

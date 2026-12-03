@@ -1,15 +1,3 @@
-"""Static validation tests (``tlosure.validate``).
-
-Complements ``TestValidateForm`` in ``test_eval.py``: that class pins the
-happy path plus the head/scope basics; this suite covers the recursive
-validation of nested data literals, the special-form shape errors not
-already asserted there, the while/recur tail-position rules (the reverse
-direction — every non-tail position rejects ``recur``), the scoping
-semantics of each binding construct, and the ADR 0021 function forms
-(``defn`` / ``fn``: scope threading, parameter shapes, the ``recur``
-function boundary).
-"""
-
 import pytest
 
 from tlosure.builtins import ARITHMETIC_BUILTINS, CORE_BUILTINS, Builtin, EvalError
@@ -20,7 +8,6 @@ _BUILTINS: dict[str, Builtin] = {**CORE_BUILTINS, **ARITHMETIC_BUILTINS}
 
 
 class TestNestedLiterals:
-    """Data literals inside an expression are validated recursively."""
 
     def test_vector_elements_are_validated(self):
         validate_form(loads("[1 x]"), _BUILTINS, scope={"x"})
@@ -89,7 +76,6 @@ class TestSpecialFormShapes:
 
 
 class TestTailPosition:
-    """Every position that is not a ``while`` body tail rejects ``recur``."""
 
     def test_recur_in_while_test_rejected(self):
         with pytest.raises(EvalError, match="recur outside while"):
@@ -212,7 +198,6 @@ class TestScope:
 
 
 class TestFunctionValidation:
-    """ADR 0021 validate mirror: scope threading, recur boundaries, shapes."""
 
     def test_fn_body_undefined_symbol_rejected(self):
         with pytest.raises(EvalError, match="undefined symbol: y"):
@@ -283,9 +268,6 @@ class TestFunctionValidation:
             validate_form(loads("(= (when true (defn f [x] x) (f 1)) f)"), _BUILTINS, scope=set())
 
     def test_defn_threads_through_while_body(self):
-        """Mirror check: the evaluator shares one env dict across a while
-        body, so a defn is visible to later sibling forms — the validator
-        must admit exactly what the evaluator runs."""
         validate_form(
             loads("(while [i 0] (< i 2) (defn f [x] (+ x 1)) (f i) (recur (inc i)))"),
             _BUILTINS,

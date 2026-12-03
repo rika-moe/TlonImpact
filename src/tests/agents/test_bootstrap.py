@@ -1,5 +1,3 @@
-"""First-boot packaged society and reusable library seeding (ADR 0036)."""
-
 from pathlib import Path
 
 from tlon.agents.bootstrap import bootstrap_society
@@ -28,8 +26,6 @@ def test_bootstrap_is_idempotent(tmp_path: Path) -> None:
 
 
 def test_existing_agent_untouched(tmp_path: Path) -> None:
-    """A society with any member is not touched: seeding never writes
-    agent configs."""
     p = _paths(tmp_path)
     config_dir = p.agent_config_dir("someone")
     config_dir.mkdir(parents=True, exist_ok=True)
@@ -43,8 +39,6 @@ def test_existing_agent_untouched(tmp_path: Path) -> None:
 
 
 def test_bootstrap_seeds_builtin_skills(tmp_path: Path) -> None:
-    """Bootstrap seeds the built-in skills alongside the prototypes ():
-    the explain-decision skill must land in the global layer."""
     p = _paths(tmp_path)
 
     bootstrap_society(p)

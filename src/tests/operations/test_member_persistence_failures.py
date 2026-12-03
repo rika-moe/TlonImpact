@@ -1,5 +1,3 @@
-"""Fault injection checks the persisted truth and the live view together."""
-
 import os
 from pathlib import Path
 from typing import Any

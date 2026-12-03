@@ -1,14 +1,3 @@
-"""Member service assembly (split from agent_registry).
-
-``assemble_member_services`` builds the services one member receives —
-LLM client, task manager, Docker runtime, and the tool list —
-and returns it as ``MemberServices`` for ``MemberRuntime``. It is
-a pure function of its parameters: the registry injects itself (it
-satisfies the ``AgentLifecycle`` port structurally) plus the config
-provider and paths, keeping the import direction agents → tools (the
-ports live in ``tlon.lifecycle.ports`` / ``tlon.evolution.ports``).
-"""
-
 import asyncio
 import threading
 from functools import partial
@@ -74,7 +63,6 @@ logger = get_logger(__name__)
 async def _create_docker_runtime(
     config: AgentConfig, paths: TlonPaths, gitea_access: GiteaAccessProvider | None = None
 ) -> DockerRuntime:
-    """Probe Docker off-loop; cancellation retains ownership of a late client."""
     ownership = threading.Lock()
     abandoned = False
     runtime: DockerRuntime | None = None
@@ -108,19 +96,6 @@ async def _create_docker_runtime(
 
 
 def _build_llm_config(file_config: LLMConfig | None, agent_id: str) -> LLMConfig:
-    """Resolve the member's LLM config from its agent.yaml ``llm`` section.
-
-    Member-level only (ADR 0016) — no process-level fallback anywhere:
-    ``model_name`` must be declared, and the per-agent knobs
-    ``top_p`` / ``context_window`` pass through
-    (context_window None = auto-resolve from litellm's model registry).
-    Sampling is never configured — requests carry no temperature, the
-    provider default applies. The returned config always carries a
-    non-None ``model_name`` and a resolved ``context_window`` int.
-
-    Raises:
-        ValueError: the member declares no ``llm.model_name``.
-    """
     if file_config is None or file_config.model_name is None:
         raise ValueError(
             f"member '{agent_id}' 未配置模型：在 agent.yaml 的 llm.model_name "
@@ -139,26 +114,6 @@ async def assemble_member_services(
     trace_store: TraceStore | None = None,
     gitea_access: GiteaAccessProvider | None = None,
 ) -> MemberServices:
-    """Assemble the capability set for a member.
-
-    Unified member model (ADR 0006): every member gets the full
-    capability set — LLM client, task manager, Docker runtime,
-    tools, and the team roster. Rules can start a run whenever their
-    program requires one; capability availability does not classify a member.
-    Resource loading stays on demand. A member declaring
-    ``docker.level: L0`` gets no execution device — no DockerRuntime and
-    none of the device-dependent shell/filesystem tools; L1 (issue #40,
-    文件层) gets the runtime but only the filesystem five — no bash tools,
-    and run() is refused at the device layer. Otherwise no
-    container exists here: Gitea-enabled L2 members prepare their development
-    image before tools are assembled; ``run()`` spins a one-shot execution unit per
-    command (issue #25) and the file cabinet is created lazily on first
-    file I/O via ensure_running(), so waking an agent for pure
-    conversation costs zero containers — a daemon failure surfaces as a
-    tool error, not a start failure. The runtime is wrapped in
-    ``AuditedExecutionDevice`` (issue #21): exec auditing lives on the
-    interface boundary.
-    """
     llm_config = _build_llm_config(config.llm, config.id)
     llm_client = LLMClient(llm_config, agent_id=config.id, tlon_paths=tlon_paths)
 

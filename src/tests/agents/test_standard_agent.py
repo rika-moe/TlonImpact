@@ -1,5 +1,3 @@
-"""Action loops deliver and finish only through successfully executed tools."""
-
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any

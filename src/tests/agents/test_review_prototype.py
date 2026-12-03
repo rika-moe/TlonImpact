@@ -1,5 +1,3 @@
-"""Bounded material snapshots and durable explicit review receipts."""
-
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any

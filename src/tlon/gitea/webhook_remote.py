@@ -1,5 +1,3 @@
-"""Reconcile instance callback hooks and read authoritative discussion participants."""
-
 from typing import Any
 from urllib.parse import quote, urlsplit
 from uuid import UUID
@@ -24,11 +22,10 @@ HOOK_EVENTS = [
 
 
 class WebhookRepositoryError(GiteaError):
-    """The callback names a repository outside current managed governance."""
+    pass
 
 
 class WebhookRemote:
-    """Reconcile hooks without assuming the API can read or edit their secrets."""
 
     def __init__(self, url: str, password: str, control: StartupControl | None = None) -> None:
         self._url = url
@@ -89,7 +86,6 @@ class WebhookRemote:
             raise WebhookRepositoryError("Gitea webhook repository is not managed")
 
     def sync(self, callback_url: str, secret: str) -> dict[int, str]:
-        """The instance UUID path owns a hook even when its host address changes."""
         callback = urlsplit(callback_url)
         try:
             prefix, instance_id = callback.path.rsplit("/", 1)
@@ -149,7 +145,6 @@ class WebhookRemote:
         return managed
 
     def history(self, event: WebhookEvent) -> list[str]:
-        """Read every page; private forks need not be readable by individual reviewers."""
         path = f"repos/{ORGANIZATION}/{quote(event.repository.removeprefix(ORGANIZATION + '/'), safe='')}"
         index = event.object_index
         participants: set[str] = set()

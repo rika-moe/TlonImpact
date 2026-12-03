@@ -1,5 +1,3 @@
-"""Recoverable Gitea account and organization bootstrap."""
-
 import base64
 import json
 import time
@@ -47,7 +45,6 @@ def request(
 
 
 def health_ready(url: str) -> bool:
-    """The unauthenticated health endpoint works before the first user exists."""
     req = Request(url + "api/healthz", method="GET")
     try:
         with build_opener(ProxyHandler({}), NoRedirect()).open(req, timeout=5) as response:
@@ -59,7 +56,6 @@ def health_ready(url: str) -> bool:
 
 
 def run_admin_command(container: Any, command: list[str], control: StartupControl) -> int:
-    """Detached exec avoids the SDK's unbounded hijacked-socket reads."""
     control.check()
     execution = container.client.api.exec_create(
         container.id,

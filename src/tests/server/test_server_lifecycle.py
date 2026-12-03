@@ -1,5 +1,3 @@
-"""Cancellation owns teardown, including startup and repeated stop requests."""
-
 import asyncio
 import signal
 from collections.abc import Callable

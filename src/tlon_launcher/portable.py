@@ -1,5 +1,3 @@
-"""Executable entry for ADR 0053; bootstrap paths before heavyweight imports."""
-
 from __future__ import annotations
 
 import argparse

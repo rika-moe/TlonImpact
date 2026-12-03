@@ -1,5 +1,3 @@
-"""Real Operation tool projections preserve mailbox query and cursor semantics."""
-
 import pytest
 
 from tests.mail_helpers import make_office
@@ -193,9 +191,6 @@ class TestSearchMailsTool:
     async def test_external_flag_marks_untrusted_senders(
         self, tlon_paths: TlonPaths, mailbox: Mailbox
     ):
-        """mail-search results carry the derived trust flag
-        (docs/design/mail.md):
-        external senders are marked, internal ones are not."""
         await mailbox.append_inbox(
             _mail("ext1", "notifications@github.com", [OWN], "CI 红了", "2026-09-06T10:00:00")
         )
@@ -365,7 +360,6 @@ class TestMarkReadTool:
 
     @pytest.mark.asyncio
     async def test_sent_mail_id_is_not_found(self, tlon_paths: TlonPaths, mailbox: Mailbox):
-        """已发出的邮件不是收件箱未读，标读它不落 cursor。"""
         await _seed_mailbox(mailbox)
         tool = _mark_read_tool(tlon_paths)
 
@@ -389,7 +383,6 @@ class TestMarkReadTool:
 
     @pytest.mark.asyncio
     async def test_only_own_mailbox(self, tlon_paths: TlonPaths, mailbox: Mailbox):
-        """工具绑定 a-001：标读 a-001 的 id 不影响 Bob 的未读。"""
         bobs = Mailbox(tlon_paths.mail_database_file(), "b-002")
         await bobs.append_inbox(_mail("b1", OWN, [BOB], "给 Bob 的信", "2026-09-06T10:00:00"))
         await mailbox.append_inbox(_mail("m1", BOB, [OWN], "给自己的信", "2026-09-06T10:00:00"))

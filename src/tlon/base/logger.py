@@ -1,5 +1,3 @@
-"""Logging configuration for Tlon."""
-
 import logging
 import sys
 from datetime import datetime
@@ -11,7 +9,6 @@ import structlog
 
 
 def _add_trace_context(logger: Any, method_name: str, event_dict: dict[str, Any]) -> dict[str, Any]:
-    """Inject trace_id and span_id from the OTel context into log entries."""
     from opentelemetry import trace
 
     span_context = trace.get_current_span().get_span_context()
@@ -29,21 +26,6 @@ def configure_logging(
     log_dir: Path | None = None,
     retention_days: int = 7,
 ) -> None:
-    """Configure structured logging for the application.
-
-    Rendering is delegated to ``structlog.stdlib.ProcessorFormatter`` on each
-    stdlib handler, so stdout and the optional file sink emit the same
-    structured records (the file sink is always JSONL, even in debug mode).
-
-    Args:
-        log_level: The log level (DEBUG, INFO, WARNING, ERROR)
-        debug: If True, use more verbose pretty printing on stdout
-        silent: If True, suppress all log output (used for TUI commands);
-            no file handler is created even if log_dir is given
-        log_dir: Optional directory for a file sink writing
-            ``server-{date}.jsonl`` (rotated daily)
-        retention_days: Number of daily log files to keep
-    """
     shared_processors: list[Any] = [
         structlog.contextvars.merge_contextvars,
         _add_trace_context,
@@ -113,12 +95,4 @@ def configure_logging(
 
 
 def get_logger(name: str | None = None) -> structlog.stdlib.BoundLogger:
-    """Get a structured logger instance.
-
-    Args:
-        name: The logger name (typically __name__)
-
-    Returns:
-        A configured structlog logger
-    """
     return cast(structlog.stdlib.BoundLogger, structlog.get_logger(name))

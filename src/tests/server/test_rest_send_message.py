@@ -1,16 +1,3 @@
-"""Unit tests for the REST POST /messages endpoint (protocol v2, PR-1).
-
-No HTTP server is started: handle_send_message is called directly with a
-stub request, against a MailFacade wrapping an AdapterManager rooted at a
-tmp dir.
-
-Covers:
-- Success: 202 + mail_id, MAIL_NEW published as "human:<username>",
-  persistent mailbox created, transient adapter torn down
-- Failures: 4xx + {"error", "reason"} for unresolved recipients,
-  field validation, client identity overrides, invalid JSON
-"""
-
 import asyncio
 import json
 from collections.abc import AsyncGenerator
@@ -35,7 +22,6 @@ from tlon_server.api.rest import RESTAPIHandler
 
 
 class StubRequest:
-    """Minimal stand-in for aiohttp.web.Request (json body only)."""
 
     def __init__(self, body: Any):
         self.query: dict[str, str] = {}
@@ -48,7 +34,6 @@ class StubRequest:
 
 
 class MockAgentInfoProvider:
-    """Mock AgentInfoProvider for testing."""
 
     def __init__(self, configs: dict[str, AgentConfig]):
         self._configs = configs
@@ -62,7 +47,6 @@ class MockAgentInfoProvider:
 
 @pytest.fixture
 async def bus() -> AsyncGenerator[EventBus]:
-    """Provide a running EventBus and shut it down after the test."""
     event_bus = EventBus()
     await event_bus.initialize()
     yield event_bus
@@ -71,7 +55,6 @@ async def bus() -> AsyncGenerator[EventBus]:
 
 @pytest.fixture
 async def manager(bus: EventBus, tmp_path: Path) -> AsyncGenerator[AdapterManager]:
-    """Provide an initialized AdapterManager (isolated tlon home)."""
     paths = TlonPaths(home=tmp_path)
     provider = MockAgentInfoProvider({"xie-yunshu": AgentConfig(id="xie-yunshu", name="谢云舒")})
     resolver = RecipientResolver(provider, paths)
@@ -95,7 +78,6 @@ def handler(manager: AdapterManager, tmp_path: Path) -> RESTAPIHandler:
 
 @pytest.fixture
 async def collected(bus: EventBus) -> list[Mail]:
-    """Collect every MAIL_NEW mail published on the bus."""
     mails: list[Mail] = []
 
     async def handler(event: Event) -> None:
@@ -107,7 +89,6 @@ async def collected(bus: EventBus) -> list[Mail]:
 
 
 async def _drain(bus: EventBus) -> None:
-    """Wait until all per-subscriber queues have been fully consumed."""
     queues = [
         subscription.queue
         for subscriptions in bus._subscribers.values()
@@ -124,7 +105,6 @@ async def _drain(bus: EventBus) -> None:
 
 
 class TestHandleSendMessage:
-    """Tests for POST /messages."""
 
     async def test_success_returns_202_with_mail_id(
         self,

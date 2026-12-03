@@ -1,21 +1,3 @@
-"""Runtime 装配（ADR 0019）：``build_runtime()`` 收编原
-``ServerApp.initialize()`` 的 runtime 装配段——首启种子、EventBus、
-ConfigService、ContainerResourceMonitor、MetricsService、TraceStore、
-AgentRegistry、
-RetirementCeremony、Adam、guardian 包装、外部网关
-注册表、AdapterManager、PostOffice、可选的 GitHubAdapter——并在其上
-构造八个 domain facade。
-
-``build_runtime(runtime_paths)`` 持有一个显式的 ``TlonPaths``：同一进程
-可以并存多个 runtime 实例（各有独立的 tlon home）。进程级的
-tracing/metrics 支柱（OTel provider 是进程级单例）不在此处初始化——
-那是进程编排层（``tlon_server.serverapp.ServerApp``）的职责。
-
-返回的 ``Runtime`` 是一个小 container：持有各 facade（server 的注入
-面）与 runtime 组件（shutdown 用）。server 只装配自己的
-session/notification/HTTP 生命周期。
-"""
-
 import asyncio
 from dataclasses import dataclass
 
@@ -52,11 +34,6 @@ logger = get_logger(__name__)
 
 @dataclass
 class Runtime:
-    """``build_runtime()`` 的装配结果：runtime 组件 + 八个 domain facade。
-
-    server（tlon_server）只许经 facade 字段触达 runtime；组件字段
-    留给生命周期管理（``shutdown``）与事件发布（``event_bus``）。
-    """
 
     event_bus: EventBus
     config_service: ConfigService
@@ -81,13 +58,6 @@ class Runtime:
     gitea: GiteaFacade
 
     async def shutdown(self) -> None:
-        """Shut down all runtime components in reverse order of creation.
-
-        Adam (PID 1) stops before the registry (kernel) it drives. The
-        process-wide tracing/metrics pillars are NOT touched here — they
-        belong to the process orchestrator (ServerApp), so one runtime's
-        shutdown never kills a co-resident runtime's observability.
-        """
         await self.gitea.shutdown()
         await self.adam.shutdown()
         if self.github_adapter:
@@ -102,22 +72,6 @@ class Runtime:
 
 
 async def build_runtime(runtime_paths: TlonPaths, settings: Settings) -> Runtime:
-    """Assemble the tlon runtime: all components + domain facades.
-
-    No network ports are opened here — that is the server's concern.
-    Every filesystem access flows through the injected ``runtime_paths``,
-    so multiple runtimes with distinct tlon homes can coexist in one
-    process.
-
-    Args:
-        runtime_paths: path resolver for this runtime's tlon home
-        settings: process-level settings snapshot (env + secrets), built
-            at the process entry point and injected here — the runtime
-            never reads the environment itself
-
-    Returns:
-        The assembled Runtime container
-    """
     bootstrap_society(runtime_paths)
 
     event_bus = EventBus()

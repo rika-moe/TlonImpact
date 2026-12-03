@@ -1,5 +1,3 @@
-"""Module entry programs compose and replay without the legacy session engine."""
-
 import asyncio
 from pathlib import Path
 from typing import Any

@@ -53,7 +53,6 @@ test("irrelevant events and missing agent_id return the map unchanged", () => {
   for (const eventType of ["agent.stopped", "agent.sleeping"]) {
     assert.equal(applyEvent(map, ev(eventType, { agent_id: "a" })), map);
   }
-  // Relevant type but no agent_id in the payload: nothing to key on.
   assert.equal(applyEvent(map, ev("agent.llm_response", {})), map);
   assert.equal(applyEvent(map, ev("agent.llm_response", null)), map);
 });

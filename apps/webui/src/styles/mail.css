@@ -1,7 +1,3 @@
-/**
- * MAIL view styles. Colors come from tokens.css variables only
- * (alpha variants of the same neon hues, per components.css precedent).
- */
 
 .mail-view {
   min-width: 0;
@@ -39,7 +35,6 @@
   color: var(--neon-yellow);
 }
 
-/* ---------- two-column layout: thread list | conversation ---------- */
 
 .mail-layout {
   display: grid;
@@ -123,7 +118,6 @@
   margin-top: 2px;
 }
 
-/* ---------- conversation: mail cards ---------- */
 
 .mail-conversation {
   display: flex;
@@ -143,14 +137,12 @@
   background: var(--bg);
 }
 
-/* Own sends: right-aligned with a full neon outline. */
 .mail-card--own {
   align-self: flex-end;
   border: var(--border-neon);
   box-shadow: var(--glow-cyan);
 }
 
-/* Unread mail: yellow accent, matching the thread list's unread dot. */
 .mail-card--unread {
   border-color: rgba(255, 230, 0, 0.6);
 }
@@ -160,7 +152,6 @@
   text-shadow: 0 0 6px rgba(255, 230, 0, 0.8);
 }
 
-/* Reference line for in_reply_to / forward_of metadata. */
 .mail-card-ref {
   font-family: var(--font-mono);
   font-size: 11px;
@@ -217,7 +208,6 @@
   color: var(--neon-yellow);
 }
 
-/* ---------- compose / reply modal ---------- */
 
 .mail-modal-overlay {
   padding: 16px;
@@ -238,7 +228,6 @@
   flex-direction: column;
 }
 
-/* Keep the panel's neon frame stationary while its form scrolls inside. */
 .mail-modal-body {
   min-width: 0;
   min-height: 0;
@@ -276,7 +265,6 @@ textarea.mail-content {
   font-family: var(--font-mono);
 }
 
-/* Recipient autocomplete dropdown. */
 .mail-suggest {
   position: absolute;
   top: 100%;
@@ -311,7 +299,6 @@ textarea.mail-content {
   white-space: nowrap;
 }
 
-/* Right-aligned badges: human online dot + HUMAN/AGENT type tag. */
 .mail-suggest-badges {
   display: flex;
   align-items: baseline;
@@ -328,13 +315,11 @@ textarea.mail-content {
   color: var(--neon-magenta);
 }
 
-/* Online humans: glowing cyan dot, same family as the unread marker. */
 .mail-online {
   color: var(--neon-cyan);
   text-shadow: 0 0 6px rgba(0, 240, 255, 0.8);
 }
 
-/* Send failure bar: magenta (server reason + message). */
 .mail-error-bar {
   color: var(--neon-magenta);
   border: 1px solid rgba(255, 0, 229, 0.6);
@@ -351,7 +336,6 @@ textarea.mail-content {
   gap: 10px;
 }
 
-/* ---------- toolbar: observation-target picker ---------- */
 
 .mail-observer {
   min-width: 0;
@@ -377,7 +361,6 @@ textarea.mail-content {
   color: var(--text-dim);
 }
 
-/* Reuses the recipient dropdown's look, anchored under the button. */
 .mail-observer-list {
   width: 240px;
   max-width: calc(100vw - 32px);
@@ -385,7 +368,6 @@ textarea.mail-content {
   overflow-y: auto;
 }
 
-/* Stable topic identity and explicit partial-history / read controls. */
 .mail-thread-title {
   color: var(--text);
   font-weight: bold;
@@ -443,7 +425,6 @@ textarea.mail-content {
   }
 }
 
-/* Multi-recipient fields: labels keep stable addresses; only the options scroll. */
 .mail-addressbook-status {
   display: flex;
   flex-wrap: wrap;

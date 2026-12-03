@@ -1,13 +1,3 @@
-"""Multi-runtime contract: two ``build_runtime()`` instances coexist in one
-process, each pinned to its own tlon home.
-
-This is the pinning test for the paths-injection refactor (no more
-``tlon.base.paths`` module singleton): every filesystem access in the
-runtime flows through the explicitly injected ``TlonPaths``, so instance A
-must leave zero traces in instance B's home — and vice versa. Any
-process-level shared state that leaks across instances fails here.
-"""
-
 import uuid
 from pathlib import Path
 

@@ -1,22 +1,11 @@
-"""Evolution dependency ports shared by runtime providers and member services.
-
-The assembler binds catalog, staging and review providers. These summaries
-expose metadata without importing the member runtime into service contracts.
-"""
-
 from typing import Protocol
 
 
 class PrototypeError(ValueError):
-    """Prototype lookup or instantiation failure."""
+    pass
 
 
 class PrototypeSummary(Protocol):
-    """Read-only view of prototype metadata used by evolution services.
-
-    No runtime is declared or derived (unified member model, ADR 0006):
-    a prototype is a behavior template, not a member class.
-    """
 
     @property
     def name(self) -> str: ...

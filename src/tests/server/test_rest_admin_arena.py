@@ -1,11 +1,3 @@
-"""Admin arena REST endpoints (docs/design/arena.md, issue #29 切片 3/3).
-
-Same in-process pattern as test_rest_admin_api.py: handlers are called
-directly with stub requests. The arena facade is real (thin pass-through)
-over a fake runner, against a real temp TlonPaths so report/archive reads
-exercise the real staging layout.
-"""
-
 import json
 from pathlib import Path
 from typing import Any
@@ -24,7 +16,6 @@ _BEHAVIOR = "{:version 2 :handlers {:boot work/handle}}"
 
 
 class StubRequest:
-    """Minimal stand-in for aiohttp.web.Request."""
 
     def __init__(
         self,
@@ -46,7 +37,6 @@ class StubRequest:
 
 
 class FakeRunner:
-    """Runner stand-in: canned runs, records start_run pass-through."""
 
     def __init__(self, runs: list[ArenaRun] | None = None, error: ArenaError | None = None):
         self._runs = {r.run_id: r for r in runs or []}
@@ -184,7 +174,6 @@ class TestStartArenaRun:
         ]
 
     async def test_trigger_empty_body_ok(self, tmp_path: Path):
-        """body 全可选——空 body 也走缺省解析（TLON_ARENA_MODEL 等）。"""
         handler, fake, p = _handler(tmp_path)
         staged_id = _stage(p)
 
@@ -307,7 +296,6 @@ class TestArenaReport:
         assert json.loads(resp.text)["reason"] == "report_not_found"
 
     async def test_report_run_without_report_404(self, tmp_path: Path):
-        """归档目录在但 report.json 未生成（run 进行中/报告失败）→ 404。"""
         handler, _fake, p = _handler(tmp_path)
         staged_id = _stage(p)
         _write_archive(p, staged_id, "20261005-120000-abc123", with_report=False)
@@ -338,7 +326,6 @@ class TestStagingDetailArenaField:
         assert arena["red_flags"] == flags
 
     async def test_detail_without_report(self, tmp_path: Path):
-        """无归档目录 → arena 为 None（与 execution-level red_flags 分开字段）。"""
         handler, _fake, p = _handler(tmp_path)
         staged_id = _stage(p)
 
@@ -350,7 +337,6 @@ class TestStagingDetailArenaField:
         assert proto["red_flags"] == []
 
     async def test_detail_latest_run_without_report_is_none(self, tmp_path: Path):
-        """最新 run 无报告时不冒名旧 run 的报告。"""
         handler, _fake, p = _handler(tmp_path)
         staged_id = _stage(p)
         _write_archive(p, staged_id, "20261005-110000-aaa111")

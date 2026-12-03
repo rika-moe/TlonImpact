@@ -1,11 +1,3 @@
-"""Host-side parsing of container directory archives (issue #40, L1 文件层).
-
-list/search 工具不再经 ``run()`` 进容器执行 find/grep——archive-only
-装置（L1）上文件柜容器从不启动，get_archive 是唯一的读取通道：daemon
-对一个目录路径返回其整棵子树的 tar（根条目在前，条目名相对根的父目
-录），工具在 host 侧解包，拿名称/类型/大小/mtime，或直接读文件内容。
-"""
-
 import io
 import posixpath
 import tarfile
@@ -14,7 +6,6 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class ArchiveEntry:
-    """One member of a directory archive, paths rebuilt container-absolute."""
 
     path: str
     name: str
@@ -26,7 +17,6 @@ class ArchiveEntry:
 
     @property
     def type_name(self) -> str:
-        """Display type, matching the old find %y mapping (d/f/l)."""
         if self.is_dir:
             return "dir"
         if self.is_symlink:
@@ -35,13 +25,6 @@ class ArchiveEntry:
 
 
 class DirectoryArchive:
-    """Parsed get_archive tar of one path: subtree entries + content access.
-
-    ``root_is_dir`` distinguishes the two daemon behaviors: a directory
-    path comes back as its subtree (root member first, excluded from
-    ``entries``); a plain file comes back as a single-member archive, in
-    which case ``entries`` holds that one file (``rel`` is its basename).
-    """
 
     def __init__(self, tar_bytes: bytes, root: str):
         self.root_is_dir = False
@@ -85,5 +68,4 @@ class DirectoryArchive:
             self._contents[path] = extracted.read() if extracted is not None else b""
 
     def read(self, entry: ArchiveEntry) -> bytes:
-        """Read one entry's raw content from the archive."""
         return self._contents.get(entry.path, b"")

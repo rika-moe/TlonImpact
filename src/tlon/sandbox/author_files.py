@@ -1,5 +1,3 @@
-"""Runtime author materials exposed at fixed, read-only workspace paths."""
-
 from __future__ import annotations
 
 import io
@@ -18,7 +16,6 @@ def author_root(working_dir: str) -> str:
 
 
 def author_mounts(working_dir: str) -> dict[str, Path]:
-    """Use the same documentation sources in checkout and built distributions."""
     package = Path(__file__).resolve().parents[1]
     docs = package / "resources" / "docs"
     if not docs.is_dir():
@@ -43,7 +40,6 @@ def _reject_links(path: Path) -> None:
 
 
 def author_path(path: str, working_dir: str) -> tuple[str, Path] | None:
-    """Resolve only published files; reject links even within the resource tree."""
     candidate = posixpath.normpath(posixpath.join(working_dir, path))
     candidate = "/" + candidate.lstrip("/")
     for target, source in author_mounts(working_dir).items():
@@ -63,7 +59,6 @@ def author_path(path: str, working_dir: str) -> tuple[str, Path] | None:
 
 
 def author_archive(path: Path) -> bytes:
-    """Reuse the existing archive listing/search implementation without a device."""
 
     def entries(current: Path) -> Iterator[Path]:
         _reject_links(current)

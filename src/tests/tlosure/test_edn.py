@@ -1,12 +1,3 @@
-"""EDN parser tests (``tlosure.edn``).
-
-The parser turns EDN source text into plain Python data — no evaluation.
-This suite pins the literal syntax (nil/bool/number/string/keyword/
-symbol), the container types (vector -> list, list -> :class:`Form`,
-map -> dict), the comment/whitespace rules, every parse error path with
-its 1-based line/column position, and the ``dumps``/``loads`` roundtrip.
-"""
-
 from typing import Any
 
 import pytest
@@ -238,12 +229,6 @@ class TestDumps:
 
 
 class TestRoundtrip:
-    """``loads(dumps(x)) == x`` across the supported value domain.
-
-    ``dumps`` escapes only ``\" \\ \n \t \r`` — strings containing other
-    control characters (e.g. ``\b``/``\f``) do not roundtrip, so the
-    fixtures below avoid them.
-    """
 
     @pytest.mark.parametrize(
         "value",

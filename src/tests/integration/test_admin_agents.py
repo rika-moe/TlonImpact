@@ -1,14 +1,3 @@
-"""Integration tests for the admin agent config CRUD endpoints.
-
-Covers GET/POST/PATCH/DELETE /admin/config/agents: a create -> list ->
-update -> delete lifecycle over the hot-adopt path, plus the validation
-branches (missing fields, unknown prototype, unknown agent). Presence is
-asserted both through GET /admin/config/agents and on the filesystem
-(the member home under TLON_HOME). The DELETE -> "home directory gone"
-assertion relies on RetirementCeremony skipping administrative removals
-(``removed=True``) instead of resurrecting the deleted home.
-"""
-
 import asyncio
 import sqlite3
 import uuid
@@ -23,7 +12,6 @@ from .conftest import WEBUI_HEADERS
 
 
 async def test_agent_config_crud_lifecycle(inproc_server: tuple[str, Path]) -> None:
-    """create -> patched -> deleted -> home directory gone."""
     base_url, tlon_home = inproc_server
     name = f"测试员-{uuid.uuid4().hex[:8]}"
 
@@ -108,7 +96,6 @@ async def test_agent_config_crud_lifecycle(inproc_server: tuple[str, Path]) -> N
 
 
 async def test_agent_config_validation(inproc_server: tuple[str, Path]) -> None:
-    """Validation branches: missing fields, unknown prototype/agent."""
     base_url, _ = inproc_server
     bogus_id = f"m-nope-{uuid.uuid4().hex[:8]}"
 
@@ -145,7 +132,6 @@ async def test_agent_config_validation(inproc_server: tuple[str, Path]) -> None:
 
 
 async def test_self_file_read_and_patch(inproc_server: tuple[str, Path]) -> None:
-    """Admin edits preserve full Markdown, omitted files and explicit empty values."""
     base_url, home = inproc_server
     original = {"identity": "# 自我\n\n我是研究者。\n", "profile": "重视证据", "behavior": "附来源"}
     async with aiohttp.ClientSession(headers=WEBUI_HEADERS) as http:

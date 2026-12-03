@@ -1,5 +1,3 @@
-"""One durable operation boundary serves both drivers, including failure recovery."""
-
 import asyncio
 from dataclasses import replace
 from pathlib import Path

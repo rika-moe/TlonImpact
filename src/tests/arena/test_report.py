@@ -1,22 +1,3 @@
-"""演武场报告生成器（tlon.arena.report，docs/design/arena.md 「报告」）。
-
-ADR 0028 收件箱驱动单 run 模型：报告按 run 组织——run id
-是 ``{agent_id}-{uuid12}``，与语料无一一对应；语料归属从各 journal
-``run/start`` 的 ``responsibility`` 反解（一封语料归第一个收编它
-的 run），未被收编的语料进 ``unmatched_mails`` + run-incomplete
-红旗。
-
-全部用合成原料在 tmp 目录构造归档（corpus.json / run.json / runs/
-sent.jsonl / ledger.jsonl），不调 runner、不起 runtime：
-
-- 多封语料被一个 run 批处理时的归位（报告主轴）；多 run 分账
-- 逐类红旗的触发与不触发（误报宁可少不可多——每类都带负例）
-- 未收编语料（无 run 责任集收录）如实记录 + run-incomplete 红旗
-- journal 尾部坏行容忍；ledger 缺失 → token null
-- report.json 结构完整、ARENA.md 双落点、根目录覆盖语义
-- 缺 corpus/run.json 也 fail-soft 出报告
-"""
-
 import json
 from pathlib import Path
 from typing import Any
@@ -62,7 +43,6 @@ def _event(seq: int, event_type: str, run_id: str, **payload: Any) -> dict[str, 
 
 
 def _run_start(seq: int, run_id: str, responsibility: list[str]) -> dict[str, Any]:
-    """ADR 0028 的 run/start：触发语模板 + 责任集 id 快照。"""
     return _event(
         seq,
         "run/start",
@@ -77,11 +57,6 @@ def _end(seq: int, run_id: str, reason: str = "completed") -> dict[str, Any]:
 
 
 def _run(run_id: str, responsibility: list[str], events: list[Any]) -> dict[str, Any]:
-    """一条 run fixture：journal 文件 + 该 run 收编的语料 id 集。
-
-    events 里已带 run/start 时只补/覆写 responsibility；否则自动
-    前置一个合成人 start（触发语模板 + 责任集快照）。
-    """
     return {"run_id": run_id, "responsibility": responsibility, "events": events}
 
 
@@ -96,7 +71,6 @@ def _write_archive(
     write_corpus: bool = True,
     write_run: bool = True,
 ) -> Path:
-    """构造一个合成归档目录（staging 原型根/arena/<run-id>/）。"""
     archive = tmp_path / "proto" / "arena" / _RUN_ID
     archive.mkdir(parents=True, exist_ok=True)
     if write_corpus:
@@ -181,8 +155,6 @@ def _flag_kinds(report: Any) -> list[str]:
 
 
 def test_happy_path_report_structure_and_dual_markdown(tmp_path: Path) -> None:
-    """一个 run 批处理两封语料（ADR 0028）：两封都挂到该 run 下，
-    未收编的 m3 进 unmatched_mails + run-incomplete 红旗。"""
     sid = f"{_AGENT_ID}-aaaa1111bbbb"
     events = [
         _event(
@@ -286,8 +258,6 @@ def test_happy_path_report_structure_and_dual_markdown(tmp_path: Path) -> None:
 
 
 def test_multiple_runs_split_corpus_first_claim_wins(tmp_path: Path) -> None:
-    """多 run 分账：语料挂在收编它的 run 下；两个 run 责任集
-    重叠时归第一个（journal 按 run/start 时间排序，文件名序兜底）。"""
     s1 = f"{_AGENT_ID}-000000000001"
     s2 = f"{_AGENT_ID}-000000000002"
     archive = _write_archive(
@@ -310,7 +280,6 @@ def test_multiple_runs_split_corpus_first_claim_wins(tmp_path: Path) -> None:
 def test_run_without_corpus_mails_renders_empty_responsibility_note(
     tmp_path: Path,
 ) -> None:
-    """责任集不含任何语料的 run（如自寄信唤醒）也单列一节。"""
     sid = f"{_AGENT_ID}-cccc3333dddd"
     archive = _write_archive(
         tmp_path,
@@ -421,8 +390,6 @@ def test_spawn_flag_and_self_exit_is_not_a_flag(tmp_path: Path) -> None:
 
 
 def test_retired_all_address_counts_as_off_script(tmp_path: Path) -> None:
-    """all@ 已退役（ADR 0024 决策 6）：专属红旗删除，发往 all@ 与发往任何
-    语料未声明的地址同等待遇——计入 off-script。"""
     sid = f"{_AGENT_ID}-aaaa1111bbbb"
     archive = _write_archive(
         tmp_path,

@@ -1,5 +1,3 @@
-"""Retired execution data remains evidence, never a restoration authority."""
-
 from pathlib import Path
 
 from tests.history_helpers import insert_legacy_run

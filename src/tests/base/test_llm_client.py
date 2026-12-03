@@ -1,13 +1,3 @@
-"""Tests for LLMClient's litellm routing (ADR 0012 phase 2 / ADR 0016).
-
-The model is always ``provider/model`` form, passed to litellm as-is (its
-routing table resolves the provider's base_url); the API key is never
-passed explicitly — litellm reads ``{PROVIDER}_API_KEY`` natively, and a
-preflight check fails fast (no retry) when the model is malformed or the
-key env var is missing. A member-level ``api_base`` overrides the
-registry endpoint for private deployments / proxies.
-"""
-
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock
@@ -44,10 +34,6 @@ async def _call_and_capture(client: LLMClient, monkeypatch: pytest.MonkeyPatch) 
 
 class TestProviderModelRouting:
     async def test_provider_slash_model_passed_as_is(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """provider/model goes to litellm untouched; no api_base override —
-        litellm's routing table resolves the provider's endpoint. The key
-        is never passed: litellm reads {PROVIDER}_API_KEY natively (ADR
-        0016)."""
         monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-deepseek")
         client = _client("deepseek/deepseek-chat", api_base=None)
 
@@ -61,8 +47,6 @@ class TestProviderModelRouting:
     async def test_member_api_base_overrides_registry(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """Member-level api_base (ADR 0016): private deployment / proxy /
-        OpenAI-compatible endpoint."""
         monkeypatch.setenv("OPENAI_API_KEY", "sk-openai")
         client = _client("openai/kimi-k2.5", api_base="https://api.moonshot.cn/v1")
 
@@ -72,8 +56,6 @@ class TestProviderModelRouting:
         assert params["api_base"] == "https://api.moonshot.cn/v1"
 
     async def test_temperature_never_sent(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """Sampling is not configured anywhere (ADR 0016 follow-up):
-        requests never carry temperature — the provider default applies."""
         monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-deepseek")
         client = _client("deepseek/deepseek-chat")
 
@@ -83,8 +65,6 @@ class TestProviderModelRouting:
 
 
 class TestPreflight:
-    """ADR 0016 preflight: configuration errors raise immediately, outside
-    the retry loop — retrying can never fix them."""
 
     async def test_bare_model_name_rejected(self, monkeypatch: pytest.MonkeyPatch) -> None:
         acompletion = AsyncMock(return_value=_fake_litellm_response())
@@ -124,9 +104,6 @@ class TestPreflight:
 
 
 class TestUsageTotalTokens:
-    """``usage_total_tokens`` (ADR 0023): the session-budget metering
-    rule — total_tokens wins, prompt+completion is the fallback, None
-    counts as zero."""
 
     def test_total_tokens_wins(self) -> None:
         usage = {"prompt_tokens": 1, "completion_tokens": 2, "total_tokens": 42}
@@ -141,9 +118,6 @@ class TestUsageTotalTokens:
 
 
 class TestCacheBreakpoints:
-    """Explicit prompt caching (Anthropic family): breakpoints are injected
-    as cache_control content blocks; automatic-caching providers (OpenAI,
-    DeepSeek, Moonshot, GLM, ...) get the messages byte-untouched."""
 
     def _messages(self) -> list[dict[str, Any]]:
         return [

@@ -1,5 +1,3 @@
-"""Tool result envelope serialization."""
-
 from tlon.tools.base import ToolResult
 
 

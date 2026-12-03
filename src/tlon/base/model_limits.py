@@ -1,5 +1,3 @@
-"""Resolve model capabilities and size complete requests consistently."""
-
 import json
 from typing import Any, Literal
 
@@ -10,7 +8,6 @@ from tlon.base.execution import BudgetExceededError
 
 
 def resolve_model_limits(config: LLMConfig) -> LLMConfig:
-    """Keep explicit/frozen capabilities; unresolved output capability is an error."""
     if config.max_output_tokens is not None and config.context_window is not None:
         return config
     metadata: dict[str, Any] = {}
@@ -39,7 +36,6 @@ def estimate_model_input(
     messages: list[dict[str, Any]],
     tools: list[dict[str, Any]] | None,
 ) -> int:
-    """Include system/messages and serialized tools (boolean JSON Schema is valid)."""
     tokens = litellm.token_counter(model=model, messages=messages)
     if tools:
         tokens += litellm.token_counter(
@@ -57,7 +53,6 @@ def model_output_limit(
     remaining: int | None = None,
     measure: Literal["output", "total"] = "output",
 ) -> int:
-    """Zero means context pressure; exhausted run resources are a budget error."""
     if config.max_output_tokens is None or config.context_window is None:
         raise ValueError("Model output capability and context window must be resolved")
     if requested is not None and (type(requested) is not int or requested <= 0):

@@ -1,15 +1,3 @@
-"""Tests for EventBus per-subscriber dispatch semantics.
-
-Each subscription has its own bounded queue and consumer task:
-- per-subscriber FIFO ordering, one handler at a time per subscription;
-- a slow handler never blocks other subscribers;
-- handler exceptions are isolated;
-- unsubscribe cancels the consumer and discards queued events;
-- publish on a stopped bus raises RuntimeError (fail fast);
-- a full subscriber queue drops the new event (keeps the old ones);
-- shutdown stops all consumer tasks within a bounded wait.
-"""
-
 import asyncio
 from collections.abc import AsyncGenerator, Callable
 
@@ -22,7 +10,6 @@ from tlon.base.events.event_bus import EventBus
 
 @pytest.fixture
 async def bus() -> AsyncGenerator[EventBus]:
-    """Provide a running EventBus and shut it down after the test."""
     event_bus = EventBus()
     await event_bus.initialize()
     yield event_bus
@@ -30,7 +17,6 @@ async def bus() -> AsyncGenerator[EventBus]:
 
 
 async def _drain(bus: EventBus, timeout: float = 5.0) -> None:
-    """Wait until every subscriber queue has been fully consumed."""
     queues = [
         subscription.queue
         for subscriptions in bus._subscribers.values()
@@ -40,12 +26,10 @@ async def _drain(bus: EventBus, timeout: float = 5.0) -> None:
 
 
 def _make_event(seq: int) -> Event:
-    """Create a MAIL_NEW event carrying a sequence number."""
     return Event(type=EventType.MAIL_NEW, payload={"seq": seq}, source="test")
 
 
 async def test_per_subscriber_fifo_order_one_at_a_time(bus: EventBus) -> None:
-    """One subscriber sees events in publish order, never overlapping."""
     completed: list[int] = []
     running = 0
     max_concurrent = 0
@@ -70,7 +54,6 @@ async def test_per_subscriber_fifo_order_one_at_a_time(bus: EventBus) -> None:
 
 
 async def test_slow_handler_does_not_block_other_subscribers(bus: EventBus) -> None:
-    """A stalled handler only backs up its own queue; others keep up."""
     gate = asyncio.Event()
     slow_processed: list[int] = []
     fast_processed: list[int] = []
@@ -98,7 +81,6 @@ async def test_slow_handler_does_not_block_other_subscribers(bus: EventBus) -> N
 
 
 async def test_handler_exception_is_isolated(bus: EventBus) -> None:
-    """A raising handler affects neither other subscribers nor its own later events."""
     good_calls: list[int] = []
     bad_calls: list[int] = []
 
@@ -122,7 +104,6 @@ async def test_handler_exception_is_isolated(bus: EventBus) -> None:
 
 
 async def test_sync_handler_runs_in_thread_pool_in_order(bus: EventBus) -> None:
-    """Sync handlers keep per-subscriber FIFO order (thread pool, awaited)."""
     completed: list[int] = []
 
     def sync_handler(event: Event) -> None:
@@ -138,7 +119,6 @@ async def test_sync_handler_runs_in_thread_pool_in_order(bus: EventBus) -> None:
 
 
 async def test_unsubscribe_discards_in_flight_events(bus: EventBus) -> None:
-    """Unsubscribing cancels the consumer; queued events are dropped."""
     gate = asyncio.Event()
     processed: list[int] = []
 
@@ -162,19 +142,16 @@ async def test_unsubscribe_discards_in_flight_events(bus: EventBus) -> None:
 
 
 async def test_unsubscribe_unknown_id_returns_false(bus: EventBus) -> None:
-    """Unsubscribing an unknown subscription ID returns False."""
     assert bus.unsubscribe("sub_999") is False
 
 
 async def test_publish_before_initialize_raises() -> None:
-    """publish on a bus that was never started fails fast."""
     bus = EventBus()
     with pytest.raises(RuntimeError, match="not running"):
         await bus.publish(_make_event(0))
 
 
 async def test_publish_after_shutdown_raises() -> None:
-    """publish after shutdown fails fast instead of silently dropping."""
     bus = EventBus()
     await bus.initialize()
     await bus.shutdown()
@@ -185,7 +162,6 @@ async def test_publish_after_shutdown_raises() -> None:
 async def test_subscriber_queue_overflow_drops_new_events(
     bus: EventBus, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A full subscriber queue drops the new event and keeps queued ones."""
     monkeypatch.setattr(event_bus_module, "SUBSCRIBER_QUEUE_MAX_SIZE", 2)
 
     gate = asyncio.Event()
@@ -207,7 +183,6 @@ async def test_subscriber_queue_overflow_drops_new_events(
 
 
 async def test_shutdown_waits_for_in_flight_handler(bus: EventBus) -> None:
-    """A cooperative handler cancelled at shutdown lets the bus stop cleanly."""
     started = asyncio.Event()
     release = asyncio.Event()
     processed: list[int] = []
@@ -232,7 +207,6 @@ async def test_shutdown_waits_for_in_flight_handler(bus: EventBus) -> None:
 async def test_shutdown_is_bounded_for_stubborn_handler(
     bus: EventBus, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A handler that ignores cancellation cannot stall shutdown forever."""
     monkeypatch.setattr(event_bus_module, "SHUTDOWN_TIMEOUT_SECONDS", 0.2)
 
     started = asyncio.Event()
@@ -253,7 +227,6 @@ async def test_shutdown_is_bounded_for_stubborn_handler(
 
 
 async def _wait_until(predicate: Callable[[], bool], interval: float = 0.01) -> None:
-    """Poll until the predicate holds (caller wraps with wait_for)."""
     while not predicate():
         await asyncio.sleep(interval)
 

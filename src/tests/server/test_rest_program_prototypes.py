@@ -1,5 +1,3 @@
-"""Admin authors and reviews complete module packages through the facade."""
-
 import json
 from pathlib import Path
 

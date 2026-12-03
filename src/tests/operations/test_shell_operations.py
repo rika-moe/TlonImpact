@@ -1,5 +1,3 @@
-"""Both projections share device results; durable intent prevents unsafe replay."""
-
 import asyncio
 from pathlib import Path
 from unittest.mock import AsyncMock

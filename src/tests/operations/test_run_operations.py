@@ -1,5 +1,3 @@
-"""Program result reads are member-bound and frozen as operation receipts."""
-
 from pathlib import Path
 
 import pytest

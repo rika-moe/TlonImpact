@@ -1,5 +1,3 @@
-"""Instantiation: create a member from a prototype (copy, not reference)."""
-
 from typing import Any
 
 from tlon.agents.behavior_template import (
@@ -36,43 +34,6 @@ def instantiate(
     params: dict[str, Any] | None = None,
     tlon_paths: TlonPaths,
 ) -> AgentConfig:
-    """Create an agent from a prototype: copy, no merging.
-
-    Persona files are copied verbatim; the prototype ``behavior.tlon`` —
-    an event-handler declaration with its complete module source package — is copied
-    as the instance's own behavior file.
-
-    When the prototype's spec declares ``:parameters`` (a parameterized
-    write-side template), ``params`` must provide concrete values; the
-    file is rendered with those values before writing to disk. Otherwise
-    ``params`` must be empty.
-
-    ``agent.yaml`` is written via ``yaml_save`` (the standard config save
-    path). The new agent takes effect without a restart: the caller
-    (ops admin API / registry spawn) hot-adopts it — the caller
-    requests ``POST /admin/config/agents/{id}/reload`` →
-    ``AgentRegistry.adopt_agent``); when no server is running, it takes
-    effect after the next server restart.
-
-    Args:
-        prototype_name: prototype directory name under ~/.tlon/prototypes/
-        agent_id: new agent id (must not already exist)
-        agent_name: display name of the new agent
-        model: the member's LLM in ``provider/model`` form (ADR 0016 —
-            model selection is deployment policy, not genotype; it lands
-            in agent.yaml as ``llm.model_name`` and assembly hard-fails
-            without it)
-        params: template parameter values (required when the prototype
-            declares ``:parameters``; must be empty otherwise)
-        tlon_paths: path resolver for the target layout
-
-    Returns:
-        The saved AgentConfig (with ``prototype`` recording the source).
-
-    Raises:
-        PrototypeError: prototype missing, agent id already taken, model
-            empty, or required params missing / invalid.
-    """
     p = tlon_paths
     if not model or not model.strip():
         raise PrototypeError(

@@ -1,9 +1,3 @@
-"""Admin LLM registry endpoint (ADR 0016 §4): GET /admin/llm/models.
-
-The handler is called directly with a stub request — the data source is
-the real litellm ``model_cost`` registry, no mocking.
-"""
-
 import json
 
 import litellm
@@ -13,7 +7,6 @@ from tlon_server.api.rest import RESTAPIHandler
 
 
 class StubRequest:
-    """Minimal stand-in for aiohttp.web.Request."""
 
     def __init__(self) -> None:
         self.match_info = {}

@@ -1,5 +1,3 @@
-"""Read-only validation of complete author source packages."""
-
 from collections.abc import Callable
 from typing import Any
 
@@ -10,7 +8,6 @@ ProgramChecker = Callable[[str, dict[str, Any]], dict[str, Any]]
 
 
 def program_check_operation(checker: ProgramChecker | None = None) -> Operation:
-    """Bind admission at assembly; inspecting this contract reads no sources."""
 
     async def check(_context: CallContext, args: dict[str, Any]) -> dict[str, Any]:
         if checker is None:

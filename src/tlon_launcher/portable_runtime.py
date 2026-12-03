@@ -1,5 +1,3 @@
-"""Own the real server and its control listener in one joinable worker thread."""
-
 from __future__ import annotations
 
 import asyncio

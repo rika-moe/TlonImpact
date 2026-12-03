@@ -1,5 +1,3 @@
-"""Entry snapshots and completion are the single authority across restarts."""
-
 import sqlite3
 from pathlib import Path
 

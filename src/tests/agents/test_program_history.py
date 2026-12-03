@@ -1,5 +1,3 @@
-"""Program reading views rebuild exclusively from committed execution facts."""
-
 import json
 import sqlite3
 from datetime import UTC, datetime

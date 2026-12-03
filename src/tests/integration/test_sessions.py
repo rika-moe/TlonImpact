@@ -1,9 +1,3 @@
-"""Integration tests for the session lifecycle (protocol v2).
-
-Covers WebUI POST/PATCH/DELETE /sessions and GET /sessions, including
-protocol validation, snapshots, invalid modes and idempotent deletion.
-"""
-
 import uuid
 from pathlib import Path
 from typing import Any
@@ -16,7 +10,6 @@ SESSIONS_TIMEOUT = 10.0
 
 
 async def _session_ids(http: aiohttp.ClientSession, base_url: str) -> list[str]:
-    """Return the ids of the sessions the server currently lists."""
     async with http.get(f"{base_url}/sessions") as resp:
         assert resp.status == 200
         data: dict[str, Any] = await resp.json()
@@ -24,7 +17,6 @@ async def _session_ids(http: aiohttp.ClientSession, base_url: str) -> list[str]:
 
 
 async def test_session_edge_cases(inproc_server: tuple[str, Path]) -> None:
-    """Raw-HTTP edge cases: validation errors and idempotent delete."""
     base_url, _ = inproc_server
     suffix = uuid.uuid4().hex[:8]
 

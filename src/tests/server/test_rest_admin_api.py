@@ -1,11 +1,3 @@
-"""Admin REST API — agent CRUD + prototype approval (wizard removal, A2).
-
-No HTTP server is started: handlers are called directly with stub requests
-and a stub registry (wrapped in the real tlon.api facades), against a real
-temp TlonPaths so instantiate / persona writes / staging approval exercise
-the real paths.
-"""
-
 import json
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
@@ -34,7 +26,6 @@ from tlon_server.api.rest import RESTAPIHandler
 
 
 class StubRequest:
-    """Minimal stand-in for aiohttp.web.Request."""
 
     def __init__(
         self, body: dict | None = None, agent_id: str | None = None, name: str | None = None
@@ -162,7 +153,6 @@ class TestAdminCreateAgent:
         assert resp.status == 400
 
     async def test_missing_model_rejected(self, tmp_path: Path):
-        """ADR 0016: model is required — no process-level fallback."""
         handler, _reg, _p = _handler(tmp_path)
 
         resp = await handler.handle_create_agent(
@@ -331,8 +321,6 @@ class TestAdminStaging:
 
 
 class TestAdminPrototypeManagement:
-    """Prototype management endpoints (WebUI PROTOTYPES view): detail,
-    human-authored create, edit, delete."""
 
     _BEHAVIOR = "{:version 2 :handlers {:boot work/handle}}"
     _TEMPLATED = "{:version 2 :parameters {:to {:type :string-list :required true}} :handlers {:mail-delivered work/handle}}"
@@ -456,9 +444,6 @@ class TestAdminPrototypeManagement:
     _L1_BEHAVIOR = "{:version 2 :execution {:level :L1} :handlers {:boot work/handle}}"
 
     async def test_staging_l2_detail_raises_red_flag(self, tmp_path: Path):
-        """Constitution 1: a staging proposal declaring L2 (full Linux
-        userland) is a review red flag by itself — derived into the detail
-        payload for the human approver."""
         handler, p = self._handler(tmp_path)
         staged_id = write_staging_prototype(
             self._L2_BEHAVIOR,
@@ -507,8 +492,6 @@ class TestAdminPrototypeManagement:
         assert proto["red_flags"] == []
 
     async def test_unparseable_behavior_detail_does_not_500(self, tmp_path: Path):
-        """A broken spec on disk (e.g. hand-edited behind the write gate)
-        degrades the derived fields, never the endpoint."""
         handler, p = self._handler(tmp_path)
         staged_id = write_staging_prototype(
             self._BEHAVIOR,
@@ -646,10 +629,6 @@ class TestAdminPrototypeManagement:
 
 
 class TestAdminPrototypeLessons:
-    """LESSONS.md on the prototype endpoints (docs/design/prototypes.md):
-    POST/PATCH accept
-    an optional ``lessons`` body field; the detail payload carries the text
-    back so a reviewer sees the packaged lessons."""
 
     _BEHAVIOR = "{:version 2 :handlers {:boot work/handle}}"
 
@@ -742,10 +721,6 @@ class TestAdminPrototypeLessons:
 
 
 class TestAdminPrototypeReviews:
-    """REVIEW.md peer-review records on the prototype detail endpoints
-    (docs/design/prototypes.md): the payload carries the review text so
-    the human
-    approver sees the submitted opinions; absent file = no field."""
 
     _BEHAVIOR = "{:version 2 :handlers {:boot work/handle}}"
 
@@ -795,10 +770,6 @@ class TestAdminPrototypeReviews:
 
 
 class TestAdminPrototypeLineage:
-    """Lineage fields on the prototype endpoints (docs/design/prototypes.md):
-    payloads carry
-    parent/generation/proposal_note, detail endpoints embed the derived
-    lineage chain with per-generation diffs."""
 
     _BEHAVIOR = "{:version 2 :handlers {:boot work/handle}}"
     _BEHAVIOR_V2 = "{:version 2 :handlers {:boot work/r2}}"
@@ -930,8 +901,6 @@ class TestAdminPrototypeLineage:
 
 
 class TestGetAgentLineageFields:
-    """GET /agents/{id} detail carries the same lineage fields as the list
-    (previously missing spawned_by/spawn_depth — a documented inconsistency)."""
 
     async def test_detail_includes_spawned_by_and_depth(self, tmp_path: Path):
         from types import SimpleNamespace

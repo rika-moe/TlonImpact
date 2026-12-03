@@ -1,5 +1,3 @@
-"""The sole leaf-call authority survives crashes without changing frozen identity."""
-
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace

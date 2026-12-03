@@ -1,5 +1,3 @@
-"""Real post-office contracts behind both operation entry points."""
-
 import sqlite3
 from pathlib import Path
 from unittest.mock import AsyncMock

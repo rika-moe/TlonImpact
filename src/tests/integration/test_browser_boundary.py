@@ -1,5 +1,3 @@
-"""Real-HTTP regression coverage for #144's local browser trust boundary."""
-
 from pathlib import Path
 
 import aiohttp

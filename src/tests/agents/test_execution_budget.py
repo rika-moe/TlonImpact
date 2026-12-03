@@ -1,5 +1,3 @@
-"""Durable shared model allowances cover recovery, contention and uncertain dispatch."""
-
 import asyncio
 import time
 from pathlib import Path

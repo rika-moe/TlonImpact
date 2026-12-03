@@ -1,19 +1,3 @@
-"""Tlon Server Application with full Dependency Injection.
-
-Main entry point for the server process. The runtime (bus, registry,
-delivery, adam, ...) is assembled by ``tlon.api.build_runtime()`` (ADR
-0019); ServerApp assembles only its own serving side — session /
-notification / client gateway / HTTP lifecycle — on top of the runtime's
-domain facades.
-
-Usage:
-    >>> from tlon_server.serverapp import ServerApp
-    >>> app = ServerApp()
-    >>> await app.initialize()  # runtime + serving assembly
-    >>> await app.start()       # Start servers, block until shutdown
-    >>> await app.shutdown()    # Graceful shutdown
-"""
-
 import asyncio
 import contextlib
 import signal
@@ -42,7 +26,6 @@ _LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 
 
 def _startup_banner(host: str, rest_port: int) -> str:
-    """User-facing startup banner printed to the terminal by `tlon dream`."""
     authority = f"[{host}]" if ":" in host else host
     base = f"http://{authority}:{rest_port}"
     lines = [
@@ -59,20 +42,6 @@ def _startup_banner(host: str, rest_port: int) -> str:
 
 
 class ServerApp:
-    """Server application with full Dependency Injection.
-
-    ServerApp is responsible for:
-    - Bootstrapping the runtime via ``build_runtime()`` (ADR 0019)
-    - Assembling the serving side (session/notification/gateway/REST)
-    - Managing component lifecycle (initialize → start → shutdown)
-    - Coordinating graceful shutdown
-
-    Example:
-        >>> app = ServerApp(host="127.0.0.1", rest_port=8080)
-        >>> await app.initialize()  # DI assembly
-        >>> await app.start()       # Start serving
-        >>> await app.shutdown()    # Cleanup
-    """
 
     def __init__(
         self,
@@ -81,18 +50,6 @@ class ServerApp:
         tlon_paths: TlonPaths | None = None,
         settings: Settings | None = None,
     ):
-        """Initialize the server application (does not create components yet).
-
-        Args:
-            host: Host to bind servers to
-            rest_port: Port for the HTTP API (REST + SSE)
-            tlon_paths: Path resolver for the runtime's tlon home; None
-                resolves ``$TLON_HOME`` / ``~/.tlon`` — the process entry
-                point constructs exactly one and hands it down
-            settings: Process-level settings snapshot (env + secrets),
-                built by the entry point (``run_server``); None builds one
-                from the current environment (bare test setups)
-        """
         if host not in _LOOPBACK_HOSTS:
             raise ValueError("Tlon only supports loopback hosts: 127.0.0.1, localhost, ::1")
         self.host = host
@@ -114,13 +71,6 @@ class ServerApp:
         self._shutdown_started = False
 
     async def initialize(self) -> None:
-        """Initialize the runtime and the serving side with full DI.
-
-        The runtime assembly (bus/config/registry/delivery/adam/...) lives
-        in ``build_runtime()`` (tlon.api.bootstrap); this method assembles
-        the serving side on top of the runtime's domain facades. No
-        network ports are opened yet.
-        """
         logger.info("server_initializing")
 
         identity = LocalIdentity(self._paths.webui_identity_file())
@@ -205,10 +155,6 @@ class ServerApp:
 
 
     async def start(self) -> None:
-        """Start the server and block until shutdown.
-
-        This starts all API servers and waits for a shutdown signal.
-        """
         if self._running:
             logger.warning("server_already_running")
             return
@@ -241,7 +187,6 @@ class ServerApp:
         logger.info("shutdown_signal_received")
 
     async def _start_gitea(self) -> None:
-        """Report readiness independently of the core HTTP service."""
         assert self._runtime is not None
         status = await self._runtime.gitea.ensure_started()
         logger.info("gitea_status", **status)
@@ -268,14 +213,6 @@ class ServerApp:
             logger.warning("gitea_webhook_unavailable")
 
     async def shutdown(self) -> None:
-        """Shutdown the server gracefully.
-
-        Stops API servers and shuts down all components in reverse order.
-        Idempotent: re-entry (including run_server's finally after a
-        completed shutdown) returns
-        immediately — the EventBus is stopped by the first pass and
-        cannot take a second SYSTEM_SHUTDOWN publish.
-        """
         if self._shutdown_started:
             return
         self._shutdown_started = True
@@ -329,25 +266,6 @@ async def run_server(
     tlon_paths: TlonPaths | None = None,
     settings: Settings | None = None,
 ) -> int:
-    """Run the Tlon server.
-
-    This is the main-thread CLI entry point, which owns the process stop-signal
-    handlers. Embedded servers should use ServerApp directly.
-
-    Args:
-        host: Host to bind to
-        rest_port: Port for the HTTP API (REST + SSE)
-        log_level: Logging level
-        debug: Enable debug mode
-        tlon_paths: Path resolver from the process entry point; None
-            resolves ``$TLON_HOME`` / ``~/.tlon`` (bare embedding)
-        settings: Process settings snapshot from the entry point; None
-            loads ``{TLON_HOME}/.env`` and snapshots the environment
-            (bare embedding)
-
-    Returns:
-        Exit code (0 for success)
-    """
     tlon_paths = tlon_paths or TlonPaths()
     if settings is None:
         load_process_env(tlon_paths)

@@ -1,5 +1,3 @@
-"""Language projection of the shared operation executor, independent of Tools."""
-
 from typing import Any
 
 from tlon.operations.core import CallContext, OperationExecutor
@@ -9,7 +7,6 @@ from tlosure.builtins import Builtin, BuiltinCall
 
 
 class DSLAdapter:
-    """Bind identity in host closures, never in the user expression environment."""
 
     def __init__(self, executor: OperationExecutor, dispatcher: ToolDispatch | None = None) -> None:
         self.dispatcher = dispatcher
@@ -53,7 +50,6 @@ class DSLAdapter:
         return self._builtins.get(call.name) is call.builtin
 
     def prepare(self, call: BuiltinCall) -> None:
-        """Validate arguments before durable dispatch."""
         if self.is_dispatch(call):
             validate(TOOL_EXECUTE_SCHEMA, self._arguments(call.args))
             return
@@ -65,7 +61,6 @@ class DSLAdapter:
         return found, edn_value(value) if found else None
 
     async def handle(self, call: BuiltinCall, context: CallContext | None = None) -> Any:
-        """Handle only this adapter's suspended effectful builtins."""
         if self._builtins.get(call.name) is not call.builtin:
             raise OperationError(f"not an operation call from this adapter: {call.name}")
         result = await self._executor.call(call.name, self._arguments(call.args), context)

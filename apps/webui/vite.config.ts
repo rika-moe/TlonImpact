@@ -2,13 +2,8 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { devOriginAllowed } from "./devProxy";
 
-/** Tlon server (REST + SSE, protocol v2). */
 const SERVER = "http://127.0.0.1:8080";
 
-/** API path prefixes proxied to the server in dev.
- *  Drift-guarded by scripts/check_dev_proxy.py (check_all.sh --static):
- *  every REST route prefix is either listed here or explicitly exempted
- *  there with a reason. */
 const API_PATHS = [
   "/identity",
   "/messages",
@@ -40,7 +35,6 @@ export default defineConfig({
       });
     },
   }],
-  // Production: served by `tlon dream` under /ui/ (see docs/design/webui.md).
   base: "/ui/",
   build: {
     outDir: "dist",

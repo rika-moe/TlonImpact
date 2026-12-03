@@ -130,20 +130,20 @@ agent:
 <!-- BEGIN GENERATED: env-vars -->
 `Settings` 读取的环境变量（12 个，按源码顺序）：（本区块由 `scripts/gen_reference_docs.py` 生成，勿手改；改了会被 `--check` 打回）
 
-| 变量 | 默认 | 说明 |
-|---|---|---|
-| `APP_NAME` | Tlon |  |
-| `LOG_LEVEL` | INFO |  |
-| `DEBUG` | false |  |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | （未设置） | Observability (OTel): optional OTLP collector, requires the `otlp` extra |
-| `TLON_LOG_RETENTION_DAYS` | 7 | Logging: retention (days) for the daily server log file sink |
-| `TLON_CONTAINER_MEMORY_BUDGET` | "" | Society-level container resource budget (issue #24): total memory budget across all agent containers (e.g. "4g"); empty = no budget. Warning-only — exceeding it logs container_memory_budget_exceeded, nothing is enforced. |
-| `TLON_ARENA_MODEL` | "" | 演武场（docs/design/arena.md 「成本界」）：run 请求未带 model 时的缺省； 空 = 未配置，run 必须显式指定模型（显式优于静默错默认） |
-| `GITHUB_WEBHOOK_SECRET` | "" | GitHub webhook ingress (see docs/design/mail.md 「外部来信与信任面」): HMAC secret of the webhook; empty = POST /webhooks/github is not registered at all |
-| `GITHUB_RECIPIENT` | "" | GitHub 来信的默认收件人 member id；空 = 发给全体已知人类 |
-| `GITHUB_TOKEN` | "" | GitHub API token（出站：回信 → issue/PR comment）； 空 = 出站禁用，入站不受影响 |
-| `TLON_GITEA_PORT` | 3000 | Managed Gitea: loopback HTTP port (1..65535), separate from dream |
-| `TLON_GITEA_WEBHOOK_PORT` | 3001 | Dedicated signed Gitea webhook listener; never serves WebUI/admin |
+| 变量 | 默认 |
+|---|---|
+| `APP_NAME` | Tlon |
+| `LOG_LEVEL` | INFO |
+| `DEBUG` | false |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | （未设置） |
+| `TLON_LOG_RETENTION_DAYS` | 7 |
+| `TLON_CONTAINER_MEMORY_BUDGET` | "" |
+| `TLON_ARENA_MODEL` | "" |
+| `GITHUB_WEBHOOK_SECRET` | "" |
+| `GITHUB_RECIPIENT` | "" |
+| `GITHUB_TOKEN` | "" |
+| `TLON_GITEA_PORT` | 3000 |
+| `TLON_GITEA_WEBHOOK_PORT` | 3001 |
 <!-- END GENERATED: env-vars -->
 
 上表是 `Settings` 的全部读取点；另有两个环境变量由其他模块读取（手写维护）：
@@ -206,7 +206,7 @@ LLM 的 API key 不走 `Settings`（ADR 0016——进程级 `LLM_*` 变量已全
 
 - **增/删 agent**：[base/config.py](../../src/tlon/base/config.py) 的 `yaml_save` / `yaml_delete`（删除即 `rm -rf ~/.tlon/{agent_id}/`）；热加载走 REST `POST /admin/config/agents/{agent_id}/reload`（条件注册，见 `reference/api-reference.md`）。
 - **交互式管理**：ops 的 Agents 视图——创建成员（`c`，需选模型）/ 编辑人格与模型（`e`）/ 删除（`d`）/ 原型审批（`s`）；全新实例首启创建 5 位预设成员（[初始社会](../design/initial-society.md)，ADR 0036）；已有实例不补种。
-- **agent 目录结构假设**：任何新路径需求必须加进 `TlonPaths`，不许在其他模块硬编码目录结构（[base/paths.py](../../src/tlon/base/paths.py) 模块 docstring 的硬性规定）。
+- **agent 目录结构假设**：任何新路径需求必须加进 `TlonPaths`，不许在其他模块硬编码目录结构；路径解析统一由 [base/paths.py](../../src/tlon/base/paths.py) 提供。
 
 模型请求和普通工具分别限时：model-call 使用模型 request_timeout（当前为运行时默认 300 秒），普通工具使用 tool.per_timeout（默认 30 秒），两者均受当前执行域更早的截止时间约束。嵌套模型调用不能扩大父工具期限。派发后未知请求不会自动重发，详见 [ADR 0050](../decisions/0050-model-operation-timeouts.md)。
 

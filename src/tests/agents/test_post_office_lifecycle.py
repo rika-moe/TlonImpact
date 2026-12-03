@@ -1,5 +1,3 @@
-"""Retirement and wake recovery are independent from notification delivery."""
-
 import asyncio
 import threading
 from pathlib import Path

@@ -1,5 +1,3 @@
-"""External read admission is separate from deterministic DSL computation."""
-
 from dataclasses import replace
 from pathlib import Path
 from typing import Any

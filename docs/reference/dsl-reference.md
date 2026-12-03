@@ -22,40 +22,40 @@
 <!-- BEGIN GENERATED: dsl-on-events -->
 合法值共 32 个（`:boot` + 全部 `EventType` 成员，转换逻辑 `member_spec._handler_event` / `MemberHandler.event_name`）：（本区块由 `scripts/gen_reference_docs.py` 生成，勿手改；改了会被 `--check` 打回）
 
-| `:on` 关键字 | 事件值 | 说明 |
-|---|---|---|
-| `:boot` | — | 启动入口：映射 `None`，订阅就绪后运行一次，`msg` / `event` 均为 `nil` |
-| `:mail-new` | `mail.new` | A mail was committed by the post office (notification only) |
-| `:mail-delivered` | `mail.delivered` | A mail landed in one recipient's inbox |
-| `:mail-endorsed` | `mail.endorsed` | A delivered mail endorses another mail (reputation signal, see docs/design/mail.md) |
-| `:agent-join` | `agent.join` |  |
-| `:agent-leave` | `agent.leave` |  |
-| `:agent-response` | `agent.response` |  |
-| `:agent-started` | `agent.started` |  |
-| `:agent-stopped` | `agent.stopped` |  |
-| `:agent-retired` | `agent.retired` | Offline handover inventory after permanent exit |
-| `:agent-error` | `agent.error` |  |
-| `:agent-state-changed` | `agent.state_changed` |  |
-| `:agent-waiting` | `agent.waiting` | Waiting remains waiting when its runtime is unloaded |
-| `:agent-waking` | `agent.waking` |  |
-| `:agent-woken` | `agent.woken` |  |
-| `:agent-wake-failed` | `agent.wake_failed` |  |
-| `:agent-sleeping` | `agent.sleeping` |  |
-| `:agent-start-request` | `agent.start_request` |  |
-| `:agent-stop-request` | `agent.stop_request` |  |
-| `:agent-idle` | `agent.idle` |  |
-| `:agent-spawned` | `agent.spawned` |  |
-| `:agent-noisy` | `agent.noisy` |  |
-| `:mail-orphan-scan` | `mail.orphan_scan` |  |
-| `:agent-llm-request` | `agent.llm_request` |  |
-| `:agent-llm-response` | `agent.llm_response` |  |
-| `:tool-error` | `tool.error` |  |
-| `:tool-execute-start` | `tool.execute_start` |  |
-| `:tool-execute-end` | `tool.execute_end` |  |
-| `:system-startup` | `system.startup` |  |
-| `:system-shutdown` | `system.shutdown` |  |
-| `:system-error` | `system.error` |  |
-| `:config-updated` | `config.updated` |  |
+| `:on` 关键字 | 事件值 |
+|---|---|
+| `:boot` | — |
+| `:mail-new` | `mail.new` |
+| `:mail-delivered` | `mail.delivered` |
+| `:mail-endorsed` | `mail.endorsed` |
+| `:agent-join` | `agent.join` |
+| `:agent-leave` | `agent.leave` |
+| `:agent-response` | `agent.response` |
+| `:agent-started` | `agent.started` |
+| `:agent-stopped` | `agent.stopped` |
+| `:agent-retired` | `agent.retired` |
+| `:agent-error` | `agent.error` |
+| `:agent-state-changed` | `agent.state_changed` |
+| `:agent-waiting` | `agent.waiting` |
+| `:agent-waking` | `agent.waking` |
+| `:agent-woken` | `agent.woken` |
+| `:agent-wake-failed` | `agent.wake_failed` |
+| `:agent-sleeping` | `agent.sleeping` |
+| `:agent-start-request` | `agent.start_request` |
+| `:agent-stop-request` | `agent.stop_request` |
+| `:agent-idle` | `agent.idle` |
+| `:agent-spawned` | `agent.spawned` |
+| `:agent-noisy` | `agent.noisy` |
+| `:mail-orphan-scan` | `mail.orphan_scan` |
+| `:agent-llm-request` | `agent.llm_request` |
+| `:agent-llm-response` | `agent.llm_response` |
+| `:tool-error` | `tool.error` |
+| `:tool-execute-start` | `tool.execute_start` |
+| `:tool-execute-end` | `tool.execute_end` |
+| `:system-startup` | `system.startup` |
+| `:system-shutdown` | `system.shutdown` |
+| `:system-error` | `system.error` |
+| `:config-updated` | `config.updated` |
 <!-- END GENERATED: dsl-on-events -->
 
 ## 3. 宿主词汇
@@ -67,42 +67,42 @@
 <!-- BEGIN GENERATED: dsl-builtins-pure -->
 `SCRIPT_BUILTINS`（34 个，按源码定义顺序）：（本区块由 `scripts/gen_reference_docs.py` 生成，勿手改；改了会被 `--check` 打回）
 
-| 名称 | pure | 说明 |
-|---|---|---|
-| `map` | 是 | Apply a function to each vector element, returning a vector. |
-| `filter` | 是 | Return vector elements whose predicate result is truthy. |
-| `reduce` | 是 | Fold a vector left with a function and an explicit initial value. |
-| `assert` | 是 | Reject invalid data without introducing a host effect. |
-| `integer?` | 是 | Test for an integer value, excluding booleans. |
-| `json-encode` | 是 | Encode strict JSON data, accepting EDN keywords only as object keys. |
-| `assoc` | 是 | Return a map/vector copy with key-value pairs applied in order. |
-| `dissoc` | 是 | Return a map copy without the supplied keys; missing keys are harmless. |
-| `conj` | 是 | Append to a vector, or add two-element entry vectors to a map copy. |
-| `keys` | 是 | Return map keys in insertion order. |
-| `vals` | 是 | Return map values in insertion order, matching ``keys``. |
-| `=` | 是 |  |
-| `not` | 是 |  |
-| `contains?` | 是 |  |
-| `get` | 是 | Read ``key`` from a dict payload; missing keys yield ``default``. |
-| `str` | 是 | Concatenate arguments into one string. |
-| `split` | 是 | Split a string on a separator into a vector of strings. |
-| `join` | 是 | Join a vector of strings with a separator into one string. |
-| `substring` | 是 | ``s[start:end]`` — Python slice semantics, total by construction. |
-| `count` | 是 | Item count of a vector / map / string; ``nil`` counts as 0. |
-| `+` | 是 |  |
-| `-` | 是 |  |
-| `*` | 是 |  |
-| `/` | 是 | Left-fold float division: ``(/ a b c)`` = ``a / b / c``. |
-| `quot` | 是 | Integer quotient truncated toward zero, without float precision loss. |
-| `inc` | 是 |  |
-| `dec` | 是 |  |
-| `<` | 是 |  |
-| `>` | 是 |  |
-| `<=` | 是 |  |
-| `>=` | 是 |  |
-| `mail-field` | 是 |  |
-| `from?` | 是 | Compare an explicit mail record's sender with an explicit address. |
-| `content-matches?` | 是 | Regex-search a mail's content or a plain string (e.g. ``result``). |
+| 名称 | pure |
+|---|---|
+| `map` | 是 |
+| `filter` | 是 |
+| `reduce` | 是 |
+| `assert` | 是 |
+| `integer?` | 是 |
+| `json-encode` | 是 |
+| `assoc` | 是 |
+| `dissoc` | 是 |
+| `conj` | 是 |
+| `keys` | 是 |
+| `vals` | 是 |
+| `=` | 是 |
+| `not` | 是 |
+| `contains?` | 是 |
+| `get` | 是 |
+| `str` | 是 |
+| `split` | 是 |
+| `join` | 是 |
+| `substring` | 是 |
+| `count` | 是 |
+| `+` | 是 |
+| `-` | 是 |
+| `*` | 是 |
+| `/` | 是 |
+| `quot` | 是 |
+| `inc` | 是 |
+| `dec` | 是 |
+| `<` | 是 |
+| `>` | 是 |
+| `<=` | 是 |
+| `>=` | 是 |
+| `mail-field` | 是 |
+| `from?` | 是 |
+| `content-matches?` | 是 |
 <!-- END GENERATED: dsl-builtins-pure -->
 
 <!-- BEGIN GENERATED: bridge-query-ports -->

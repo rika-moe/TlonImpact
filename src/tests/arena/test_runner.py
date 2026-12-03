@@ -1,21 +1,3 @@
-"""ArenaRunner — 一次 run 的完整生命周期（docs/design/arena.md）。
-
-Pins（全部 duck-typed fake + cast 注入，不起真 runtime / docker / LLM）：
-
-- 隔离家园布局：生产 home 下 ``arena/<run-id>/``，staging 原型拷进 trusted 库
-- 模型解析三分支：run 参数 / TLON_ARENA_MODEL / 皆无 → ArenaError
-- config 收紧落盘：memory_limit 256m / cpu_limit 0.5，network 不动
-- 喂信：每封语料一个 MAIL_NEW，收件人是临时成员地址；fake event bus 同步
-  模拟投递（MAIL_NEW 即落收件箱）
-- 有界等待（ADR 0028 drained）：fake journal 模拟调度循环——把当前未读
-  批收编进一个 run（run/start 带 responsibility）完成并标读；
-  全部收编 → done；部分收编（剩余未读）→ timed_out 且 drained=False
-- 拆除顺序：shutdown → 容器 GC → 删隔离家园；docker 不可达 fail-soft
-- 归档：corpus.json / runs/ / run.json 落进 staging 原型目录的 arena/<run-id>/
-- 单并发：活跃 run 期间第二个 start_run 拒绝
-- instantiate 失败（多给 params）→ failed + 清理发生 + run.json 落盘
-"""
-
 import asyncio
 import json
 from datetime import datetime
@@ -84,10 +66,6 @@ class _FakeMembers:
 
 
 class _FakeEventBus:
-    """隔离宇宙投递的同步化：MAIL_NEW 发布即投递进成员收件箱。
-
-    mail_dir 由 runtime 工厂在装配时接线（此刻临时成员已实例化）。
-    """
 
     def __init__(self) -> None:
         self.events: list[Event] = []
@@ -124,11 +102,6 @@ class _FakeRuntime:
 
 
 class _FakeJournal:
-    """ADR 0028 调度循环的同步化模拟：每轮把当前未读（至多 batch 封）
-    批收编进一个 run——run/start 带触发语模板与 responsibility
-    快照，立即完成并把收编邮件标读；runs 额度（max_runs）用完后
-    转搁置（剩余未读不再收编，模拟部分收编/看过不标读）。run 事实
-    写进隔离家园 SQLite，供归档导出断言。"""
 
     def __init__(self, agent_id: str, tlon_paths: TlonPaths, *, batch: int, max_runs: int) -> None:
         self._agent_id = agent_id
@@ -169,7 +142,6 @@ class _FakeJournal:
 
 
 class _FakeClock:
-    """每次调用前进 step 秒的假时钟。"""
 
     def __init__(self, step: float = 0.0) -> None:
         self.now = 0.0
@@ -208,7 +180,6 @@ def _settings(arena_model: str = "") -> Settings:
 
 
 class _Harness:
-    """一个 runner + 全部 fake 的线头集合。"""
 
     def __init__(
         self,
@@ -413,9 +384,6 @@ async def test_time_box_path_times_out_and_still_tears_down(tmp_path: Path) -> N
 
 
 async def test_partial_collection_times_out_drained_false(tmp_path: Path) -> None:
-    """部分收编（ADR 0028）：一个 run 收编 3 封后额度耗尽，其余 5 封
-    搁置未读——慢速 rescan（默认 900s）长于时间盒，run 撞盒收场：
-    drained=False，报告里 3 封归 run、5 封进 unmatched。"""
     h = _Harness(tmp_path, clock_step=100.0, journal_batch=3, journal_max_runs=3)
     _write_staging_proto(h.paths)
 
@@ -609,8 +577,6 @@ async def test_run_archives_report_and_fed_mapping(tmp_path: Path) -> None:
 
 
 async def test_archive_includes_ledger_and_mailbox(tmp_path: Path) -> None:
-    """journal_factory 是打进隔离家园的注入点：补写 ledger + sent，验证归档
-    三样原料；inbox.jsonl 由 fake event bus 的投递产生（8 封语料）。"""
 
     def journal_factory(agent_id: str, tlon_paths: TlonPaths) -> _FakeJournal:
         ledger = tlon_paths.agent_ledger_file(agent_id)
@@ -647,7 +613,6 @@ async def test_archive_includes_ledger_and_mailbox(tmp_path: Path) -> None:
 
 
 async def test_report_failure_is_fail_soft(tmp_path: Path) -> None:
-    """报告生成器抛异常：run 仍正常终态 + report_error 落 run.json + 拆除照走。"""
 
     def boom(archive_dir: Path) -> Any:
         raise RuntimeError("report exploded")

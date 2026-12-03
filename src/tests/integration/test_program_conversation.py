@@ -1,5 +1,3 @@
-"""Ordinary module conversation crosses HTTP, model, tool, and mail boundaries."""
-
 import asyncio
 import json
 import sqlite3

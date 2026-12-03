@@ -1,5 +1,3 @@
-"""Bundled development image recipe and ephemeral managed Gitea environment."""
-
 from __future__ import annotations
 
 import hashlib
@@ -26,7 +24,6 @@ def _build_assets() -> dict[str, bytes]:
 
 
 def gitea_image_tag() -> str:
-    """Recipe identity changes whenever bundled build inputs change."""
     digest = hashlib.sha256()
     for name, content in _build_assets().items():
         digest.update(name.encode() + b"\0" + content + b"\0")
@@ -34,7 +31,6 @@ def gitea_image_tag() -> str:
 
 
 def ensure_gitea_image(client: docker.DockerClient, *, stop: threading.Event | None = None) -> str:
-    """Reuse a local recipe image or build it once using packaged assets."""
     started = time.monotonic()
 
     def check() -> None:
@@ -79,11 +75,6 @@ def ensure_gitea_image(client: docker.DockerClient, *, stop: threading.Event | N
 
 
 def execution_environment(url: str, username: str, token: str) -> dict[str, str]:
-    """Build ephemeral auth for both native tea and Git's credential protocol.
-
-    URL is the internal service origin, not Gitea's browser ROOT_URL. Tokens
-    remain environment values, never command arguments or repository config.
-    """
     parsed = urlsplit(url)
     if (
         parsed.scheme not in {"http", "https"}

@@ -1,9 +1,3 @@
-"""Rebuildable reading events from committed member program facts.
-
-These events are views, never inputs to run recovery. No model or tool is
-called and no inferred outcome is written back to either authority.
-"""
-
 import json
 from typing import Any
 
@@ -13,7 +7,6 @@ from tlosure.edn import loads
 
 
 def program_events(record: dict[str, Any], agent_id: str) -> list[dict[str, Any]]:
-    """Project one immutable snapshot into the shared reading vocabulary."""
     run: ProgramRun = record["run"]
     snapshot = json_value(loads(run.input_edn), edn_keys=True)
     payload = snapshot.get("payload", {}) if isinstance(snapshot, dict) else {}

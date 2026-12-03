@@ -1,15 +1,3 @@
-"""Unit tests for the REST GET /members/{member_id}/mail endpoint.
-
-No HTTP server is started: handle_member_mail is called directly with a
-stub request, against a MailFacade rooted at a tmp dir.
-
-Covers:
-- Agent and human member mailboxes (inbox + sent merged, chronological)
-- Observer semantics: no "read" field synthesized, no mailbox mkdir
-- Unknown member -> 404; known member with empty mailbox -> 200 []
-- limit parameter; invalid member id -> 400; facade missing -> 503
-"""
-
 import json
 from pathlib import Path
 from unittest.mock import MagicMock
@@ -27,7 +15,6 @@ from tlon_server.api.rest import RESTAPIHandler
 
 
 class StubRequest:
-    """Minimal stand-in for aiohttp.web.Request (match_info + query)."""
 
     def __init__(self, member_id: str, query: dict[str, str] | None = None):
         self.match_info = {"member_id": member_id}
@@ -35,7 +22,6 @@ class StubRequest:
 
 
 class StubAgentRegistry:
-    """Existence lookup for a fixed set of agent ids."""
 
     def __init__(self, agent_ids: list[str]):
         self._configs = {
@@ -65,7 +51,6 @@ def handler(paths: TlonPaths) -> RESTAPIHandler:
 
 
 async def _seed_mailbox(paths: TlonPaths, member_id: str, count: int = 3) -> list[Mail]:
-    """Write a few mails into the member's inbox and return them."""
     mailbox = Mailbox(paths.mail_database_file(), member_id)
     mails = [
         Mail.create(
@@ -82,7 +67,6 @@ async def _seed_mailbox(paths: TlonPaths, member_id: str, count: int = 3) -> lis
 
 
 class TestHandleMemberMail:
-    """Tests for GET /members/{member_id}/mail."""
 
     async def test_reads_agent_mailbox(self, paths: TlonPaths, handler: RESTAPIHandler):
         seeded = await _seed_mailbox(paths, "gu-yanxi")
@@ -105,7 +89,6 @@ class TestHandleMemberMail:
         assert [m["id"] for m in body["mails"]] == [m.id for m in seeded]
 
     async def test_no_read_field_synthesized(self, paths: TlonPaths, handler: RESTAPIHandler):
-        """Observer view must not expose the member's read cursor."""
         seeded = await _seed_mailbox(paths, "gu-yanxi", count=2)
         mailbox = Mailbox(paths.mail_database_file(), "gu-yanxi")
         await mailbox.mark_read(seeded[0].id)
@@ -123,15 +106,12 @@ class TestHandleMemberMail:
         assert body["error"]
 
     async def test_unknown_human_returns_404(self, paths: TlonPaths, handler: RESTAPIHandler):
-        """A human without a persistent mailbox is not a known member —
-        and the lookup must not materialize one."""
         response = await handler.handle_member_mail(StubRequest("human:nobody"))
 
         assert response.status == 404
         assert not paths.member_mail_dir("human:nobody").exists()
 
     async def test_empty_mailbox_returns_200(self, handler: RESTAPIHandler):
-        """Known member, no mail yet: 200 with an empty list (no mkdir)."""
         response = await handler.handle_member_mail(StubRequest("gu-yanxi"))
 
         assert response.status == 200

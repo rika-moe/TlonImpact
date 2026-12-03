@@ -1,9 +1,3 @@
-"""Event system protocol.
-
-This module defines the Event types used across all Tlon components.
-It is designed to be serialization-friendly for wire transmission (SSE).
-"""
-
 import uuid
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -12,24 +6,20 @@ from typing import Any
 
 
 class EventType(StrEnum):
-    """Types of events in the system.
 
-    Using str Enum for easy JSON serialization/deserialization.
-    """
-
-    MAIL_NEW = "mail.new"  # A mail was committed by the post office (notification only)
-    MAIL_DELIVERED = "mail.delivered"  # A mail landed in one recipient's inbox
-    MAIL_ENDORSED = "mail.endorsed"  # A delivered mail endorses another mail (reputation signal, see docs/design/mail.md)
+    MAIL_NEW = "mail.new"
+    MAIL_DELIVERED = "mail.delivered"
+    MAIL_ENDORSED = "mail.endorsed"
 
     AGENT_JOIN = "agent.join"
     AGENT_LEAVE = "agent.leave"
     AGENT_RESPONSE = "agent.response"
     AGENT_STARTED = "agent.started"
     AGENT_STOPPED = "agent.stopped"
-    AGENT_RETIRED = "agent.retired"  # Offline handover inventory after permanent exit
+    AGENT_RETIRED = "agent.retired"
     AGENT_ERROR = "agent.error"
     AGENT_STATE_CHANGED = "agent.state_changed"
-    AGENT_WAITING = "agent.waiting"  # Waiting remains waiting when its runtime is unloaded
+    AGENT_WAITING = "agent.waiting"
     AGENT_WAKING = "agent.waking"
     AGENT_WOKEN = "agent.woken"
     AGENT_WAKE_FAILED = "agent.wake_failed"
@@ -63,23 +53,6 @@ class EventType(StrEnum):
 
 @dataclass
 class Event:
-    """Event for transmission via Event Bus.
-
-    This class is designed to be shared across all components:
-    - Runtime and server (EventBus, PostOffice)
-    - Agents
-    - TUI/Web clients
-
-    Attributes:
-        type: The type of event (EventType enum or string)
-        payload: Event data (arbitrary, but should be JSON-serializable)
-        source: ID of the event source (agent_id, "human", "system")
-        timestamp: When the event was created (defaults to now)
-        id: Unique event identifier (auto-generated UUID)
-        trace_id: Trace ID for distributed tracing (UUID v4)
-        span_id: Span ID for the current operation (UUID v4)
-        parent_span_id: Parent span ID for hierarchical tracing (optional)
-    """
 
     type: EventType
     payload: Any
@@ -91,11 +64,6 @@ class Event:
     parent_span_id: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        """Serialize event to dictionary for JSON transmission.
-
-        Returns:
-            Dictionary representation of the event
-        """
         payload = self.payload
         if payload is not None and hasattr(payload, "to_dict") and callable(payload.to_dict):
             payload = payload.to_dict()
@@ -119,19 +87,6 @@ class Event:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "Event":
-        """Deserialize event from dictionary.
-
-        Handles multiple timestamp formats for compatibility:
-        - ISO format string (from server)
-        - Unix timestamp float/int (from some clients)
-        - datetime object (already parsed)
-
-        Args:
-            data: Dictionary containing event data
-
-        Returns:
-            An Event instance
-        """
         data = data.copy()
 
         type_value = data.get("type")

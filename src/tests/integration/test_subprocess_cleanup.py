@@ -1,5 +1,3 @@
-"""Pin process-tree cleanup when the launcher exits before its server."""
-
 import asyncio
 import os
 import socket

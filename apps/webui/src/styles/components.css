@@ -1,9 +1,4 @@
-/**
- * Cyberpunk base component classes (see docs/design/webui.md「视觉规范」).
- * All colors come from tokens.css; no other hex values allowed here.
- */
 
-/* ---------- global background: dark + faint grid + scanlines ---------- */
 
 *,
 *::before,
@@ -22,14 +17,12 @@ body {
 }
 
 body {
-  /* Faint 1px grid lines. */
   background-image:
     linear-gradient(rgba(0, 240, 255, 0.04) 1px, transparent 1px),
     linear-gradient(90deg, rgba(0, 240, 255, 0.04) 1px, transparent 1px);
   background-size: 32px 32px;
 }
 
-/* Optional scanline overlay. */
 .scanlines::after {
   content: "";
   position: fixed;
@@ -45,7 +38,6 @@ body {
   );
 }
 
-/* ---------- tech label: mono, tracked; preserve content casing ---------- */
 
 .tech-label {
   font-family: var(--font-mono);
@@ -54,7 +46,6 @@ body {
   color: var(--text-dim);
 }
 
-/* ---------- panel / card: bg-2 + neon border + HUD corner brackets ---------- */
 
 .panel {
   min-width: 0;
@@ -65,7 +56,6 @@ body {
   padding: 16px;
 }
 
-/* Four HUD corner brackets drawn with one pseudo-element. */
 .panel::before {
   content: "";
   position: absolute;
@@ -83,7 +73,6 @@ body {
   background-repeat: no-repeat;
 }
 
-/* Subtle inner glow line. */
 .panel::after {
   content: "";
   position: absolute;
@@ -93,7 +82,6 @@ body {
   box-shadow: inset 0 0 24px rgba(0, 240, 255, 0.05);
 }
 
-/* ---------- buttons ---------- */
 
 .btn {
   max-width: 100%;
@@ -106,7 +94,6 @@ body {
   cursor: pointer;
 }
 
-/* Primary: cyan fill, black text, glow. */
 .btn--primary {
   background: var(--neon-cyan);
   color: ;
@@ -118,7 +105,6 @@ body {
   box-shadow: 0 0 12px rgba(0, 240, 255, 1), 0 0 32px rgba(0, 240, 255, 0.5);
 }
 
-/* Secondary: transparent + cyan outline. */
 .btn--secondary {
   background: transparent;
   color: var(--neon-cyan);
@@ -129,7 +115,6 @@ body {
   box-shadow: var(--glow-cyan);
 }
 
-/* Danger: magenta. */
 .btn--danger {
   background: transparent;
   color: var(--neon-magenta);
@@ -140,7 +125,6 @@ body {
   box-shadow: var(--glow-magenta);
 }
 
-/* ---------- badges (connection status) ---------- */
 
 .badge {
   display: inline-flex;
@@ -177,7 +161,6 @@ body {
   box-shadow: var(--glow-magenta);
 }
 
-/* ---------- inputs ---------- */
 
 .input {
   min-width: 0;
@@ -200,7 +183,6 @@ body {
   box-shadow: var(--glow-cyan);
 }
 
-/* ---------- terminal panel (EVENTS / LOGS) ---------- */
 
 .terminal {
   background: ;
@@ -219,7 +201,6 @@ body {
   color: var(--text-dim);
 }
 
-/* ---------- glowing title ---------- */
 
 .glow-title {
   font-family: var(--font-tech);
@@ -229,7 +210,6 @@ body {
   margin: 0;
 }
 
-/* ---------- app shell ---------- */
 
 .app-shell {
   display: grid;
@@ -309,7 +289,6 @@ body {
   overflow: auto;
 }
 
-/* ---------- placeholder view ---------- */
 
 .view-panel .view-title {
   margin: 0 0 12px;

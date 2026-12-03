@@ -1,23 +1,3 @@
-"""Shared fixtures and helpers for the integration suite.
-
-Two server fixtures, two jobs:
-
-- ``inproc_server`` (default): drives ``ServerApp`` in-process over real
-  HTTP on an ephemeral 127.0.0.1 port, with an isolated TLON_HOME per
-  test (function scope — isolation over speed). Fast; the workhorse for
-  every protocol test.
-- ``tlon_server``: boots a real ``tlon dream`` subprocess. Kept as the
-  standing pin for the launcher/CLI path and the process boundary
-  (test_mail_smoke.py).
-
-Helpers cover the common flows: waiting on conditions, asserting mail
-delivery, and reading a member's SQLite inbox.
-
-In-process tests create only their own members. Tests of the initial
-society opt into full_initial_society; real CLI subprocesses always keep
-the production bootstrap path.
-"""
-
 import asyncio
 import contextlib
 import logging
@@ -51,7 +31,6 @@ TEST_MODEL_CONTEXT_WINDOW = 32768
 
 @pytest.fixture(autouse=True)
 def no_managed_gitea_containers(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Protocol tests exercise HTTP/mail without leaving persistent Docker services."""
 
     async def ensure_started(self: GiteaFacade) -> dict[str, object]:
         return {**self.status(), "state": "unavailable", "message": "test dependency omitted"}
@@ -63,7 +42,6 @@ def no_managed_gitea_containers(monkeypatch: pytest.MonkeyPatch) -> None:
 def minimal_initial_society(
     request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Keep real runtime assembly, without unrelated members in ordinary tests."""
     if request.node.get_closest_marker("full_initial_society") is not None:
         return
 
@@ -75,7 +53,6 @@ def minimal_initial_society(
 
 @pytest.fixture(autouse=True)
 def fictional_model_capabilities(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Give the integration-only model explicit capabilities in every server fixture."""
     real_model_info = litellm.get_model_info
 
     def model_info(model: str, *args: Any, **kwargs: Any) -> dict[str, Any]:
@@ -90,7 +67,6 @@ def fictional_model_capabilities(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def _free_port() -> int:
-    """Grab an ephemeral port by binding 0 and releasing it."""
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         return sock.getsockname()[1]
@@ -101,7 +77,6 @@ async def _wait_ready(
     proc: asyncio.subprocess.Process,
     server_output: Callable[[], str],
 ) -> None:
-    """Poll GET /health until the REST API answers 200."""
     deadline = asyncio.get_running_loop().time() + SERVER_STARTUP_TIMEOUT
     async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=2.0)) as session:
         while True:
@@ -127,7 +102,6 @@ async def _stop_server_process(
     drain: asyncio.Task[None],
     server_output: Callable[[], str],
 ) -> None:
-    """Reap the CLI process group, including descendants holding its output pipe."""
 
     proc = tree.proc
 
@@ -164,13 +138,6 @@ async def _run_server(
     *,
     capture_output: list[str] | None = None,
 ) -> AsyncGenerator[tuple[str, Path]]:
-    """Boot a real ``tlon dream`` subprocess with an isolated TLON_HOME.
-
-    Yields (base_url, tlon_home). ``extra_env`` is merged into the
-    subprocess environment on top of TLON_HOME.
-    The subprocess output is drained continuously so a startup failure
-    can report what the server said.
-    """
     port = _free_port()
     output: list[str] = capture_output if capture_output is not None else []
 
@@ -227,21 +194,11 @@ async def _run_server(
 
 @pytest.fixture
 async def tlon_server() -> AsyncGenerator[tuple[str, Path]]:
-    """Boot a real ``tlon dream`` subprocess with an isolated TLON_HOME.
-
-    Yields (base_url, tlon_home). Function scope — isolation over speed.
-    """
     async with _run_server() as server:
         yield server
 
 
 async def _wait_ready_http(base_url: str, start_task: asyncio.Task[None]) -> None:
-    """Poll GET /health until the in-process REST API answers 200.
-
-    ``ServerApp.start()`` returns only after the port is bound, but the
-    probe stays (milliseconds in-process): a bound socket is not proof
-    the app serves. A dead start task fails fast instead of timing out.
-    """
     deadline = asyncio.get_running_loop().time() + SERVER_STARTUP_TIMEOUT
     async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=2.0)) as session:
         while True:
@@ -266,16 +223,6 @@ async def _wait_ready_http(base_url: str, start_task: asyncio.Task[None]) -> Non
 async def _run_inprocess(
     extra_env: dict[str, str] | None = None,
 ) -> AsyncGenerator[tuple[str, Path]]:
-    """Boot ``ServerApp`` in-process with an isolated TLON_HOME.
-
-    Yields (base_url, tlon_home) — the same shape as ``_run_server``, so
-    tests assert against real HTTP over 127.0.0.1 on an ephemeral port,
-    unchanged. ``extra_env`` is applied to the
-    process environment and the lazy ``tlon.base.settings`` singleton is
-    reset so the server re-resolves settings from it; both are restored
-    on teardown. Shutdown is timeout-guarded so a stuck runtime fails the
-    test instead of hanging the suite.
-    """
     port = _free_port()
     with (
         tempfile.TemporaryDirectory(prefix="tlon-inproc-") as tlon_home,
@@ -308,27 +255,20 @@ async def _run_inprocess(
 
 @pytest.fixture
 async def inproc_server() -> AsyncGenerator[tuple[str, Path]]:
-    """Boot ``ServerApp`` in-process with an isolated TLON_HOME.
-
-    Yields (base_url, tlon_home). Function scope — isolation over speed.
-    """
     async with _run_inprocess() as server:
         yield server
 
 
 async def _assert_delivered(tlon_home: Path, member_id: str, token: str) -> None:
-    """Check durable inbox immediately; no event delivery polling is necessary."""
     assert any(token in mail["content"] for mail in _read_inbox(tlon_home, member_id))
 
 
 def _read_inbox(tlon_home: Path, member_id: str) -> list[dict[str, Any]]:
-    """Read the post-office database through a new connection."""
     store = MailStore(TlonPaths(home=tlon_home).mail_database_file())
     return [mail.to_dict() for mail in store.mails(member_id)]
 
 
 def _find_inbox_mail(tlon_home: Path, member_id: str, token: str) -> dict[str, Any]:
-    """Return the inbox mail whose content carries the token."""
     for mail in _read_inbox(tlon_home, member_id):
         if token in mail.get("content", ""):
             return mail
@@ -339,7 +279,6 @@ WEBUI_HEADERS = {"X-Tlon-WebUI": "1"}
 
 
 async def _initialize_identity(base_url: str) -> None:
-    """Use the same instance setup as WebUI, then register its mailbox."""
     async with aiohttp.ClientSession(
         headers=WEBUI_HEADERS, timeout=aiohttp.ClientTimeout(total=10.0)
     ) as http:
@@ -365,7 +304,6 @@ async def _send_mail(
     thread_id: str | None = None,
     request_id: str | None = None,
 ) -> dict[str, Any]:
-    """Submit the WebUI wire format and assert durable acceptance."""
     from uuid import uuid4
 
     body: dict[str, Any] = {
@@ -387,5 +325,4 @@ async def _send_mail(
 
 
 def _register_human(home: Path, username: str) -> None:
-    """Seed a historical correspondent without a self-reported HTTP identity."""
     MailStore(TlonPaths(home=home).mail_database_file()).register_member(f"human:{username}")

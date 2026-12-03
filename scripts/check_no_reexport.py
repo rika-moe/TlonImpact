@@ -1,20 +1,4 @@
 #!/usr/bin/env python3
-"""Lint: ban re-exports in __init__.py files.
-
-In __init__.py, relative imports (from .xxx import) and absolute imports
-from any project root package (from tlon.xxx / tlosure.xxx import) are
-forbidden.
-
-This prevents IDE rename-refactor from silently breaking across package
-boundaries, since re-exported names are invisible to most static analysis.
-
-Usage:
-    python scripts/check_no_reexport.py [paths...]
-
-Exit codes:
-    0 - No violations
-    1 - Violations found
-"""
 
 import argparse
 import ast
@@ -23,7 +7,6 @@ from pathlib import Path
 
 
 def find_root_packages(src_dir: Path) -> list[str]:
-    """Auto-detect all root package names from the src/ directory."""
     if not src_dir.exists():
         return []
     return sorted(
@@ -34,7 +17,6 @@ def find_root_packages(src_dir: Path) -> list[str]:
 
 
 def check_file(file_path: Path, root_packages: set[str]) -> list[tuple[int, str]]:
-    """Return list of (line, message) violations."""
     violations = []
     try:
         content = file_path.read_text(encoding="utf-8")

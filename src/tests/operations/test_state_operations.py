@@ -1,5 +1,3 @@
-"""Two state entry points share strict data and atomic durable replay."""
-
 from pathlib import Path
 
 import pytest

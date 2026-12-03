@@ -1,5 +1,3 @@
-"""Ordinary Lisp reviews use explicit reads and durable advisory submissions."""
-
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -48,7 +46,7 @@ WORKFLOW = """(ns review.main (:export handle))
 
 
 class PowerLoss(BaseException):
-    """Interrupt after domain commit and before the operation receipt is saved."""
+    pass
 
 
 class ReviewHarness:

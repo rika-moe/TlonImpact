@@ -1,5 +1,3 @@
-"""Timeout admission belongs to operations, independently of the removed stages."""
-
 from pathlib import Path
 from typing import Any
 

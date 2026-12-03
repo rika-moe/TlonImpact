@@ -1,5 +1,3 @@
-"""Windows workspace access relative to verified, retained directory handles."""
-
 from __future__ import annotations
 
 import ctypes
@@ -75,7 +73,6 @@ def _parts(relative: str) -> list[str]:
 
 
 class WorkspaceFiles:
-    """Never reopen checked children through the host pathname namespace."""
 
     def __init__(self, root: Path) -> None:
         self.root = root

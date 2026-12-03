@@ -1,12 +1,9 @@
-"""Tool protocol result envelope."""
-
 from dataclasses import dataclass
 from typing import Any
 
 
 @dataclass
 class ToolResult:
-    """Result of a tool execution."""
 
     success: bool
     data: Any
@@ -14,7 +11,6 @@ class ToolResult:
     message: str = ""
 
     def to_dict(self) -> dict[str, Any]:
-        """Convert to dictionary."""
         return {
             "success": self.success,
             "data": self.data,
@@ -24,7 +20,6 @@ class ToolResult:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "ToolResult":
-        """Parse the to_dict shape back into a ToolResult."""
         return cls(
             success=bool(data["success"]),
             data=data.get("data"),

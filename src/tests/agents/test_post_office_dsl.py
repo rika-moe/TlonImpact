@@ -1,5 +1,3 @@
-"""DSL mail shares rejection and unknown-result semantics with tool calls."""
-
 import asyncio
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock

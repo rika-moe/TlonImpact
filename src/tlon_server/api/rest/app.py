@@ -1,20 +1,3 @@
-"""REST API for Tlon Server — application assembly and server lifecycle.
-
-``RESTAPIHandler`` aggregates the per-domain handler mixins (mail,
-sessions, admin agents, admin prototypes, admin llm, observability),
-owns the constructor injection and the ``create_app`` route table, and
-hosts the core misc endpoints (health/config, agents listing, WebUI
-static hosting, debug test endpoints). ``RESTServer`` wraps the aiohttp
-runner lifecycle.
-
-Provides HTTP endpoints for:
-- Configuration queries
-- Mail inbox retrieval
-- Agent management
-- Session information
-- Client sessions + SSE event stream (protocol v2)
-"""
-
 import asyncio
 import json
 from collections.abc import Awaitable, Callable
@@ -66,37 +49,6 @@ class RESTAPIHandler(
     ObservabilityHandlers,
     GitHubWebhookMixin,
 ):
-    """Handler for REST API requests.
-
-    Routes:
-    - GET /health - Health check
-    - GET /config - Server configuration
-    - GET /inbox - Member inbox (mail model)
-    - GET /members/{member_id}/mail - Any member's mailbox, read-only observer view
-    - POST /messages - Send a mail as a human member (protocol v2, PR-1)
-    - POST /sessions - Establish a client session (protocol v2, PR-2)
-    - PATCH /sessions/{id} - Update session mode/filters (protocol v2, PR-2)
-    - DELETE /sessions/{id} - Disconnect a session (protocol v2, PR-2)
-    - GET /events - SSE event stream for a session (protocol v2, PR-2)
-    - GET /agents - List all agents
-    - GET /agents/{id} - Get a single agent
-    - GET /sessions - List active sessions
-    - GET /participants - List connected members
-    - GET /traces - List traces
-    - GET /traces/{trace_id} - Get a single trace
-    - GET /agents/{id}/logs - Agent log entries
-    - GET /logs - All log entries with combined filters
-    - GET /metrics - In-process metrics snapshot
-    - POST /webhooks/github - GitHub webhook ingress (only when configured)
-
-    Example:
-        >>> handler = RESTAPIHandler(client_gateway, members=runtime.members, ...)
-        >>> app = handler.create_app()
-        >>> runner = web.AppRunner(app)
-        >>> await runner.setup()
-        >>> site = web.TCPSite(runner, 'localhost', 8080)
-        >>> await site.start()
-    """
 
     def __init__(
         self,
@@ -115,23 +67,6 @@ class RESTAPIHandler(
         debug: bool = False,
         github_webhook_secret: str | None = None,
     ):
-        """Initialize the REST API handler.
-
-        Args:
-            client_gateway: The ClientGateway instance
-            members: Members facade (agent status/config, member CRUD)
-            mail: Mail facade (GET /inbox, GET /members/{member_id}/mail, POST /messages)
-            prototypes: Prototypes facade (/admin/prototypes/*)
-            observability: Observability facade (/traces, /metrics, logs)
-            configs: Config facade (/admin/config/agents listing, agent.yaml)
-            events: Events facade (SSE presence attach/detach, GitHub ingress)
-            arena: Arena facade (/admin/arena-runs, staging 演武触发/报告)
-            debug: Whether to enable debug/test endpoints (never enable in production)
-            identity: Persistent instance WebUI identity
-            github_webhook_secret: HMAC secret of the GitHub webhook; the
-                /webhooks/github route registers only when the runtime
-                ingress is also enabled (events facade with adapter)
-        """
         self.client_gateway = client_gateway
         self.members = members
         self.mail = mail
@@ -149,11 +84,6 @@ class RESTAPIHandler(
         self._sse_queues: dict[str, asyncio.Queue[str | None]] = {}
 
     def create_app(self) -> web.Application:
-        """Create and configure the aiohttp application.
-
-        Returns:
-            Configured aiohttp Application
-        """
         app = web.Application(middlewares=[self._browser_boundary_middleware])
         app.on_response_prepare.append(protect_response)
 
@@ -254,7 +184,6 @@ class RESTAPIHandler(
         request: web.Request,
         handler: Callable[[web.Request], Awaitable[web.StreamResponse]],
     ) -> web.StreamResponse:
-        """Reject foreign pages before running business handlers or identity writes."""
         if not trusted_request(request):
             return self._json_response(
                 {"error": "Untrusted browser request", "reason": "untrusted_origin"}, status=403
@@ -291,13 +220,11 @@ class RESTAPIHandler(
         return await handler(request)
 
     async def handle_identity(self, request: web.Request) -> web.Response:
-        """Return the stable member identity, or null on first use."""
         return self._json_response(
             {"username": self.identity.username, "address": self.identity.address}
         )
 
     async def handle_initialize_identity(self, request: web.Request) -> web.Response:
-        """Initialize the local operator once; no authentication or registration."""
         if self.identity.username is not None:
             return self._json_response(
                 {"error": "Identity already initialized", "reason": "identity_exists"}, status=409
@@ -341,24 +268,16 @@ class RESTAPIHandler(
         )
 
     async def handle_webui_redirect(self, request: web.Request) -> web.Response:
-        """Redirect /ui to /ui/ so the static index resolves relative assets."""
         raise web.HTTPFound("/ui/")
 
     async def handle_webui_index(self, request: web.Request) -> web.StreamResponse:
-        """Serve the WebUI entry page."""
         return web.FileResponse(WEBUI_DIST_DIR / "index.html")
 
     async def handle_gitea_status(self, request: web.Request) -> web.Response:
-        """Expose managed service readiness, never credentials."""
         assert self.gitea is not None
         return web.json_response(self.gitea.status())
 
     async def handle_health(self, request: web.Request) -> web.Response:
-        """GET /health - Health check endpoint.
-
-        Returns:
-            200 OK with server status
-        """
         return self._json_response(
             {
                 "status": "healthy",
@@ -367,11 +286,6 @@ class RESTAPIHandler(
         )
 
     async def handle_config(self, request: web.Request) -> web.Response:
-        """GET /config - Get server configuration.
-
-        Returns:
-            Server configuration (sanitized)
-        """
         config = {
             "server": {
                 "host": self.client_gateway.host,
@@ -387,11 +301,6 @@ class RESTAPIHandler(
         return self._json_response(config)
 
     async def handle_list_agents(self, request: web.Request) -> web.Response:
-        """GET /agents - List all agents.
-
-        Returns:
-            List of agent statuses
-        """
         if not self.members:
             return self._json_response(
                 {"status": "error", "message": "Agent registry not available"}, status=503
@@ -405,11 +314,6 @@ class RESTAPIHandler(
         )
 
     async def handle_get_agent(self, request: web.Request) -> web.Response:
-        """GET /agents/{agent_id} - Get a specific agent's status.
-
-        Returns:
-            Agent status or 404 if not found
-        """
         agent_id = request.match_info["agent_id"]
 
         if not self.members:
@@ -434,7 +338,6 @@ class RESTAPIHandler(
         return self._json_response(status)
 
     async def handle_test_ping(self, request: web.Request) -> web.Response:
-        """GET /test/ping - Simple ping endpoint for testing."""
         return self._json_response(
             {
                 "status": "ok",
@@ -444,7 +347,6 @@ class RESTAPIHandler(
         )
 
     async def handle_test_echo(self, request: web.Request) -> web.Response:
-        """POST /test/echo - Echo back the request body."""
         try:
             body = await request.json()
             return self._json_response(
@@ -459,16 +361,6 @@ class RESTAPIHandler(
 
 
 class RESTServer:
-    """REST API server for Tlon.
-
-    Wraps the aiohttp server with lifecycle management.
-
-    Example:
-        >>> rest = RESTServer(client_gateway, members=runtime.members, port=8080)
-        >>> await rest.start()
-        >>> # Server is running
-        >>> await rest.stop()
-    """
 
     def __init__(
         self,
@@ -489,25 +381,6 @@ class RESTServer:
         debug: bool = False,
         github_webhook_secret: str | None = None,
     ):
-        """Initialize the REST server.
-
-        Args:
-            client_gateway: The ClientGateway instance
-            members: Members facade (agent status/config, member CRUD)
-            mail: Mail facade (GET /inbox, GET /members/{member_id}/mail, POST /messages)
-            prototypes: Prototypes facade (/admin/prototypes/*)
-            observability: Observability facade (/traces, /metrics, logs)
-            configs: Config facade (/admin/config/agents listing, agent.yaml)
-            events: Events facade (SSE presence attach/detach, GitHub ingress)
-            arena: Arena facade (/admin/arena-runs, staging 演武触发/报告)
-            host: Host to bind to
-            port: Port to listen on
-            debug: Whether to enable debug/test endpoints (never enable in production)
-            identity: Persistent instance WebUI identity
-            github_webhook_secret: HMAC secret of the GitHub webhook; the
-                /webhooks/github route registers only when the events facade
-                also reports the ingress enabled
-        """
         self.client_gateway = client_gateway
         if host not in LOOPBACK_HOSTS:
             raise ValueError("The local WebUI server must bind to a loopback host")
@@ -534,7 +407,6 @@ class RESTServer:
         self._running = False
 
     async def start(self) -> None:
-        """Start the REST server."""
         if self._running:
             logger.warning("rest_server_already_running")
             return
@@ -551,7 +423,6 @@ class RESTServer:
         logger.info("rest_api_server_started", host=self.host, port=self.port)
 
     async def stop(self) -> None:
-        """Stop the REST server."""
         if not self._running:
             return
 
@@ -566,9 +437,4 @@ class RESTServer:
         logger.info("rest_api_server_stopped")
 
     def is_running(self) -> bool:
-        """Check if the REST server is running.
-
-        Returns:
-            True if running
-        """
         return self._running

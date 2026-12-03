@@ -1,5 +1,3 @@
-"""Transactional local post office; events announce already committed mail."""
-
 import asyncio
 import hashlib
 import json
@@ -19,7 +17,6 @@ logger = get_logger(__name__)
 
 
 class PostRejected(ValueError):  # noqa: N818
-    """The whole post was refused before any inbox was changed."""
 
     def __init__(self, reason: str, invalid_recipients: list[str]) -> None:
         super().__init__(reason)
@@ -28,7 +25,6 @@ class PostRejected(ValueError):  # noqa: N818
 
 
 class PostOffice:
-    """Commit all local inboxes together, then attempt gateways once."""
 
     def __init__(self, event_bus: EventBus, resolver: RecipientResolver, tlon_paths: TlonPaths):
         self._bus = event_bus
@@ -37,7 +33,6 @@ class PostOffice:
         self.store = MailStore(tlon_paths.mail_database_file())
 
     def list_members(self) -> list[MemberAddress]:
-        """Return the delivery layer's current public member directory."""
         return self._resolver.list_members()
 
     async def send(
@@ -54,7 +49,6 @@ class PostOffice:
         endorsing: str | None = None,
         request_id: str | None = None,
     ) -> StoredPost:
-        """Accept aliases and refuse the entire post for any bad recipient."""
         semantic: dict[str, object] = {
             "from_address": from_address,
             "to": list(dict.fromkeys(to)),
@@ -93,7 +87,6 @@ class PostOffice:
         return await self._post(mail, request_id, fingerprint, (local_ids, gateways))
 
     async def post(self, mail: Mail, request_id: str | None = None) -> StoredPost:
-        """Commit a concrete mail. Replay does not repeat notifications or gateways."""
         return await self._post(mail, request_id)
 
     async def _post(
@@ -200,7 +193,6 @@ class PostOffice:
     async def _resolve_recipients(
         self, to: list[str], cc: list[str]
     ) -> tuple[list[str], list[str], list[str], list[str]]:
-        """Resolve aliases once and collect every invalid or retired recipient."""
         invalid: list[str] = []
         local_ids: list[str] = []
         gateways: list[str] = []

@@ -1,5 +1,3 @@
-"""The program batch is composition; only indexed leaf effects are durable."""
-
 import json
 import sqlite3
 from pathlib import Path

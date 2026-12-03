@@ -1,5 +1,3 @@
-"""Mailbox pagination and explicit incoming-only read-state regressions."""
-
 import json
 from pathlib import Path
 from typing import Any

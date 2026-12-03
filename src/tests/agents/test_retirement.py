@@ -1,5 +1,3 @@
-"""Permanent exit only inventories archives; no LLM farewell or outgoing mail."""
-
 import asyncio
 import time
 from collections.abc import Callable
@@ -204,7 +202,6 @@ async def test_relay_inventory_includes_unfinished_tasks(tmp_path: Path) -> None
 
 
 async def test_open_tasks_inventory(tmp_path: Path) -> None:
-    """Only todo/doing/paused titles are inventoried; done is excluded."""
     p = TlonPaths(home=tmp_path)
     tasks = TaskManager("retiree", p)
     tasks.create_task("待办事项")
@@ -244,7 +241,6 @@ async def test_open_threads_unreplied_counted(tmp_path: Path) -> None:
 
 
 async def test_open_threads_answered_excluded(tmp_path: Path) -> None:
-    """A thread with a later own reply in sent is not awaiting me."""
     p = TlonPaths(home=tmp_path)
     own = address_for_member("retiree")
     box = Mailbox(p.mail_database_file(), "retiree")
@@ -261,7 +257,6 @@ async def test_open_threads_answered_excluded(tmp_path: Path) -> None:
 
 
 async def test_open_threads_newer_incoming_reopens(tmp_path: Path) -> None:
-    """My reply is not the last word when a newer incoming mail follows."""
     p = TlonPaths(home=tmp_path)
     own = address_for_member("retiree")
     box = Mailbox(p.mail_database_file(), "retiree")

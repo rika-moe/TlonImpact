@@ -1,5 +1,3 @@
-"""SQLite post-office persistence and atomicity contracts."""
-
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -116,7 +114,6 @@ async def test_legacy_files_are_ignored(tmp_path: Path) -> None:
 
 
 def test_retirement_and_post_are_serialized(tmp_path: Path) -> None:
-    """Both racing outcomes are legal; retirement cannot leave a partial post."""
     store = MailStore(tmp_path / "mail.sqlite3")
     store.register_member("bob")
 
@@ -235,7 +232,6 @@ async def test_gateway_membership_does_not_change_local_receipt_or_recovery(
 
 
 def test_reads_during_atomic_schema_initialization(tmp_path: Path, monkeypatch) -> None:
-    """A visible database file does not expose its uncommitted schema."""
     import threading
 
     paths = TlonPaths(home=tmp_path)

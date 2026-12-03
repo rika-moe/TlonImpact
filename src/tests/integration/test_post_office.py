@@ -1,5 +1,3 @@
-"""Real WebUI HTTP contracts: committed inboxes, restarts and whole-post refusal."""
-
 import asyncio
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
@@ -27,7 +25,6 @@ from .conftest import (
 
 @asynccontextmanager
 async def _server(home: Path) -> AsyncGenerator[tuple[str, ServerApp]]:
-    """Restartable real server, always pinned to the test's temporary home."""
     port = _free_port()
     app = ServerApp(
         host="127.0.0.1",

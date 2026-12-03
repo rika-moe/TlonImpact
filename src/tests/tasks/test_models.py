@@ -1,15 +1,11 @@
-"""Tests for Task models."""
-
 from datetime import UTC, datetime
 
 from tlon.tasks.models import Task, TaskStatus
 
 
 class TestTask:
-    """Test Task model."""
 
     def test_task_creation(self):
-        """Test basic task creation."""
         task = Task(id="t-001", title="Test Task", description="Test description")
 
         assert task.id == "t-001"
@@ -19,7 +15,6 @@ class TestTask:
         assert task.pause_count == 0
 
     def test_task_start(self):
-        """Test starting a task."""
         task = Task(id="t-001", title="Test")
 
         task.start()
@@ -28,7 +23,6 @@ class TestTask:
         assert task.started_at is not None
 
     def test_task_pause(self):
-        """Test pausing a task."""
         task = Task(id="t-001", title="Test")
         task.start()
 
@@ -39,7 +33,6 @@ class TestTask:
         assert task.pause_count == 1
 
     def test_task_resume(self):
-        """Test resuming a paused task."""
         task = Task(id="t-001", title="Test")
         task.start()
         task.pause()
@@ -51,7 +44,6 @@ class TestTask:
         assert task.pause_count == 1
 
     def test_task_complete(self):
-        """Test completing a task."""
         task = Task(id="t-001", title="Test")
         task.start()
 
@@ -62,7 +54,6 @@ class TestTask:
         assert task.result == "Done!"
 
     def test_task_get_duration(self):
-        """Test duration calculation."""
         task = Task(id="t-001", title="Test")
         task.start()
         task.complete()
@@ -73,7 +64,6 @@ class TestTask:
         assert duration >= 0
 
     def test_task_to_dict(self):
-        """Test task serialization."""
         task = Task(id="t-001", title="Test")
 
         data = task.to_dict()
@@ -83,7 +73,6 @@ class TestTask:
         assert data["status"] == "todo"
 
     def test_task_from_dict(self):
-        """Test task deserialization."""
         data = {
             "id": "t-001",
             "title": "Test",
@@ -104,10 +93,8 @@ class TestTask:
 
 
 class TestTaskStatus:
-    """Test TaskStatus enum."""
 
     def test_status_values(self):
-        """Test status enum values."""
         assert TaskStatus.TODO.value == "todo"
         assert TaskStatus.DOING.value == "doing"
         assert TaskStatus.PAUSED.value == "paused"

@@ -1,5 +1,3 @@
-"""One file contract shared by DSL and model calls."""
-
 from typing import Any
 
 from tlon.operations.core import CallContext, Operation
@@ -29,7 +27,6 @@ _MATCH = {
 
 
 def make_filesystem_operations(service: MemberFilesystemService) -> tuple[Operation, ...]:
-    """Bind host-owned device authority to the five definitions."""
 
     async def read(context: CallContext, arguments: dict[str, Any]) -> dict[str, Any]:
         return await service.read(arguments, context)
@@ -166,7 +163,6 @@ def make_filesystem_operations(service: MemberFilesystemService) -> tuple[Operat
 
 
 def filesystem_operation_definitions() -> tuple[Operation, ...]:
-    """Inspect definitions without any device or filesystem effects."""
     from tlon.base.config import DockerRuntimeConfig
 
     return make_filesystem_operations(MemberFilesystemService(DockerRuntimeConfig(), None, [], []))

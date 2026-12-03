@@ -1,7 +1,3 @@
-"""Prototype lineage: walk the ``:parent`` chain up to the root, deriving
-per-generation diffs.
-"""
-
 import difflib
 from pathlib import Path
 from typing import Any
@@ -20,33 +16,6 @@ _MAX_LINEAGE_DEPTH = 32
 
 
 def get_prototype_lineage(name: str, tlon_paths: TlonPaths) -> list[dict[str, Any]]:
-    """Walk the ``:parent`` chain up to the root (see
-    docs/design/prototypes.md).
-
-    The lineage is **derived**, never stored separately: each generation is
-    read from its own ``prototype.tlon`` (trusted or staging area, whichever
-    holds it), and the diff between adjacent generations is a plain
-    ``difflib`` unified diff of the two ``behavior.tlon`` texts.
-
-    A parent that was deleted or renamed breaks the chain: the walk stops
-    there and the oldest reachable entry is marked ``broken``. Cycles and
-    runaway chains are cut at ``_MAX_LINEAGE_DEPTH`` / a visited set, also
-    marked ``broken``.
-
-    Args:
-        name: prototype directory name (either area)
-        tlon_paths: path resolver for the target layout
-
-    Returns:
-        Root-first list of generations, each
-        ``{name, generation, author, proposal_note, trusted, parent,
-        diff_from_parent, broken}``; ``diff_from_parent`` is None for the
-        root entry.
-
-    Raises:
-        PrototypeError: invalid name or no prototype under that name in
-            either area
-    """
     p = tlon_paths
     _validate_name(name)
     proto_dir = _find_prototype_dir(name, p)

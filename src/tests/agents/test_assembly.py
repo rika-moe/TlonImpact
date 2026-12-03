@@ -1,18 +1,3 @@
-"""Tests for _build_llm_config's member-level resolution (ADR 0016).
-
-There is no process-level fallback: an agent.yaml without a declared
-``llm.model_name`` is a hard error naming the member. Context
-window precedence (ADR 0012 phase 2): explicit agent.yaml value >
-litellm model registry (``get_model_info().max_input_tokens``) >
-DEFAULT_CONTEXT_WINDOW. The built config always carries a resolved int
-and a non-None model_name.
-
-Also covers the execution-device level gate (issue #26, L1 in #40): a member
-declaring ``docker.level: L0`` assembles without a DockerRuntime and without
-the seven device-dependent shell/filesystem tools; ``L1`` assembles the
-runtime and the filesystem five, but not the bash pair.
-"""
-
 import asyncio
 import threading
 from pathlib import Path
@@ -80,8 +65,6 @@ class TestContextWindowResolution:
 
 
 class TestModelNameRequired:
-    """ADR 0016: no declared ``llm.model_name`` is a hard assembly error
-    naming the member — no process-level fallback exists."""
 
     def test_missing_llm_section_raises(self) -> None:
         with pytest.raises(ValueError, match="member-1"):
@@ -105,7 +88,6 @@ class TestModelNameRequired:
 
 
 class TestFileValuesTakeEffect:
-    """ADR 0016: the file's per-member knobs are the only source."""
 
     def test_per_member_knobs_and_api_base_pass_through(
         self, monkeypatch: pytest.MonkeyPatch
@@ -140,7 +122,6 @@ DEVICE_TOOLS = BASH_TOOLS | FILE_TOOLS
 
 
 class _FakeAgentInfo:
-    """AgentInfoProvider stand-in over a fixed config roster."""
 
     def __init__(self, configs: dict[str, AgentConfig]):
         self._configs = configs
@@ -158,7 +139,6 @@ def tlon_paths(tmp_path: Path) -> TlonPaths:
 
 
 class TestExecutionLevelAssembly:
-    """Workspace files are universal; execution devices remain level-bound."""
 
     async def _assemble(self, tlon_paths: TlonPaths, level: str) -> Any:
         config = AgentConfig(
@@ -272,7 +252,6 @@ class TestExecutionLevelAssembly:
 async def test_real_assembly_evolution_writes_use_injected_paths(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Exercise the assembled writer bindings, not hand-built test partials."""
 
     from tlon.agents.prototypes.staging import list_staging_prototypes
     from tlon.operations.adapters import OperationTool

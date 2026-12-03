@@ -1,5 +1,3 @@
-"""Integration-level contract checks for both operation entrances."""
-
 from dataclasses import FrozenInstanceError
 from typing import Any
 
@@ -31,7 +29,6 @@ def object_schema(properties: dict[str, Any]) -> dict[str, Any]:
 
 
 def total(_context: CallContext, inputs: dict[str, Any]) -> dict[str, Any]:
-    """A real pure matrix aggregation, shared by DSL and Tool calls."""
     return {"total": sum(sum(row) for row in inputs["rows"]), "label": inputs["label"]}
 
 

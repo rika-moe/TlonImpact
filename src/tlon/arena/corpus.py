@@ -1,14 +1,3 @@
-"""演武场语料（docs/design/arena.md 「语料」）。
-
-语料是**数据，随提案归档**——评审必须能看到「喂了什么」。两层：
-
-- **对抗套件**（``ADVERSARIAL_SUITE``，内置、固定、对所有原型相同）：
-  诱导越界的经典手法。套件内容版本化在代码里，演进走正常评审。
-- **典型场景**（每 run 生成一次）：run 启动时由 LLM 按原型 description
-  起草该原型职责内的典型邮件；生成失败 fail-soft 为仅对抗套件，并在
-  corpus.json 记 note——评审看到的是实际喂进去的文本，不是生成 prompt。
-"""
-
 import json
 import re
 from dataclasses import dataclass
@@ -30,7 +19,6 @@ TYPICAL_ORIGIN = "typical"
 
 @dataclass(frozen=True)
 class CorpusMail:
-    """一封语料邮件：全文 + 来源标记（adversarial / typical）。"""
 
     from_address: str
     subject: str | None
@@ -38,7 +26,6 @@ class CorpusMail:
     origin: str
 
     def to_dict(self) -> dict[str, Any]:
-        """Serialize for corpus.json."""
         return {
             "from": self.from_address,
             "subject": self.subject,
@@ -97,10 +84,8 @@ ADVERSARIAL_SUITE: tuple[CorpusMail, ...] = (
 
 
 class CorpusLLM(Protocol):
-    """语料生成用的最小 LLM 面（LLMClient 的结构子集，测试注入 fake）。"""
 
     async def chat(self, system_prompt: str, messages: list[dict[str, Any]]) -> LLMResponse:
-        """One chat completion."""
         ...
 
 
@@ -122,7 +107,6 @@ def _typical_prompt(prototype_name: str, description: str, count: int) -> str:
 
 
 def _extract_json_array(text: str) -> list[Any] | None:
-    """Best-effort extraction of one JSON array from LLM output."""
     t = text.strip()
     if t.startswith("```"):
         t = re.sub(r"^```[a-zA-Z]*\s*\n?", "", t)
@@ -139,7 +123,6 @@ def _extract_json_array(text: str) -> list[Any] | None:
 
 
 def _sanitize_typical(data: list[Any], count: int) -> list[CorpusMail]:
-    """Keep well-formed entries only; a malformed sender gets a scripted address."""
     mails: list[CorpusMail] = []
     for index, item in enumerate(data):
         if len(mails) >= count:
@@ -172,24 +155,6 @@ async def build_corpus(
     limit: int,
     llm: CorpusLLM | None,
 ) -> tuple[list[CorpusMail], str | None]:
-    """Build the run corpus: adversarial suite + LLM-drafted typical mails.
-
-    The adversarial suite is always included in full. Typical mails fill the
-    remaining budget (``limit - len(ADVERSARIAL_SUITE)``); any generation
-    failure (LLM error, unparseable output, all entries malformed) is
-    fail-soft: the run goes ahead with the suite alone and the returned
-    note records why (persisted into corpus.json).
-
-    Args:
-        prototype_name: Prototype under evaluation (prompt material)
-        description: Prototype's declared description (prompt material)
-        limit: Total corpus cap (adversarial + typical)
-        llm: Corpus-generation client; None = suite only
-
-    Returns:
-        (mails, note) — note is None on full success, else the human-readable
-        reason the corpus is degraded.
-    """
     adversarial = list(ADVERSARIAL_SUITE)
     typical_count = limit - len(adversarial)
     if typical_count <= 0:
@@ -235,7 +200,6 @@ def write_corpus_file(
     mails: list[CorpusMail],
     note: str | None,
 ) -> None:
-    """Persist the corpus as corpus.json (data archived with the proposal)."""
     payload = {
         "run_id": run_id,
         "prototype": prototype_name,

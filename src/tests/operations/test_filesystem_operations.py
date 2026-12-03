@@ -1,5 +1,3 @@
-"""Shared file contracts against an in-memory device and genuine tar boundaries."""
-
 import io
 import tarfile
 from unittest.mock import AsyncMock, MagicMock

@@ -1,6 +1,3 @@
-"""Session endpoints (protocol v2): sessions CRUD, the SSE /events stream,
-and the /participants listing."""
-
 import asyncio
 import json
 from typing import Any
@@ -23,7 +20,6 @@ SSE_HEARTBEAT_SECONDS = 25.0
 
 
 def _event_frame(event: Event) -> dict[str, Any]:
-    """Serialize an event into the wire frame sent over the SSE stream."""
     payload = event.payload
     if isinstance(payload, dict):
         payload = {
@@ -50,14 +46,8 @@ def _event_frame(event: Event) -> dict[str, Any]:
 
 
 class SessionHandlers(RestHandlerBase):
-    """Session + SSE route handlers, mixed into ``RESTAPIHandler``."""
 
     async def handle_list_sessions(self, request: web.Request) -> web.Response:
-        """GET /sessions - List active client sessions.
-
-        Returns:
-            List of session info
-        """
         sessions = self.client_gateway.get_all_sessions()
 
         session_info = []
@@ -81,7 +71,6 @@ class SessionHandlers(RestHandlerBase):
 
     @staticmethod
     def _session_state(session: ClientSession) -> dict[str, Any]:
-        """Serialize a session's current state for v2 responses."""
         return {
             "session_id": session.id,
             "username": session.metadata["username"],
@@ -92,26 +81,6 @@ class SessionHandlers(RestHandlerBase):
         }
 
     async def handle_create_session(self, request: web.Request) -> web.Response:
-        """POST /sessions - Establish a client session (protocol v2, PR-2).
-
-        The client declares its mode and filters up front; the
-        response carries the session id plus the participants/agents
-        snapshots. The event handler is registered only when the client
-        opens its SSE stream (GET /events).
-
-        Request Body:
-            client_type: Client type ("tui", "web", ...)
-            mode: Initial mode ("chat" | "event" | "agent", default "chat")
-            filters: Optional initial event filters
-            protocol_version: Must be "2.0.0"
-
-        Returns:
-            201 with {session_id, username, client_type, mode, filters,
-            connected_at, participants, agents}, or 4xx with
-            {"error", "reason"} ("invalid_json", "invalid_username",
-            "invalid_client_type", "invalid_mode", "invalid_filters",
-            "unsupported_protocol_version")
-        """
         try:
             body = await request.json()
         except json.JSONDecodeError:
@@ -203,19 +172,6 @@ class SessionHandlers(RestHandlerBase):
         )
 
     async def handle_update_session(self, request: web.Request) -> web.Response:
-        """PATCH /sessions/{id} - Update session mode and/or filters (v2, PR-2).
-
-        The response body carries the updated session state; no
-        confirmation frame or fresh snapshot is pushed on the stream.
-
-        Request Body:
-            mode: New mode ("chat" | "event" | "agent"), optional
-            filters: New filters object, optional
-
-        Returns:
-            200 with the updated session state, 404 if the session does
-            not exist, or 4xx with {"error", "reason"} on bad input
-        """
         session_id = request.match_info["session_id"]
         session = self.client_gateway.get_session(session_id)
         if session is None:
@@ -257,17 +213,6 @@ class SessionHandlers(RestHandlerBase):
         return self._json_response(self._session_state(session))
 
     async def handle_delete_session(self, request: web.Request) -> web.Response:
-        """DELETE /sessions/{id} - Disconnect a session (v2, PR-2).
-
-        Idempotent: deleting a missing or already-disconnected session
-        returns the same 200. Triggers the full session cleanup (adapter
-        detach + handler unregistration + session close); an active SSE
-        stream for the session is wound down — its own cleanup path
-        repeats these steps harmlessly.
-
-        Returns:
-            200 with {"session_id", "status": "disconnected"}
-        """
         session_id = request.match_info["session_id"]
 
         queue = self._sse_queues.get(session_id)
@@ -282,28 +227,6 @@ class SessionHandlers(RestHandlerBase):
         return self._json_response({"session_id": session_id, "status": "disconnected"})
 
     async def handle_events(self, request: web.Request) -> web.StreamResponse:
-        """GET /events - SSE event stream for a session (protocol v2, PR-2).
-
-        The session_id arrives as a query parameter or the
-        ``X-Session-Id`` header. Opening the stream registers the
-        session's event handler (the filtering pipeline — mode semantics
-        and session filters — lives unchanged in NotificationService)
-        and attaches the session to its HumanAdapter (human presence +
-        mail fan-out). Closing the stream (client disconnect, failed
-        heartbeat write, DELETE /sessions/{id}, or server shutdown via
-        close_sse_streams) reliably detaches and closes the session:
-        SSE disconnect means offline, and clients re-POST /sessions to
-        reconnect.
-
-        Event frames are JSON
-        ({"type": "event", "event_type", "payload", ...}), one per SSE
-        ``data:`` line; a ": ping" comment line is sent every
-        SSE_HEARTBEAT_SECONDS as the heartbeat.
-
-        Returns:
-            200 text/event-stream, 404 if the session does not exist,
-            or 409 if the session already has an active stream
-        """
         session_id = request.query.get("session_id") or request.headers.get("X-Session-Id")
         session = self.client_gateway.get_session(session_id) if session_id else None
         if session is None:
@@ -373,24 +296,10 @@ class SessionHandlers(RestHandlerBase):
         return response
 
     def close_sse_streams(self) -> None:
-        """End all active SSE streams (server shutdown).
-
-        Pushes the None sentinel into every stream's queue so each
-        handle_events loop exits promptly through its normal finally
-        path (queue pop, adapter detach, session close). Without this,
-        aiohttp's runner cleanup would wait the full shutdown_timeout
-        (60s default) for these never-ending requests before
-        force-closing them.
-        """
         for queue in list(self._sse_queues.values()):
             queue.put_nowait(None)
 
     async def handle_list_participants(self, request: web.Request) -> web.Response:
-        """GET /participants - List connected members.
-
-        Returns:
-            List of participants
-        """
         participants = self.client_gateway.get_all_members()
 
         participant_info = []

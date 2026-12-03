@@ -1,16 +1,3 @@
-"""Write-side behavior template layer (phase C).
-
-A ``behavior.tlon`` may declare a top-level ``:parameters`` map
-(``{:to {:type :string-list :required true}}``) and reference the
-variables as ``${to}`` inside rule forms. This is a **write-side only**
-layer: the runtime loader ignores ``:parameters`` (it warns on the
-unknown key) and never sees ``${var}`` placeholders, because
-instantiation renders them away before the file is written.
-
-Relocated from the legacy ``agents/script_spec.py`` template machinery:
-the unified file format keeps the same template convention.
-"""
-
 import re
 from dataclasses import dataclass
 from typing import Any
@@ -23,12 +10,11 @@ _VALID_PARAM_TYPES = frozenset({"string", "string-list"})
 
 
 class BehaviorTemplateError(ValueError):
-    """A behavior template failed to parse, declare, or render."""
+    pass
 
 
 @dataclass(frozen=True)
 class ParameterSpec:
-    """One template parameter declaration (referenced as ``${name}``)."""
 
     name: str
     type: str
@@ -37,13 +23,6 @@ class ParameterSpec:
 
 @dataclass(frozen=True)
 class BehaviorTemplate:
-    """Parsed declaration of a behavior template.
-
-    ``placeholders`` is empty for a concrete (non-template) behavior;
-    ``standin_text`` is the text with every ``${var}`` replaced by a
-    type-appropriate stand-in (``""`` / ``[""]``) — concrete enough for
-    structural validation, without ever executing anything.
-    """
 
     parameters: tuple[ParameterSpec, ...]
     placeholders: frozenset[str]
@@ -51,21 +30,10 @@ class BehaviorTemplate:
 
     @property
     def has_parameters(self) -> bool:
-        """Whether the behavior declares template parameters."""
         return bool(self.placeholders)
 
 
 def analyze(text: str, modules: dict[str, str] | None = None) -> BehaviorTemplate:
-    """Parse and validate a behavior template's ``:parameters`` declaration.
-
-    No placeholders → an empty template (the text is concrete). Otherwise
-    the text must parse as EDN (placeholders substituted to nil) and
-    declare every ``${var}`` in ``:parameters`` with a valid ``:type``.
-
-    Raises:
-        BehaviorTemplateError: undeclared placeholder, malformed
-            ``:parameters`` map, or unparseable text.
-    """
     placeholders = set(_TEMPLATE_RE.findall(text + "\n" + "\n".join((modules or {}).values())))
     if not placeholders:
         return BehaviorTemplate(parameters=(), placeholders=frozenset(), standin_text=text)
@@ -93,17 +61,6 @@ def analyze(text: str, modules: dict[str, str] | None = None) -> BehaviorTemplat
 def render_template(
     text: str, params: dict[str, Any], modules: dict[str, str] | None = None
 ) -> str:
-    """Substitute template parameters, returning valid EDN text.
-
-    Every declared required parameter must be provided; extra keys are
-    rejected. Values are serialized to EDN (:func:`dumps`) and replaced
-    into the template text. Concrete behavior (no placeholders) returns
-    ``text`` unchanged (and rejects a non-empty ``params``).
-
-    Raises:
-        BehaviorTemplateError: missing required, unknown key, wrong type,
-            or params passed to a concrete behavior.
-    """
     info = analyze(text, modules)
     if not info.has_parameters:
         if params:
@@ -147,7 +104,6 @@ def render_template(
 def _standin_substitute(
     text: str, parameters: tuple[ParameterSpec, ...], placeholders: set[str]
 ) -> str:
-    """Replace every declared placeholder with a type-appropriate stand-in."""
     standin: dict[str, str] = {}
     for p in parameters:
         if p.name in placeholders:
@@ -160,11 +116,6 @@ def _standin_substitute(
 
 
 def _parse_parameters(value: Any, placeholders: set[str]) -> tuple[ParameterSpec, ...]:
-    """Parse and validate the ``:parameters`` map from a template.
-
-    Every ``:parameters`` key must name a placeholder found in the text;
-    every placeholder in the text must be declared in ``:parameters``.
-    """
     if not isinstance(value, dict):
         raise BehaviorTemplateError(f":parameters must be a map, got {_type_name(value)}")
     if not value:
@@ -207,7 +158,6 @@ def _parse_parameters(value: Any, placeholders: set[str]) -> tuple[ParameterSpec
 
 
 def _find_key(data: dict[Any, Any], target: str) -> Any:
-    """Find a key in the map matching ``target`` as string or Keyword."""
     for key in data:
         if str(key) == target:
             return key
@@ -233,7 +183,6 @@ def _type_name(value: Any) -> str:
 def render_module_templates(
     behavior: str, modules: dict[str, str], params: dict[str, Any], *, standins: bool = False
 ) -> dict[str, str]:
-    """Render module placeholders from the behavior's single parameter declaration."""
     info = analyze(behavior, modules)
     values = (
         {
@@ -252,7 +201,6 @@ def render_module_templates(
 
 
 def _without_parameters(text: str) -> str:
-    """Parameter declarations belong only to write-side package templates."""
     data = loads(text)
     key = _find_key(data, "parameters")
     if key is not None:

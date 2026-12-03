@@ -1,11 +1,3 @@
-"""Admin agent endpoints: /admin/config/agents/* (config listing, hot-reload
-adopt, member CRUD — wizard removal, A2/ADR 0006).
-
-Runtime touchpoints go through the tlon.api facades (ADR 0019): members
-facade for registry operations and member creation, config facade for
-agent.yaml reads/writes.
-"""
-
 from typing import Any
 
 from aiohttp import web
@@ -16,7 +8,6 @@ from .common import RestHandlerBase
 
 
 def _validate_self_file_body(body: Any) -> dict[str, str]:
-    """Validate self-file input before any files or runtime settings are changed."""
     if not isinstance(body, dict):
         raise ValueError("JSON body must be an object")
     persona = body.get("persona", {})
@@ -35,13 +26,8 @@ def _validate_self_file_body(body: Any) -> dict[str, str]:
 
 
 class AdminAgentHandlers(RestHandlerBase):
-    """Admin agent route handlers, mixed into ``RESTAPIHandler``."""
 
     async def handle_terminate_agent(self, request: web.Request) -> web.Response:
-        """POST /admin/agents/{agent_id}/terminate — drain, then permanently exit.
-
-        This management action preserves history. It never cancels active work.
-        """
         if not self.members:
             return self._json_response({"error": "Agent registry not available"}, status=503)
         agent_id = request.match_info["agent_id"]
@@ -62,19 +48,15 @@ class AdminAgentHandlers(RestHandlerBase):
         )
 
     async def handle_wake_agent(self, request: web.Request) -> web.Response:
-        """End timed sleep early; actual unread mail determines whether work starts."""
         return await self._handle_scheduling_action(request, "wake")
 
     async def handle_wait_agent(self, request: web.Request) -> web.Response:
-        """Drain current work and return to normal mailbox-driven waiting."""
         return await self._handle_scheduling_action(request, "wait")
 
     async def handle_sleep_agent(self, request: web.Request) -> web.Response:
-        """Drain current work and sleep until a future timezone-aware deadline."""
         return await self._handle_scheduling_action(request, "sleep")
 
     async def _handle_scheduling_action(self, request: web.Request, action: str) -> web.Response:
-        """Keep management validation and authoritative response semantics aligned."""
         if self.members is None:
             return self._json_response({"error": "Agent registry not available"}, status=503)
         agent_id = request.match_info["agent_id"]
@@ -114,11 +96,6 @@ class AdminAgentHandlers(RestHandlerBase):
         )
 
     async def handle_list_agent_configs(self, request: web.Request) -> web.Response:
-        """GET /admin/config/agents - List current agent configurations.
-
-        Returns:
-            List of agent configurations (sanitized)
-        """
         if not self.configs:
             return self._json_response(
                 {"status": "error", "message": "Config manager not available"}, status=503
@@ -137,18 +114,6 @@ class AdminAgentHandlers(RestHandlerBase):
         return self._json_response({"status": "success", "agents": agents, "count": len(agents)})
 
     async def handle_reload_agent(self, request: web.Request) -> web.Response:
-        """POST /admin/config/agents/{agent_id}/reload - Hot-adopt a new agent.
-
-        Entry point for out-of-process creation (ops admin API writes
-        agent.yaml): the registry reloads the config, registers
-        the agent, and starts it unless it is lazy-activated.
-
-        Returns:
-            200 with {"status", "agent_id", "result"} (result is one of
-            "already-known", "config-not-found", "registered-lazy",
-            "started", "start-failed"), or 503 if the registry is
-            unavailable
-        """
         if not self.members:
             return self._json_response(
                 {"status": "error", "message": "Agent registry not available"}, status=503
@@ -163,7 +128,6 @@ class AdminAgentHandlers(RestHandlerBase):
 
 
     def _member_address_conflict(self, agent_id: str) -> web.Response | None:
-        """Reject the operator's address before modifying or adopting a member."""
         if agent_id.casefold() == self.identity.require_username().casefold():
             return self._json_response(
                 {"error": "Member id conflicts with WebUI identity", "reason": "identity_conflict"},
@@ -172,7 +136,6 @@ class AdminAgentHandlers(RestHandlerBase):
         return None
 
     def _require_admin_context(self) -> web.Response | None:
-        """Common guard: the members and configs facades must be wired."""
         if self.members is None or self.configs is None:
             return self._json_response(
                 {"status": "error", "message": "Admin API not available"}, status=503
@@ -180,22 +143,6 @@ class AdminAgentHandlers(RestHandlerBase):
         return None
 
     async def handle_create_agent(self, request: web.Request) -> web.Response:
-        """POST /admin/config/agents - create a member from a prototype.
-
-        Body: ``{"prototype", "name", "model", "params"?,
-        "persona"?}``. ``model`` is required (ADR 0016 — member-level LLM
-        config, no process-level fallback): ``provider/model`` form, e.g.
-        ``deepseek/deepseek-chat``. The behavior comes from the prototype
-        (behavior genome); ``persona`` (identity/profile/behavior) is
-        optional creation-time seed data (ADR 0006). IDENTITY and SOUL
-        are self-editable via ``persona-update`` (ADR 0024); RULES is
-        maintained by humans.
-        The new member is hot-adopted by the registry.
-
-        Returns:
-            200 with the created config; 400 on bad input / prototype
-            errors; 503 when the admin context is unavailable.
-        """
         guard = self._require_admin_context()
         if guard is not None:
             return guard
@@ -255,7 +202,6 @@ class AdminAgentHandlers(RestHandlerBase):
         )
 
     async def handle_get_agent_config(self, request: web.Request) -> web.Response:
-        """GET /admin/config/agents/{agent_id} - read self files and the current model."""
         guard = self._require_admin_context()
         if guard is not None:
             return guard
@@ -276,19 +222,6 @@ class AdminAgentHandlers(RestHandlerBase):
         )
 
     async def handle_update_agent(self, request: web.Request) -> web.Response:
-        """PATCH /admin/config/agents/{agent_id} - edit persona / LLM knobs.
-
-        Body: ``{"persona"?: {identity?, profile?, behavior?}, "llm"?:
-        {model_name?}}``. Persona files take effect
-        on the next prompt build (the cache keys on file mtimes). Omitted
-        persona fields stay unchanged; empty strings clear the supplied files.
-        An LLM change
-        rewrites ``agent.yaml`` and hot-reloads the config.
-
-        Returns:
-            200 with the updated config; 404 unknown agent; 503 admin
-            context unavailable.
-        """
         guard = self._require_admin_context()
         if guard is not None:
             return guard
@@ -337,17 +270,6 @@ class AdminAgentHandlers(RestHandlerBase):
         )
 
     async def handle_delete_agent(self, request: web.Request) -> web.Response:
-        """DELETE /admin/config/agents/{agent_id} - administratively remove
-        a member (wizard removal, ADR 0006).
-
-        The member is terminated if running, unregistered, and its
-        home directory (archive) is deleted. This is the explicit
-        management action — the runtime never removes members on its own.
-
-        Returns:
-            200 removed; 409 unknown agent or rejection (e.g. live
-            work); 503 admin context unavailable.
-        """
         guard = self._require_admin_context()
         if guard is not None:
             return guard

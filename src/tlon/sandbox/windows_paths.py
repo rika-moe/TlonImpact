@@ -1,12 +1,9 @@
-"""Validate logical components before interpreting them as Windows paths."""
-
 _RESERVED = {"CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$"} | {
     f"{prefix}{number}" for prefix in ("COM", "LPT") for number in "123456789¹²³"
 }
 
 
 def validate_windows_component(name: str) -> None:
-    """Reject separators, stream/device aliases and lossy Win32 normalization."""
     if (
         not name
         or name in {".", ".."}

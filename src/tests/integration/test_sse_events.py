@@ -1,11 +1,3 @@
-"""Integration tests for the SSE event stream (GET /events, protocol v2).
-
-Opening the stream registers the session's event handler and attaches
-it to the HumanAdapter, so mail addressed to the session's username is
-fanned out onto the stream as ``data:`` frames. One stream per session;
-a duplicate open is rejected with 409.
-"""
-
 import asyncio
 import json
 import uuid
@@ -20,7 +12,6 @@ EVENT_TIMEOUT = 10.0
 
 
 async def _create_session(http: aiohttp.ClientSession, base_url: str) -> str:
-    """POST /sessions and return the new session id."""
     async with http.post(
         f"{base_url}/sessions",
         json={
@@ -35,12 +26,6 @@ async def _create_session(http: aiohttp.ClientSession, base_url: str) -> str:
 
 
 async def _read_event_with_token(resp: aiohttp.ClientResponse, token: str) -> dict[str, Any]:
-    """Scan SSE frames until a mail.delivered frame carries the token.
-
-    Chat-mode sessions also see the pre-delivery mail.new frame for the
-    same mail, so matching on the token alone is not enough — the
-    adapter fan-out is the mail.delivered one.
-    """
 
     async def _scan() -> dict[str, Any]:
         async for raw in resp.content:
@@ -56,7 +41,6 @@ async def _read_event_with_token(resp: aiohttp.ClientResponse, token: str) -> di
 
 
 async def test_mail_delivered_pushed_to_sse_stream(inproc_server: tuple[str, Path]) -> None:
-    """Mail to the session's username arrives as a mail.delivered frame."""
     base_url, _ = inproc_server
     token = f"sse-{uuid.uuid4().hex}"
 
@@ -94,7 +78,6 @@ async def test_mail_delivered_pushed_to_sse_stream(inproc_server: tuple[str, Pat
 async def test_duplicate_stream_rejected_and_unknown_session_404(
     inproc_server: tuple[str, Path],
 ) -> None:
-    """One stream per session (409 on a second open); unknown -> 404."""
     base_url, _ = inproc_server
 
     async with aiohttp.ClientSession(headers=WEBUI_HEADERS) as http:
