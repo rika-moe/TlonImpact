@@ -94,7 +94,6 @@ class PortableRuntime:
                 {"payload": result, "mac": signature(self.lease.secret, result)}
             )
             if payload["action"] == "quit":
-                # Finish the authenticated response before cancellation owns shutdown.
                 await response.prepare(request)
                 await response.write_eof()
                 self.stop()
@@ -106,7 +105,6 @@ class PortableRuntime:
             await runner.setup()
             await web.TCPSite(runner, "127.0.0.1", 0).start()
             self.lease.publish(runner.addresses[0][1])
-            # Heavy imports happen only after portable cache locations have been set.
 
             from tlon.base.logger import configure_logging
             from tlon.base.paths import TlonPaths
@@ -153,7 +151,6 @@ class PortableRuntime:
                 raise
         finally:
             self.status = "stopping"
-            # Stop requests during teardown must not cancel the cleanup coroutine again.
             for pending in (ready_task, start_task):
                 if pending is not None:
                     pending.cancel()
@@ -165,8 +162,6 @@ class PortableRuntime:
                     try:
                         await app.shutdown()
                     finally:
-                        # Even an earlier component's shutdown failure cannot
-                        # strand the listener while the UI reports that error.
                         if app.rest is not None:
                             await app.rest.stop()
             finally:

@@ -17,8 +17,6 @@ def normalize_container_path(path: str) -> str:
     normalized = posixpath.normpath(path)
     if not normalized.startswith("/"):
         normalized = "/" + normalized
-    # posixpath.normpath preserves exactly two leading slashes ("//a") —
-    # collapse them so prefix checks cannot be confused.
     while normalized.startswith("//"):
         normalized = normalized[1:]
     return normalized
@@ -58,7 +56,7 @@ def resolve_container_path(
 
     for allowed in allowed_paths:
         root = normalize_container_path(allowed)
-        prefix = root.rstrip("/") + "/"  # "/" becomes "/", others get one trailing slash
+        prefix = root.rstrip("/") + "/"
         if resolved == root or resolved.startswith(prefix):
             return resolved
 

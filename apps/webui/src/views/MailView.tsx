@@ -24,7 +24,6 @@ function formatTime(timestamp: string): string {
   }
 }
 
-/** A human participant is online while it has at least one live session. */
 function isOnlineHuman(p: ParticipantInfo): boolean {
   return (
     p.type === "human" &&
@@ -33,7 +32,6 @@ function isOnlineHuman(p: ParticipantInfo): boolean {
   );
 }
 
-/** Open compose/reply request handed to the modal. */
 interface ComposeRequest {
   kind: "compose" | "reply";
   to: string;
@@ -45,7 +43,6 @@ interface ComposeRequest {
 export function MailView({ rest, sse, username }: ViewProps): ReactElement {
   const myAddress = `${username}@tlon.internal`;
   const selfId = selfMemberId(username);
-  // Whose mailbox is being observed; defaults to myself.
   const [observedId, setObservedId] = useState<string>(selfId);
   const [participants, setParticipants] = useState<ParticipantInfo[]>([]);
   const [participantsLoading, setParticipantsLoading] = useState(false);
@@ -100,11 +97,9 @@ export function MailView({ rest, sse, username }: ViewProps): ReactElement {
     [mails, observedAddress],
   );
 
-  /** Display name of a participant id (fallback: the id itself). */
   const displayName = (id: string): string =>
     participants.find((p) => p.id === id || p.id === `human:${id}`)?.name ?? id;
 
-  /** Threads matching the filter (participant name/id, subject, content). */
   const visibleThreads = useMemo(() => {
     const f = filter.trim().toLowerCase();
     if (!f) return threads;
@@ -250,7 +245,6 @@ function AddressBookStatus({ loading, error, onRetry }: {
   );
 }
 
-/** Observation-target picker: myself first, then every participant. */
 function ObserverPicker({
   username,
   participants,
@@ -259,13 +253,11 @@ function ObserverPicker({
 }: {
   username: string;
   participants: ParticipantInfo[];
-  /** Member id currently observed ("human:<username>" or a bare agent id). */
   value: string;
   onChange: (memberId: string) => void;
 }): ReactElement {
   const [open, setOpen] = useState(false);
   const selfId = selfMemberId(username);
-  // Self is always a candidate, even when the session list lags behind.
   const candidates: ParticipantInfo[] = [
     { id: selfId, name: username, type: "human" },
     ...participants.filter((p) => p.id !== selfId),
@@ -298,7 +290,6 @@ function ObserverPicker({
             <div
               key={c.id}
               className={`mail-suggest-item${c.id === value ? " mail-suggest-item--active" : ""}`}
-              // onMouseDown fires before the button's blur closes the list.
               onMouseDown={(e) => {
                 e.preventDefault();
                 onChange(c.id);
@@ -330,7 +321,6 @@ function ThreadItem({
   thread: ThreadGroup;
   active: boolean;
   displayName: (id: string) => string;
-  /** False in observer mode (read state is the member's own, not shown). */
   showUnread: boolean;
   onSelect: () => void;
 }): ReactElement {
@@ -359,7 +349,6 @@ function ThreadItem({
   );
 }
 
-/** The selected thread's mails, oldest first, tail-visible. */
 function Conversation({
   thread,
   mails,
@@ -371,11 +360,9 @@ function Conversation({
   onRead,
 }: {
   thread: ThreadGroup | null;
-  /** All loaded mails, used to resolve in_reply_to / forward_of references. */
   mails: MailItem[];
   myAddress: string;
   displayName: (id: string) => string;
-  /** True when observing another member: no unread markers, no REPLY. */
   readOnly: boolean;
   onReply: (mail: MailItem) => void;
   marking: boolean;
@@ -429,12 +416,8 @@ function Conversation({
       {thread.mails.map((mail) => {
         const own = mail.from_address === myAddress;
         const to = [...mail.to, ...mail.cc.map((addr) => `(cc) ${addr}`)].join(", ");
-        // Missing reference targets stay visible so partial history is explicit.
         const parent = mail.in_reply_to ? byId.get(mail.in_reply_to) : undefined;
         const forwardSource = mail.forward_of ? byId.get(mail.forward_of) : undefined;
-        // Observer payloads carry no read flag — treat "read only when
-        // explicitly false", and suppress the marker entirely when
-        // observing another member (their read cursor is not ours).
         const unread = !readOnly && mail.read === false;
         return (
           <article
@@ -492,7 +475,6 @@ function Conversation({
   );
 }
 
-/** Compose / reply modal: To/Cc/Subject/Content + recipient autocomplete. */
 function ComposeModal({
   request,
   rest,
@@ -525,7 +507,6 @@ function ComposeModal({
   const submitting = useRef(false);
   const submit = async (): Promise<void> => {
     if (submitting.current) return;
-    // Parse both drafts synchronously so a send shortcut never uses stale selection state.
     const resolvedTo = commitRecipients(to, participants);
     const resolvedCc = commitRecipients(cc, participants);
     setTo(resolvedTo.field);
@@ -576,8 +557,6 @@ function ComposeModal({
       };
       onSent(sent, receipt.message);
     } catch (err) {
-      // The form stays open with its fields intact; the server's semantic
-      // reason (recipient_unresolved / empty_content / …) lands in the bar.
       if (err instanceof MailSendError) {
         setError(`${err.reason === "submission_unknown" ? "RESULT UNKNOWN" : "SEND REJECTED"} // ${err.reason ?? "error"} — ${err.message}`);
       } else {

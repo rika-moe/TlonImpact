@@ -153,13 +153,10 @@ class TestHandleSendMessage:
 
         mail = collected[0]
         assert mail.from_address == "alice@tlon.internal"
-        # Names resolved to addresses (dedup is per-field)
         assert mail.to == ["xie-yunshu@tlon.internal"]
         assert mail.cc == ["xie-yunshu@tlon.internal"]
         assert mail.subject == "问候"
 
-        # First contact created the persistent mailbox, and the
-        # transient adapter was torn down again
         assert MailStore(TlonPaths(home=tmp_path).mail_database_file()).member_exists("human:alice")
 
     async def test_transient_adapter_is_torn_down(
@@ -182,7 +179,6 @@ class TestHandleSendMessage:
         )
 
         assert response.status == 202
-        # The attached adapter stays alive after the REST send
         assert manager.get_adapter("alice") is not None
 
     async def test_recipient_unresolved(self, handler: RESTAPIHandler):

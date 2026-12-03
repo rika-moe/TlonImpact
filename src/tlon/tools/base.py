@@ -11,7 +11,7 @@ class ToolResult:
     success: bool
     data: Any
     error: str = ""
-    message: str = ""  # 用户友好的消息，用于显示
+    message: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary."""

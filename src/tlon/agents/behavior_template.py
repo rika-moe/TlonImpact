@@ -31,7 +31,7 @@ class ParameterSpec:
     """One template parameter declaration (referenced as ``${name}``)."""
 
     name: str
-    type: str  # "string" | "string-list"
+    type: str
     required: bool = True
 
 

@@ -28,13 +28,11 @@ def create_docker_client() -> docker.DockerClient:
     Each probe failure is logged at debug level so a daemon connection
     problem is diagnosable before the final raise.
     """
-    # First try: environment variables (honors DOCKER_HOST set by Colima/Docker Desktop)
     try:
         return docker.from_env()
     except Exception as e:
         logger.debug("docker_client_from_env_failed", error=str(e))
 
-    # Second try: common socket paths on macOS
     socket_paths = [
         Path.home() / ".colima" / "default" / "docker.sock",
         Path.home() / ".docker" / "run" / "docker.sock",
@@ -53,5 +51,4 @@ def create_docker_client() -> docker.DockerClient:
                 logger.debug("docker_client_socket_failed", socket=str(sock_path), error=str(e))
                 continue
 
-    # Last resort: let from_env raise the original error
     return docker.from_env()

@@ -110,12 +110,10 @@ class TestQuotaPersistence:
         assert exc.value.reason == "run_quota"
         assert p.spawn_quota_ledger_file().exists()
 
-        # "Restart": a new manager over the same ledger file.
         restarted = SpawnManager(_FakeRegistry(p), 8, 3, 2)  # type: ignore[arg-type]
         with pytest.raises(SpawnRejectedError) as exc:
             await restarted.spawn_member("worker", "丙", "boss-1", "run-1")
         assert exc.value.reason == "run_quota"
-        # A different run bucket is unaffected by the restart.
         await restarted.spawn_member("worker", "丁", "boss-1", "run-2")
 
     async def test_quota_counts_accumulate_across_restart(self, tmp_path):
@@ -127,7 +125,7 @@ class TestQuotaPersistence:
         await manager.spawn_member("worker", "甲", "boss-1", "run-1")
 
         restarted = SpawnManager(_FakeRegistry(p), 8, 3, 2)  # type: ignore[arg-type]
-        await restarted.spawn_member("worker", "乙", "boss-1", "run-1")  # 2nd of 2
+        await restarted.spawn_member("worker", "乙", "boss-1", "run-1")
         with pytest.raises(SpawnRejectedError) as exc:
             await restarted.spawn_member("worker", "丙", "boss-1", "run-1")
         assert exc.value.reason == "run_quota"
@@ -158,7 +156,6 @@ class TestQuotaPersistence:
 
         manager = SpawnManager(_FakeRegistry(p), 8, 3, 2)  # type: ignore[arg-type]  # must not raise
         await manager.spawn_member("worker", "甲", "boss-1", "run-1")
-        # The successful spawn rewrote the file with valid content.
         json.loads(p.spawn_quota_ledger_file().read_text(encoding="utf-8"))
 
     async def test_malformed_ledger_shape_starts_empty(self, tmp_path):
@@ -216,7 +213,6 @@ class TestResourceLimits:
                     llm=LLMConfig(model_name=_SPAWNER_MODEL),
                 )
 
-        # No mail or endorsement records exist in this society.
         manager = SpawnManager(_FakeRegistry(p, Provider()), 8, 3, 2)  # type: ignore[arg-type]
         for name in ["first", "second"]:
             child = await manager.spawn_member("worker", name, "boss-1", "run-1")
@@ -279,7 +275,6 @@ class TestModelInheritance:
         assert "worker" not in config.id
         assert config.llm is not None
         assert config.llm.model_name == _SPAWNER_MODEL
-        # persisted: agent.yaml on disk carries the inherited model
         on_disk = yaml_load_file(p.agent_config_file(config.id))
         assert on_disk is not None and on_disk.llm is not None
         assert config.docker.network_mode == "gitea"

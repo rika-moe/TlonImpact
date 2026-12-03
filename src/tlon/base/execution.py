@@ -147,8 +147,6 @@ class ExecutionScope:
         return deadline - time.time() if deadline is not None else None
 
     async def initialize(self) -> None:
-        # Per-call deadlines narrow execution, not the frozen budget contract.
-        # A child sharing its parent's budget initializes that owner only.
         if (
             self.parent is not None
             and self.store is self.parent.store
@@ -194,8 +192,6 @@ class ExecutionScope:
             ensure_ascii=False,
             allow_nan=False,
         )
-        # Callers may use the configured model's tokenizer; this byte estimate remains
-        # a conservative admission heuristic, never a provider token upper bound.
         if estimated_input is None:
             estimated_input = len(
                 json.dumps(request.get("messages", []), ensure_ascii=False).encode()

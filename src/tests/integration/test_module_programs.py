@@ -146,9 +146,6 @@ async def test_module_generation_review_revision_share_root_model_budget(
             assert response.status == 200, body
             agent = body["agent_id"]
         await _send_mail(http, base_url, token, to=[agent])
-        # A first delivery also cold-loads the member while Adam starts the
-        # initial society. CI measured 9.47s in activation alone; this is a
-        # completion/budget test, not a ten-second startup benchmark.
         async with asyncio.timeout(60):
             while not any(
                 mail["content"] == "revised" and mail["from_address"] == f"{agent}@tlon.internal"
@@ -165,5 +162,5 @@ async def test_module_generation_review_revision_share_root_model_budget(
             )
         )
     assert len(budgets) == 1
-    assert budgets[0][1:] == (9, 3)  # Settle three actual three-token completions.
+    assert budgets[0][1:] == (9, 3)
     assert all(call["max_tokens"] == TEST_MODEL_OUTPUT_TOKENS for call in calls)

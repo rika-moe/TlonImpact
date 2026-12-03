@@ -49,8 +49,6 @@ class RestHandlerBase:
     identity: LocalIdentity
     github_ingress: bool
     github_webhook_secret: str | None
-    # Active SSE streams: session_id -> frame queue (None sentinel ends
-    # the stream; see handle_events / handle_delete_session)
     _sse_queues: dict[str, asyncio.Queue[str | None]]
 
     def _json_response(self, data: Any, status: int = 200) -> web.Response:

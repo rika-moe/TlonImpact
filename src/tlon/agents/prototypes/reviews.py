@@ -202,7 +202,6 @@ def recover_prototype_review(
         try:
             directory = _directory(name, tlon_paths)
         except PrototypeError:
-            # Rejection removes the proposal and therefore its review receipts.
             if not any(
                 (root / name).exists() or (root / name).is_symlink()
                 for root in (
@@ -241,7 +240,6 @@ def submit_prototype_review(
             raise PrototypeError("prototype material digest changed")
         receipt = {**request, "created_at": datetime.now(UTC).isoformat()}
         encoded = json.dumps(receipt, ensure_ascii=True, sort_keys=True).replace("<", "\\u003c")
-        # Indented user text cannot manufacture a top-level receipt marker.
         body = "\n".join("    " + line for line in reason.splitlines())
         entry = (
             f"\n{_RECEIPT_PREFIX}{encoded} -->\n"
@@ -259,8 +257,6 @@ def submit_prototype_review(
                 stream.flush()
                 os.fsync(stream.fileno())
             os.replace(temporary, directory / REVIEWS_FILE)
-            # Windows cannot open directories through os.open. The receipt
-            # file was flushed above; directory fsync is a POSIX durability step.
             if os.name != "nt":
                 fd = os.open(directory, os.O_RDONLY)
                 try:

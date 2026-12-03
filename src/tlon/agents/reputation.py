@@ -23,7 +23,6 @@ from tlon.observability.ports import ReputationProvider
 from tlon.organization.mail.mail import HUMAN_ID_PREFIX, address_for_member
 from tlon.organization.mail.mailbox import Mailbox
 
-#: Cap on the top-endorsed-mails list (payload bloat guard).
 TOP_ENDORSED_CAP = 5
 
 
@@ -66,7 +65,7 @@ async def collect_reputation(
         if mail.endorsing
     )
 
-    received: set[tuple[str, str]] = set()  # (endorser member id, endorsed mail id)
+    received: set[tuple[str, str]] = set()
     endorsers_by_mail: dict[str, set[str]] = {}
     subject_by_mail: dict[str, str | None] = {}
     for member_id in member_ids:

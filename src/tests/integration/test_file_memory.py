@@ -125,10 +125,8 @@ async def test_optional_file_memory_survives_restart_without_automatic_injection
         "notes maintained",
         "notes recovered",
     ]
-    # Notes changing on disk never invalidate the stable system contract or get injected.
     assert all(call["messages"][0] == requests[0]["messages"][0] for call in requests)
     assert all("HIDDEN-NOTE" not in json.dumps(call) for call in requests)
-    # Every provider request extends its predecessor, including across server restart.
     for earlier, later in zip(requests, requests[1:], strict=False):
         prefix = earlier["messages"]
         assert later["messages"][: len(prefix)] == prefix

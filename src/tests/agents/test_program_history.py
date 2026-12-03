@@ -66,7 +66,6 @@ async def test_rebuild_run_history_without_execution(tmp_path: Path, disk: bool)
     assert await journal.end_reason("failed") == "failed"
     assert not hasattr(journal, "resume")
     if disk:
-        # Re-open with another build: history reading must not authorize recovery.
         recovered = RunJournal("a", paths)
         assert await recovered.read_events("early") == events
         assert await recovered.count_completed() == 4
@@ -108,7 +107,6 @@ async def test_partial_failure_keeps_committed_and_pending_facts(tmp_path: Path)
     store = ProgramStore(paths.agent_program_database_file("a"), build_id="test")
     _entry(store, "interrupted")
     _commit(store, "interrupted", "_model-request", {"content": None, "tool_calls": []})
-    # The public model operation is another receipt of the same request.
     _commit(store, "interrupted", "model-call", {"content": "must not duplicate"})
     pending = Invocation("unresolved", "interrupted", ("pending",), "shell", "{}", "test", "test")
     store.begin_invocation(pending)

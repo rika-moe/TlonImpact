@@ -66,7 +66,6 @@ def author_archive(path: Path) -> bytes:
     """Reuse the existing archive listing/search implementation without a device."""
 
     def entries(current: Path) -> Iterator[Path]:
-        # Check before descending: Windows junctions must never be traversed.
         _reject_links(current)
         yield current
         if current.is_dir():

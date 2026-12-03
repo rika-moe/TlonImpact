@@ -18,8 +18,6 @@ from tlon.organization.mail.mail import Mail
 from tlosure.edn import loads
 from tlosure.eval import EvalError, eval_form
 
-#: The unified member registry (pure predicates + arithmetic + actions) —
-#: the full registry the ADR 0021 action gate validates against.
 _BUILTINS = make_member_builtins()
 
 
@@ -88,7 +86,6 @@ class TestMailPredicates:
         assert (
             eval_form(loads('(content-matches? msg "URGENT")'), self._env(mail), _BUILTINS) is True
         )
-        # A plain string target (e.g. ``result``) works too.
         env = {"result": "all quiet", "self": {}}
         assert eval_form(loads('(content-matches? result "quiet")'), env, _BUILTINS) is True
         assert eval_form(loads('(content-matches? result "URGENT")'), env, _BUILTINS) is False

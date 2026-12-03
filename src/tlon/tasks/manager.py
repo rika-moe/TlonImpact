@@ -44,8 +44,6 @@ class TaskManager:
         try:
             self._write_lines(lines)
         except BaseException:
-            # A failure may be reported after replace committed. Reload actual
-            # disk state rather than pretending the candidate was rolled back.
             self._needs_reload = True
             self.load()
             raise
@@ -88,7 +86,6 @@ class TaskManager:
         if status_filter:
             tasks = [t for t in tasks if t.status.value == status_filter]
 
-        # Sort by creation time
         tasks.sort(key=lambda t: t.created_at)
         return tasks
 
@@ -100,15 +97,12 @@ class TaskManager:
             or None if no active task exists.
         """
         self._ensure_current()
-        # First, look for doing task
         for task in self.tasks.values():
             if task.status == TaskStatus.DOING:
                 return deepcopy(task)
 
-        # Then, look for most recently paused task
         paused_tasks = [t for t in self.tasks.values() if t.status == TaskStatus.PAUSED]
         if paused_tasks:
-            # Sort by paused_at, most recent first
             paused_tasks.sort(key=lambda t: t.paused_at or "", reverse=True)
             return deepcopy(paused_tasks[0])
 

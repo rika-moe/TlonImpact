@@ -37,10 +37,6 @@ from tlon.sandbox.docker_runtime import EXEC_NAME_MARKER
 
 logger = get_logger(__name__)
 
-#: Agent containers are named ``tlon-agent-{agent_id}`` (the file cabinet)
-#: and ephemeral exec units ``tlon-agent-{agent_id}-exec-{uuid8}``
-#: (docker_runtime.py, issue #25). Cabinets never start (they serve file
-#: I/O only), so only exec units ever appear in this usage ledger.
 CONTAINER_NAME_PREFIX = "tlon-agent-"
 
 
@@ -206,10 +202,6 @@ class ContainerResourceMonitor(Component):
                     await asyncio.to_thread(container.stats, stream=False),
                 )
                 entry = _container_usage(name, stats)
-                # An agent can have several exec units running at once
-                # (issue #25); aggregate their usage under the owning
-                # agent_id (limits are identical per agent, so the
-                # latest wins instead of being summed).
                 prev = usage.get(entry.agent_id)
                 usage[entry.agent_id] = (
                     entry

@@ -14,7 +14,6 @@
          {:index (+ (get state :index) 1)
           :value (if (= (get state :index) index) item (get state :value))})
          {:index 0 :value nil} items) :value))
-;; Consume each message once, and emit only complete assistant/tool groups.
 (defn groups [history]
   (let [state (reduce (fn [state message]
           (let [pending (get state :pending) index (get state :index)
@@ -49,13 +48,11 @@
 (defn smaller [left right] (if (< left right) left right))
 (defn larger [left right] (if (> left right) left right))
 
-;; A run never rewrites its input prefix to make space.
 (defn fit [options]
   (let [pressure (model-context (request options))]
     (assert (get pressure :fits) "context window exhausted; run history cannot be rewritten")
     options))
 
-;; Leave room for a boundary handoff, including re-reading the prefix under total billing.
 (defn resource-policy [options]
   (let [pressure (model-context (request (assoc options :max_tokens nil)))
         window (get pressure :context_window)
@@ -73,8 +70,6 @@
     (assert (and (get pressure :fits) (> cap 0)) "insufficient resources while preserving boundary handoff reserve")
     (assoc options :max_tokens cap)))
 
-;; Only callers that have completed their task may invoke this boundary function.
-;; The original history is retained, and the summary is a separate next-run starting point.
 (defn handoff [options source]
   (let [pressure (model-context (request (assoc options :max_tokens nil)))
         window-reserve (larger 1 (quot (get pressure :context_window) 10))
@@ -103,5 +98,4 @@
     (assert (not (= (get result :finish_reason) "length")) "model output truncated")
     result))
 
-;; All generated workflow requests use the same ordinary pressure policy.
 (defn complete [options] (invoke (fit options)))

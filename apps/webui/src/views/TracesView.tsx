@@ -5,7 +5,6 @@ import "../styles/traces.css";
 
 type TraceRecord = Record<string, unknown>;
 
-/** A node of the span tree returned by GET /traces/{id} (`span_tree`). */
 interface SpanNode {
   span_id?: string;
   name?: string;
@@ -43,7 +42,6 @@ function formatStartTime(trace: TraceRecord): string {
   return Number.isNaN(date.getTime()) ? raw : date.toLocaleString("en-GB", { hour12: false });
 }
 
-/** JSON shown when a span row is expanded (only defined fields included). */
 function spanJson(node: SpanNode): string {
   const out: Record<string, unknown> = {};
   if (node.payload !== undefined) out["payload"] = node.payload;
@@ -51,8 +49,6 @@ function spanJson(node: SpanNode): string {
   return JSON.stringify(out, null, 2);
 }
 
-/** One span row plus its descendants (indentation encodes depth). Rows
- *  with a payload/metadata expand on click (mirrors events/logs views). */
 function SpanTreeRows({ node, depth }: { node: SpanNode; depth: number }): ReactElement {
   const [expanded, setExpanded] = useState(false);
   const expandable = node.payload !== undefined || node.metadata !== undefined;
@@ -87,10 +83,6 @@ function SpanTreeRows({ node, depth }: { node: SpanNode; depth: number }): React
   );
 }
 
-/**
- * TRACES — trace list (GET /traces?limit=100) + span tree detail
- * (GET /traces/{id}). Left list, right detail; REFRESH reloads the list.
- */
 export function TracesView({ rest }: ViewProps): ReactElement {
   const [traces, setTraces] = useState<TraceRecord[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);

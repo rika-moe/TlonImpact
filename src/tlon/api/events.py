@@ -53,10 +53,8 @@ class EventsFacade:
         self._event_bus = event_bus
         self._adapter_manager = adapter_manager
         self._github_adapter = github_adapter
-        # subscription token -> EventBus subscription ids
         self._subscriptions: dict[str, list[str]] = {}
 
-    # ---------- 订阅端口 ----------
 
     def subscribe_all(self, handler: EventHandler) -> str:
         """Subscribe a handler to every event type.
@@ -78,7 +76,6 @@ class EventsFacade:
         for subscription_id in self._subscriptions.pop(token, []):
             self._event_bus.unsubscribe(subscription_id)
 
-    # ---------- 人类在场（presence） ----------
 
     async def attach_human(self, username: str, session_id: str, sink: EventHandler) -> None:
         """Attach a client session to the human's adapter (creating it on
@@ -119,7 +116,6 @@ class EventsFacade:
             metadata={"session_count": adapter.session_count},
         )
 
-    # ---------- GitHub webhook ingress ----------
 
     @property
     def github_enabled(self) -> bool:

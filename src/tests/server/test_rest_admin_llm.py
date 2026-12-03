@@ -20,7 +20,6 @@ class StubRequest:
 
 
 def _handler() -> RESTAPIHandler:
-    # The LLM registry endpoint touches no runtime state — no facades.
     return RESTAPIHandler(
         None,
         identity=make_identity(),
@@ -38,7 +37,7 @@ class TestListLlmModels:
         assert body["status"] == "success"
         models = body["models"]
         assert body["count"] == len(models)
-        assert len(models) > 1000  # the registry carries thousands of chat models
+        assert len(models) > 1000
 
     async def test_only_provider_slash_chat_models(self):
         handler = _handler()
@@ -47,7 +46,6 @@ class TestListLlmModels:
 
         for entry in models:
             assert "/" in entry["model"]
-            # every listed model exists in the registry as a chat model
             assert litellm.model_cost[entry["model"]]["mode"] == "chat"
 
     async def test_fields_present_and_priced_per_million(self):
@@ -69,7 +67,6 @@ class TestListLlmModels:
         for entry in models:
             assert set(entry.keys()) == expected_keys
 
-        # Spot-check against the raw registry (per-token * 1e6 conversion).
         info = litellm.model_cost["deepseek/deepseek-chat"]
         entry = next(m for m in models if m["model"] == "deepseek/deepseek-chat")
         assert entry["provider"] == "deepseek"
@@ -79,7 +76,6 @@ class TestListLlmModels:
         assert entry["cache_read_price"] == info["cache_read_input_token_cost"] * 1_000_000
         assert entry["supports_prompt_caching"] is True
         assert entry["supports_function_calling"] is True
-        # A model without a cache-read price reports null, not a crash.
         no_cache = next(m for m in models if m["cache_read_price"] is None)
         assert no_cache["model"]
 

@@ -20,5 +20,5 @@ class MemberInfo:
 
     id: str
     name: str
-    type: str  # "human" | "agent"
+    type: str
     metadata: dict[str, Any] = field(default_factory=dict)

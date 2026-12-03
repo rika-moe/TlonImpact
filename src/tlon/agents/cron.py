@@ -84,7 +84,6 @@ class CronScheduler:
         self._tasks = []
         logger.info("cron_scheduler_shutdown")
 
-    # ==================== Declared entries (cron.yaml) ====================
 
     def _load_declared(self) -> list[CronEntry]:
         """Parse ``~/.tlon/cron.yaml`` into entries; invalid ones are dropped.
@@ -174,7 +173,6 @@ class CronScheduler:
             cron=cron_expression,
         )
 
-    # ==================== Scheduling ====================
 
     async def _run_entry(self, entry: CronEntry) -> None:
         """Tick one entry per its schedule; a failed tick never kills the loop."""
@@ -191,7 +189,7 @@ class CronScheduler:
         if entry.interval_seconds is not None:
             return entry.interval_seconds
         now = datetime.now().astimezone()
-        assert entry.cron is not None  # guaranteed by entry validation
+        assert entry.cron is not None
         nxt = croniter(entry.cron, now).get_next(datetime)
         return max(0.0, (nxt - now).total_seconds())
 

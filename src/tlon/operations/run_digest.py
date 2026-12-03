@@ -3,11 +3,6 @@
 import json
 from typing import Any
 
-#: Truncation budget. The digest must stay small enough to drop into the
-#: conversation context without blowing it up: the trigger is clipped to
-#: 300 chars, each LLM reply to 600, at most 12 replies are shown, and the
-#: whole rendering is hard-capped at 12 000 chars (a marked tail
-#: truncation, so a corrupt or adversarial log can never overflow it).
 _TRIGGER_MAX = 300
 _RESPONSE_MAX = 600
 _RESPONSES_LIMIT = 12

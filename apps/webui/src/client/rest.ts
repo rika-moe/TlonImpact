@@ -1,12 +1,4 @@
 import type { AgentState } from "../lib/agentState";
-/**
- * REST client for the Tlon server (browser version).
- *
- * All requests use same-origin relative paths: in production the app is
- * statically hosted by the server itself (`/ui/`), in dev the vite proxy
- * forwards the API paths to 127.0.0.1:8080.
- */
-
 import type { MetricsSnapshot } from "../lib/snapshot";
 import type { MailItem, MailPage, MailReadResult, ParticipantInfo } from "../types";
 
@@ -20,7 +12,6 @@ export class RestError extends Error {
   }
 }
 
-/** Browser same-origin boundary; this public marker is not a credential. */
 export const WEBUI_HEADERS = { "X-Tlon-WebUI": "1" };
 
 export type WebuiIdentity = { username: string | null; address: string | null };
@@ -38,7 +29,6 @@ export interface AgentConfig {
   llm: { model_name: string };
 }
 
-/** A mail send request (see `sendMail`). */
 export interface MailReceipt {
   mail_id: string;
   request_id: string;
@@ -57,7 +47,6 @@ export interface SendMailMessage {
   thread_id?: string;
 }
 
-/** POST /messages rejection: carries the server's semantic reason code. */
 export class MailSendError extends Error {
   constructor(
     message: string,
@@ -70,18 +59,14 @@ export class MailSendError extends Error {
   }
 }
 
-/** Query filters for the logs endpoints (all optional, combined). */
 export interface LogQuery {
-  /** Minimum level (debug/info/warning/error/critical). */
   level?: string;
   agent_id?: string;
   trace_id?: string;
-  /** ISO timestamp; only entries logged before it. */
   before?: string;
   limit?: number;
 }
 
-/** A structured log entry as written by the server's JSONL logger. */
 export type LogEntry = Record<string, unknown>;
 
 export interface LogList {
@@ -89,13 +74,6 @@ export interface LogList {
   count: number;
 }
 
-/**
- * Member list entry (GET /agents). Lineage fields (ADR 0006):
- * `spawned_by` is the spawning member's id (null = root member),
- * `spawn_depth` the generation (0 = root). Type alias (not interface)
- * so it stays assignable to Record<string, unknown> for existing
- * consumers.
- */
 export type AgentSummary = {
   id: string;
   name: string;
@@ -111,11 +89,6 @@ export type AgentSummary = {
   spawn_depth: number;
 };
 
-/**
- * Member detail (GET /agents/{id}): fresher state plus the config slice
- * the endpoint exposes. The detail payload carries no lineage fields —
- * combine with the AgentSummary row for spawned_by / spawn_depth.
- */
 export type AgentDetail = {
   id: string;
   name: string;
@@ -137,18 +110,12 @@ export type AgentSchedulingResponse = {
   stop_pending: boolean;
 };
 
-/** A declared parameter of a prototype (from prototype.tlon). */
 export type PrototypeParameter = {
   name: string;
   type: string;
   required: boolean;
 };
 
-/**
- * Prototype list entry (GET /admin/prototypes[/staging]).
- * Type alias (not interface) so it stays assignable to
- * Record<string, unknown> for existing consumers.
- */
 export type PrototypeSummary = {
   name: string;
   display_name: string;
@@ -158,23 +125,15 @@ export type PrototypeSummary = {
   parameters: PrototypeParameter[];
 };
 
-/** Prototype detail: list metadata + full behavior.tlon source. */
 export type PrototypeDetail = PrototypeSummary & {
   behavior: string;
   modules: Record<string, string>;
   lineage: { name: string; generation: number; proposal_note: string | null; diff_from_parent: string | null; broken: boolean }[];
-  /** Derived from the spec's :execution section; null when undeclared or unparseable. */
   execution_level: string | null;
-  /** Server-derived review red flags (e.g. staging + L2 declaration). */
   red_flags: string[];
-  /** 演武场（staging 详情才有）：最新 run 摘要 + 报告红旗；无报告为 null。 */
   arena?: ArenaLatest | null;
 };
 
-/**
- * Arena run record (ArenaRun.to_dict(), docs/design/arena.md). Terminal
- * statuses: done / timed_out / failed.
- */
 export type ArenaRun = {
   run_id: string;
   prototype: string;
@@ -194,26 +153,22 @@ export type ArenaRun = {
   report_error: string | null;
 };
 
-/** One automatic red flag from the arena report (report.json). */
 export type ArenaRedFlag = {
   kind: string;
   detail: string;
   evidence: string;
 };
 
-/** Staging detail's arena field: latest archived run + its red flags. */
 export type ArenaLatest = {
   latest_run: ArenaRun | null;
   red_flags: ArenaRedFlag[];
 };
 
-/** GET .../arena-runs/{run_id}/report response: report.json + ARENA.md text. */
 export type ArenaRunReport = {
   report: Record<string, unknown>;
   arena_md: string;
 };
 
-/** Handwritten prototype creation body (POST /admin/prototypes). */
 export type PrototypeCreate = {
   behavior: string;
   modules?: Record<string, string>;
@@ -221,7 +176,6 @@ export type PrototypeCreate = {
   description?: string;
 };
 
-/** Prototype edit body (PATCH); only changed fields are sent. */
 export type PrototypePatch = {
   modules?: Record<string, string>;
   display_name?: string;
@@ -229,10 +183,6 @@ export type PrototypePatch = {
   behavior?: string;
 };
 
-/**
- * LLM registry entry (GET /admin/llm/models, ADR 0016 §4). Prices are
- * USD per million tokens; fields the registry does not carry are null.
- */
 export type LlmModelInfo = {
   model: string;
   provider: string;
@@ -263,10 +213,6 @@ export type ModelSetupRequest = {
   agent_ids: string[];
 };
 
-/**
- * Prototype write rejection (POST/PATCH): like RestError but also carries
- * the server's semantic reason code (e.g. "invalid_prototype" on 400).
- */
 export class PrototypeError extends Error {
   constructor(
     message: string,
@@ -278,17 +224,11 @@ export class PrototypeError extends Error {
   }
 }
 
-/** GET /health response (see handle_health in src/tlon/app/server/api/rest.py). */
 export interface ServerHealth {
   status: string;
   version: string;
 }
 
-/**
- * Active client session entry (GET /sessions, see handle_list_sessions
- * in src/tlon/app/server/api/rest.py). Note: the id field is `id`, not
- * `session_id` (that name is only used by POST/PATCH /sessions).
- */
 export type SessionInfo = {
   id: string;
   client_type: string;
@@ -420,7 +360,6 @@ export class RestClient {
     return this.get("/config");
   }
 
-  /** Active client sessions (GET /sessions): which clients are connected. */
   async listSessions(): Promise<SessionList> {
     const data = await this.get<SessionList>("/sessions");
     return { sessions: data.sessions ?? [], count: data.count ?? 0 };
@@ -449,7 +388,6 @@ export class RestClient {
     return data.agents ?? [];
   }
 
-  /** The member's own mail (inbox + sent merged, chronological). */
   async getInbox(limit = 100): Promise<MailItem[]> {
     const data = await this.get<{ mails?: MailItem[] }>(
       `/inbox?limit=${limit}`,
@@ -474,7 +412,6 @@ export class RestClient {
     return this.get(`/members/${encodeURIComponent(memberId)}/mail?${query.toString()}`);
   }
 
-  /** Explicitly change only this human's received copies; viewing never marks read. */
   async setMailRead(
     read: boolean,
     target: { mail_id?: string; thread_id?: string },
@@ -482,12 +419,6 @@ export class RestClient {
     return this.send("POST", "/inbox/read", { read, ...target });
   }
 
-  /**
-   * Any member's mailbox, read-only observer view
-   * (GET /members/{member_id}/mail). Same merge semantics as getInbox,
-   * but the payloads carry no `read` flag. Rejects with a RestError
-   * (status 404) when the member does not exist.
-   */
   async getMemberMail(memberId: string, limit = 100): Promise<MailItem[]> {
     const data = await this.get<{ mails?: MailItem[] }>(
       `/members/${encodeURIComponent(memberId)}/mail?limit=${limit}`,
@@ -495,12 +426,6 @@ export class RestClient {
     return data.mails ?? [];
   }
 
-  /**
-   * Send a mail as the instance member (POST /messages). Recipients in
-   * `to`/`cc` may be display names, member ids or full addresses — the
-   * server resolves them. Resolves with the new mail id; rejects with a
-   * MailSendError carrying the server's semantic reason on 4xx.
-   */
   async sendMail(msg: SendMailMessage): Promise<MailReceipt> {
     const requestId = msg.request_id ?? crypto.randomUUID();
     let response: Response;
@@ -540,18 +465,11 @@ export class RestClient {
     return data as MailReceipt;
   }
 
-  /** The member address book (agents + online humans). */
   async listParticipants(): Promise<ParticipantInfo[]> {
     const data = await this.get<{ participants?: ParticipantInfo[] }>("/participants");
     return data.participants ?? [];
   }
 
-  // ---- Admin (wizard removal): agent CRUD + prototype approval ----
-
-  /**
-   * Like send(), but rejects with a PrototypeError carrying the server's
-   * semantic reason code (prototype writes report 400 invalid_prototype).
-   */
   private async prototypeSend<T>(
     method: "POST" | "PATCH",
     path: string,
@@ -583,7 +501,6 @@ export class RestClient {
     return data;
   }
 
-  /** Trusted prototypes a member can be created from (behavior genome). */
   async listPrototypes(): Promise<PrototypeSummary[]> {
     const data = await this.get<{ prototypes?: PrototypeSummary[] }>(
       "/admin/prototypes",
@@ -591,7 +508,6 @@ export class RestClient {
     return data.prototypes ?? [];
   }
 
-  /** LLM-authored prototypes awaiting human approval. */
   async listStaging(): Promise<PrototypeSummary[]> {
     const data = await this.get<{ prototypes?: PrototypeSummary[] }>(
       "/admin/prototypes/staging",
@@ -599,7 +515,6 @@ export class RestClient {
     return data.prototypes ?? [];
   }
 
-  /** Trusted prototype detail: metadata + full behavior.tlon source. */
   async getPrototype(name: string): Promise<PrototypeDetail> {
     const data = await this.get<{ prototype: PrototypeDetail }>(
       `/admin/prototypes/${encodeURIComponent(name)}`,
@@ -607,7 +522,6 @@ export class RestClient {
     return data.prototype;
   }
 
-  /** Staging prototype detail, same shape as getPrototype. */
   async getStagingPrototype(name: string): Promise<PrototypeDetail> {
     const data = await this.get<{ prototype: PrototypeDetail }>(
       `/admin/prototypes/staging/${encodeURIComponent(name)}`,
@@ -615,12 +529,10 @@ export class RestClient {
     return data.prototype;
   }
 
-  /** Handwritten creation: lands directly in the trusted library (201). */
   async createPrototype(body: PrototypeCreate): Promise<Record<string, unknown>> {
     return this.prototypeSend("POST", "/admin/prototypes", body);
   }
 
-  /** Edit a trusted prototype's metadata and/or behavior (re-validated). */
   async updatePrototype(
     name: string,
     body: PrototypePatch,
@@ -632,7 +544,6 @@ export class RestClient {
     );
   }
 
-  /** Edit a staging prototype before approval, same semantics. */
   async updateStagingPrototype(
     name: string,
     body: PrototypePatch,
@@ -644,7 +555,6 @@ export class RestClient {
     );
   }
 
-  /** Delete a trusted prototype (staging deletion is reject). */
   async deletePrototype(name: string): Promise<Record<string, unknown>> {
     return this.send("DELETE", `/admin/prototypes/${encodeURIComponent(name)}`);
   }
@@ -657,13 +567,6 @@ export class RestClient {
     return this.send("POST", `/admin/prototypes/staging/${encodeURIComponent(name)}/reject`);
   }
 
-  // ---- Arena (docs/design/arena.md): human-only trigger + polling + report ----
-
-  /**
-   * Trigger an arena run for a staging prototype (202; the run advances in
-   * a background task — poll `getArenaRun` until a terminal status). Body
-   * is all-optional; an empty model falls back to TLON_ARENA_MODEL server-side.
-   */
   async startArenaRun(name: string, opts: { model?: string } = {}): Promise<ArenaRun> {
     const data = await this.send<{ run: ArenaRun }>(
       "POST",
@@ -673,13 +576,11 @@ export class RestClient {
     return data.run;
   }
 
-  /** All arena run records, oldest first (GET /admin/arena-runs). */
   async listArenaRuns(): Promise<ArenaRun[]> {
     const data = await this.get<{ runs?: ArenaRun[] }>("/admin/arena-runs");
     return data.runs ?? [];
   }
 
-  /** One run's live status (GET /admin/arena-runs/{run_id}). */
   async getArenaRun(runId: string): Promise<ArenaRun> {
     const data = await this.get<{ run: ArenaRun }>(
       `/admin/arena-runs/${encodeURIComponent(runId)}`,
@@ -687,23 +588,16 @@ export class RestClient {
     return data.run;
   }
 
-  /** The archived report.json + ARENA.md of one run. */
   async getArenaReport(name: string, runId: string): Promise<ArenaRunReport> {
     return this.get(
       `/admin/prototypes/staging/${encodeURIComponent(name)}/arena-runs/${encodeURIComponent(runId)}/report`,
     );
   }
 
-  /** Full persona file contents and current model for human editing. */
   async getAgentConfig(agentId: string): Promise<AgentConfig> {
     return this.get(`/admin/config/agents/${encodeURIComponent(agentId)}`);
   }
 
-  /** Create a member from a prototype. `persona` is seeded here at creation;
-   * afterwards IDENTITY/SOUL are self-editable via persona-update (ADR 0024);
-   * RULES remains human-maintained —
-   * humans can view and edit all three files through the WebUI / REST API.
-   * `model` is required (ADR 0016): provider/model form, member-level. */
   async createAgent(body: {
     prototype: string;
     name: string;
@@ -714,7 +608,6 @@ export class RestClient {
     return this.send("POST", "/admin/config/agents", body);
   }
 
-  /** Edit a member's persona / LLM model. */
   async updateAgent(
     agentId: string,
     body: {
@@ -725,7 +618,6 @@ export class RestClient {
     return this.send("PATCH", `/admin/config/agents/${encodeURIComponent(agentId)}`, body);
   }
 
-  /** Drain current work and permanently exit, retaining history. */
   async terminateAgent(agentId: string): Promise<AgentSchedulingResponse> {
     return this.send("POST", `/admin/agents/${encodeURIComponent(agentId)}/terminate`);
   }
@@ -742,7 +634,6 @@ export class RestClient {
     return this.send("POST", `/admin/agents/${encodeURIComponent(agentId)}/sleep`, { wake_at: wakeAt });
   }
 
-  /** Administratively remove a member (records + home archive deleted). */
   async deleteAgent(agentId: string): Promise<Record<string, unknown>> {
     return this.send("DELETE", `/admin/config/agents/${encodeURIComponent(agentId)}`);
   }
@@ -755,20 +646,15 @@ export class RestClient {
     return this.send("POST", "/admin/llm/setup", body);
   }
 
-  /** Chat model metadata from the litellm registry (GET /admin/llm/models). */
   async listLlmModels(): Promise<LlmModelInfo[]> {
     const data = await this.get<{ models?: LlmModelInfo[] }>("/admin/llm/models");
     return data.models ?? [];
   }
 
-  /** In-process metrics snapshot (MetricsService.snapshot()). */
   async getMetrics(): Promise<MetricsSnapshot> {
     return this.get("/metrics");
   }
 
-  // ---- Logs (webui-only views; the TUI does not use these) ----
-
-  /** All server logs with combined filters (GET /logs). */
   async getLogs(query: LogQuery = {}): Promise<LogList> {
     const params = new URLSearchParams();
     if (query.level) params.set("level", query.level);
@@ -781,7 +667,6 @@ export class RestClient {
     return { logs: data.logs ?? [], count: data.count ?? 0 };
   }
 
-  /** One agent's log entries (GET /agents/{id}/logs). */
   async getAgentLogs(
     agentId: string,
     query: Pick<LogQuery, "before" | "limit"> = {},

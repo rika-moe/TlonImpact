@@ -50,11 +50,6 @@ from .sessions import SessionHandlers
 
 logger = get_logger("tlon_server.api.rest")
 
-# WebUI static hosting: built assets of apps/webui (npm run build).
-# Installed layout: bundled as package data at tlon_server/webui_dist/
-# (scripts/build_package.sh / verify_package.sh sync it in before uv build).
-# Dev layout: apps/webui/dist in the repo checkout
-# (src/tlon_server/api/rest/app.py -> parents[4]).
 _PACKAGED_DIST = Path(__file__).resolve().parents[2] / "webui_dist"
 _REPO_DIST = Path(__file__).resolve().parents[4] / "apps" / "webui" / "dist"
 WEBUI_DIST_DIR = _PACKAGED_DIST if (_PACKAGED_DIST / "index.html").is_file() else _REPO_DIST
@@ -151,9 +146,6 @@ class RESTAPIHandler(
         self.identity = identity
         self.github_ingress = events is not None and events.github_enabled
         self.github_webhook_secret = github_webhook_secret
-        # Active SSE streams: session_id -> frame queue (None sentinel ends
-        # the stream; see handle_events / handle_delete_session /
-        # close_sse_streams)
         self._sse_queues: dict[str, asyncio.Queue[str | None]] = {}
 
     def create_app(self) -> web.Application:
@@ -165,7 +157,6 @@ class RESTAPIHandler(
         app = web.Application(middlewares=[self._browser_boundary_middleware])
         app.on_response_prepare.append(protect_response)
 
-        # Add API routes first
         app.router.add_get("/health", self.handle_health)
         if self.gitea:
             app.router.add_get("/admin/gitea", self.handle_gitea_status)
@@ -183,7 +174,6 @@ class RESTAPIHandler(
         app.router.add_post("/messages", self.handle_send_message)
         app.router.add_get("/agents", self.handle_list_agents)
         app.router.add_get("/agents/{agent_id}", self.handle_get_agent)
-        # Sleeping members wake only at their deadline; dead members cannot restart.
         app.router.add_get("/sessions", self.handle_list_sessions)
         app.router.add_post("/sessions", self.handle_create_session)
         app.router.add_patch("/sessions/{session_id}", self.handle_update_session)
@@ -191,7 +181,6 @@ class RESTAPIHandler(
         app.router.add_get("/events", self.handle_events)
         app.router.add_get("/participants", self.handle_list_participants)
 
-        # Admin routes for hot-reload (only if the configs facade is wired)
         if self.configs:
             app.router.add_get("/admin/config/agents", self.handle_list_agent_configs)
             app.router.add_post(
@@ -199,8 +188,6 @@ class RESTAPIHandler(
                 self.handle_reload_agent,
             )
 
-        # Admin routes for agent CRUD + prototype approval (wizard removal,
-        # A2): creation/editing/removal of members and staging approval.
         app.router.add_post("/admin/agents/{agent_id}/wake", self.handle_wake_agent)
         app.router.add_post("/admin/agents/{agent_id}/wait", self.handle_wait_agent)
         app.router.add_post("/admin/agents/{agent_id}/sleep", self.handle_sleep_agent)
@@ -209,7 +196,6 @@ class RESTAPIHandler(
         app.router.add_get("/admin/config/agents/{agent_id}", self.handle_get_agent_config)
         app.router.add_patch("/admin/config/agents/{agent_id}", self.handle_update_agent)
         app.router.add_delete("/admin/config/agents/{agent_id}", self.handle_delete_agent)
-        # Admin LLM registry (ADR 0016 §4): model metadata for the WebUI dropdown
         app.router.add_get("/admin/llm/models", self.handle_list_llm_models)
         app.router.add_get("/admin/llm/setup", self.handle_model_setup_status)
         app.router.add_post("/admin/llm/setup", self.handle_model_setup)
@@ -229,9 +215,6 @@ class RESTAPIHandler(
         app.router.add_patch("/admin/prototypes/{name}", self.handle_update_prototype)
         app.router.add_delete("/admin/prototypes/{name}", self.handle_delete_prototype)
 
-        # Admin arena routes (docs/design/arena.md): human-only trigger +
-        # status polling + archived report. Registered unconditionally like
-        # the prototype routes; handlers 503 when the facade is not wired.
         app.router.add_post(
             "/admin/prototypes/staging/{name}/arena-runs", self.handle_start_arena_run
         )
@@ -242,37 +225,24 @@ class RESTAPIHandler(
             self.handle_get_arena_report,
         )
 
-        # Trace routes (only if the observability facade is wired)
         if self.observability:
             app.router.add_get("/traces", self.handle_list_traces)
             app.router.add_get("/traces/{trace_id}", self.handle_get_trace)
 
-        # Metrics route (503 when the metrics service is unavailable)
         app.router.add_get("/metrics", self.handle_metrics)
 
-        # GitHub webhook ingress (docs/design/mail.md 「外部来信与信任面」):
-        # registered only when the
-        # runtime ingress is enabled (adapter configured) and the webhook
-        # secret is set — an unconfigured server exposes no endpoint at all.
         if self.github_ingress and self.github_webhook_secret:
             app.router.add_post("/webhooks/github", self.handle_github_webhook)
 
-        # Agent logs route
         app.router.add_get("/agents/{agent_id}/logs", self.handle_get_agent_logs)
-        # Global logs route (trace -> logs stitching)
         app.router.add_get("/logs", self.handle_list_logs)
 
-        # Test endpoints (only in debug mode — never enable in production)
         if self.debug:
             app.router.add_get("/test/ping", self.handle_test_ping)
             app.router.add_post("/test/echo", self.handle_test_echo)
 
-        # WebUI static hosting (apps/webui/dist). Conditional registration:
-        # a missing build means no route, same policy as admin/traces routes.
         if (WEBUI_DIST_DIR / "index.html").is_file():
             app.router.add_get("/ui", self.handle_webui_redirect)
-            # aiohttp's add_static does not serve index.html for the prefix
-            # root itself (directory requests are 403) — register it first.
             app.router.add_get("/ui/", self.handle_webui_index)
             app.router.add_static("/ui/", WEBUI_DIST_DIR, name="webui")
 
@@ -402,7 +372,6 @@ class RESTAPIHandler(
         Returns:
             Server configuration (sanitized)
         """
-        # Return non-sensitive configuration
         config = {
             "server": {
                 "host": self.client_gateway.host,
@@ -588,10 +557,6 @@ class RESTServer:
 
         logger.info("rest_api_server_stop")
 
-        # End active SSE streams first: their handlers run until the
-        # client disconnects, and runner.cleanup() would otherwise block
-        # for the full shutdown_timeout waiting on these in-flight
-        # requests before force-closing them.
         self._handler.close_sse_streams()
 
         if self._runner:

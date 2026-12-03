@@ -5,7 +5,6 @@ import "../styles/settings.css";
 import { GiteaProjects } from "../components/GiteaProjects";
 import { ModelSettings } from "../components/ModelSetup";
 
-/** Flatten nested config objects into dotted key/value display rows. */
 function flatten(obj: Record<string, unknown>, prefix = ""): Array<[string, string]> {
   const rows: Array<[string, string]> = [];
   for (const key of Object.keys(obj).sort()) {
@@ -26,10 +25,6 @@ function formatAgentConfig(agent: Record<string, unknown>): string {
   return parts.join(" · ");
 }
 
-/** Server/member summaries plus the explicitly enabled portable model form.
- * Model choices remain member-level; only provider credentials are shared.
- * SSE config.updated reloads the read-only summaries.
- */
 export function SettingsView({ rest, sse }: ViewProps): ReactElement {
   const [config, setConfig] = useState<Record<string, unknown> | null>(null);
   const [agentConfigs, setAgentConfigs] = useState<Record<string, unknown>[]>([]);
@@ -50,8 +45,6 @@ export function SettingsView({ rest, sse }: ViewProps): ReactElement {
     void loadConfig();
   }, [loadConfig]);
 
-  // A member config change anywhere (WebUI, TUI, agent tool) reloads the
-  // read-only config sections.
   useEffect(() => {
     const onEvent = (ev: ServerEvent): void => {
       if (ev.eventType === "config.updated") void loadConfig();

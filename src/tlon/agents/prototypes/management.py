@@ -166,7 +166,6 @@ def update_prototype(
         if display_name is not None:
             _validate_display_name(display_name)
 
-        # Resolve everything that can fail before anything touches disk.
         parent_generation: int | None = None
         if parent is not None:
             parent_generation = _resolve_parent_generation(parent, p)

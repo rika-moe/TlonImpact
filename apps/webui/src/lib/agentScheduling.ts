@@ -29,7 +29,6 @@ export function schedulingActions(state: AgentState): { action: SchedulingAction
   }
 }
 
-/** Browser-local input is converted to an unambiguous UTC deadline. */
 export function sleepDeadline(mode: "duration" | "time", value: string, now = Date.now()): string {
   const deadline = mode === "duration" ? now + Number(value) * 60_000 : new Date(value).getTime();
   if (!value.trim() || !Number.isFinite(deadline) || deadline <= now) {

@@ -93,7 +93,6 @@ class TestHandleInbox:
 
         body = json.loads(response.text)
         assert body["count"] == 2
-        # The most recent mails are kept
         assert [m["content"] for m in body["mails"]] == ["letter 3", "letter 4"]
 
     async def test_client_cannot_override_instance_identity(self, handler: RESTAPIHandler):
@@ -120,8 +119,8 @@ class TestHandleInbox:
 
         body = json.loads(response.text)
         read_by_id = {m["id"]: m["read"] for m in body["mails"]}
-        assert read_by_id[seeded[0].id] is True  # marked read
-        assert read_by_id[seeded[1].id] is False  # still unread
+        assert read_by_id[seeded[0].id] is True
+        assert read_by_id[seeded[1].id] is False
 
     async def test_sent_mail_is_read(self, paths: TlonPaths, handler: RESTAPIHandler):
         """The sender's own copy is always read."""

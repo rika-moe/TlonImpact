@@ -144,7 +144,7 @@ class TestDeclaredEntries:
         bus.subscribe(EventType.MAIL_NEW, lambda e: sent.append(e))
 
         await scheduler.initialize()
-        await _wait_for(lambda: len(sent) >= 2)  # fires repeatedly, not once
+        await _wait_for(lambda: len(sent) >= 2)
 
         mail: Mail = sent[0].payload
         assert sent[0].source == POSTMASTER_ADDRESS
@@ -318,7 +318,7 @@ class TestRunLoop:
         await scheduler.initialize()
         await _wait_for(lambda: len(sent) == 1)
 
-        assert calls >= 2  # the loop survived the first tick's failure
+        assert calls >= 2
         await scheduler.shutdown()
 
     async def test_broken_entry_does_not_starve_other_entry(

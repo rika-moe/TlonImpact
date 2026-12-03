@@ -170,7 +170,6 @@ async def test_scoped_ports_and_host_identity_are_isolated() -> None:
         execution = scoped(member)
         adapter = DSLAdapter(execution)
         assert not adapter.builtins()["read-owner"].pure
-        # Even an expression environment with forged identity is irrelevant.
         result = await Evaluator(adapter.builtins(), 100, 100).eval_async(
             loads("(read-owner {})"), {"member_id": "mallory", "run_id": "bad"}, 0, adapter.handle
         )

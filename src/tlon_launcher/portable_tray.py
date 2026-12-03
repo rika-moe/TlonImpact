@@ -14,8 +14,6 @@ import win32gui as _win32gui
 
 assert sys.platform == "win32"
 
-# Generated pywin32 GUI stubs misdeclare mutable WNDCLASS fields and
-# tuple-based Shell_NotifyIcon/AppendMenu signatures. Keep that boundary here.
 gui = cast(Any, _win32gui)
 
 if TYPE_CHECKING:
@@ -66,7 +64,6 @@ class Tray:
             atom, "Tlon", 0, 0, 0, 0, 0, 0, 0, window_class.hInstance, None
         )
         gui.Shell_NotifyIcon(gui.NIM_ADD, self._icon_data("Tlon 正在启动…"))
-        # A balloon is nonmodal; the menu remains available during initialization.
         gui.Shell_NotifyIcon(
             gui.NIM_MODIFY,
             (

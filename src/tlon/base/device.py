@@ -42,7 +42,6 @@ if TYPE_CHECKING:
 
 logger = get_logger(__name__)
 
-# Type alias for event handlers
 EventHandler = Callable[[Event], None] | Callable[[Event], Coroutine[Any, Any, None]]
 
 
@@ -81,7 +80,6 @@ class Device:
         self._name = name or self.__class__.__name__
         self._event_bus = event_bus
         self._subscriptions: dict[str, str] = {}
-        # Maps internal ID -> EventBus subscription ID
 
     @property
     def name(self) -> str:
@@ -93,7 +91,6 @@ class Device:
         """Get the EventBus instance."""
         return self._event_bus
 
-    # ========== Subscription Management ==========
 
     def subscribe(
         self,
@@ -144,7 +141,6 @@ class Device:
         for internal_id in list(self._subscriptions.keys()):
             self.unsubscribe(internal_id)
 
-    # ========== Event Publishing ==========
 
     async def publish(self, event: Event) -> None:
         """Publish an event to the EventBus.

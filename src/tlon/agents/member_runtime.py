@@ -79,11 +79,11 @@ logger = get_logger(__name__)
 class MemberState(Enum):
     """Internal lifecycle diagnostics, separate from public scheduling states."""
 
-    INITIALIZING = "initializing"  # Starting up
-    ACTIVE = "active"  # Running and processing messages
-    THINKING = "thinking"  # Currently processing a message
-    ERROR = "error"  # Encountered an error
-    SHUTDOWN = "shutdown"  # Stopped
+    INITIALIZING = "initializing"
+    ACTIVE = "active"
+    THINKING = "thinking"
+    ERROR = "error"
+    SHUTDOWN = "shutdown"
 
 
 @dataclass
@@ -98,15 +98,6 @@ class MemberServices:
     write_gate: MemberWriteGate
     per_tool_timeout: float = 30.0
     registry: "AgentRegistry | None" = None
-    # The member's execution device (docs/design/execution-device.md):
-    # assembly owns it and
-    # shutdown closes it — a wake re-assembly must not leak the previous
-    # client's connection pool. Typed as the ExecutionDevice interface
-    # (issue #21): assembly injects the AuditedExecutionDevice-wrapped
-    # DockerRuntime; close() passes through to the Docker client. None
-    # for members declaring docker.level=L0 (无执行装置, issue #26),
-    # when the daemon was unreachable at assembly time, and for
-    # service bundles built without assembly (Adam, tests).
     docker_runtime: "ExecutionDevice | None" = None
     operations: tuple[Operation, ...] = ()
     shell_service: MemberShellService | None = None
@@ -235,15 +226,11 @@ class MemberRuntime(Member):
                 services.tool_executor.register_tool(
                     OperationTool(operation_executor, operation.name)
                 )
-        # Handler idle bookkeeping (registry drain): initialize time
-        # and the last executed handler action, both monotonic.
         self._initialized_at: float | None = None
         self._last_action_at: float | None = None
         self._active_actions = 0
         self._logger = logger.bind(agent_id=member_id)
         self._state: MemberState | None = None
-        # The one background mail-rescan task (ADR 0028 决策 4: boot scan +
-        # the slow periodic sweep share it).
         self._rescan_task: asyncio.Task[None] | None = None
         self._queue: asyncio.Queue[Event] = asyncio.Queue()
         self._queued_mail: set[str] = set()
@@ -269,7 +256,6 @@ class MemberRuntime(Member):
             )
         )
 
-    # ── Identity / derived values ──
 
     @property
     def member_id(self) -> str:
@@ -305,7 +291,6 @@ class MemberRuntime(Member):
         elapsed = time.monotonic() - since
         return elapsed
 
-    # ── Lifecycle ──
 
     async def initialize(self) -> None:
         """Load services, recover module entries, and start the program worker."""
@@ -355,11 +340,6 @@ class MemberRuntime(Member):
             if self._services is not None:
                 if self._services.shell_service is not None:
                     await self._services.shell_service.shutdown()
-                # Shell tasks first (a background command may still be using
-                # the runtime), then the Docker client — its connection
-                # pool must not leak across sleep→wake re-assembly
-                # (docs/design/execution-device.md). A close failure is
-                # logged, never blocking.
                 docker_runtime = self._services.docker_runtime
                 if docker_runtime is not None:
                     try:
@@ -376,7 +356,6 @@ class MemberRuntime(Member):
             self._initialized_at = None
             logger.info("member_runtime_shutdown", member_id=self._member_id)
 
-    # ── Event dispatch ──
 
     async def _on_event(self, event: Event) -> None:
         if self._behavior_error is not None or not self._can_schedule():
@@ -413,9 +392,6 @@ class MemberRuntime(Member):
                 self._logger.error("entry_scheduling_recovery_failed", error=str(error))
                 await asyncio.sleep(1)
                 continue
-            # An unfinished handler owns the serial member until it completes.
-            # Interleaving newer state writes would let an old continuation
-            # overwrite a newer subscriber or submission on retry.
             if await asyncio.to_thread(self._program_store.pending):
                 await self._restore_programs()
                 if await asyncio.to_thread(self._program_store.pending):
@@ -479,7 +455,6 @@ class MemberRuntime(Member):
         run = await asyncio.to_thread(self._program_store.get_run, f"{mail_id}:{handler_name}")
         return run is not None and (run.completed or run.error is not None)
 
-    # ── Handler execution ──
 
     async def _run_handler(
         self,
@@ -674,8 +649,6 @@ class MemberRuntime(Member):
         if self._registry is None:
             raise EvalError("entry scheduling requires a member registry")
         request = loads(record.scheduling_edn)
-        # The registry durably owns the intention before the program marks
-        # delivery complete. Repeating this stable run identity is idempotent.
         await self._registry.apply_program_scheduling(self._member_id, record.run_id, request)
         await asyncio.to_thread(self._program_store.mark_scheduling_applied, record.run_id)
 
@@ -836,8 +809,6 @@ class MemberRuntime(Member):
             )
         except (EvalError, ValueError) as error:
             if isinstance(error, UnknownOutcomeError) and not blocks_recovery(error):
-                # Idempotent mail delivery can still reconcile its original key.
-                # It remains pending rather than claiming permanent failure.
                 raise
             await asyncio.to_thread(
                 self._program_store.fail,
@@ -857,7 +828,6 @@ class MemberRuntime(Member):
     def _record_activity(self) -> None:
         self._last_action_at = time.monotonic()
 
-    # ── Unified action executor ──
 
     async def _request_member_lifecycle(
         self, action: str, agent_id: str, reason: str, context: CallContext
@@ -899,7 +869,6 @@ class MemberRuntime(Member):
             )
         )
 
-    # ── Internal inbox scheduling cursor ──
 
     async def _mark_read(self, mail: Mail | None) -> None:
         """Mark a processed mail read; failures are logged only."""

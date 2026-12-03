@@ -1,4 +1,3 @@
-/** Scheduling states are independent of runtime residency and I/O phases. */
 export type AgentState = "active" | "waiting" | "sleeping" | "dead";
 export type StateTone = "cyan" | "dim" | "magenta" | "yellow";
 

@@ -36,7 +36,6 @@ __all__ = [
     "StopRejectedError",
 ]
 
-# Persona 字段 → 成员配置目录下的文件名（统一成员模型，ADR 0006）
 _PERSONA_FILES = (
     ("identity", "IDENTITY.md"),
     ("profile", "SOUL.md"),
@@ -72,7 +71,6 @@ class MembersFacade:
         self._registry = agent_registry
         self._paths = tlon_paths
 
-    # ---------- 状态查询 ----------
 
     async def get_all_agent_status(self) -> list[dict[str, Any]]:
         """Status snapshot of every registered agent."""
@@ -95,7 +93,6 @@ class MembersFacade:
         """Ids of all registered agents."""
         return self._registry.get_all_ids()
 
-    # ---------- 成员目录读模型 ----------
 
     def list_agent_members(self) -> list[MemberInfo]:
         """All agent members as read-model DTOs (address book)."""
@@ -113,7 +110,6 @@ class MembersFacade:
             return None
         return MemberInfo(id=agent_id, name=config.name, type="agent", metadata={})
 
-    # ---------- 生命周期 ----------
 
     async def adopt(self, agent_id: str) -> str:
         """Hot-adopt a member whose config appeared on disk.
@@ -151,7 +147,6 @@ class MembersFacade:
         """
         return await self._registry.remove_member(agent_id, removed_by=removed_by)
 
-    # ---------- 创建 ----------
 
     def create(
         self,

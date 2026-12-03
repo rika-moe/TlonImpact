@@ -17,8 +17,6 @@ def _dream_args(**overrides: Any) -> argparse.Namespace:
 
 class TestRunDream:
     def _patch_run_server(self, monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
-        # run_dream imports run_server lazily inside the function body,
-        # so the patch target is the source module, not the launcher module.
         run_server = AsyncMock(return_value=0)
         monkeypatch.setattr("tlon_server.serverapp.run_server", run_server)
         return run_server

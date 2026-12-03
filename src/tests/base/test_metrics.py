@@ -37,8 +37,6 @@ def metric_setup(monkeypatch: pytest.MonkeyPatch) -> tuple[InMemoryMetricReader,
     """Install an isolated MeterProvider and build a MetricsService on it."""
     reader = InMemoryMetricReader()
     provider = MeterProvider(metric_readers=[reader])
-    # Bypass OTel's one-time set_meter_provider guard (same pattern as
-    # the tracing tests with trace._TRACER_PROVIDER)
     monkeypatch.setattr(metrics_internal, "_METER_PROVIDER", provider)
     service = MetricsService(event_bus=EventBus(), reader=reader)
     return reader, service
@@ -60,7 +58,6 @@ def _point(snapshot: dict[str, Any], name: str, **attrs: str) -> dict[str, Any] 
     return None
 
 
-# ── init / shutdown ──
 
 
 def test_init_metrics_idempotent(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -76,13 +73,10 @@ def test_init_metrics_idempotent(monkeypatch: pytest.MonkeyPatch) -> None:
         assert metrics_module.get_metric_reader() is reader
     finally:
         metrics_module.shutdown_metrics()
-        # shutdown_metrics resets the flags but the OTel global provider
-        # stays; restore isolation for other tests
         monkeypatch.setattr(metrics_module, "_initialized", False)
         monkeypatch.setattr(metrics_module, "_reader", None)
 
 
-# ── Event -> metric mapping ──
 
 
 async def test_mail_new_counts_sent_without_obsolete_bounce_metric(
@@ -201,7 +195,6 @@ async def test_llm_response_adds_token_counters(
     assert _point(snapshot, "tlon.llm.prompt_tokens", **attrs)["value"] == 1500
     assert _point(snapshot, "tlon.llm.completion_tokens", **attrs)["value"] == 400
     assert _point(snapshot, "tlon.llm.cached_tokens", **attrs)["value"] == 800
-    # cache_write_tokens stayed 0 across both calls: the counter stays unrecorded
     assert "tlon.llm.cache_write_tokens" not in snapshot["metrics"]
 
 
@@ -275,7 +268,6 @@ async def test_mail_endorsed_counts_by_endorser(
     assert _point(snapshot, "tlon.mail.endorsements", endorser="unknown")["value"] == 1
 
 
-# ── Cardinality discipline ──
 
 
 async def test_no_high_cardinality_attributes(
@@ -308,7 +300,6 @@ async def test_no_high_cardinality_attributes(
             assert "human:alice" not in point["attributes"].values()
 
 
-# ── Exception isolation ──
 
 
 async def test_handler_failure_does_not_propagate(
@@ -325,7 +316,7 @@ async def test_handler_failure_does_not_propagate(
         payload={"agent_id": "a", "tool_name": "mail-send"},
         source="a",
     )
-    service._on_tool_error(event)  # must not raise
+    service._on_tool_error(event)
 
 
 async def test_malformed_payloads_do_not_raise(
@@ -339,13 +330,11 @@ async def test_malformed_payloads_do_not_raise(
 
     snapshot = service.snapshot()
     assert _point(snapshot, "tlon.agent.started", agent_id="unknown")["value"] == 1
-    # A None payload has no duration_ms: the call counts, the histogram doesn't
     assert _point(snapshot, "tlon.llm.calls", agent_id="unknown")["value"] == 1
     assert "tlon.llm.duration_ms" not in snapshot["metrics"]
     assert _point(snapshot, "tlon.mail.delivered", kind="agent")["value"] == 1
 
 
-# ── Snapshot structure ──
 
 
 async def test_snapshot_structure(
@@ -363,7 +352,7 @@ async def test_snapshot_structure(
     )
 
     snapshot = service.snapshot()
-    json.dumps(snapshot)  # must not raise
+    json.dumps(snapshot)
 
     counter = snapshot["metrics"]["tlon.mail.sent"]
     assert counter["type"] == "counter"
@@ -382,7 +371,6 @@ async def test_snapshot_without_reader_is_empty() -> None:
     assert service.snapshot() == {"metrics": {}}
 
 
-# ── Lifecycle (subscribe / unsubscribe) ──
 
 
 async def test_initialize_subscribes_and_shutdown_unsubscribes(
@@ -414,7 +402,6 @@ async def test_initialize_subscribes_and_shutdown_unsubscribes(
     assert all(not handlers for handlers in bus._subscribers.values())
 
 
-# ── REST endpoint ──
 
 
 async def test_rest_metrics_200(
@@ -452,7 +439,6 @@ async def test_rest_metrics_503_when_unavailable() -> None:
     assert body["status"] == "error"
 
 
-# ── Container resource gauges (pull source, issue #24) ──
 
 _CONTAINER_STATS = {
     "gu-yanxi": {"memory_bytes": 100.0, "memory_limit_bytes": 512.0, "cpu_percent": 25.0},

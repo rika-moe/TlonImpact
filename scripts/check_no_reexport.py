@@ -46,11 +46,9 @@ def check_file(file_path: Path, root_packages: set[str]) -> list[tuple[int, str]
         if not isinstance(node, ast.ImportFrom):
             continue
 
-        # Allow __future__ imports unconditionally
         if node.module == "__future__":
             continue
 
-        # Ban relative imports (from .module import ...)
         if node.level > 0:
             module = "." * node.level + (node.module or "")
             violations.append(
@@ -61,8 +59,6 @@ def check_file(file_path: Path, root_packages: set[str]) -> list[tuple[int, str]
             )
             continue
 
-        # Ban absolute imports from any project root package
-        # (from tlon.xxx / tlosure.xxx import ...)
         if node.module and node.module.split(".")[0] in root_packages:
             violations.append(
                 (

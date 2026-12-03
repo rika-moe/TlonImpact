@@ -53,7 +53,7 @@ def get_prototype_lineage(name: str, tlon_paths: TlonPaths) -> list[dict[str, An
     if proto_dir is None:
         raise PrototypeError(f"no prototype named '{name}'")
 
-    chain: list[dict[str, Any]] = []  # youngest first while walking up
+    chain: list[dict[str, Any]] = []
     visited: set[str] = set()
     current: Path | None = proto_dir
     while current is not None:

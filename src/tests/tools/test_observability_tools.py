@@ -246,17 +246,12 @@ def mailbox(tlon_paths: TlonPaths) -> Mailbox:
 
 
 async def _seed_mailbox(mailbox: Mailbox) -> None:
-    # Thread the agent initiated with Bob; Bob replied 5 minutes later.
     await mailbox.append_sent(_mail("m1", OWN, [BOB], "2026-09-06T10:00:00", thread_id="m1"))
     await mailbox.append_inbox(
         _mail("m2", BOB, [OWN], "2026-09-06T10:05:00", thread_id="m1", in_reply_to="m1")
     )
-    # Bob also initiated a thread of his own.
     await mailbox.append_inbox(_mail("m3", BOB, [OWN], "2026-09-06T11:00:00", thread_id="m3"))
-    # Thread the agent initiated with Carol; never answered.
     await mailbox.append_sent(_mail("m4", OWN, [CAROL], "2026-09-06T12:00:00", thread_id="m4"))
-    # The retired group address (ADR 0024 决策 6): no special-casing — it
-    # counts as an ordinary address that never replies.
     await mailbox.append_sent(
         _mail("m5", OWN, ["all@tlon.internal"], "2026-09-06T13:00:00", thread_id="m5")
     )
@@ -427,7 +422,6 @@ class TestGetSocialHealthTool:
 
     @pytest.mark.asyncio
     async def test_orphan_is_reported(self, tlon_paths: TlonPaths, mailbox: Mailbox):
-        # Old unanswered thread root sent by the agent.
         await mailbox.append_sent(
             _mail("old1", OWN, [BOB], "2026-08-01T10:00:00", thread_id="old1")
         )
@@ -442,7 +436,6 @@ class TestGetSocialHealthTool:
 
     @pytest.mark.asyncio
     async def test_no_orphans(self, tlon_paths: TlonPaths, mailbox: Mailbox):
-        # A fresh thread root is not yet an orphan.
         fresh = datetime.now(UTC).isoformat()
         await mailbox.append_sent(_mail("f1", OWN, [BOB], fresh, thread_id="f1"))
         tool = self._tool(tlon_paths, [AGENT_ID])

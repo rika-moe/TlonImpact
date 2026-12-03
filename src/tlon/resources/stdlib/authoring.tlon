@@ -2,8 +2,6 @@
   (:require [tlon.messages :as messages] [tlon.conversation :as conversation])
   (:export draft))
 
-;; The model reads actual files with ordinary tools. No documentation is injected.
-;; A valid candidate is returned as data; publication remains the caller's choice.
 (defn draft [options]
   (let [limit (get options :max_rounds)
         tools (get options :tools ["file-read" "file-list" "file-search" "program-check"])

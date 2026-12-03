@@ -9,10 +9,10 @@ from typing import Any
 class TaskStatus(StrEnum):
     """Task status enumeration."""
 
-    TODO = "todo"  # 待处理
-    DOING = "doing"  # 进行中
-    PAUSED = "paused"  # 已暂停
-    DONE = "done"  # 已完成
+    TODO = "todo"
+    DOING = "doing"
+    PAUSED = "paused"
+    DONE = "done"
 
 
 @dataclass
@@ -48,14 +48,12 @@ class Task:
     def to_dict(self) -> dict[str, Any]:
         """Convert task to dictionary."""
         data = asdict(self)
-        # Convert enum to string
         data["status"] = self.status.value
         return data
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "Task":
         """Create task from dictionary."""
-        # Convert string to enum
         if "status" in data and isinstance(data["status"], str):
             data["status"] = TaskStatus(data["status"])
         return cls(**data)
@@ -65,7 +63,6 @@ class Task:
         if self.status == TaskStatus.TODO:
             self.started_at = datetime.now(UTC).isoformat()
         elif self.status == TaskStatus.PAUSED:
-            # Resuming from paused
             pass
         self.status = TaskStatus.DOING
         self.paused_at = None

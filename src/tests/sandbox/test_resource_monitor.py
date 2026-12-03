@@ -68,13 +68,11 @@ def _container(name: str, stats: dict[str, Any]) -> MagicMock:
     return container
 
 
-# ── cpu_percent formula ──
 
 
 def test_cpu_percent_standard_formula() -> None:
     """(cpu_delta / system_delta) * online_cpus * 100."""
     stats = _stats(cpu_total=1200, precpu_total=1000, system=5000, presystem=4000, online_cpus=4)
-    # cpu_delta=200, system_delta=1000 → 0.2 * 4 * 100
     assert _cpu_percent(stats) == pytest.approx(80.0)
 
 
@@ -82,7 +80,6 @@ def test_cpu_percent_zero_when_system_delta_non_positive() -> None:
     """First sample / counter boundary: system_delta <= 0 → 0.0 (no div-by-zero)."""
     assert _cpu_percent(_stats(cpu_total=100, system=4000, presystem=4000)) == 0.0
     assert _cpu_percent(_stats(cpu_total=100, system=3000, presystem=4000)) == 0.0
-    # Missing stats entirely (empty payload) also degrades to 0.0
     assert _cpu_percent({}) == 0.0
 
 
@@ -96,7 +93,6 @@ def test_cpu_percent_online_cpus_falls_back_to_percpu_len() -> None:
         online_cpus=None,
         percpu=[50, 50],
     )
-    # cpu_delta=100, system_delta=1000 → 0.1 * 2 * 100
     assert _cpu_percent(stats) == pytest.approx(20.0)
 
 
@@ -106,7 +102,6 @@ def test_cpu_percent_no_cpu_count_defaults_to_one() -> None:
     assert _cpu_percent(stats) == pytest.approx(50.0)
 
 
-# ── ContainerUsage extraction ──
 
 
 def test_container_usage_strips_agent_id_and_reads_memory() -> None:
@@ -150,7 +145,6 @@ async def test_collect_aggregates_concurrent_exec_units_of_one_agent() -> None:
     assert usage["a"].memory_limit_bytes == 1024
 
 
-# ── Collect cycle ──
 
 
 async def test_collect_lists_agent_containers_and_aggregates() -> None:
@@ -195,7 +189,6 @@ def test_stats_snapshot_shape() -> None:
     }
 
 
-# ── Lifecycle / fail-soft ──
 
 
 async def test_initialize_failsoft_when_daemon_unreachable(
@@ -238,7 +231,6 @@ async def test_shutdown_cancels_loop_and_closes_client(
     assert monitor._task is None
 
 
-# ── Warning-only budget ──
 
 
 async def test_budget_exceeded_warns() -> None:
@@ -249,7 +241,7 @@ async def test_budget_exceeded_warns() -> None:
             _container("tlon-agent-b", _stats(mem_usage=700 * 1024)),
         ]
     )
-    monitor = ContainerResourceMonitor(memory_budget="1m")  # 1 MiB
+    monitor = ContainerResourceMonitor(memory_budget="1m")
     monitor._client = client
 
     with capture_logs() as logs:

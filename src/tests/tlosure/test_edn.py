@@ -39,14 +39,11 @@ class TestLiterals:
         assert loads("2e+4") == 20000.0
 
     def test_bare_sign_is_a_symbol(self):
-        # A sign not followed by a digit is a symbol, not a number.
         assert loads("+") == Symbol("+")
         assert isinstance(loads("+"), Symbol)
         assert loads("-") == Symbol("-")
 
     def test_trailing_dot_is_not_a_float(self):
-        # "1." — a dot must be followed by a digit, so parsing stops at
-        # the integer and the dot is reported as trailing content.
         with pytest.raises(EDNParseError, match="unexpected trailing content"):
             loads("1.")
 
@@ -64,7 +61,7 @@ class TestLiterals:
         value = loads(":foo-bar")
         assert isinstance(value, Keyword)
         assert type(value) is Keyword
-        assert value == "foo-bar"  # stored without the leading colon
+        assert value == "foo-bar"
         assert str(value) == "foo-bar"
 
     def test_symbol(self):
@@ -173,9 +170,9 @@ class TestErrors:
 
     def test_invalid_unicode_escape(self):
         with pytest.raises(EDNParseError, match="invalid unicode escape"):
-            loads(r'"\u12"')  # fewer than 4 hex digits
+            loads(r'"\u12"')
         with pytest.raises(EDNParseError, match="invalid unicode escape"):
-            loads(r'"\uZZZZ"')  # non-hex digits
+            loads(r'"\uZZZZ"')
 
     def test_keyword_without_name(self):
         with pytest.raises(EDNParseError, match="keyword must have a name"):
@@ -229,7 +226,7 @@ class TestDumps:
 
     def test_containers(self):
         assert dumps([1, 2]) == "[1 2]"
-        assert dumps((1, 2)) == "[1 2]"  # tuples dump as vectors
+        assert dumps((1, 2)) == "[1 2]"
         assert dumps(Form([Symbol("+"), 1])) == "(+ 1)"
         assert dumps({Keyword("a"): 1}) == "{:a 1}"
 
@@ -265,7 +262,7 @@ class TestRoundtrip:
             Form([Symbol("+"), 1, 2]),
             [],
             [1, "two", Keyword("three")],
-            (1, 2),  # roundtrips to a plain vector
+            (1, 2),
             {},
             {Keyword("a"): 1, Keyword("b"): [True, None]},
             {"str-key": {Keyword("nested"): Form()}},
@@ -277,13 +274,11 @@ class TestRoundtrip:
             assert reparsed == list(value)
         else:
             assert reparsed == value
-        # Types survive the trip for the tag-carrying values.
         assert type(reparsed) is type(value) or isinstance(value, tuple)
 
 
 class TestDeepNesting:
     def test_deeply_nested_vectors_parse(self) -> None:
-        # ADR 0054 makes 100 container levels the supported parsing boundary.
         depth = 100
         value = loads("[" * depth + "1" + "]" * depth)
         for _ in range(depth):
@@ -293,7 +288,6 @@ class TestDeepNesting:
         assert value == 1
 
     def test_deeply_nested_forms_parse(self) -> None:
-        # ADR 0054 makes 100 container levels the supported parsing boundary.
         depth = 100
         value = loads("(" * depth + ")" * depth)
         assert isinstance(value, Form)

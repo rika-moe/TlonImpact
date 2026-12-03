@@ -51,11 +51,8 @@ from tlon.base.paths import TlonPaths
 
 logger = get_logger(__name__)
 
-#: Bound on the shared lock table (same magnitude as the journal's).
 _LOCKS_CAP = 4096
 
-#: File-keyed locks shared by every LedgerWriter over the same file
-#: (bounded LRU; a locked entry is never evicted — see mailbox._lock_for).
 _LOCKS: OrderedDict[Path, asyncio.Lock] = OrderedDict()
 
 
@@ -70,7 +67,7 @@ def _lock_for(path: Path) -> asyncio.Lock:
     if len(_LOCKS) > _LOCKS_CAP:
         for candidate_path, candidate in _LOCKS.items():
             if candidate_path == path:
-                continue  # never evict the lock we are about to return
+                continue
             if not candidate.locked():
                 del _LOCKS[candidate_path]
                 break

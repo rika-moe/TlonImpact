@@ -281,7 +281,6 @@ async def test_admin_sleep_adjustment_rejects_stale_timer_even_same_deadline(
     await registry.sleep_member("member", deadline)
     new = registry._scheduling_intents["member"]
     assert old != new
-    # Simulate an obsolete timer already past its sleep, after a same-deadline replacement.
     await registry._wake_at_deadline("member", datetime.now(UTC).isoformat(), old)
     assert registry._scheduling_intents["member"] == new
     assert not registry.can_schedule("member")
@@ -308,7 +307,6 @@ async def test_admin_drain_allows_run_to_finish_and_commit_self_intent(
     status = await registry.get_agent_status("member")
     assert status is not None and status["state"] == "active"
     assert status["scheduling_pending"] == action
-    # Committing a concurrent self sleep must neither deadlock nor replace admin intent.
     async with asyncio.timeout(1):
         await registry.prepare_scheduling_request(
             "member", {"action": "sleep", "wake_at": deadline}, "self-run"

@@ -70,8 +70,6 @@ export function RecipientInput({
         && !Boolean(fieldRef.current?.contains(event.target));
       outsidePointer.current = false;
       if (outside) deferredBlur.current = true;
-      // Keep the inline list in place through mouseup and the target's handler.
-      // Read the latest controlled value after React processes that handler.
       queueMicrotask(finishBlur);
     };
     const pointerCancel = (): void => {
@@ -90,7 +88,6 @@ export function RecipientInput({
   }, []);
 
   useEffect(() => {
-    // Scroll the list itself: scrollIntoView can also move the enclosing dialog.
     const list = optionsRef.current;
     const active = list?.children[activeIndex] as HTMLElement | undefined;
     if (!list || !active || !showOptions) return;
@@ -128,7 +125,6 @@ export function RecipientInput({
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
     if (disabled) return;
     if (composing.current || event.nativeEvent.isComposing || event.keyCode === 229) {
-      // In particular, never let an IME confirmation trigger the dialog shortcut.
       event.stopPropagation();
       return;
     }

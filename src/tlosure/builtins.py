@@ -193,7 +193,6 @@ class BuiltinCall:
         return fn(self.env, *self.args)
 
 
-# ── General vocabulary (pure, total functions) ──
 
 
 def builtin_contains(env: dict[str, Any], coll: Any, item: Any) -> bool:
@@ -205,7 +204,6 @@ def builtin_contains(env: dict[str, Any], coll: Any, item: Any) -> bool:
 
 
 def _value_equal(a: Any, b: Any) -> bool:
-    # Keyword/Symbol/string stay distinct types (``:a`` ≠ ``"a"``).
     if isinstance(a, str) or isinstance(b, str):
         return bool(type(a) is type(b) and a == b)
     return bool(a == b)
@@ -418,7 +416,6 @@ def builtin_json_encode(env: dict[str, Any], value: Any) -> str:
         output_bytes += size
 
     def charge_string(item: str) -> None:
-        # Count before allocating escaped text or UTF-8 copies.
         charge(2)
         for char in item:
             code = ord(char)
@@ -448,8 +445,6 @@ def builtin_json_encode(env: dict[str, Any], value: Any) -> str:
             charge_string(item)
             return item
         if type(item) is int:
-            # Decimal-digit lower bound: reject impossible output sizes before
-            # conversion. Retain Python's decimal conversion guard as well.
             minimum_digits = max(1, (item.bit_length() - 1) * 30102 // 100000 + 1)
             if minimum_digits + (item < 0) > JSON_MAX_BYTES - output_bytes:
                 raise EvalError(f"JSON output exceeds {JSON_MAX_BYTES} UTF-8 bytes")
@@ -476,7 +471,7 @@ def builtin_json_encode(env: dict[str, Any], value: Any) -> str:
                 if type(key) not in (str, Keyword):
                     raise EvalError("JSON object keys must be strings or keywords")
                 charge_string(key)
-                charge(1)  # colon
+                charge(1)
                 if type(key) is Keyword:
                     key = str(key)
                 if key in result:
@@ -491,9 +486,6 @@ def builtin_json_encode(env: dict[str, Any], value: Any) -> str:
     )
 
 
-#: General-purpose pure vocabulary: host-agnostic building blocks any
-#: host registry may include verbatim. Pure only; evaluation against it
-#: is side-effect free by construction.
 CORE_BUILTINS: dict[str, Builtin] = {
     "map": Builtin(builtin_map),
     "filter": Builtin(builtin_filter),
@@ -518,7 +510,6 @@ CORE_BUILTINS: dict[str, Builtin] = {
 }
 
 
-# ── Arithmetic builtins (bounded loops need numbers) ──
 
 
 def _num(x: Any) -> int | float:
@@ -595,8 +586,6 @@ def builtin_ge(env: dict[str, Any], a: Any, b: Any) -> bool:
     return _num(a) >= _num(b)
 
 
-#: Arithmetic vocabulary for fuel-bounded loops and data transformation.
-#: Pure only; hosts merge it into their registries as needed.
 ARITHMETIC_BUILTINS: dict[str, Builtin] = {
     "+": Builtin(builtin_add, pure=True),
     "-": Builtin(builtin_sub, pure=True),

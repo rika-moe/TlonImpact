@@ -55,31 +55,20 @@ if TYPE_CHECKING:
 
 logger = get_logger(__name__)
 
-#: Real-world sender address of GitHub notification mail; the external
-#: trust boundary derives from the address domain ().
 GITHUB_FROM_ADDRESS = "notifications@github.com"
 
-#: Member id of this gateway on the bus; claimed external addresses
-#: resolve to it, and its mailbox is the outbound audit trail.
 GATEWAY_MEMBER_ID = "gateway:github"
 
-#: check_run conclusions that warrant a mail (CI failure signals).
 _FAILURE_CONCLUSIONS = frozenset({"failure", "timed_out"})
 
-#: Body excerpt cap — a webhook payload body can be arbitrarily long.
 _BODY_EXCERPT_CHARS = 1000
 
-#: The ``[owner/repo]`` subject anchor (inbound and outbound share it).
 _ANCHOR_RE = re.compile(r"\[([\w.-]+/[\w.-]+)#(\d+)\]")
 
-#: GitHub REST API base (comments endpoint).
 _GITHUB_API = "https://api.github.com"
 
-#: Egress HTTP timeout — a wedged connection must not stall the handler.
 _HTTP_TIMEOUT = aiohttp.ClientTimeout(total=30)
 
-#: Egress POST injection point: (url, headers, json body) -> status code.
-#: Tests fake it; the default implementation uses aiohttp.
 HttpPost = Callable[[str, dict[str, str], dict[str, Any]], Awaitable[int]]
 
 
@@ -151,9 +140,6 @@ class GitHubAdapter(Device):
         self._recipient_id = recipient_id
         self._github_token = github_token
         self._http_post: HttpPost = http_post or _aiohttp_post
-        # In-memory thread table: inbound mail id -> (repo, issue/PR
-        # number). Lost on restart by design — the subject anchor is
-        # the fallback (docs/design/mail.md 外部收件人与出口方向).
         self._threads: dict[str, tuple[str, int]] = {}
 
     async def initialize(self) -> None:
@@ -202,7 +188,6 @@ class GitHubAdapter(Device):
         logger.info("github_mail_published", event_type=event_type, mail_id=mail.id, to=mail.to)
         return mail
 
-    # ==================== Egress (reply -> GitHub comment) ====================
 
     async def _on_mail_delivered(self, event: Event) -> None:
         """Post mail delivered to this gateway as a GitHub comment.
@@ -214,7 +199,7 @@ class GitHubAdapter(Device):
         """
         payload = event.payload
         if not isinstance(payload, dict) or payload.get("recipient") != GATEWAY_MEMBER_ID:
-            return  # not this gateway's delivery
+            return
         mail = payload.get("mail")
         if not isinstance(mail, Mail):
             logger.warning("github_egress_bad_payload", payload_type=type(mail).__name__)
@@ -272,15 +257,12 @@ class GitHubAdapter(Device):
             return None
         return match.group(1), int(match.group(2))
 
-    # ==================== Event mapping ====================
 
     def _map_event(self, event_type: str, payload: dict[str, Any]) -> tuple[str, str] | None:
         """Map an event to ``(subject, content)``; None = skip."""
         repository = payload.get("repository")
         repo = _str(repository.get("full_name")) if isinstance(repository, dict) else ""
         if not repo:
-            # Ping events carry no repository; other repo-less payloads are
-            # malformed for our purposes — either way, skip quietly.
             logger.debug("github_event_skipped", reason="no_repository", event_type=event_type)
             return None
 
@@ -434,7 +416,6 @@ class GitHubAdapter(Device):
         )
         return f"[{repo}] CI 失败: {name or '?'} ({conclusion})", content
 
-    # ==================== Helpers ====================
 
     def _recipient_addresses(self) -> list[str]:
         """Route: configured recipient, else all known humans; [] = unroutable."""

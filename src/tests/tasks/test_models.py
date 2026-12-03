@@ -44,11 +44,11 @@ class TestTask:
         task.start()
         task.pause()
 
-        task.start()  # Resume
+        task.start()
 
         assert task.status == TaskStatus.DOING
         assert task.paused_at is None
-        assert task.pause_count == 1  # Count doesn't decrease
+        assert task.pause_count == 1
 
     def test_task_complete(self):
         """Test completing a task."""
@@ -80,7 +80,7 @@ class TestTask:
 
         assert data["id"] == "t-001"
         assert data["title"] == "Test"
-        assert data["status"] == "todo"  # Enum converted to string
+        assert data["status"] == "todo"
 
     def test_task_from_dict(self):
         """Test task deserialization."""
@@ -100,7 +100,7 @@ class TestTask:
         task = Task.from_dict(data)
 
         assert task.id == "t-001"
-        assert task.status == TaskStatus.DOING  # String converted to enum
+        assert task.status == TaskStatus.DOING
 
 
 class TestTaskStatus:

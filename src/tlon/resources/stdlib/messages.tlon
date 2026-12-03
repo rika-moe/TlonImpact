@@ -1,6 +1,5 @@
 (ns tlon.messages (:export user assistant append response exchange))
 
-;; Pure message constructors and protocol conversion; no host calls.
 (defn user [content] {:role "user" :content content})
 (defn assistant [content] {:role "assistant" :content content})
 (defn append [messages message] (conj messages message))
@@ -27,7 +26,6 @@
     (if (= (count ids) 0) message
       (assoc message :tool_calls (map call-wire calls)))))
 
-;; Require one result per declared call in declaration order, including failures.
 (defn exchange [messages result results]
   (let [calls (get result :tool_calls [])
         ids (unique-calls calls)]

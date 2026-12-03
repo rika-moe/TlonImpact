@@ -15,7 +15,6 @@ import docker
 from docker.errors import ImageNotFound
 
 _BUILD_LOCK = threading.Lock()
-# Cold Node base pulls plus compiler/Python packages exceed the former CLI-only budget.
 GITEA_IMAGE_BUILD_TIMEOUT_SECONDS = 900
 
 _ASSETS = ("Dockerfile", "git-credential-tlon")
@@ -44,7 +43,6 @@ def ensure_gitea_image(client: docker.DockerClient, *, stop: threading.Event | N
         ) or time.monotonic() - started > GITEA_IMAGE_BUILD_TIMEOUT_SECONDS:
             raise RuntimeError("Gitea execution image build stopped or timed out")
 
-    # Members are assembled concurrently; only one thread builds the shared recipe.
     while not _BUILD_LOCK.acquire(timeout=0.1):
         check()
     try:
@@ -109,8 +107,6 @@ def execution_environment(url: str, username: str, token: str) -> dict[str, str]
         "TLON_GITEA_TOKEN": token,
         "GITEA_INSTANCE_URL": origin,
         "GITEA_TOKEN": token,
-        # tea probes/creates its config directory even with environment auth.
-        # /tmp is per-execution tmpfs, never the persistent workspace.
         "XDG_CONFIG_HOME": "/tmp/tlon-config",
         "npm_config_cache": "/tmp/npm-cache",
         "PIP_CACHE_DIR": "/tmp/pip-cache",

@@ -136,7 +136,6 @@ class WebhookRemote:
                     and hook["config"].get("content_type") == "json"
                 ):
                     continue
-                # Gitea 28.2 ignores secret on PATCH. The secret is fixed at creation.
                 options["config"] = {"url": callback_url, "content_type": "json"}
                 code, saved = self._call(f"{path}/{hook_id}", method="PATCH", body=options)
             else:

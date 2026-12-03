@@ -92,7 +92,6 @@ class ObservabilityHandlers(RestHandlerBase):
         """
         agent_id = request.match_info["agent_id"]
 
-        # Check if agent exists
         if self.members is None or self.members.get_config(agent_id) is None:
             return self._json_response({"error": f"Agent '{agent_id}' not found"}, status=404)
 

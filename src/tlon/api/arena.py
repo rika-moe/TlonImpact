@@ -24,7 +24,6 @@ logger = get_logger(__name__)
 
 
 def _default_runner(tlon_paths: TlonPaths, settings: Settings) -> ArenaRunner:
-    # 延迟 import 打破环：api.bootstrap 装配 ArenaFacade（顶层 import 本模块）。
     from tlon.api.bootstrap import build_runtime
 
     return ArenaRunner(
@@ -99,7 +98,6 @@ class ArenaFacade:
         """All run records, oldest first."""
         return self._runner.list_runs()
 
-    # ---------- 归档读侧（直读磁盘证据，不过 runner） ----------
 
     def _archive_root(self, prototype_name: str) -> Path:
         """staging 原型目录内的演武归档位：``<staging>/<name>/arena/``。"""

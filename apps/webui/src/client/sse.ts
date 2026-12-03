@@ -1,21 +1,3 @@
-/**
- * SSE client for the Tlon server (browser version, protocol v2).
- *
- * Uses the browser `EventSource` for the session event stream:
- * - POST /sessions declares client_type/mode/filters and returns
- *   the session id plus the participants/agents snapshots (emitted as
- *   "session"/"agents"/"participants" events).
- * - PATCH /sessions/{id} switches the session to "event" mode.
- * - GET /events?session_id=... opens the Server-Sent Events stream.
- *   EventSource cannot set custom headers, so the session id always goes
- *   in the query parameter (the server supports both).
- *
- * On stream loss (EventSource `onerror`) the client closes the stream,
- * backs off exponentially (1s -> 30s) and re-establishes the session from
- * scratch. Mail views reconcile durable snapshots once the new stream opens.
- * `dispose()` closes the stream and best-effort DELETEs the session.
- */
-
 import { WEBUI_HEADERS } from "./rest";
 import type { ConnectionStatus, ServerEvent } from "../types";
 
@@ -23,7 +5,6 @@ export const PROTOCOL_VERSION = "2.0.0";
 export const BASE_BACKOFF_MS = 1_000;
 export const MAX_BACKOFF_MS = 30_000;
 
-/** Exponential backoff delay (deterministic, no jitter — kept pure for tests). */
 export function backoffDelay(
   attempt: number,
   baseMs: number = BASE_BACKOFF_MS,
@@ -36,13 +17,11 @@ export function backoffDelay(
 export type SessionMode = "chat" | "event" | "agent";
 
 export interface SseClientOptions {
-  /** Base URL of the server; "" = same-origin relative paths (default). */
   baseUrl?: string;
   clientType?: string;
   filters?: Record<string, unknown>;
 }
 
-/** Payload types per emitted event name. */
 export interface SseEventMap {
   status: ConnectionStatus;
   session: Record<string, unknown>;
@@ -56,7 +35,6 @@ export type SseEventName = keyof SseEventMap;
 
 type Listener = (data: never) => void;
 
-/** Minimal typed event emitter (no dependency). */
 class Emitter {
   private readonly listeners = new Map<SseEventName, Set<Listener>>();
 
@@ -104,11 +82,6 @@ export class SseClient extends Emitter {
     return this.sessionId;
   }
 
-  /**
-   * Open a session and start streaming. Safe to call again after
-   * `dispose()` (e.g. React StrictMode's unmount/remount cycle): it
-   * starts a fresh session from scratch.
-   */
   connect(): void {
     if (this.running) return;
     this.disposed = false;
@@ -120,7 +93,6 @@ export class SseClient extends Emitter {
     void this.run(++this.generation);
   }
 
-  /** Switch server-side session mode via PATCH /sessions/{id}. */
   async setMode(mode: SessionMode): Promise<boolean> {
     const sessionId = this.sessionId;
     if (!sessionId) return false;
@@ -139,10 +111,6 @@ export class SseClient extends Emitter {
     return true;
   }
 
-  /**
-   * Idempotent: closes the stream, cancels any pending reconnect and
-   * best-effort DELETEs the session (also idempotent server-side).
-   */
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
@@ -156,8 +124,6 @@ export class SseClient extends Emitter {
     const sessionId = this.sessionId;
     this.sessionId = null;
     if (sessionId) {
-      // Best-effort explicit disconnect; the server also cleans up when
-      // the closed stream's heartbeat write fails.
       void fetch(`${this.baseUrl}/sessions/${encodeURIComponent(sessionId)}`, {
         method: "DELETE",
         headers: WEBUI_HEADERS,
@@ -167,7 +133,6 @@ export class SseClient extends Emitter {
     this.setStatus({ state: "disconnected", attempt: 0 });
   }
 
-  /** One connect attempt: open a session, switch to event mode, stream. */
   private async run(generation: number): Promise<void> {
     try {
       await this.openSession(generation);
@@ -227,12 +192,6 @@ export class SseClient extends Emitter {
     }
   }
 
-  /**
-   * Open the EventSource stream for the current session. EventSource
-   * auto-reconnect is disabled by closing the stream in `onerror`: the
-   * server tears the session down when its stream drops, so reconnecting
-   * to the same session id is pointless — we rebuild from scratch instead.
-   */
   private openStream(): void {
     const sessionId = this.sessionId;
     if (!sessionId || this.disposed) return;
@@ -250,7 +209,7 @@ export class SseClient extends Emitter {
       this.handleMessage(msg.data);
     };
     source.onerror = () => {
-      if (this.source !== source) return; // superseded or disposed
+      if (this.source !== source) return;
       this.closeStream();
       this.running = false;
       this.sessionId = null;
@@ -271,7 +230,6 @@ export class SseClient extends Emitter {
     }
   }
 
-  /** Dispatch one SSE message; non-event frames are ignored. */
   private handleMessage(raw: string): void {
     let msg: Record<string, unknown>;
     try {

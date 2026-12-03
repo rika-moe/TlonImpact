@@ -90,12 +90,10 @@ class MemberDirectory:
         Returns:
             The member if found, None otherwise
         """
-        # Online human adapter?
         human = self._events.get_online_human(member_id.removeprefix("human:"))
         if human is not None and human.id == member_id:
             return human
 
-        # Check agents
         return self._members.get_agent_member(member_id)
 
     def get_member_names(self) -> list[str]:

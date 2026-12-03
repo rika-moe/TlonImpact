@@ -88,7 +88,6 @@ class GenerationError(RuntimeError):
     """A source construct the generator relies on could not be extracted."""
 
 
-# ==================== AST extraction ====================
 
 
 def _literal(node: ast.expr) -> Any:
@@ -214,10 +213,6 @@ def builtin_registry(name: str, path: Path) -> list[BuiltinEntry]:
     entries: list[BuiltinEntry] = []
     for key, val in zip(value.keys, value.values, strict=True):
         if key is None:
-            # ``**OTHER_REGISTRY`` unpacking (e.g. DERIVED_BUILTINS =
-            # {**CORE_BUILTINS, **ARITHMETIC_BUILTINS}): expand the named
-            # registry's entries inline, resolved in ``path`` first, then
-            # in tlosure/builtins.py.
             if not isinstance(val, ast.Name):
                 raise GenerationError(f"{path}: {name} uses non-name dict unpacking")
             entries.extend(_resolve_unpacked_registry(val.id, path))
@@ -530,8 +525,6 @@ def env_vars() -> list[EnvVarInfo]:
             default = '""' if raw_default == "" else str(raw_default)
         else:
             default = "（未设置）"
-        # Trailing comment on the call's line wins; otherwise the contiguous
-        # comment block immediately above the statement.
         comment = ""
         if node.end_col_offset is not None:
             trailing = lines[node.lineno - 1][node.end_col_offset :].strip()
@@ -550,7 +543,6 @@ def env_vars() -> list[EnvVarInfo]:
     return sorted(found, key=lambda v: v.lineno)
 
 
-# ==================== Section renderers ====================
 
 
 def render_tool_registry() -> str:
@@ -766,11 +758,8 @@ def render_env_vars() -> str:
     return header + "\n" + "\n".join(rows)
 
 
-# ==================== Bridge API sections (ADR 0020) ====================
 
 
-#: Purpose of each language-level evaluation-budget constant (generator
-#: configuration — the source defines the value, the doc defines why).
 _FUEL_CONSTANT_PURPOSES = {
     "DEFAULT_FUEL": "普通程序求值的默认预算",
     "MAX_FUEL": "程序 `:fuel` 自声明的硬顶（超过即加载拒绝）",

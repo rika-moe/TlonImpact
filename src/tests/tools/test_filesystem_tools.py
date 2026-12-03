@@ -29,8 +29,6 @@ class _Projection:
         self._allowed_paths = ["/workspace"]
 
     async def execute_context(self, arguments):
-        # This suite exercises external device paths; own-workspace access is
-        # covered against real host files in test_workspace_files.py.
         original_root = self._docker_config.working_dir
         config = DockerRuntimeConfig(
             level=self._docker_config.level if isinstance(self._docker_config.level, str) else "L1",
@@ -336,7 +334,6 @@ class TestListDirectoryTool:
         assert result.success is True
         assert result.data["count"] == 3
         assert result.data["truncated"] is False
-        # Directories sort first, then files by name
         assert [e["name"] for e in result.data["entries"]] == ["src", "README.md", "link"]
         assert result.data["entries"][0]["type"] == "dir"
         assert result.data["entries"][1] == {
@@ -374,7 +371,6 @@ class TestListDirectoryTool:
         assert "not found" in result.error.lower()
 
     async def test_list_not_a_directory(self, list_tool):
-        # get_archive on a plain file returns a single-file archive
         list_tool._docker_runtime.fetch_archive.return_value = _make_dir_tar(
             [("README.md", b"content", _epoch("2026-09-04T09:10"))]
         )
@@ -408,7 +404,7 @@ class TestSearchFilesTool:
         return tool
 
     async def test_search_content_success(self, search_tool):
-        main_py = ("\n" * 11) + "def main():\n"  # match at line 12
+        main_py = ("\n" * 11) + "def main():\n"
         search_tool._docker_runtime.fetch_archive.return_value = _make_dir_tar(
             [
                 ("src", None, 0.0),
@@ -619,7 +615,6 @@ class TestPathGuard:
             resolve_container_path("a/../../etc/passwd", "/workspace", ["/workspace"])
 
     def test_resolve_sibling_prefix_not_allowed(self):
-        # "/workspace2" shares a string prefix with "/workspace" but is outside
         with pytest.raises(ValueError, match="outside the allowed paths"):
             resolve_container_path("/workspace2/a.txt", "/workspace", ["/workspace"])
 
@@ -830,9 +825,6 @@ class TestAgentHomeAccess:
         tool._docker_runtime.read_file.assert_not_awaited()
 
     async def test_read_outside_workspace_and_home_rejected(self):
-        # Cross-agent reads are structurally impossible (only the agent's own
-        # home is mounted into its container); the whitelist rejects anything
-        # outside /workspace and /tlon-home, sibling prefixes included.
         tool = self._make("file-read", self._READ_PATHS)
 
         for path in ("/etc/passwd", "/tlon-home-other/config/agent.yaml"):

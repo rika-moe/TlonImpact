@@ -13,13 +13,6 @@ from tlosure.builtins import (
 )
 from tlosure.edn import Keyword
 
-# ── Environment contracts (the data each context may see) ──
-#
-# Every evaluation context binds a fixed set of symbols with a fixed
-# shape; these TypedDicts are those shapes and the builders below are the
-# single construction point (the engine call sites delegate here).
-# Load-time validation and runtime evaluation use these same explicit scopes.
-
 
 class SelfEnv(TypedDict):
     """The ``self`` binding: the evaluating member's identity.
@@ -87,7 +80,6 @@ def _builtin_content_matches(env: dict[str, Any], target: Any, pattern: Any) -> 
         raise EvalError(f"content-matches? invalid regex {pattern!r}: {e}") from e
 
 
-# ── Explicit pure member functions ──
 
 
 def _mail_field(env: dict[str, Any], mail: Any, field: Any) -> Any:
@@ -122,7 +114,6 @@ SCRIPT_BUILTINS: dict[str, Builtin] = {
 }
 
 
-# ── Static operation vocabulary ──
 
 
 def _unavailable_operation(_env: dict[str, Any], *args: Any) -> Any:

@@ -124,7 +124,6 @@ class TestRegistryStart:
         assert member is not None
         assert member.get_state() == "waiting"
 
-        # AGENT_STARTED carries the spec provenance.
         await _wait_for(lambda: len(started) == 1)
         assert started[0].payload["agent_id"] == "relay-1"
         assert (
@@ -189,7 +188,7 @@ class TestSpecDerivedLifecycle:
             tmp_path,
             monkeypatch,
             configs,
-            {"booty-1": BOOTY_EDN, "sleepy-1": RELAY_EDN},  # sleepy-1: no :on :boot
+            {"booty-1": BOOTY_EDN, "sleepy-1": RELAY_EDN},
         )
 
         assert registry.boot_candidates() == ["booty-1"]
@@ -351,7 +350,6 @@ class TestWakeOnMail:
         )
         await registry.initialize()
         if running:
-            # Boot it first so the wake gate sees a live agent.
             await bus.publish(
                 Event(
                     type=EventType.AGENT_START_REQUEST,
@@ -387,7 +385,6 @@ class TestWakeOnMail:
         assert starts[0].payload.agent_id == "worker-1"
         assert starts[0].payload.reason == "wake"
 
-        # The wake actually assembles the member.
         await _wait_for(lambda: registry.get_agent("worker-1") is not None)
         await registry.shutdown()
 
@@ -400,7 +397,7 @@ class TestWakeOnMail:
 
         await self._deliver(bus, "worker-1")
         await asyncio.sleep(0.2)
-        assert len(starts) == 0  # already running — no wake request
+        assert len(starts) == 0
 
         await registry.shutdown()
 
@@ -462,7 +459,6 @@ class TestWakeOnMail:
         registry._post_office = PostOffice(bus, RecipientResolver(registry, p), p)
         await registry.initialize()
 
-        # The mail sat in the sleeping member's inbox while she was down.
         mailbox = Mailbox(p.mail_database_file(), "gu-yanxi-9")
         optout = Mail.create(
             from_address="user@tlon.internal",
@@ -476,7 +472,6 @@ class TestWakeOnMail:
 
         await self._deliver(bus, "gu-yanxi-9")
         await _wait_for(lambda: registry.get_agent("gu-yanxi-9") is not None)
-        # Wake → unread scan → auto-optout replies to the sender.
         await _wait_for(lambda: len(replies) == 1)
         assert replies[0].payload.content == "已为您处理退订"
         assert replies[0].payload.to == ["user@tlon.internal"]
@@ -536,7 +531,7 @@ class TestMemberStopAndDrain:
         assert await registry.stop_member(agent_id, stopped_by="test") is True
 
         assert registry.get_agent(agent_id) is None
-        assert (p.tlon_home() / agent_id).exists()  # archived, never deleted
+        assert (p.tlon_home() / agent_id).exists()
         await _wait_for(lambda: len(stopped) == 1)
         assert stopped[0].payload["agent_id"] == agent_id
         assert stopped[0].payload["stopped_by"] == "test"
@@ -570,7 +565,7 @@ class TestMemberStopAndDrain:
         registry, p = await self._make_registry(
             bus, tmp_path, monkeypatch, configs, homes=(agent_id,)
         )
-        _write_behavior(p, agent_id, RELAY_EDN)  # no :on :boot → lazy
+        _write_behavior(p, agent_id, RELAY_EDN)
         await self._start(bus, registry, agent_id)
 
         sleeping: list[Event] = []
@@ -579,7 +574,7 @@ class TestMemberStopAndDrain:
         await registry._drain_agent(agent_id, reason="drain")
 
         assert registry.get_agent(agent_id) is None
-        assert (p.tlon_home() / agent_id).exists()  # archived, never deleted
+        assert (p.tlon_home() / agent_id).exists()
         await _wait_for(lambda: len(sleeping) == 1)
 
         await registry.shutdown()
@@ -619,8 +614,6 @@ class TestPendingStop:
             )
         )
         await _wait_for(lambda: registry.get_agent(agent_id) is not None)
-        # Fast poll for the watcher; a mutable live-run count stands in
-        # for the scheduler's run set.
         monkeypatch.setattr(AgentRegistry, "_PENDING_STOP_POLL_SECONDS", 0.05)
         work = {"count": 1}
         monkeypatch.setattr(
@@ -634,7 +627,7 @@ class TestPendingStop:
         registry, _ = await self._running_member(bus, tmp_path, monkeypatch)
 
         assert await registry.stop_member("worker-1", stopped_by="test", when_idle=True) is False
-        assert registry.get_agent("worker-1") is not None  # still running
+        assert registry.get_agent("worker-1") is not None
         assert registry._pending_stops == {"worker-1": "test"}
         assert len(registry._pending_stop_tasks) == 1
 
@@ -660,7 +653,7 @@ class TestPendingStop:
         assert await registry.stop_member("worker-1", stopped_by="test", when_idle=True) is False
         assert registry.get_agent("worker-1") is not None
 
-        work["count"] = 0  # the last run completed
+        work["count"] = 0
         await _wait_for(lambda: registry.get_agent("worker-1") is None)
         assert registry._pending_stops == {}
         assert registry._pending_stop_tasks == {}

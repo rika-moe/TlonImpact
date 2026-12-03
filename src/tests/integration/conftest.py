@@ -114,7 +114,7 @@ async def _wait_ready(
                     if resp.status == 200:
                         return
             except (aiohttp.ClientError, TimeoutError):
-                pass  # Server not listening yet
+                pass
             if asyncio.get_running_loop().time() > deadline:
                 raise TimeoutError(
                     f"tlon dream not ready within {SERVER_STARTUP_TIMEOUT}s:\n{server_output()}"
@@ -151,7 +151,6 @@ async def _stop_server_process(
                     f"returncode={proc.returncode}, output_done={drain.done()}:\n{server_output()}"
                 ) from exc
     finally:
-        # Also run on cancellation, so an interrupted test cannot leave dream alive.
         tree.kill()
         finished.cancel()
         drain.cancel()
@@ -255,7 +254,7 @@ async def _wait_ready_http(base_url: str, start_task: asyncio.Task[None]) -> Non
                     if resp.status == 200:
                         return
             except (aiohttp.ClientError, TimeoutError):
-                pass  # Server not listening yet
+                pass
             if asyncio.get_running_loop().time() > deadline:
                 raise TimeoutError(
                     f"in-process ServerApp not ready within {SERVER_STARTUP_TIMEOUT}s"
@@ -291,8 +290,6 @@ async def _run_inprocess(
             settings=Settings.from_env(),
         )
         await app.initialize()
-        # start() blocks on the shutdown event after binding, so it
-        # runs as a task; shutdown() unblocks it.
         start_task = asyncio.create_task(app.start())
         base_url = f"http://127.0.0.1:{port}"
         try:

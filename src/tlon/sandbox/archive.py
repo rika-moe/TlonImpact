@@ -16,13 +16,13 @@ from dataclasses import dataclass
 class ArchiveEntry:
     """One member of a directory archive, paths rebuilt container-absolute."""
 
-    path: str  # container-absolute path
-    name: str  # basename
-    rel: str  # path relative to the queried root ("sub/b.txt")
+    path: str
+    name: str
+    rel: str
     is_dir: bool
     is_symlink: bool
     size: int
-    mtime: float  # epoch seconds
+    mtime: float
 
     @property
     def type_name(self) -> str:
@@ -49,8 +49,6 @@ class DirectoryArchive:
         self._contents: dict[str, bytes] = {}
         parent, _, root_name = root.rpartition("/")
         prefix = parent + "/" if parent else "/"
-        # Parse eagerly and close: the tar bytes are already fully in
-        # memory, so keeping the TarFile open would only hold a handle.
         with tarfile.open(fileobj=io.BytesIO(tar_bytes), mode="r:*") as tar:
             for member in tar.getmembers():
                 name = member.name.removeprefix("./")
@@ -66,7 +64,7 @@ class DirectoryArchive:
                     if member.isdir():
                         continue
                 elif root_name and not name.startswith(root_name + "/"):
-                    continue  # defensive: members outside the queried root
+                    continue
                 rel = name.removeprefix(root_name + "/") if root_name else name
                 self._append(tar, member, prefix + name, rel)
 

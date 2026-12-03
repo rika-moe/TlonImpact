@@ -9,7 +9,6 @@ export function StateBadge({ state }: { state: AgentState }): ReactElement {
   </span>;
 }
 
-/** Scheduling state and runtime residency are separate user-facing facts. */
 export function SchedulingInfo({ status }: { status: {
   state: AgentState;
   wake_at?: string | null;

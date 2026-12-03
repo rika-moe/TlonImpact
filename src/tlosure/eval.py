@@ -154,8 +154,6 @@ def eval_form(
     try:
         return Evaluator(builtins, fuel, max_depth).eval(form, dict(env), 0)
     except _Recur as e:
-        # Defensive: a hand-built (unvalidated) form can never let _Recur
-        # escape a while; if one does, report it as a plain eval error.
         raise EvalError("recur outside while") from e
 
 
@@ -196,7 +194,6 @@ class Evaluator:
         self._budget = fuel
         self._fuel = _Fuel(fuel)
         self._max_depth = max_depth
-        # Frame per enclosing while: the binding names its recur rebinds.
         self._loop_stack: list[list[str]] = []
 
     @property
@@ -264,9 +261,6 @@ class Evaluator:
                     call = program.send(result)
                 except StopIteration as done:
                     return done.value
-                # Host failures retain their type: the runtime distinguishes
-                # retryable I/O from invalid expressions. Pure builtin errors
-                # are still normalized by the shared kernel.
                 token = _CURRENT_EVALUATION.set((self, call.depth))
                 try:
                     result = await handler(call)
@@ -301,12 +295,10 @@ class Evaluator:
                 items.append((yield from self._eval(item, env, depth + 1)))
             return items
         if isinstance(value, dict):
-            # map keys stay literal (keywords in practice); values evaluate
             mapping: dict[Any, Any] = {}
             for key, item in value.items():
                 mapping[key] = yield from self._eval(item, env, depth + 1)
             return mapping
-        # nil / bool / number / string / Keyword: self-evaluating
         return value
 
     def _eval_form(
@@ -476,7 +468,6 @@ class Evaluator:
                             last = yield from self._eval(form, local, depth + 1)
                         return last
                     except _Recur as r:
-                        # Rebinding with the recurred values, loop again.
                         local = r.env
             finally:
                 self._loop_stack.pop()
@@ -486,8 +477,6 @@ class Evaluator:
             names = self._loop_stack[-1]
             if len(args) != len(names):
                 raise EvalError(f"recur expects {len(names)} arguments, got {len(args)}")
-            # All recur arguments evaluate in the old env, then rebind
-            # simultaneously (Clojure semantics).
             new_vals = yield from self._eval_values(args, env, depth)
             new_local = dict(env)
             for nm, val in zip(names, new_vals, strict=True):
@@ -502,10 +491,6 @@ class Evaluator:
             if not isinstance(fn_name, Symbol):
                 raise EvalError(f"defn name must be a symbol, got {dumps(fn_name)}")
             params, rest = _params(args[1], "defn")
-            # Capture the current env dict *by reference* and write the
-            # closure into it: the body's self-reference resolves through
-            # the same object (recursion), and later sibling body forms
-            # share the dict, so they see the definition too.
             closure = Closure(
                 params=params, rest=rest, body=list(args[2:]), env=env, name=str(fn_name)
             )

@@ -34,16 +34,12 @@ from tlon.base.paths import TlonPaths
 
 logger = get_logger(__name__)
 
-#: The file that anchors a skill directory.
 SKILL_FILE = "SKILL.md"
 
-#: Resource package carrying the built-in skills (ADR 0010).
 SKILL_PACKAGE = "tlon.skills"
 
 Scope = Literal["project", "agent", "global"]
 
-#: The skill-landscape cache signature: per layer, either None (root
-#: missing) or the sorted ``(skill-dir-name, SKILL.md mtime)`` entries.
 Signature = tuple[tuple[str, tuple[tuple[str, float], ...] | None], ...]
 
 
@@ -75,7 +71,6 @@ def seed_skills(tlon_paths: TlonPaths) -> int:
     target_root = tlon_paths.skills_dir()
     copied = 0
     for entry in resources.files(SKILL_PACKAGE).iterdir():
-        # __pycache__ appears when running from a source tree
         if not entry.is_dir() or entry.name.startswith(("_", ".")):
             continue
         target_dir = target_root / entry.name

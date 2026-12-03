@@ -111,7 +111,6 @@ async def test_standard_agent_preserves_raw_calls_across_restart_and_resets_chan
             member = body["agent_id"]
         await deliver(url, 1)
 
-    # A process-local continuation would disappear here; the next app reads the prior run.
     async with _server(tmp_path) as (url, _):
         await deliver(url, 2)
     assert len(calls) == 4
@@ -124,7 +123,6 @@ async def test_standard_agent_preserves_raw_calls_across_restart_and_resets_chan
             "content"
         ].startswith("raw response ")
 
-    # Changing frozen model input resets the continuation instead of rewriting old messages.
     paths = TlonPaths(tmp_path)
     paths.agent_identity_file(member).write_text(
         "新的身份契约：CONTINUATION-RESET", encoding="utf-8"

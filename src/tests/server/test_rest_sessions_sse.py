@@ -225,10 +225,8 @@ class TestCreateSession:
         assert body["mode"] == "event"
         assert body["filters"] == {"event_types": ["mail.*"]}
         assert body["connected_at"]
-        # Snapshots replace the WS participants/agents push frames
         assert {"id": "xie-yunshu", "name": "谢云舒", "type": "agent"} in body["participants"]
         assert body["agents"] == AGENT_STATUS
-        # The session is registered in the gateway
         assert gateway.get_session(body["session_id"]) is not None
 
     async def test_defaults(self, handler: RESTAPIHandler):
@@ -394,8 +392,6 @@ class TestEventsStream:
             assert resp.status == 200
             assert resp.headers["Content-Type"] == "text/event-stream"
             assert not any(key.lower().startswith("access-control-") for key in resp.headers)
-            # Stream wiring completes before the 200 headers; the adapter
-            # attach is the last step, so it doubles as a readiness signal.
             await _wait_for(lambda: manager.get_adapter("alice") is not None)
 
             await bus.publish(
@@ -453,8 +449,6 @@ class TestEventsStream:
         manager: AdapterManager,
         monkeypatch: pytest.MonkeyPatch,
     ):
-        # Short heartbeat: a failed ping write is how the server notices
-        # the client is gone.
         monkeypatch.setattr(rest_module, "SSE_HEARTBEAT_SECONDS", 0.05)
         session = await _create_session(client)
         session_id = session["session_id"]
@@ -465,7 +459,6 @@ class TestEventsStream:
 
         resp.close()
 
-        # Session closed, event handler unregistered, adapter detached
         await _wait_for(lambda: gateway.get_session(session_id) is None)
         assert manager.get_adapter("alice") is None
         assert gateway._notifications.get_handler_count() == 0
@@ -508,17 +501,12 @@ class TestEventsStream:
                     source="mail_delivery",
                 )
             )
-            # Suppressed by the chat mode patterns (agent.idle is not
-            # in "chat"'s event set)
             await bus.publish(Event(type=EventType.AGENT_IDLE, payload={}, source="xie-yunshu"))
-            # Passes the chat mode patterns (system.*)
             await bus.publish(Event(type=EventType.SYSTEM_STARTUP, payload={}, source="test"))
 
             first = await _read_event_frame(resp)
             second = await _read_event_frame(resp)
 
-        # Exactly one mail.delivered copy (single-track), then the
-        # system event — agent.idle never crossed the stream.
         assert first["event_type"] == "mail.delivered"
         assert first["payload"]["mail"]["id"] == mail.id
         assert first["payload"]["mail"]["content"] == "你好"
@@ -574,8 +562,6 @@ class TestEventsStream:
 
         handler.close_sse_streams()
 
-        # Both loops exit through the normal disconnect path: session
-        # closed, adapter detached, queue removed.
         await _wait_for(lambda: gateway.get_session(first["session_id"]) is None)
         await _wait_for(lambda: gateway.get_session(second["session_id"]) is None)
         assert manager.get_adapter("alice") is None
@@ -619,12 +605,8 @@ class TestRestServerShutdown:
             assert stream.status == 200
             await _wait_for(lambda: manager.get_adapter("alice") is not None)
 
-            # Previously this blocked ~120s (2x the 60s shutdown_timeout).
             await asyncio.wait_for(rest.stop(), timeout=5.0)
 
-            # The stream ended server-side through the normal disconnect
-            # path: session closed and adapter detached before stop()
-            # returned.
             assert gateway.get_session(session_id) is None
             assert manager.get_adapter("alice") is None
             await asyncio.wait_for(stream.read(), timeout=5.0)

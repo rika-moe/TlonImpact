@@ -110,8 +110,6 @@ class TestFuelAccounting:
         assert data.eval(loads("(double 21)"), {}, 0) == 42
         data_spent = 100 - data.fuel_remaining
 
-        # The call node + the argument cost the same either way; the
-        # closure-backed body (* x 2): form + symbol + literal = 3 extra.
         assert host_spent == 2
         assert data_spent == host_spent + 3
 

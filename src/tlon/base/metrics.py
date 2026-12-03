@@ -39,17 +39,11 @@ from tlon.base.logger import get_logger
 
 logger = get_logger(__name__)
 
-# Source of truth: tlon.organization.mail.mail (duplicated here to keep the
-# base layer free of upward dependencies).
 _HUMAN_ID_PREFIX = "human:"
 
 _initialized = False
 _reader: InMemoryMetricReader | None = None
 
-#: Pull port for the container resource ledger (issue #24): a callable
-#: returning ``{agent_id: {"memory_bytes": …, "memory_limit_bytes": …,
-#: "cpu_percent": …}}``. Structured plain dicts keep the base layer free
-#: of the sandbox layer's types (dependency direction: sandbox ← base).
 ContainerStatsProvider = Callable[[], dict[str, dict[str, float]]]
 
 
@@ -282,7 +276,6 @@ class MetricsService(Component, Device):
         self._initialized = False
         logger.info("metrics_service_shutdown")
 
-    # ========== Event Handlers (sync; the bus isolates failures too) ==========
 
     def _on_mail_new(self, event: Event) -> None:
         """Count accepted mail by its event source."""
@@ -379,7 +372,6 @@ class MetricsService(Component, Device):
         except Exception as e:
             logger.warning("metrics_event_failed", event_type=event.type.value, error=str(e))
 
-    # ========== Observable gauge callbacks (pure in-memory reads) ==========
 
     def _observe_container_memory(self, options: CallbackOptions) -> Iterable[Observation]:
         """Per-container actual memory usage, tagged by agent_id."""
@@ -408,7 +400,6 @@ class MetricsService(Component, Device):
         assert self._container_stats is not None
         return [Observation(len(self._container_stats()))]
 
-    # ========== Snapshot ==========
 
     def snapshot(self) -> dict[str, Any]:
         """Collect the current values of all metrics as a JSON-safe dict.

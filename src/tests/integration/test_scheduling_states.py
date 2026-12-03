@@ -146,7 +146,7 @@ async def test_real_tools_sleep_wake_finish_and_permanent_exit(tmp_path: Path) -
                 assert not store.mails(member_id, "unread")
                 assert len(store.mails("human:alice")) == 1, [
                     mail.content for mail in store.mails("human:alice")
-                ]  # finish-turn sent no mail
+                ]
                 await _send_mail(http, url, "现在永久退出", to=[member_id])
                 await wait_state("dead")
                 assert calls == 8

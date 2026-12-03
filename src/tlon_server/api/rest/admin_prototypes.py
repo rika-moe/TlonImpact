@@ -40,10 +40,6 @@ def _prototype_payload(
     }
     if behavior is not None:
         payload["behavior"] = behavior
-        # Derived review data (constitution 1, docs/design/execution-device.md):
-        # the declared execution level, plus red flags for the human
-        # approver — a staging proposal declaring L2 (full Linux userland)
-        # is a red flag by itself.
         level = parse_execution_level(behavior)
         payload["execution_level"] = level
         payload["red_flags"] = ["execution-level-l2"] if not info.trusted and level == "L2" else []
@@ -122,12 +118,7 @@ class AdminPrototypeHandlers(RestHandlerBase):
             )
         payload = _prototype_payload(info, behavior, lessons, reviews)
         payload["modules"] = self.prototypes.get_modules(name, staging=staging)
-        # Lineage (see docs/design/prototypes.md): the derived parent chain, including per-generation
-        # diffs — first-class data on the detail endpoint.
         payload["lineage"] = self.prototypes.get_lineage(name)
-        # 演武场（docs/design/arena.md）：staging 详情携带最新 run 摘要 +
-        # 报告红旗（与 execution-level 的 red_flags 分开字段，不混）；
-        # 无报告或 facade 未接线时为 None。证据呈现，不进 approve 逻辑。
         if staging:
             payload["arena"] = self.arena.latest_report(name) if self.arena else None
         return self._json_response({"status": "success", "prototype": payload})

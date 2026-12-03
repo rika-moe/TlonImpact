@@ -106,7 +106,6 @@ async def test_state_read_freezes_branch_when_current_state_changes(store: Progr
         }
 
     program = '(if (state-get {:key "enabled"}) (model-call {:messages [{:role "user" :content "original"}] :max_tokens 1}) (model-call {:messages [{:role "user" :content "changed"}] :max_tokens 1}))'
-    # Simulate a crash after the read was committed but before model dispatch.
     adapter = driver(store).operations
     assert adapter is not None
     await adapter._executor.call(

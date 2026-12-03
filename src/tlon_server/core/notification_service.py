@@ -39,9 +39,6 @@ logger = get_logger(__name__)
 
 EventHandler = Callable[[Event], None | Awaitable[None]]
 
-# Mode-based event type rules — the single source of truth for mode semantics.
-# Patterns ending with ".*" match by prefix; other patterns match exactly.
-# Modes not listed here (e.g. "event") receive all event types.
 MODE_EVENT_PATTERNS: dict[str, tuple[str, ...]] = {
     "chat": (
         "mail.*",
@@ -104,13 +101,10 @@ class NotificationService(Component):
         self._events = events
         self._session_manager = session_manager
 
-        # session_id -> handler mapping
         self._handlers: dict[str, EventHandler] = {}
 
-        # Subscription token from the events facade (set by initialize)
         self._subscription: str | None = None
 
-        # Internal lock for handler registration
         self._lock = asyncio.Lock()
 
         logger.info("notification_service_constructed")
@@ -119,7 +113,6 @@ class NotificationService(Component):
         """Start the service by subscribing to all event types."""
         self._subscription = self._events.subscribe_all(self._on_event)
         logger.info("notification_service_initialized")
-        # Mark Component as initialized
         self._initialized = True
 
     async def shutdown(self) -> None:
@@ -130,7 +123,6 @@ class NotificationService(Component):
         if self._subscription is not None:
             self._events.unsubscribe(self._subscription)
             self._subscription = None
-        # Mark Component as shut down
         self._initialized = False
         logger.info("notification_service_shutdown")
 
@@ -193,15 +185,12 @@ class NotificationService(Component):
         Args:
             event: The event to dispatch
         """
-        # Get all sessions from session manager
         sessions = self._session_manager.get_all_sessions()
 
         for session in sessions:
-            # Apply mode semantics and session filters
             if not self._should_send_to_session(session, event):
                 continue
 
-            # Push to this session
             handler = self._handlers.get(session.id)
             if handler:
                 await self._safe_call(handler, event)
@@ -230,13 +219,11 @@ class NotificationService(Component):
         Returns:
             True if should send
         """
-        # 0. Chat sessions get their mail from the HumanAdapter, not here
         if event.type == EventType.MAIL_DELIVERED and session.mode == "chat":
             return False
 
         event_type = event.type.value if isinstance(event.type, EventType) else str(event.type)
 
-        # 1. Mode semantics
         mode_patterns = MODE_EVENT_PATTERNS.get(session.mode)
         if mode_patterns is not None and not self._match_any_event_type(event_type, mode_patterns):
             return False
@@ -245,22 +232,18 @@ class NotificationService(Component):
         if not filters:
             return True
 
-        # 2. Trace filter
         trace_filter = filters.get("trace_id")
         if trace_filter and self._event_trace_id(event) != trace_filter:
             return False
 
-        # 3. Event type include list
         event_types = filters.get("event_types")
         if event_types and not self._match_any_event_type(event_type, event_types):
             return False
 
-        # 4. Event type exclusion list
         excluded_types = filters.get("exclude_event_types")
         if excluded_types and self._match_any_event_type(event_type, excluded_types):
             return False
 
-        # 5. Agent (event source) filter
         if "agent" in filters:
             agent_filter = filters["agent"]
             if not self._match_filter(event.source, agent_filter):

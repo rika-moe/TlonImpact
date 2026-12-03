@@ -50,12 +50,9 @@ def seed_prototypes(tlon_paths: TlonPaths) -> int:
     target_root = p.prototypes_dir()
     copied = 0
     for entry in resources.files(PROTOTYPE_PACKAGE).iterdir():
-        # __pycache__ appears when running from a source tree
         if not entry.is_dir() or entry.name.startswith(("_", ".")):
             continue
         target_dir = target_root / entry.name
-        # Existing packages belong to the user, including older formats.
-        # Never inject a new module set into an existing behavior package.
         if target_dir.exists():
             continue
         content = {relative: resource.read_bytes() for relative, resource in _resource_files(entry)}

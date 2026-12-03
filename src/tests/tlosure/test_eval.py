@@ -36,7 +36,6 @@ from tlosure.eval import (
     validate_form,
 )
 
-#: The general vocabulary: pure functions + arithmetic, no host domain.
 _BUILTINS = {**CORE_BUILTINS, **ARITHMETIC_BUILTINS}
 
 
@@ -84,9 +83,7 @@ class TestSpecialForms:
         assert eval_form(loads("(when true 1 2)"), {}, _BUILTINS) == 2
 
     def test_let_sequential_bindings(self):
-        # y sees the earlier binding of x
         assert eval_form(loads("(let [x 1 y x] y)"), {}, _BUILTINS) == 1
-        # later binding shadows earlier
         assert eval_form(loads("(let [x 1 x 2] x)"), {}, _BUILTINS) == 2
 
     def test_let_requires_vector_bindings(self):
@@ -167,13 +164,13 @@ class TestWhileRecur:
             _recorded(recorded),
         )
         assert recorded == [0, 1, 2]
-        assert result is None  # test false terminates the loop
+        assert result is None
 
     def test_no_recur_runs_once(self):
         recorded: list = []
         result = eval_form(loads("(while [i 0] (< i 5) (record i))"), {}, _recorded(recorded))
         assert recorded == [0]
-        assert result == 0  # the body's last value
+        assert result == 0
 
     def test_false_test_returns_none(self):
         recorded: list = []
@@ -223,15 +220,11 @@ class TestWhileRecur:
             validate_form(loads("(recur 1)"), _BUILTINS, scope=set())
 
     def test_recur_in_builtin_argument_rejected(self):
-        # A builtin argument is never a tail position — recur there could
-        # not be the loop's tail, so it is rejected at validation.
         form = loads("(while [i 0] (< i 3) (+ (recur (inc i)) 1))")
         with pytest.raises(EvalError, match="recur must be in tail position of while"):
             validate_form(form, _BUILTINS, scope=set())
 
     def test_recur_tail_position_inherited(self):
-        # if branches, trailing when/let bodies, and the final and/or
-        # argument all inherit the while's tail slot (Clojure semantics).
         valid = [
             "(while [i 0] (< i 3) (if true (recur (inc i))))",
             "(while [i 0] (< i 3) (when true (recur (inc i))))",
@@ -339,25 +332,21 @@ class TestBillingModel:
     shared counter."""
 
     def test_builtin_call_exact_steps(self):
-        # (+ 1 2): form node + two literal args = 3 steps
         assert eval_form(loads("(+ 1 2)"), {}, _BUILTINS, fuel=3) == 3
         with pytest.raises(FuelExhaustedError):
             eval_form(loads("(+ 1 2)"), {}, _BUILTINS, fuel=2)
 
     def test_vector_exact_steps(self):
-        # [1 2]: vector node + two elements = 3 steps
         assert eval_form(loads("[1 2]"), {}, _BUILTINS, fuel=3) == [1, 2]
 
     def test_symbol_exact_steps(self):
         assert eval_form(loads("x"), {"x": 7}, _BUILTINS, fuel=1) == 7
 
     def test_untaken_branch_is_free(self):
-        # (if <test> <then> <else>): form + test + taken branch = 3 steps
         assert eval_form(loads("(if true 1 2)"), {}, _BUILTINS, fuel=3) == 1
         assert eval_form(loads("(if false 1 2)"), {}, _BUILTINS, fuel=3) == 2
 
     def test_and_shortcircuit_is_free(self):
-        # (and nil ...): form + first arg = 2 steps, the rest never runs
         assert eval_form(loads("(and nil true true)"), {}, _BUILTINS, fuel=2) is None
         with pytest.raises(FuelExhaustedError):
             eval_form(loads("(and true true true)"), {}, _BUILTINS, fuel=2)
@@ -384,7 +373,7 @@ class TestBillingModel:
         assert evaluator.eval(loads("(+ 1 2)"), {}, 0) == 3
         assert evaluator.fuel_remaining == 2
         with pytest.raises(FuelExhaustedError):
-            evaluator.eval(loads("(+ 1 2)"), {}, 0)  # needs 3, only 2 left
+            evaluator.eval(loads("(+ 1 2)"), {}, 0)
         assert evaluator.budget == 5
 
 
@@ -432,7 +421,6 @@ class TestFunctions:
         assert eval_form(loads("((fn [x] (inc x)) 5)"), {}, _BUILTINS) == 6
 
     def test_closure_captures_let_binding(self):
-        # The closure captures the definition-time environment.
         assert eval_form(loads("(let [base 10] ((fn [x] (+ base x)) 5))"), {}, _BUILTINS) == 15
         assert (
             eval_form(
@@ -498,8 +486,6 @@ class TestFunctions:
         )
 
     def test_defn_sibling_forms_see_the_definition(self):
-        # defn binds into the current env dict, so later forms of the
-        # same body resolve the name.
         assert (
             eval_form(
                 loads("(when true (defn f [x] (inc x)) (defn g [x] (f (f x))) (g 0))"),
@@ -522,8 +508,6 @@ class TestFunctions:
             eval_form(loads("((fn [x] x))"), {}, _BUILTINS)
 
     def test_infinite_recursion_hits_the_depth_cap(self):
-        # Termination is guaranteed by the depth/fuel levers, not by the
-        # absence of recursion (ADR 0021).
         with pytest.raises(EvalDepthError, match="depth exceeds"):
             eval_form(loads("(when true (defn f [x] (f (inc x))) (f 0))"), {}, _BUILTINS)
 
@@ -536,8 +520,6 @@ class TestFunctions:
             )
 
     def test_recur_does_not_cross_a_function_boundary(self):
-        # Clojure semantics: applying a closure clears the enclosing loop
-        # context, so recur inside a function body is "outside while".
         with pytest.raises(EvalError, match="recur outside while"):
             eval_form(
                 loads(
@@ -548,7 +530,6 @@ class TestFunctions:
             )
 
     def test_loop_stack_survives_a_function_call(self):
-        # ...and the enclosing loop keeps working after the call returns.
         recorded: list = []
         eval_form(
             loads(
@@ -569,8 +550,6 @@ class TestFunctions:
             eval_form(loads("((+ 1 2) 3)"), {}, _BUILTINS)
 
     def test_str_on_a_closure_is_an_eval_error(self):
-        # dumps() has no Closure case: the TypeError surfaces through the
-        # builtin-call wrapper as a plain EvalError (spec bug).
         with pytest.raises(EvalError, match="str failed: cannot dump Closure as EDN"):
             eval_form(loads("(str (fn [x] x))"), {}, _BUILTINS)
 
@@ -610,14 +589,11 @@ class TestFlippedAssertions:
             eval_form(loads("(loop [x 1] x)"), {}, _BUILTINS)
 
     def test_def_lambda_still_unknown(self):
-        # ADR 0021 added defn/fn as special forms, but ``def`` and
-        # ``lambda`` remain outside the language.
         for source in ("(def x 1)", "(lambda (x) x)"):
             with pytest.raises(EvalError, match="unknown"):
                 eval_form(loads(source), {}, _BUILTINS)
 
     def test_defn_fn_are_special_forms_now(self):
-        # The flipped side of ADR 0021: defn/fn evaluate to closures.
         assert eval_form(loads("(when true (defn f [x] (inc x)) (f 1))"), {}, _BUILTINS) == 2
         assert eval_form(loads("((fn [x] (inc x)) 1)"), {}, _BUILTINS) == 2
 
@@ -626,8 +602,6 @@ class TestFlippedAssertions:
             eval_form(loads("(recur 1)"), {}, _BUILTINS)
 
     def test_while_true_now_reports_bindings(self):
-        # Previously "unknown function or special form: while"; now while is
-        # a special form and the shape error is about its binding vector.
         with pytest.raises(EvalError, match="while bindings must be a vector"):
             validate_form(loads("(while true 1)"), _BUILTINS, scope=set())
 

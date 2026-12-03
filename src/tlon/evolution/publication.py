@@ -11,8 +11,6 @@ from tlon.base.directory_lock import directory_lock
 def publish_directory(target: Path, files: Mapping[str, str | bytes]) -> None:
     """Keep incomplete packages outside the catalog and remove them on failure."""
     target.parent.mkdir(parents=True, exist_ok=True)
-    # A sibling of the catalog is on the same filesystem but never enumerated
-    # as a staged proposal, including after all payload files have been written.
     with TemporaryDirectory(prefix=".proposal-", dir=target.parent.parent) as temporary:
         package = Path(temporary) / "package"
         package.mkdir()
@@ -26,7 +24,6 @@ def publish_directory(target: Path, files: Mapping[str, str | bytes]) -> None:
                 stream.flush()
                 os.fsync(stream.fileno())
         with directory_lock(target.parent):
-            # Serialize the short check+publication window across processes.
             if target.exists():
                 raise FileExistsError(f"staging package '{target.name}' already exists")
             package.rename(target)

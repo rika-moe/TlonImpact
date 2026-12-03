@@ -22,11 +22,8 @@ ROOT = Path(__file__).resolve().parent.parent
 REST_FILE = ROOT / "src/tlon_server/api/rest/app.py"
 VITE_CONFIG = ROOT / "apps/webui/vite.config.ts"
 
-#: aiohttp router registration methods whose first arg is a route path.
 _ROUTE_METHODS = {"add_get", "add_post", "add_patch", "add_delete", "add_static"}
 
-#: Route prefixes deliberately NOT proxied in dev, with the reason.
-#: 加条目必须写明理由——这是「不代理」的唯一合法位置。
 EXCLUDED: dict[str, str] = {
     "/ui": "dev 下由 vite 自己托管前端，不能代理给服务端",
     "/webhooks": "GitHub → 服务端的入向回调，浏览器从不直接调",

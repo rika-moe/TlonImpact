@@ -89,7 +89,6 @@ async def test_links_never_expose_or_modify_other_member(tmp_path: Path, kind: s
     files = service(own)
     with pytest.raises(RejectedError):
         await files.read({"file_path": path}, CONTEXT)
-    # Link rejection happens before any write, leaving the other member intact.
     with pytest.raises((RejectedError, UnknownOutcomeError)):
         await files.write({"file_path": path, "content": "bad"}, CONTEXT)
     assert secret.read_text() == "private"

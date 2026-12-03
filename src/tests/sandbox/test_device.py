@@ -131,7 +131,6 @@ async def test_run_truncates_command_in_audit_records() -> None:
 
     event = next(log for log in logs if log["event"] == "device_exec")
     assert event["command"] == "x" * 200
-    # The full command still reaches the inner device untouched.
     assert inner.run_calls[0][0] == long_command
 
 
@@ -178,5 +177,5 @@ async def test_file_io_and_close_pass_through() -> None:
     assert inner.read_calls == ["/workspace/a.txt"]
     assert inner.write_calls == [("/workspace/a.txt", b"data")]
     assert inner.exists_calls == ["/workspace/a.txt"]
-    assert inner.closed == 2  # pass-through; idempotence is the inner device's job
-    assert inner.run_calls == []  # file I/O is not audited as exec
+    assert inner.closed == 2
+    assert inner.run_calls == []

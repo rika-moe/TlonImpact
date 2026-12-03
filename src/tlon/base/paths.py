@@ -93,7 +93,6 @@ class TlonPaths:
     def __init__(self, home: Path | str | None = None):
         self._home = Path(home) if home is not None else _resolve_tlon_home()
 
-    # ===== Root =====
 
     def tlon_home(self) -> Path:
         return self._home
@@ -152,7 +151,6 @@ class TlonPaths:
     def gitea_operator_credentials_file(self) -> Path:
         return self.gitea_dir() / "operator-credentials.json"
 
-    # ===== Per-agent =====
 
     def agent_dir(self, agent_id: str) -> Path:
         return self._home / agent_id
@@ -201,7 +199,6 @@ class TlonPaths:
         """Shared authoritative SQLite post office (ADR 0030)."""
         return self.shared_dir() / "mail.sqlite3"
 
-    # ===== Society-level config =====
 
     def cron_file(self) -> Path:
         """~/.tlon/cron.yaml — declared periodic task mails
@@ -212,7 +209,6 @@ class TlonPaths:
         """
         return self._home / "cron.yaml"
 
-    # ===== Agent persona files =====
 
     def agent_identity_file(self, agent_id: str) -> Path:
         """~/.tlon/{agent_id}/config/IDENTITY.md"""
@@ -253,7 +249,6 @@ class TlonPaths:
         """
         return self._home / agent_id / "config" / "LESSONS.md"
 
-    # ===== Skills (ADR 0010) =====
 
     def skills_dir(self) -> Path:
         """~/.tlon/skills/ — global skill library root (shared across agents)."""
@@ -272,7 +267,6 @@ class TlonPaths:
         """
         return self._home / agent_id / "workspace" / ".agents" / "skills"
 
-    # ===== Behavior prototypes =====
 
     def prototypes_dir(self) -> Path:
         """~/.tlon/prototypes/ — behavior prototype library root."""
@@ -282,7 +276,6 @@ class TlonPaths:
         """~/.tlon/prototypes-staging/ — LLM-authored prototypes awaiting approval."""
         return self._home / "prototypes-staging"
 
-    # ===== Shared =====
 
     def traces_dir(self) -> Path:
         return self.shared_dir() / "traces"

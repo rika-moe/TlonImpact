@@ -160,7 +160,6 @@ class TestPersonaLedgerAudit:
         assert list(summary["by_purpose"]) == ["think"]
         assert list(summary["by_model"]) == ["openai/gpt-test"]
 
-        # The raw records stay readable for audit purposes.
         raw = [
             json.loads(line)
             for line in paths.agent_ledger_file(AGENT_ID).read_text(encoding="utf-8").splitlines()

@@ -122,7 +122,7 @@ async def test_idle_fact_skipped_with_live_run() -> None:
     registry._agents["a"] = _FakeAgent(is_busy=True, idle_seconds=9999.0)
     try:
         await reaper._report_if_idle("a")
-        await asyncio.sleep(0.05)  # give any misfired publish a chance to dispatch
+        await asyncio.sleep(0.05)
         assert idle_events == []
     finally:
         await bus.shutdown()
@@ -135,7 +135,7 @@ async def test_idle_fact_skipped_below_timeout() -> None:
     registry._agents["a"] = _FakeAgent(idle_seconds=599.9)
     try:
         await reaper._report_if_idle("a")
-        await asyncio.sleep(0.05)  # give any misfired publish a chance to dispatch
+        await asyncio.sleep(0.05)
         assert idle_events == []
     finally:
         await bus.shutdown()
@@ -147,7 +147,7 @@ async def test_idle_fact_skipped_for_non_lazy_member() -> None:
     registry._agents["a"] = _FakeAgent()
     try:
         await reaper._report_if_idle("a")
-        await asyncio.sleep(0.05)  # give any misfired publish a chance to dispatch
+        await asyncio.sleep(0.05)
         assert idle_events == []
     finally:
         await bus.shutdown()
@@ -158,9 +158,9 @@ async def test_idle_fact_skipped_without_config_or_agent() -> None:
         {"gone": _config("gone")}, {"gone", "unknown"}
     )
     try:
-        await reaper._report_if_idle("gone")  # config but not in the run table
-        await reaper._report_if_idle("unknown")  # no config at all
-        await asyncio.sleep(0.05)  # give any misfired publish a chance to dispatch
+        await reaper._report_if_idle("gone")
+        await reaper._report_if_idle("unknown")
+        await asyncio.sleep(0.05)
         assert idle_events == []
     finally:
         await bus.shutdown()
@@ -192,7 +192,7 @@ async def test_drain_keeps_member_with_live_run() -> None:
 
         assert "a" in registry._agents
         assert agent.shutdown_calls == 0
-        await asyncio.sleep(0.05)  # give any misfired publish a chance to dispatch
+        await asyncio.sleep(0.05)
         assert sleeping_events == []
     finally:
         await bus.shutdown()
@@ -211,14 +211,14 @@ async def test_drain_recheck_under_lock_saves_run_started_in_window() -> None:
     await lock.acquire()
     try:
         task = asyncio.create_task(reaper.drain("a", reason="drain"))
-        await asyncio.sleep(0)  # let drain pass the pre-lock check and block on the lock
-        agent.is_busy = True  # run starts inside the race window
+        await asyncio.sleep(0)
+        agent.is_busy = True
         lock.release()
         await task
 
         assert "a" in registry._agents
         assert agent.shutdown_calls == 0
-        await asyncio.sleep(0.05)  # give any misfired publish a chance to dispatch
+        await asyncio.sleep(0.05)
         assert sleeping_events == []
     finally:
         if lock.locked():
@@ -240,13 +240,13 @@ async def test_drain_recheck_under_lock_saves_resumed_activity() -> None:
     try:
         task = asyncio.create_task(reaper.drain("a", reason="drain"))
         await asyncio.sleep(0)
-        agent.idle_seconds = 3.0  # activity resumed inside the race window
+        agent.idle_seconds = 3.0
         lock.release()
         await task
 
         assert "a" in registry._agents
         assert agent.shutdown_calls == 0
-        await asyncio.sleep(0.05)  # give any misfired publish a chance to dispatch
+        await asyncio.sleep(0.05)
         assert sleeping_events == []
     finally:
         if lock.locked():
@@ -267,9 +267,9 @@ async def test_drain_member_gone_under_lock() -> None:
         await asyncio.sleep(0)
         registry._agents.pop("a")
         lock.release()
-        await task  # must not raise
+        await task
 
-        await asyncio.sleep(0.05)  # give any misfired publish a chance to dispatch
+        await asyncio.sleep(0.05)
         assert sleeping_events == []
     finally:
         if lock.locked():
@@ -285,11 +285,11 @@ async def test_drain_shutdown_failure_leaves_member_out_of_run_table() -> None:
     agent = _FakeAgent(shutdown_error=RuntimeError("sandbox stuck"))
     registry._agents["a"] = agent
     try:
-        await reaper.drain("a", reason="drain")  # must not raise
+        await reaper.drain("a", reason="drain")
 
         assert "a" not in registry._agents
         assert agent.shutdown_calls == 1
-        await asyncio.sleep(0.05)  # give any misfired publish a chance to dispatch
+        await asyncio.sleep(0.05)
         assert sleeping_events == []
     finally:
         await bus.shutdown()
@@ -300,12 +300,12 @@ async def test_drain_noop_for_non_lazy_or_unknown_member() -> None:
     agent = _FakeAgent()
     registry._agents["a"] = agent
     try:
-        await reaper.drain("a", reason="drain")  # boot-set member: never drained
-        await reaper.drain("unknown", reason="drain")  # no config
+        await reaper.drain("a", reason="drain")
+        await reaper.drain("unknown", reason="drain")
 
         assert "a" in registry._agents
         assert agent.shutdown_calls == 0
-        await asyncio.sleep(0.05)  # give any misfired publish a chance to dispatch
+        await asyncio.sleep(0.05)
         assert sleeping_events == []
     finally:
         await bus.shutdown()
@@ -337,7 +337,7 @@ async def test_run_loop_isolates_per_agent_check_failures(
         with contextlib.suppress(asyncio.CancelledError):
             await task
 
-        assert not task.cancelled() or idle_events  # loop survived the failure
+        assert not task.cancelled() or idle_events
         assert [e.payload["agent_id"] for e in idle_events] == ["good"]
     finally:
         await bus.shutdown()

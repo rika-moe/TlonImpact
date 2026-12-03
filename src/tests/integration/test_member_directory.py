@@ -30,8 +30,6 @@ async def test_member_directory_matches_delivery_offline_and_after_restart(tmp_p
         assert app._runtime is not None
         runtime = app._runtime
         assert runtime.members.list_ids() == []
-        # Keep a real non-retired member across restart; empty directory checks
-        # would lose the original durable-discovery coverage.
         async with (
             aiohttp.ClientSession(headers=WEBUI_HEADERS) as http,
             http.post(
@@ -62,7 +60,6 @@ async def test_member_directory_matches_delivery_offline_and_after_restart(tmp_p
             ) as response:
                 assert response.status == 200
                 bob_id = (await response.json())["agent_id"]
-            # Alice has a durable mailbox but no online adapter/SSE session.
             assert runtime.events.list_online_humans() == []
             tool = _directory_tool(directory=runtime.agent_registry)
             result = await tool.execute_context({})
@@ -82,7 +79,6 @@ async def test_member_directory_matches_delivery_offline_and_after_restart(tmp_p
             assert report["scanned_members"] == sorted(member["id"] for member in result.data)
             assert report["scanned_count"] == len(result.data)
             assert report["failed_members"] == []
-            # Merely listing the unified directory does not change lifecycle targets.
             assert set(runtime.agent_registry.get_all_ids()) == baseline_ids | {bob_id}
             receipt = await _send_mail(http, url, "directory address is deliverable", to=["alice"])
             assert _read_inbox(tmp_path, "human:alice")[0]["id"] == receipt["mail_id"]

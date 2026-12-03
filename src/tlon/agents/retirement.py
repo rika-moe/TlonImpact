@@ -111,7 +111,6 @@ class RetirementCeremony(Component, Device):
             open_threads=len(open_threads),
         )
 
-    # ── Offline inventory (the member runtime is already shut down) ──
 
     def _open_tasks(self, agent_id: str) -> list[str]:
         """Unfinished task titles (todo/doing/paused) from the archive."""
@@ -127,7 +126,6 @@ class RetirementCeremony(Component, Device):
         mailbox = Mailbox(self._paths.mail_database_file(), agent_id)
         own_address = address_for_member(agent_id)
 
-        # File order is chronological: the last write wins per thread.
         last_inbox: dict[str, Mail] = {}
         for mail in await mailbox.inbox():
             last_inbox[mail.thread_id] = mail
@@ -144,10 +142,10 @@ class RetirementCeremony(Component, Device):
         open_threads: list[dict[str, str]] = []
         for thread_id, mail in last_inbox.items():
             if mail.from_address == own_address:
-                continue  # own last word is not "awaiting my reply"
+                continue
             ts = _parse_timestamp(mail.timestamp)
             if ts is not None and last_sent.get(thread_id, datetime.min.replace(tzinfo=UTC)) > ts:
-                continue  # already answered
+                continue
             open_threads.append(
                 {
                     "thread_id": thread_id,

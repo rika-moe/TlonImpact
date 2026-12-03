@@ -97,8 +97,6 @@ CREATE TABLE IF NOT EXISTS gateways (
 """
 
 
-# journal_mode changes do not consistently honor SQLite busy_timeout. Serialize
-# first-time initialization across store instances before write transactions.
 _INITIALIZE_LOCK = threading.Lock()
 
 

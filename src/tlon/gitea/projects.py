@@ -289,7 +289,6 @@ class ProjectManager:
             )
             if code not in {200, 201}:
                 raise GiteaError("Gitea branch protection configuration failed; retry required")
-        # Explicitly replace the protected set only after the new protections exist.
         for pattern in existing - set(patterns):
             code, _ = self._call(path + "/" + quote(pattern, safe=""), method="DELETE")
             if code not in {204, 404}:

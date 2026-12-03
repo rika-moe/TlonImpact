@@ -105,7 +105,6 @@ class ToolExecutor:
         try:
             args_summary = json.dumps(arguments, ensure_ascii=False, default=str)[:200]
         except (TypeError, ValueError, RecursionError):
-            # Logging must not bypass the tool's actual argument boundary.
             args_summary = "<unserializable arguments>"
         log_arguments: Any = (
             args_summary if args_summary == "<unserializable arguments>" else arguments

@@ -28,9 +28,9 @@ class ClientSession:
     """
 
     id: str
-    client_type: str  # Client-supplied label, e.g. "web"
+    client_type: str
     connected_at: str
-    mode: str = "chat"  # "chat" | "event" | "agent"
+    mode: str = "chat"
     filters: dict[str, Any] = field(default_factory=dict)
     metadata: dict[str, Any] = field(default_factory=dict)
 

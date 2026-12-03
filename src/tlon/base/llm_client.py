@@ -52,8 +52,6 @@ class ContextWindowExceededError(ModelRequestRejectedError):
         super().__init__(message, "ContextWindowExceededError")
 
 
-#: Substrings (case-insensitive) that mark a provider error as a
-#: context-length rejection, matched against the error code and message.
 _CONTEXT_LENGTH_MARKERS = (
     "context_length",
     "context length",
@@ -106,11 +104,6 @@ def usage_total_tokens(usage: dict[str, int] | None) -> int:
     return prompt + completion
 
 
-#: Providers whose prompt caching is explicit — breakpoints must be injected
-#: as cache_control blocks or nothing is cached at all. Everyone else
-#: litellm routes to (OpenAI, DeepSeek, Moonshot, GLM, ...) does automatic
-#: prefix caching: byte-identical request prefixes hit without any marker,
-#: and foreign keys in content blocks would risk a 400.
 _EXPLICIT_CACHE_PROVIDERS = ("anthropic", "bedrock", "vertex_ai")
 
 
@@ -202,7 +195,7 @@ class LLMResponse:
     tool_calls: list[ToolCall] | None = None
     finish_reason: str = "stop"
     usage: dict[str, int] | None = None
-    reasoning_content: str | None = None  # For kimi-k2.5 thinking mode
+    reasoning_content: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary (run journal persistence, ADR 0007)."""
@@ -317,7 +310,6 @@ class LLMClient:
                 output,
                 **({"response_format": response_format} if response_format is not None else {}),
             )
-        # The execution authority owns attribution, including internal model calls.
         run_id = scope.root_id
         frozen = await asyncio.to_thread(scope.store.load_model_context, scope.root_id, "config")
         if frozen is None:
@@ -335,8 +327,6 @@ class LLMClient:
             scope.store.lookup_model_path, scope.root_id, scope.next_model_path()
         )
         if history is not None:
-            # Estimates and remaining resources can change after a committed call.
-            # Reuse its original cap; model_call still verifies the complete request identity.
             requested = json.loads(history["request_json"])["output_limit"]
             estimated_input = 0
         else:
@@ -347,7 +337,6 @@ class LLMClient:
             )
             requested = model_output_limit(client.config, estimated_input, max_tokens)
             if requested <= 0:
-                # Budget exhaustion must not send callers into a context-compaction loop.
                 await scope.initialize()
                 budget = await asyncio.to_thread(scope.store.budget_usage, scope.root_id)
                 model_output_limit(
@@ -432,7 +421,6 @@ class LLMClient:
                 provider's API key env var is missing (preflight)
             Exception: If all retries fail or a permanent 4xx is returned
         """
-        # Prepare messages
         all_messages = [{"role": "system", "content": system_prompt}] + messages
 
         logger.info(
@@ -442,7 +430,6 @@ class LLMClient:
             messages=all_messages,
         )
 
-        # The span covers the whole call, retries included
         with start_span(
             "llm.request",
             source="llm_client",
@@ -464,8 +451,6 @@ class LLMClient:
                     **({"response_format": response_format} if response_format is not None else {}),
                 )
             except Exception as e:
-                # _chat_with_retries already logged the failure (llm_error);
-                # logging here too would double-report every failure.
                 span.set_status(Status(StatusCode.ERROR, str(e)))
                 span.record_exception(e)
                 raise
@@ -572,13 +557,6 @@ class LLMClient:
             Exception: If all retries fail, or a permanent 4xx (other than
                 context-length) is returned
         """
-        # Preflight (ADR 0016): configuration errors raise immediately,
-        # outside the retry loop — retrying can never fix them. The model
-        # must be ``provider/model`` form (bare names are gone with the
-        # process-level base_url escape hatch), and the provider's own
-        # ``{PROVIDER}_API_KEY`` env var (provider segment uppercased,
-        # ``-`` → ``_`` — e.g. DEEPSEEK_API_KEY) must be set: the key is
-        # never passed explicitly, litellm reads it natively.
         model_name = self.config.model_name
         if model_name is None or "/" not in model_name:
             raise ValueError(
@@ -597,11 +575,6 @@ class LLMClient:
         if max_tokens is not None and (type(max_tokens) is not int or max_tokens <= 0):
             raise ValueError("max_tokens must be a positive integer")
 
-        # Prepare request parameters. num_retries=0 disables litellm's own
-        # retry: the loop below owns all retries (no double backoff). A
-        # member-level ``api_base`` (ADR 0016) overrides the registry
-        # endpoint for private deployments / proxies. Sampling parameters
-        # (temperature etc.) are never sent — the provider default applies.
         params: dict[str, Any] = {
             "model": model_name,
             "messages": _apply_cache_breakpoints(model_name, all_messages, cache_prefix_len),
@@ -617,12 +590,9 @@ class LLMClient:
             params["tools"] = tools
             params["tool_choice"] = "auto"
 
-        # Retry with exponential backoff
         last_error: Exception | None = None
 
         for attempt in range(self.max_retries):
-            # Narrow transport timeouts at dispatch; never put the decreasing
-            # remainder into the durable model request used for recovery.
             scope = current_execution()
             if scope is not None:
                 scope.check()
@@ -636,7 +606,6 @@ class LLMClient:
             except RateLimitError as e:
                 if current_execution() is not None:
                     raise ModelRequestRejectedError(str(e), type(e).__name__) from e
-                # Rate limit - retry with backoff
                 last_error = e
                 logger.warning(
                     "llm_retry",
@@ -648,8 +617,6 @@ class LLMClient:
             except Timeout as e:
                 if current_execution() is not None:
                     raise
-                # Timeout - retry (litellm's Timeout subclasses openai's
-                # APITimeoutError; litellm has no APITimeoutError of its own)
                 last_error = e
                 logger.warning(
                     "llm_retry",
@@ -661,7 +628,6 @@ class LLMClient:
             except APIConnectionError as e:
                 if current_execution() is not None:
                     raise
-                # Connection error - retry (must come before APIError, its parent class)
                 last_error = e
                 logger.warning(
                     "llm_retry",
@@ -672,12 +638,6 @@ class LLMClient:
                 )
 
             except BadRequestError as e:
-                # Context-length 4xx: retrying can never succeed — surface it
-                # as ContextWindowExceededError so the engine force-compacts
-                # and retries once (ADR 0008). Every other 4xx is permanent
-                # (bad model name, invalid params, insufficient balance) and
-                # can never succeed on retry either — fail fast (must come
-                # before APIError, its parent class).
                 if _is_context_length_error(e):
                     logger.error("llm_context_window_exceeded", error=str(e))
                     raise ContextWindowExceededError(str(e)) from e
@@ -689,7 +649,6 @@ class LLMClient:
             except APIError as e:
                 if current_execution() is not None:
                     raise
-                # API error - may be transient, retry
                 last_error = e
                 logger.warning(
                     "llm_retry",
@@ -700,17 +659,14 @@ class LLMClient:
                 )
 
             except Exception as e:
-                # Other errors - don't retry
                 logger.error("llm_error", error=str(e), exc_info=True)
                 raise
 
-            # Calculate delay with exponential backoff
             if attempt < self.max_retries - 1:
                 delay = self.base_delay * (2**attempt)
                 logger.info("llm_retry_wait", delay_seconds=delay)
                 await asyncio.sleep(delay)
 
-        # All retries exhausted
         logger.error("llm_error", error=str(last_error), max_retries=self.max_retries)
         raise last_error or Exception("LLM call failed after all retries")
 
@@ -726,7 +682,6 @@ class LLMClient:
         choice = response.choices[0]
         message = choice.message
 
-        # Parse tool calls
         tool_calls: list[ToolCall] | None = None
         if message.tool_calls:
             tool_calls = []
@@ -750,7 +705,6 @@ class LLMClient:
                     )
                 )
 
-        # Extract reasoning_content for kimi-k2.5
         reasoning_content = getattr(message, "reasoning_content", None)
 
         return LLMResponse(

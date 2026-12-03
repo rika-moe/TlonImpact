@@ -146,7 +146,7 @@ async def test_total_output_is_hard_capped(tmp_path: Path) -> None:
 
     digest = render_run_digest(events)
 
-    assert len(digest) <= _TOTAL_MAX + 1  # +1: the … marker
+    assert len(digest) <= _TOTAL_MAX + 1
 
 
 class _BrokenLogs:

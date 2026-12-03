@@ -53,14 +53,11 @@ class TestAddresses:
     def test_is_external_address(self):
         """The trust boundary derives from the address domain
         (docs/design/mail.md)."""
-        # Internal: members, humans, system addresses
         assert not is_external_address(GU)
         assert not is_external_address(ALICE)
         assert not is_external_address(POSTMASTER_ADDRESS)
-        # External: any other domain
         assert is_external_address("notifications@github.com")
         assert is_external_address("alerts@monitoring.example.org")
-        # Malformed addresses count as external (untrusted by default)
         assert is_external_address("not-an-address")
         assert is_external_address("")
 

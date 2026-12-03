@@ -161,7 +161,6 @@ class AdminAgentHandlers(RestHandlerBase):
         result = await self.members.adopt(agent_id)
         return self._json_response({"status": "success", "agent_id": agent_id, "result": result})
 
-    # ---- Admin: agent CRUD + prototype approval (wizard removal, A2) ----
 
     def _member_address_conflict(self, agent_id: str) -> web.Response | None:
         """Reject the operator's address before modifying or adopting a member."""
@@ -324,9 +323,9 @@ class AdminAgentHandlers(RestHandlerBase):
                 agent_id,
                 model_name=str(llm["model_name"]) if llm.get("model_name") else None,
             )
-            assert updated is not None  # loaded above
+            assert updated is not None
             cfg = updated
-            await self.members.adopt(agent_id)  # reload config
+            await self.members.adopt(agent_id)
 
         return self._json_response(
             {

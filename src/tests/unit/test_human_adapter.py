@@ -183,7 +183,7 @@ class TestAdapterManagerLifecycle:
         assert manager.list_online() == []
 
     async def test_detach_unknown_session_is_noop(self, manager: AdapterManager):
-        await manager.detach("tui-9999")  # must not raise
+        await manager.detach("tui-9999")
         assert manager.list_online() == []
 
     async def test_attach_creates_persistent_mailbox(self, manager: AdapterManager, tmp_path):
@@ -225,7 +225,6 @@ class TestAdapterManagerPublish:
         mail = await manager.publish_as("alice", "hi", to=["谢云舒", "xie-yunshu@tlon.internal"])
 
         assert mail is not None
-        # Name and full-address forms dedupe to one recipient
         assert mail.mail.to == ["xie-yunshu@tlon.internal"]
 
     async def test_publish_cc_and_subject(self, manager: AdapterManager):
@@ -379,7 +378,7 @@ class TestHumanMailDelivery:
         await adapter.initialize()
 
         mail = _make_mail(to=["alice@tlon.internal"])
-        await _deliver_mail(bus, mail, "human:alice")  # must not raise
+        await _deliver_mail(bus, mail, "human:alice")
 
         await adapter.shutdown()
 

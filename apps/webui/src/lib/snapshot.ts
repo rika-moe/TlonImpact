@@ -1,15 +1,3 @@
-/**
- * Snapshot shapes and grouping helpers for the metrics view (pure
- * functions, unit-tested).
- *
- * `GET /metrics` returns `{"metrics": {name: entry}}` as produced by
- * MetricsService.snapshot() (src/tlon/base/metrics.py); here the flat
- * map is grouped into the four metric families (mail / agent / llm /
- * tool) for display; metrics outside those families fall into "other".
- */
-
-/** One data point of a metric (counter/gauge carry `value`, histograms
- * carry `count`/`sum`/`min`/`max`). */
 export interface MetricPoint {
   attributes: Record<string, string>;
   value?: number;
@@ -30,8 +18,6 @@ export interface MetricsSnapshot {
   metrics?: Record<string, MetricEntry>;
 }
 
-/** One rendered row: metric short name, description, unit, formatted
- * attributes, value. */
 export interface MetricRow {
   metric: string;
   description: string;
@@ -45,7 +31,6 @@ export interface MetricGroup {
   rows: MetricRow[];
 }
 
-/** Metric families in display order, matched by name prefix. */
 const GROUP_PREFIXES: ReadonlyArray<readonly [string, string]> = [
   ["mail", "tlon.mail."],
   ["agent", "tlon.agent."],
@@ -53,13 +38,11 @@ const GROUP_PREFIXES: ReadonlyArray<readonly [string, string]> = [
   ["tool", "tlon.tool."],
 ];
 
-/** Strip the "tlon.<family>." prefix for compact display. */
 function shortName(metric: string): string {
   const parts = metric.split(".");
   return parts.length > 2 ? parts.slice(2).join(".") : metric;
 }
 
-/** "agent_id=gu-yanxi" style, keys sorted for stable output. */
 export function formatAttributes(attributes: Record<string, string>): string {
   const pairs = Object.keys(attributes)
     .sort()
@@ -67,7 +50,6 @@ export function formatAttributes(attributes: Record<string, string>): string {
   return pairs.length > 0 ? pairs.join(" ") : "-";
 }
 
-/** Counter/gauge: the plain value; histogram: count + avg/min/max. */
 export function formatValue(entry: MetricEntry, point: MetricPoint): string {
   if (entry.type === "histogram") {
     const count = point.count ?? 0;
@@ -81,12 +63,6 @@ export function formatValue(entry: MetricEntry, point: MetricPoint): string {
   return String(point.value ?? 0);
 }
 
-/**
- * Group the flat snapshot into the four metric families, plus an "other"
- * bucket for metrics whose name matches no family prefix. Families with
- * no points still appear (empty) so the layout is stable; "other" only
- * appears when it actually holds rows.
- */
 export function groupMetrics(snapshot: MetricsSnapshot): MetricGroup[] {
   const metrics = snapshot.metrics ?? {};
   const buckets = new Map<string, MetricRow[]>();
@@ -116,7 +92,6 @@ export function groupMetrics(snapshot: MetricsSnapshot): MetricGroup[] {
   return result;
 }
 
-/** One LLM token-usage row: an agent/model pair, or the grand total. */
 export interface LlmUsageRow {
   agentId: string;
   model: string;
@@ -124,18 +99,14 @@ export interface LlmUsageRow {
   completionTokens: number;
   cachedTokens: number;
   cacheWriteTokens: number;
-  /** cached / prompt; null when no prompt tokens were recorded. */
   cacheHitRate: number | null;
 }
 
 export interface LlmUsageSummary {
-  /** Per agent/model rows, sorted by promptTokens descending. */
   rows: LlmUsageRow[];
-  /** Sum over all rows; agentId/model are "all". */
   total: LlmUsageRow;
 }
 
-/** Token counters emitted by MetricsService from AGENT_LLM_RESPONSE events. */
 const LLM_TOKEN_COUNTERS = {
   promptTokens: "tlon.llm.prompt_tokens",
   completionTokens: "tlon.llm.completion_tokens",
@@ -162,11 +133,6 @@ function withHitRate(row: LlmUsageRow): LlmUsageRow {
   };
 }
 
-/**
- * Aggregate the four tlon.llm.*_tokens counters into per agent/model rows
- * plus a grand total. A counter missing a point for a pair counts as zero
- * (cache-write is zero on providers without explicit caching).
- */
 export function summarizeLlmUsage(snapshot: MetricsSnapshot): LlmUsageSummary {
   const metrics = snapshot.metrics ?? {};
   const byPair = new Map<string, LlmUsageRow>();

@@ -392,7 +392,6 @@ class OperationExecutor:
     async def _tool_event(
         self, kind: EventType, operation: Operation, context: CallContext, **payload: Any
     ) -> None:
-        # Program calls are not model-selected tools. Historical receipts bypass this path.
         if self.event_bus is None or context.origin != "tool" or operation.name == "model-call":
             return
         try:
@@ -507,7 +506,6 @@ class OperationExecutor:
                     if operation_scope is not None:
                         await operation_scope.initialize()
                         operation_scope.check()
-                    # All writers take this gate before a per-invocation lock, including nested calls.
                     async with self._writer.hold("write" in operation.effects), lock:
                         previous = await asyncio.to_thread(self.store.lookup_invocation, invocation)
                         if previous is not None and not (
@@ -537,7 +535,6 @@ class OperationExecutor:
                                 inputs,
                             )
                         except asyncio.CancelledError:
-                            # Durable intent remains: cancellation cannot revoke an external effect.
                             raise
                         except (BudgetExceededError, ExecutionDeadlineError) as error:
                             committed = await self._committed(invocation)
@@ -635,10 +632,7 @@ class OperationExecutor:
                         )
                         return value
         except asyncio.CancelledError:
-            # Cancellation still reaches the task owner. Reconcile any domain-atomic
-            # receipt first; an interrupted caller cannot revoke a committed effect.
             if begin_task is not None:
-                # Database failure cannot replace the caller's cancellation.
                 with suppress(Exception):
                     await self._finish_begin(begin_task)
             if handler_started:
@@ -708,7 +702,6 @@ class OperationExecutor:
         except RecoveryMismatchError:
             raise
         except Exception:
-            # An unavailable receipt does not establish failure or undo an effect.
             return None
 
     async def _commit(

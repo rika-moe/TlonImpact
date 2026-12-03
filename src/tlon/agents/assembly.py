@@ -159,10 +159,7 @@ async def assemble_member_services(
     ``AuditedExecutionDevice`` (issue #21): exec auditing lives on the
     interface boundary.
     """
-    # Build infrastructure dependencies
     llm_config = _build_llm_config(config.llm, config.id)
-    # agent_id binds the client to the member's token ledger (ADR 0014):
-    # every chat() carrying usage appends to {agent_id}/ledger.jsonl.
     llm_client = LLMClient(llm_config, agent_id=config.id, tlon_paths=tlon_paths)
 
     write_gate = MemberWriteGate()
@@ -172,15 +169,6 @@ async def assemble_member_services(
         tlon_paths=tlon_paths,
     )
 
-    # Create Docker runtime (shared by shell + filesystem tools), wrapped
-    # in the interface-level exec audit (issue #21): every run() emits a
-    # device.exec trace span + device_exec log. Tools and
-    # MemberServices.docker_runtime both hold the wrapped instance;
-    # close() passes through, so MemberRuntime's shutdown path is unchanged.
-    # 能力阶梯（issue #26/#40）：L0 无执行装置——不创建 DockerRuntime，
-    # 自己的 workspace 文件操作不依赖装置；L1/L2 仍可装配外部文件柜。
-    # L1 的零代码执行是结构性的：bash 工具不注册，
-    # run() 在非 L2 由装置层直接拒绝。
     docker_runtime: ExecutionDevice | None = None
     if config.docker.level == "L0":
         logger.info("execution_device_declared_none", agent_id=config.id)
@@ -191,14 +179,9 @@ async def assemble_member_services(
             )
         except Exception as e:
             logger.warning("docker_unavailable", agent_name=config.name, error=str(e))
-    # No registry-side container handle is kept (ADR 0006): members
-    # are never force-removed — a sleeping member keeps its container
-    # (zero-cost wake); a re-assembly reuses it by name.
 
-    # Create ToolExecutor (direct execution, no EventBus)
     tool_executor = ToolExecutor()
 
-    # Assemble operation definitions from member-owned domain services.
     context_reader = ContextBuilder(
         config,
         Mailbox(tlon_paths.mail_database_file(), config.id),
@@ -267,12 +250,9 @@ async def assemble_member_services(
         operation_count=len(operations),
     )
 
-    # Read tool timeout from agent config
     per_tool_timeout = config.tool.per_timeout
 
     return MemberServices(
-        # Swap in the merged LLM config so consumers (context pressure,
-        # member_runtime.py) see the resolved context_window int.
         config=config.model_copy(update={"llm": llm_config}),
         llm_client=llm_client,
         write_gate=write_gate,

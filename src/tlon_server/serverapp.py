@@ -38,7 +38,6 @@ from tlon_server.gitea_webhook import GiteaWebhookServer
 
 logger = get_logger(__name__)
 
-# The single-user WebUI only serves loopback listeners (ADR 0033).
 _LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 
 
@@ -102,25 +101,16 @@ class ServerApp:
         self._settings = settings or Settings.from_env()
         self.shared_dir = self._paths.shared_dir()
 
-        # The assembled runtime (set by initialize())
         self._runtime: Runtime | None = None
 
-        # Subsystem references (for convenient access)
         self.client_gateway: ClientGateway | None = None
         self.rest: RESTServer | None = None
 
-        # State
         self._shutdown_event = asyncio.Event()
         self.ready = asyncio.Event()
         self._running = False
         self._gitea_start_task: asyncio.Task[None] | None = None
         self._gitea_webhook: GiteaWebhookServer | None = None
-        # shutdown() re-entry guard: the signal handler spawns one
-        # shutdown task per signal and run_server's finally always calls
-        # shutdown() again after start() returns — without this flag the
-        # second pass re-publishes SYSTEM_SHUTDOWN onto an already-stopped
-        # EventBus and raises. Set at entry (before the first await) so a
-        # concurrent second task bails out immediately too.
         self._shutdown_started = False
 
     async def initialize(self) -> None:
@@ -135,10 +125,6 @@ class ServerApp:
 
         identity = LocalIdentity(self._paths.webui_identity_file())
 
-        # Tracing / metrics pillars (process-wide, OTel providers are
-        # process singletons): initialized here at the orchestration layer,
-        # NOT inside build_runtime — a process may host several runtimes,
-        # and one runtime's shutdown must never flush another's pillars.
         init_tracing(
             self._paths.traces_dir(),
             otlp_endpoint=self._settings.otel_exporter_otlp_endpoint,
@@ -148,9 +134,6 @@ class ServerApp:
         runtime = await build_runtime(self._paths, self._settings)
         self._runtime = runtime
 
-        # Offline agent.yaml edits become effective on restart as well as
-        # through the admin API. Check the complete startup configuration,
-        # including members that were not successfully registered.
         agent_ids = set(runtime.members.list_ids())
         agent_ids.update(config.id for config in runtime.configs.list_agent_configs())
         if identity.username is not None and any(
@@ -162,27 +145,21 @@ class ServerApp:
                 "remove or rename the conflicting agent before starting Tlon"
             )
 
-        # ========== Client Gateway Components (serving side) ==========
-        # Session Manager - session lifecycle management
         session_manager = SessionManager()
         logger.info("component_initialized", component="session_manager")
 
-        # Notification Service - event pushing to clients (subscribes to
-        # runtime events through the events facade, not the bus directly)
         notification_service = NotificationService(
             events=runtime.events,
             session_manager=session_manager,
         )
         logger.info("component_initialized", component="notification_service")
 
-        # Member Directory - member aggregation (address book)
         member_directory = MemberDirectory(
             members=runtime.members,
             events=runtime.events,
         )
         logger.info("component_initialized", component="member_directory")
 
-        # Client Gateway - facade coordinating all components
         self.client_gateway = ClientGateway(
             session_manager=session_manager,
             notification_service=notification_service,
@@ -194,7 +171,6 @@ class ServerApp:
         await self.client_gateway.initialize()
         logger.info("component_initialized", component="client_gateway")
 
-        # ========== API Layer (DI) ==========
         self.rest = RESTServer(
             self.client_gateway,
             members=runtime.members,
@@ -227,7 +203,6 @@ class ServerApp:
             url=f"http://{self.host}:{self.rest_port}",
         )
 
-    # ========== Lifecycle Methods ==========
 
     async def start(self) -> None:
         """Start the server and block until shutdown.
@@ -240,13 +215,11 @@ class ServerApp:
 
         self._running = True
 
-        # Start API server (created in initialize(); safe to start here)
         assert self.rest is not None
         await self.rest.start()
         self.rest_port = self.rest.port
         assert self.client_gateway is not None
         self.client_gateway.port = self.rest_port
-        # Image pulls must not delay mail. Only serving starts infrastructure.
         self._gitea_start_task = asyncio.create_task(self._start_gitea())
         self.ready.set()
 
@@ -263,7 +236,6 @@ class ServerApp:
             flush=True,
         )
 
-        # Wait for shutdown signal
         await self._shutdown_event.wait()
 
         logger.info("shutdown_signal_received")
@@ -323,11 +295,9 @@ class ServerApp:
 
         logger.info("server_stopping")
 
-        # Stop API server
         if self.rest:
             await self.rest.stop()
 
-        # Shutdown ClientGateway
         if self.client_gateway:
             await self.client_gateway.shutdown()
 
@@ -339,12 +309,9 @@ class ServerApp:
         if self._gitea_webhook is not None:
             await self._gitea_webhook.stop()
 
-        # Shutdown the runtime components (reverse order of creation;
-        # Adam (PID 1) stops before the registry (kernel) it drives)
         if runtime:
             await runtime.shutdown()
 
-        # Process-wide pillars flush last (owned here, not by the runtime)
         shutdown_tracing()
         shutdown_metrics()
 
@@ -381,10 +348,6 @@ async def run_server(
     Returns:
         Exit code (0 for success)
     """
-    # Configure logging (stdout + daily JSONL file sink under ~/.tlon/shared/logs/).
-    # 进程入口纪律（ADR 0019）：TlonPaths / Settings 由入口构造一次并往下
-    # 传；裸嵌入（无注入）时这里兜底构造，.env 回退加载必须在任何 env
-    # 读取（Settings.from_env）之前。
     tlon_paths = tlon_paths or TlonPaths()
     if settings is None:
         load_process_env(tlon_paths)
@@ -398,7 +361,6 @@ async def run_server(
 
     logger.info("server_starting", host=host, rest_port=rest_port)
 
-    # Create and run server
     app = ServerApp(host=host, rest_port=rest_port, tlon_paths=tlon_paths, settings=settings)
 
     loop = asyncio.get_running_loop()

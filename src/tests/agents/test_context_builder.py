@@ -86,7 +86,6 @@ async def test_notes_are_not_automatically_read_or_injected(tmp_path: Path) -> N
     notes = workspace / "memory" / "preferences.md"
     notes.parent.mkdir(parents=True)
     notes.write_text("secret durable preference", encoding="utf-8")
-    # Archived stores are not an input to current member context either.
     archive = paths.agent_dir("a") / "memory" / "claims.jsonl"
     archive.parent.mkdir(parents=True)
     archive.write_text("invalid old store", encoding="utf-8")

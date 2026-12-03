@@ -55,7 +55,6 @@ class PostOffice:
         request_id: str | None = None,
     ) -> StoredPost:
         """Accept aliases and refuse the entire post for any bad recipient."""
-        # Mail requires concrete addresses; resolution errors must include every raw name.
         semantic: dict[str, object] = {
             "from_address": from_address,
             "to": list(dict.fromkeys(to)),

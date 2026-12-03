@@ -14,7 +14,5 @@ def directory_lock(directory: Path) -> Iterator[None]:
     directory = directory.resolve()
     lock_directory = directory.parent / ".tlon-locks"
     lock_directory.mkdir(exist_ok=True)
-    # Both review and publication use this identity. Let filelock own the lock
-    # file lifecycle: unlinking it ourselves can break cross-process exclusion.
     with FileLock(lock_directory / f"{directory.name}.lock"):
         yield

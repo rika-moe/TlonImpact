@@ -197,7 +197,6 @@ def test_control_ready_duplicate_and_shutdown_errors(
             result = request_existing(layout.data, "open", timeout=10)
             assert result["status"] == "ready"
             assert result["url"].endswith("/ui/")
-            # A second launcher uses authenticated state and never starts a second runtime.
             from tlon_launcher.portable import main
 
             assert main(["--headless"], executable=layout.root / "Tlon.exe") == 0

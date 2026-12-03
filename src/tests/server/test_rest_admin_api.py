@@ -95,7 +95,6 @@ class TestAdminCreateAgent:
 
         configs = yaml_load_all(p.tlon_home())
         assert configs[agent_id].prototype == builtin_id("标准智能体")
-        # member-level LLM config (ADR 0016): the model lands in agent.yaml
         assert configs[agent_id].llm is not None
         assert configs[agent_id].llm.model_name == "deepseek/deepseek-chat"
         behavior = p.agent_behavior_file(agent_id)
@@ -209,7 +208,6 @@ class TestAdminUpdateAgent:
         from tlon.agents.prototypes.instantiate import instantiate
 
         handler, registry, paths = _handler(tmp_path)
-        # Supported offline creation does not pass the REST create/reload guards.
         instantiate(
             builtin_id("标准智能体"),
             agent_id,
@@ -317,7 +315,6 @@ class TestAdminStaging:
         info = get_prototype_info(staged_id, tlon_paths=p)
         assert info is not None and info.trusted
 
-        # Staging list is now empty; approving again fails.
         listed2 = await handler.handle_list_staging(StubRequest())
         assert json.loads(listed2.text)["prototypes"] == []
 

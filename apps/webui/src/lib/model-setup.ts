@@ -3,7 +3,6 @@ import type { ModelSetupRequest, ModelSetupStatus, RestClient } from "../client/
 type SetupRest = Pick<RestClient, "modelSetupStatus" | "configureModels">;
 type SetupState = { status: ModelSetupStatus | null; busy: boolean; error: string | null; saved: boolean };
 
-/** Holds no credentials: the form owns and clears its password input. */
 export class ModelSetupController {
   private state: SetupState = { status: null, busy: false, error: null, saved: false };
   private readonly listeners = new Set<() => void>();
@@ -40,7 +39,6 @@ export class ModelSetupController {
       this.update({ status, saved: true });
       return true;
     } catch (error) {
-      // Server errors are sanitized. Never include the request/password here.
       this.update({ error: error instanceof Error ? error.message : "配置失败，请重试。" });
       return false;
     } finally {

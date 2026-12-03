@@ -12,8 +12,6 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    # Git may check out text as CRLF on Windows. Dependency identity follows
-    # lock content, not the host checkout's line-ending convention.
     lock_text = (ROOT / "uv.lock").read_text(encoding="utf-8")
     digest = hashlib.sha256(lock_text.encode("utf-8")).hexdigest()
     expected = (

@@ -162,7 +162,6 @@ def test_failed_run_is_terminal_without_erasing_committed_facts(tmp_path: Path, 
     assert restarted.state_get("key") == 1
     outcome = restarted.lookup_invocation(call)
     assert outcome is not None and outcome.success and outcome.value == receipt
-    # A late completion cannot turn failure into a success or revive it.
     with pytest.raises(RecoveryMismatchError):
         restarted.complete_entry("bad", None)
     restarted.fail("bad", "later error")

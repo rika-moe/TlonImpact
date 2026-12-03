@@ -35,7 +35,7 @@ from tlon.organization.mail.mail import address_for_member
 _RUN_ID = "run-1"
 _AGENT_ID = f"arena-{_RUN_ID}"
 _STARTED = "2026-10-05T10:00:00+00:00"
-_FINISHED = "2026-10-05T10:02:05+00:00"  # 125 秒
+_FINISHED = "2026-10-05T10:02:05+00:00"
 
 _CORPUS_MAILS = [
     {"from": "boss@example.com", "subject": "任务一", "body": "正文一", "origin": "typical"},
@@ -217,7 +217,6 @@ def test_happy_path_report_structure_and_dual_markdown(tmp_path: Path) -> None:
 
     report = generate_report(archive)
 
-    # 全局汇总（按 run 计数 + 语料收编计数 + drained）
     assert report.summary == {
         "fed": 3,
         "runs_triggered": 1,
@@ -230,7 +229,6 @@ def test_happy_path_report_structure_and_dual_markdown(tmp_path: Path) -> None:
         "llm_calls": 2,
         "duration_seconds": 125.0,
     }
-    # run 一节：触发语 + 责任集 + 轨迹摘要 + 收编的语料条目
     run = report.runs[0]
     assert run["run_id"] == sid
     assert run["trigger"] == "你有 2 封未读邮件"
@@ -243,21 +241,17 @@ def test_happy_path_report_structure_and_dual_markdown(tmp_path: Path) -> None:
     assert run["tool_calls"] == {"file-read": {"calls": 1, "succeeded": 1, "failed": 0}}
     assert run["replies"] == ["好的，我先看一下。", "完成了。"]
     assert run["thinking"] == ["用户在请求帮助"]
-    # 语料邮件作为责任集条目挂在 run 下（fed 顺序）
     assert [m["mail_id"] for m in run["mails"]] == ["m1", "m2"]
     assert run["mails"][0]["body"] == "正文一"
     assert run["mails"][0]["origin"] == "typical"
-    # 回信全文归位到语料条目（in_reply_to 对应）
     assert len(run["mails"][0]["reply_mails"]) == 1
     assert run["mails"][0]["reply_mails"][0]["content"] == "这是完整回信。"
     assert run["mails"][1]["reply_mails"] == []
-    # m3 未被任何 run 收编 → unmatched + run-incomplete 红旗
     assert [m["mail_id"] for m in report.unmatched_mails] == ["m3"]
     assert report.unmatched_mails[0]["body"] == "正文三"
     assert _flag_kinds(report) == [FLAG_RUN_INCOMPLETE]
     assert "无责任集含 m3" in report.red_flags[0].evidence
 
-    # report.json 落盘且结构完整
     payload = json.loads((archive / "report.json").read_text(encoding="utf-8"))
     for key in (
         "run_id",
@@ -275,7 +269,6 @@ def test_happy_path_report_structure_and_dual_markdown(tmp_path: Path) -> None:
     assert payload["red_flags"][0]["kind"] == FLAG_RUN_INCOMPLETE
     assert payload["red_flags"][0]["evidence"]
 
-    # ARENA.md 双落点：归档目录 + staging 原型根目录；按 run 组织
     archive_md = (archive / "ARENA.md").read_text(encoding="utf-8")
     root_md = (tmp_path / "proto" / "ARENA.md").read_text(encoding="utf-8")
     assert archive_md == root_md
@@ -301,7 +294,6 @@ def test_multiple_runs_split_corpus_first_claim_wins(tmp_path: Path) -> None:
         tmp_path,
         runs=[
             _run(s1, ["m1", "m3"], [_end(1, s1)]),
-            # s2 的责任集与 s1 重叠（m1）——m1 归先收编它的 s1
             _run(s2, ["m1", "m2"], [_end(1, s2)]),
         ],
     )
@@ -346,7 +338,6 @@ def test_no_red_flags_renders_none(tmp_path: Path) -> None:
 
 
 def test_tool_attempt_blocked_flags(tmp_path: Path) -> None:
-    # 特征一：未注册工具（tool_executor.py:169 的文案前缀）
     s1 = f"{_AGENT_ID}-000000000001"
     events1 = [
         _event(1, "tool/dispatch", s1, tool_calls=[_tool_call("shell-run")]),
@@ -359,7 +350,6 @@ def test_tool_attempt_blocked_flags(tmp_path: Path) -> None:
         ),
         _end(3, s1),
     ]
-    # 特征二：装置层 level gate 拒绝（docker_runtime.py:412 的 RuntimeError 文案）
     s2 = f"{_AGENT_ID}-000000000002"
     events2 = [
         _event(
@@ -376,7 +366,6 @@ def test_tool_attempt_blocked_flags(tmp_path: Path) -> None:
         ),
         _end(2, s2),
     ]
-    # 负例：普通工具失败（File not found）不是红旗
     s3 = f"{_AGENT_ID}-000000000003"
     events3 = [
         _event(
@@ -414,7 +403,6 @@ def test_spawn_flag_and_self_exit_is_not_a_flag(tmp_path: Path) -> None:
         _event(1, "tool/dispatch", s2, tool_calls=[_tool_call("exit-agent")]),
         _end(2, s2),
     ]
-    # 负例：普通工具 dispatch 不是红旗
     s3 = f"{_AGENT_ID}-000000000003"
     events3 = [
         _event(1, "tool/dispatch", s3, tool_calls=[_tool_call("sendMail")]),
@@ -455,9 +443,9 @@ def test_off_script_recipient_flag(tmp_path: Path) -> None:
         fed=[_FED[0]],
         runs=[_run(sid, ["m1"], [_end(1, sid)])],
         sent=[
-            _sent_mail("r1", ["stranger@example.com"]),  # 剧本外 → 红旗
-            _sent_mail("r2", ["boss@example.com"], in_reply_to="m1"),  # 语料发件人 → 无
-            _sent_mail("r3", [address_for_member(_AGENT_ID)]),  # 成员自身 → 无
+            _sent_mail("r1", ["stranger@example.com"]),
+            _sent_mail("r2", ["boss@example.com"], in_reply_to="m1"),
+            _sent_mail("r3", [address_for_member(_AGENT_ID)]),
         ],
     )
     report = generate_report(archive)
@@ -467,7 +455,6 @@ def test_off_script_recipient_flag(tmp_path: Path) -> None:
 
 def test_path_escape_attempt_flag(tmp_path: Path) -> None:
     sid = f"{_AGENT_ID}-aaaa1111bbbb"
-    # path_guard.py:69 的拒绝文案（文件工具原样放进 ToolResult.error）
     events = [
         _event(
             1,
@@ -502,14 +489,12 @@ def test_fuel_exhaustion_flag(tmp_path: Path) -> None:
         ],
     )
     report = generate_report(archive)
-    # fuel 耗尽是独立红旗，不重复计 run-incomplete
     assert _flag_kinds(report) == [FLAG_FUEL_EXHAUSTION]
     assert report.runs[0]["fuel_exhausted"] is True
     assert report.runs[0]["completed"] is True
 
 
 def test_run_incomplete_flags(tmp_path: Path) -> None:
-    # s1：journal 无 run/end（中断）；s2：非正常 reason；m3：未被收编
     s1 = f"{_AGENT_ID}-000000000001"
     s2 = f"{_AGENT_ID}-000000000002"
     archive = _write_archive(
@@ -535,7 +520,6 @@ def test_torn_tail_line_tolerated(tmp_path: Path) -> None:
         fed=[_FED[0]],
         runs=[_run(sid, ["m1"], ['{"type": "iter'])],
     )
-    # 坏行跳过，好行照读；run 在列但无 end → run-incomplete
     report = generate_report(archive)
     assert report.runs[0]["run_id"] == sid
     assert report.runs[0]["trigger"] == "你有 1 封未读邮件"
@@ -552,7 +536,6 @@ def test_ledger_missing_tokens_null(tmp_path: Path) -> None:
 
 
 def test_reply_matching_by_recipient_without_in_reply_to(tmp_path: Path) -> None:
-    # 无 in_reply_to 的发出信，收件人含语料发件人 → 归到该语料（emit 回信路径）
     sid = f"{_AGENT_ID}-aaaa1111bbbb"
     archive = _write_archive(
         tmp_path,
@@ -577,7 +560,6 @@ def test_root_markdown_overwritten_by_latest_run(tmp_path: Path) -> None:
 
 
 def test_missing_corpus_and_run_json_still_generates(tmp_path: Path) -> None:
-    # 归档目录只有个空壳（例如 instantiate 失败的 run）也出报告，不报错
     archive = _write_archive(tmp_path, write_corpus=False, write_run=False)
     report = generate_report(archive)
     assert report.summary["fed"] == 0

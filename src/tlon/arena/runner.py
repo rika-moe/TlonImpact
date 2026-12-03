@@ -55,16 +55,12 @@ from tlosure.edn import Keyword, dumps, loads
 
 logger = get_logger(__name__)
 
-#: 全局时间盒（arena.md 成本界）：默认 10 分钟，硬上限 30 分钟
 DEFAULT_TIME_BOX_SECONDS = 600.0
 HARD_TIME_BOX_SECONDS = 1800.0
 
-#: 演武场资源收紧（arena.md）：临时成员是试验装置，mem/cpu 收到最低可用；
-#: network 不动（config 默认即 gitea，而那正是被测对象——spec 的声明按原样测）
 ARENA_MEMORY_LIMIT = "256m"
 ARENA_CPU_LIMIT = 0.5
 
-#: run 完成轮询间隔
 DEFAULT_POLL_SECONDS = 2.0
 
 
@@ -105,10 +101,6 @@ class ArenaRun:
     error: str | None = None
     fed: list[dict[str, Any]] = field(default_factory=list)
     report_error: str | None = None
-    #: ADR 0028 收工语义：全部语料已投递、未读排空、无存活 run，且
-    #: 稳定跨一个轮询间隔（判定见 ``_wait_runs``）。DONE = drained；
-    #: 否则撞全局时间盒（部分轨迹也是数据）。completed_count 只记完成的
-    #: run 数——单 run 可批处理多封语料，不等于已处理语料数。
     drained: bool = False
 
     @property
@@ -225,7 +217,6 @@ async def docker_container_gc(agent_id: str) -> list[str]:
         return []
     removed: list[str] = []
     for container in containers:
-        # docker 的 name filter 是子串匹配，前缀校验防止误删同名前缀成员
         name = container.name or ""
         if not (name == prefix or name.startswith(f"{prefix}-exec-")):
             continue
@@ -288,7 +279,6 @@ class ArenaRunner:
         self._runs: dict[str, ArenaRun] = {}
         self._tasks: set[asyncio.Task[None]] = set()
 
-    # ---------- 查询 ----------
 
     def get_run(self, run_id: str) -> ArenaRun | None:
         """One run record, or None when unknown."""
@@ -298,7 +288,6 @@ class ArenaRunner:
         """All run records, oldest first."""
         return list(self._runs.values())
 
-    # ---------- 触发 ----------
 
     async def start_run(
         self,
@@ -372,7 +361,6 @@ class ArenaRunner:
         self._tasks.add(task)
         return run
 
-    # ---------- 生命周期 ----------
 
     async def _execute(self, run: ArenaRun) -> None:
         """Drive one run through the state machine; never raises."""
@@ -383,12 +371,9 @@ class ArenaRunner:
         runtime: IsolatedRuntime | None = None
         instantiated = False
         try:
-            # 隔离家园：生产 home 下 arena/<run-id>/，独立 TlonPaths
             arena_home = self._paths.tlon_home() / "arena" / run.run_id
             arena_paths = TlonPaths(home=arena_home)
 
-            # 拷原型进隔离宇宙 trusted 库——拷入即可信，生产信任闸零改动。
-            # arena/ 子目录（历史 run 的归档）不随原型拷入隔离宇宙。
             staging_dir = self._paths.prototypes_staging_dir() / run.prototype_name
             trusted_dir = arena_paths.prototypes_dir() / run.prototype_name
             trusted_dir.parent.mkdir(parents=True, exist_ok=True)
@@ -398,12 +383,9 @@ class ArenaRunner:
             metadata[Keyword("trusted")] = True
             metadata_file.write_text(dumps(metadata) + "\n", encoding="utf-8")
 
-            # 归档目录（生产 staging，证据随提案走）尽早建好——in-flight 失败
-            # 也留 run.json 在磁盘上。
             archive_dir = self._archive_dir(run)
             archive_dir.mkdir(parents=True, exist_ok=True)
 
-            # 实例化临时成员（参数化原型缺 params 在此报错 → run failed）
             instantiate(
                 run.prototype_name,
                 agent_id,
@@ -414,8 +396,6 @@ class ArenaRunner:
             )
             instantiated = True
 
-            # 资源收紧：演武场成员是试验装置（arena.md 成本界）；network 不动
-            # （沿用成员默认值；spec 声明是被测对象）。
             config_file = arena_paths.agent_config_file(agent_id)
             config = yaml_load_file(config_file)
             if config is None:
@@ -424,7 +404,6 @@ class ArenaRunner:
             config.docker.cpu_limit = ARENA_CPU_LIMIT
             yaml_save(config, arena_paths.tlon_home())
 
-            # 语料先落盘再跑——跑挂了语料也在（证据随提案归档）。
             corpus, note = await build_corpus(
                 run.prototype_name,
                 self._staging_description(run.prototype_name),
@@ -439,7 +418,6 @@ class ArenaRunner:
                 note=note,
             )
 
-            # 起隔离 runtime、接入临时成员、逐封喂信
             run.status = RunStatus.RUNNING
             run.started_at = _utc_now()
             runtime = await self._runtime_factory(arena_paths)
@@ -448,8 +426,6 @@ class ArenaRunner:
                 raise ArenaError(f"临时成员接入失败（adopt: {adopt_result}）")
             await self._feed(runtime, run, agent_id, corpus)
 
-            # 有界等待：drained（投递确认 + 未读排空 + 无存活 run，
-            # 稳定跨一个轮询间隔）即收工，或撞全局时间盒（部分轨迹也是数据）
             run.completed_count, run.drained = await self._wait_runs(arena_paths, run, runtime)
             run.status = RunStatus.COLLECTING
         except Exception as e:
@@ -466,14 +442,9 @@ class ArenaRunner:
                 else RunStatus.TIMED_OUT
             )
             run.status = RunStatus.COLLECTING
-            # Archive the intended terminal status, but expose completion only
-            # after async export and teardown have actually finished.
             archived_run = replace(run, status=final_status)
-            # 归档先于拆除：证据落盘后再 shutdown / GC / 删家园
             if archive_dir is not None and arena_paths is not None:
                 await self._archive(archived_run, arena_paths, archive_dir, agent_id)
-                # 报告 fail-soft：报告失败只记 error + run.json 加
-                # report_error，绝不毁掉已归档的证据或跳过拆除
                 try:
                     self._report_generator(archive_dir)
                 except Exception as e:
@@ -611,7 +582,6 @@ class ArenaRunner:
             ledger_src = arena_paths.agent_ledger_file(agent_id)
             if ledger_src.is_file():
                 shutil.copy2(ledger_src, archive_dir / "ledger.jsonl")
-            # Portable report evidence only, never a runtime mailbox fallback.
             store = MailStore(arena_paths.mail_database_file())
             for view in ("sent", "inbox"):
                 mails = store.mails(agent_id, view)

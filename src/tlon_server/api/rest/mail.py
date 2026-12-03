@@ -79,8 +79,6 @@ class MailHandlers(RestHandlerBase):
             )
 
         member_id = request.match_info["member_id"].strip()
-        # The id becomes a directory name — reject empty and anything
-        # carrying a path separator (traversal guard)
         if not member_id or "/" in member_id or "\\" in member_id:
             return self._json_response(
                 {"error": f"Invalid member_id: {member_id!r}", "reason": "invalid_member_id"},

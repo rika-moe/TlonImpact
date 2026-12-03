@@ -345,8 +345,6 @@ def test_material_operations_wait_for_complete_human_update(
         observation = pool.submit(observe)
         try:
             assert operation_started.wait(5)
-            # The update is paused after one file changed but before metadata.
-            # Neither a snapshot nor a stale-version rejection may escape yet.
             with pytest.raises(FutureTimeoutError):
                 observation.result(timeout=0.1)
         finally:

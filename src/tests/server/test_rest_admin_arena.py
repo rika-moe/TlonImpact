@@ -333,7 +333,6 @@ class TestStagingDetailArenaField:
 
         assert resp.status == 200
         arena = json.loads(resp.text)["prototype"]["arena"]
-        # run_id 时间序：最新的是 bbb222
         assert arena["latest_run"]["run_id"] == "20261005-120000-bbb222"
         assert arena["latest_run"]["status"] == "done"
         assert arena["red_flags"] == flags

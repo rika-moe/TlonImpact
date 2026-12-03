@@ -69,7 +69,6 @@ async def test_exporter_output_readable_by_file_trace_store(trace_dir: Path) -> 
     assert record.end_time is not None
     assert len(record.spans) == 2
 
-    # Span attributes landed in payload / event_type
     root_span = next(s for s in record.spans if s.span_id == root_ctx.span_id)
     assert root_span.parent_span_id is None
     assert root_span.payload is not None
@@ -81,7 +80,6 @@ async def test_exporter_output_readable_by_file_trace_store(trace_dir: Path) -> 
     child_span = next(s for s in record.spans if s.span_id == child_ctx.span_id)
     assert child_span.parent_span_id == root_ctx.span_id
 
-    # Span tree nests correctly
     tree = record.get_span_tree()
     assert tree["span_id"] == root_ctx.span_id
     assert len(tree["children"]) == 1
@@ -98,10 +96,8 @@ def test_facade_start_span_and_continue_trace(trace_dir: Path) -> None:
         assert current.trace_id == root_ctx.trace_id
         assert current.span_id == root_ctx.span_id
 
-    # Context is restored after the span ends
     assert get_current_trace() is None
 
-    # A remote carrier (e.g. from an event) continues the same trace
     assert root_ctx.trace_id is not None
     with (
         continue_trace(root_ctx.trace_id, root_ctx.span_id),
@@ -120,7 +116,6 @@ def test_continue_trace_with_invalid_carrier_detaches(trace_dir: Path) -> None:
         assert ctx.parent_span_id is None
 
 
-# ── End-to-end chain / llm / tool spans ──
 
 
 @pytest.fixture
@@ -128,7 +123,6 @@ def otel_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Run init_tracing against a temp dir with full test isolation."""
     monkeypatch.setattr(otel, "_initialized", False)
     provider = otel.init_tracing(tmp_path)
-    # Bypass OTel's one-time set_tracer_provider guard (already used above)
     monkeypatch.setattr(trace, "_TRACER_PROVIDER", provider)
     yield tmp_path  # type: ignore[misc]
     otel.shutdown_tracing()
@@ -175,8 +169,6 @@ def _make_llm_client(
         max_retries=1,
         base_delay=0.0,
     )
-    # The preflight (ADR 0016) requires the provider key env var; litellm
-    # itself is mocked, so the value never leaves the test.
     monkeypatch.setenv("OPENAI_API_KEY", "fake-key")
     monkeypatch.setattr(
         litellm,
@@ -190,19 +182,16 @@ async def test_end_to_end_propagation_chain(
     otel_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """gateway → router → agent session → think → llm.request form one tree."""
-    # Gateway: root span for an incoming message
     with start_span("message.received", source="client_gateway") as gw_ctx:
         gw_trace_id, gw_span_id = gw_ctx.trace_id, gw_ctx.span_id
     assert gw_trace_id is not None
 
-    # Router: continues the trace from the event carrier
     with (
         continue_trace(gw_trace_id, gw_span_id),
         start_span("message.routing", source="message_router") as router_ctx,
     ):
         router_span_id = router_ctx.span_id
 
-    # Agent: continues from the router's carrier, then runs a ReAct round
     with (
         continue_trace(gw_trace_id, router_span_id),
         start_span("agent.session", source="agent-1"),

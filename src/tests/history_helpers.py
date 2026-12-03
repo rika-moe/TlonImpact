@@ -43,7 +43,7 @@ async def append_history(journal: RunJournal, run_id: str, event_type: str, **pa
             store.complete_entry(run_id, payload.get("result"))
         return
     if event_type == "tool/dispatch":
-        return  # Dispatch is derived from each committed tool receipt.
+        return
     if event_type == "llm/response":
         name = "_model-request"
         arguments = {"request": {"messages": []}}

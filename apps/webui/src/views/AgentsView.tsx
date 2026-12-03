@@ -1,24 +1,3 @@
-/**
- * AGENTS view — member card grid (state-colored, with lineage) +
- * structured detail panel (with the member's recent logs embedded,
- * GET /agents/{id}/logs), create (pick a prototype -> form), edit,
- * delete (confirm). The model field in the create/edit forms is a
- * searchable combobox fed by GET /admin/llm/models (ADR 0016 §4);
- * registry-unlisted values stay allowed as free text.
- *
- * Cards carry an event-driven live status line (lib/agentLiveStatus.ts):
- * Last LLM call duration + model and most recent tool call. Structural changes
- * (spawned/stopped/…) and config.updated still trigger a full reload.
- *
- * Uses GET /agents[/{id}], /admin/config/agents CRUD, SSE agents snapshot +
- * agent* events. Staging prototype
- * approval moved to the PROTOTYPES view (2026-08-21 decision).
- *
- * Lineage (ADR 0006): the list payload carries prototype / spawned_by /
- * spawn_depth; the detail endpoint does not, so the detail panel
- * combines the list row with the GET /agents/{id} response.
- */
-
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 import type { AgentSchedulingResponse, AgentConfig, AgentPersona, AgentDetail, AgentSummary, LlmModelInfo, LogEntry, RestClient } from "../client/rest";
@@ -84,9 +63,6 @@ export function AgentsView({ rest, sse }: ViewProps): ReactElement {
     void load();
   }, [load]);
 
-  // Real-time refresh: the session's agents snapshot replaces the list;
-  // any agent* event (or a config change) triggers a reload. Every event
-  // also feeds the per-agent history reducer (LLM/tool).
   useEffect(() => {
     const onAgents = (list: unknown[]): void => {
       setAgents(list as AgentSummary[]);
@@ -106,7 +82,6 @@ export function AgentsView({ rest, sse }: ViewProps): ReactElement {
     };
   }, [sse, load]);
 
-  /** Toggle the detail panel; fetches GET /agents/{id} on expand. */
   const selectAgent = (id: string): void => {
     if (selectedId === id) {
       setSelectedId(null);
@@ -123,7 +98,6 @@ export function AgentsView({ rest, sse }: ViewProps): ReactElement {
       .finally(() => setDetailLoading(false));
   };
 
-  /** Shared post-action wrap-up: close modal, notice, reload. */
   const onActionDone = (msg: string, result?: AgentSchedulingResponse): void => {
     if (result) setAgents((current) => current.map((agent) => agent.id === result.agent_id ? { ...agent, ...result.agent } : agent));
     setModal(null);
@@ -305,7 +279,6 @@ export function AgentsView({ rest, sse }: ViewProps): ReactElement {
   );
 }
 
-/** Two reserved history rows keep event updates from resizing cards. */
 function AgentLiveLine({ status }: { status?: AgentLiveStatus }): ReactElement {
   const llm = status?.lastLlmMs !== undefined
     ? `LLM ${formatDurationMs(status.lastLlmMs)}${status.lastLlmModel ? ` · ${status.lastLlmModel}` : ""}`
@@ -325,7 +298,6 @@ function AgentLiveLine({ status }: { status?: AgentLiveStatus }): ReactElement {
   );
 }
 
-/** One labeled value row in the member detail panel. */
 function DetailRow({
   label,
   children,
@@ -341,11 +313,6 @@ function DetailRow({
   );
 }
 
-/**
- * Structured member detail: state/name/config from GET /agents/{id},
- * lineage (prototype / spawned_by / spawn_depth) from the list row —
- * the detail endpoint does not carry those fields.
- */
 function AgentDetailPanel({
   detail,
   listItem,
@@ -356,7 +323,6 @@ function AgentDetailPanel({
   const prototype = listItem?.prototype ?? detail.config.prototype ?? "MANUAL";
   const spawnedBy = listItem?.spawned_by ?? null;
   const spawnDepth = listItem?.spawn_depth;
-  // config.prototype is already a top-level field; show the rest.
   const configEntries = Object.entries(detail.config).filter(
     ([key]) => key !== "prototype",
   );
@@ -392,12 +358,6 @@ function AgentDetailPanel({
 
 const MEMBER_LOGS_LIMIT = 20;
 
-/**
- * Recent logs of one member (GET /agents/{id}/logs), embedded in the
- * detail panel. Same row rendering as the LOGS view — timestamp,
- * colored level, message; clicking a row expands the entry's full JSON.
- * Newest entries sit at the bottom.
- */
 function MemberLogs({
   rest,
   agentId,
@@ -434,7 +394,6 @@ function MemberLogs({
     };
   }, [rest, agentId]);
 
-  // The log list is chronological; stick to the newest entries.
   useEffect(() => {
     const el = termRef.current;
     if (el) el.scrollTop = el.scrollHeight;
@@ -473,9 +432,6 @@ function MemberLogs({
   );
 }
 
-// ---- model combobox (ADR 0016 §4) ----
-
-/** Module-level cache: the registry is static for the server's lifetime. */
 let llmModelsPromise: Promise<LlmModelInfo[]> | null = null;
 
 function getLlmModels(rest: RestClient): Promise<LlmModelInfo[]> {
@@ -483,18 +439,15 @@ function getLlmModels(rest: RestClient): Promise<LlmModelInfo[]> {
   return llmModelsPromise;
 }
 
-/** Human-readable context window: 131072 -> "128K". */
 function formatContextWindow(tokens: number | null): string {
   if (tokens === null) return "—";
   return tokens >= 1024 ? `${Math.round(tokens / 1024)}K` : String(tokens);
 }
 
-/** Human-readable per-million-token price: 0.28 -> "$0.28". */
 function formatPrice(price: number | null): string {
   return price === null ? "—" : `$${price.toFixed(2)}`;
 }
 
-/** Metadata summary line under a model name in the dropdown. */
 function modelMetaLine(m: LlmModelInfo): string {
   const parts = [`CTX ${formatContextWindow(m.context_window)}`];
   parts.push(`IN ${formatPrice(m.input_price)}/M`);
@@ -507,11 +460,6 @@ function modelMetaLine(m: LlmModelInfo): string {
 
 const MODEL_DROPDOWN_LIMIT = 50;
 
-/**
- * Searchable model combobox fed by GET /admin/llm/models. The input stays
- * a free-text field — a value absent from the registry (private/custom
- * model) is kept as-is; the dropdown is assistive, not a constraint.
- */
 function ModelSelect({
   rest,
   value,
@@ -573,7 +521,6 @@ function ModelSelect({
               className={`model-select-item${
                 m.deprecation_date ? " model-select-item--deprecated" : ""
               }`}
-              // mousedown fires before the input's blur, so the click lands.
               onMouseDown={(e) => {
                 e.preventDefault();
                 onChange(m.model);
@@ -595,7 +542,6 @@ function ModelSelect({
   );
 }
 
-/** Centered modal frame (overlay click / esc closes). */
 function ModalShell({
   title,
   onClose,
@@ -621,7 +567,6 @@ function ModalShell({
   );
 }
 
-/** Create step 1: pick a trusted prototype. */
 function CreateProtoModal({
   rest,
   onPick,
@@ -680,7 +625,6 @@ function CreateProtoModal({
   );
 }
 
-/** Human-facing file semantics, independent of API field names. */
 function PersonaFields({ value, onChange }: {
   value: AgentPersona;
   onChange: (persona: AgentPersona) => void;
@@ -698,7 +642,6 @@ function PersonaFields({ value, onChange }: {
   ))}</>;
 }
 
-/** Create step 2: name, model and optional persona file contents. */
 function CreateFormModal({
   rest,
   prototype,
@@ -783,7 +726,6 @@ function CreateFormModal({
   );
 }
 
-/** Load all persona files, then save only the changed fields. */
 function EditModal({
   rest,
   agentId,
@@ -870,7 +812,6 @@ function EditModal({
   );
 }
 
-/** Delete confirmation dialog (records + home archive are removed). */
 function DeleteModal({
   rest,
   agentId,
@@ -926,7 +867,6 @@ function DeleteModal({
   );
 }
 
-/** Permanent exit keeps mail, memory and journal; deletion is a separate action. */
 function TerminateModal({ rest, agentId, onDone, onClose }: {
   rest: RestClient;
   agentId: string;

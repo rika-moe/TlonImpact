@@ -146,7 +146,7 @@ class TestEnsureRunningReconcile:
         runtime = _make_runtime(monkeypatch, tmp_path)
         spec = runtime._expected_spec()
         attrs = _matching_attrs(spec)
-        attrs["HostConfig"]["ReadonlyRootfs"] = False  # legacy container, pre-hardening
+        attrs["HostConfig"]["ReadonlyRootfs"] = False
         container = MagicMock(attrs=attrs)
         runtime.client.containers.get = MagicMock(return_value=container)
         create = AsyncMock()
@@ -292,7 +292,7 @@ class TestRunEphemeral:
         try:
             result = await runtime.run("sleep 999", timeout=1)
         finally:
-            release.set()  # unblock the abandoned wait thread promptly
+            release.set()
 
         assert result.exit_code == -1
         assert result.stdout == ""

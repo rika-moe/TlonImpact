@@ -31,8 +31,6 @@ from tlon.operations.schema import InputError
 
 logger = get_logger(__name__)
 
-#: Logical file names exposed to the LLM — no path semantics leak into the
-#: schema; the host path is resolved internally via TlonPaths.
 PERSONA_FILES = ("identity", "soul")
 
 

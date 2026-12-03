@@ -15,7 +15,7 @@ _FILE_DIRECTORY_FILE = 0x1
 _FILE_NON_DIRECTORY_FILE = 0x40
 _FILE_SYNCHRONOUS_IO_NONALERT = 0x20
 _FILE_OPEN_REPARSE_POINT = 0x00200000
-_FILE_READ_DATA = 0x1  # Also FILE_LIST_DIRECTORY for directory handles.
+_FILE_READ_DATA = 0x1
 _FILE_WRITE_DATA = 0x2
 _FILE_READ_ATTRIBUTES = 0x80
 _FILE_ATTRIBUTE_NORMAL = 0x80
@@ -119,8 +119,6 @@ def open_relative(
         None,
         None,
     )
-    # Synchronous access, metadata, and data/list-directory access. Temporary
-    # files additionally need DELETE for handle-relative rename and cleanup.
     access = (
         _SYNCHRONIZE
         | _FILE_READ_ATTRIBUTES
@@ -178,7 +176,7 @@ def replace_relative(handle: int, name: str) -> None:
         ctypes.byref(status),
         buffer,
         len(buffer),
-        10,  # FileRenameInformation
+        10,
     )
     if result < 0:
         raise ctypes.WinError(_error(result))

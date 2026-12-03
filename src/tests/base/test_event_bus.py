@@ -88,8 +88,6 @@ async def test_slow_handler_does_not_block_other_subscribers(bus: EventBus) -> N
     for seq in range(3):
         await bus.publish(_make_event(seq))
 
-    # The fast subscriber drains all events while the slow one is still
-    # stuck on the first one.
     await asyncio.wait_for(_wait_until(lambda: len(fast_processed) == 3), timeout=2.0)
     assert fast_processed == [0, 1, 2]
     assert slow_processed == []
@@ -152,7 +150,6 @@ async def test_unsubscribe_discards_in_flight_events(bus: EventBus) -> None:
 
     for seq in range(3):
         await bus.publish(_make_event(seq))
-    # Let the consumer pick up the first event and block on it.
     await asyncio.sleep(0.05)
 
     assert bus.unsubscribe(subscription_id) is True
@@ -160,7 +157,6 @@ async def test_unsubscribe_discards_in_flight_events(bus: EventBus) -> None:
     gate.set()
     await asyncio.sleep(0.05)
 
-    # The in-flight handler was cancelled; the two queued events were discarded.
     assert processed == []
     assert bus.get_subscriber_count(EventType.MAIL_NEW) == 0
 
@@ -199,11 +195,8 @@ async def test_subscriber_queue_overflow_drops_new_events(
         await gate.wait()
         processed.append(event.payload["seq"])
 
-    # Re-subscribe after monkeypatching so the queue picks up the small cap.
     bus.subscribe(EventType.MAIL_NEW, blocking_handler)
 
-    # publish has no awaits: all five puts land before the consumer runs,
-    # so the queue deterministically holds [0, 1] and 2..4 are dropped.
     for seq in range(5):
         await bus.publish(_make_event(seq))
 
@@ -230,7 +223,6 @@ async def test_shutdown_waits_for_in_flight_handler(bus: EventBus) -> None:
 
     shutdown_task = asyncio.create_task(bus.shutdown())
     await asyncio.sleep(0.05)
-    # Shutdown cancels the in-flight handler; it must not hang.
     await asyncio.wait_for(shutdown_task, timeout=2.0)
 
     assert not bus.is_running()
@@ -250,7 +242,7 @@ async def test_shutdown_is_bounded_for_stubborn_handler(
         try:
             await asyncio.sleep(3600)
         except asyncio.CancelledError:
-            await asyncio.sleep(3600)  # ignore cancellation, keep hanging
+            await asyncio.sleep(3600)
 
     bus.subscribe(EventType.MAIL_NEW, stubborn_handler)
     await bus.publish(_make_event(0))

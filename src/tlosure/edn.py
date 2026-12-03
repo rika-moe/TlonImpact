@@ -181,7 +181,6 @@ class _Parser:
         if len(text) > _MAX_SOURCE_LENGTH:
             raise self.error("source length limit exceeded")
 
-    # ── Cursor ──
 
     @property
     def at_end(self) -> bool:
@@ -214,7 +213,6 @@ class _Parser:
             else:
                 return
 
-    # ── Forms ──
 
     def parse_value(self) -> Any:
         self.skip_whitespace()
@@ -252,7 +250,7 @@ class _Parser:
         return self._pos + 1 < len(self._text) and self._text[self._pos + 1].isdigit()
 
     def parse_vector(self) -> list[Any]:
-        self.advance()  # consume '['
+        self.advance()
         items: list[Any] = []
         while True:
             self.skip_whitespace()
@@ -264,7 +262,7 @@ class _Parser:
             items.append(self.parse_value())
 
     def parse_form(self) -> Form:
-        self.advance()  # consume '('
+        self.advance()
         items = Form()
         while True:
             self.skip_whitespace()
@@ -276,7 +274,7 @@ class _Parser:
             items.append(self.parse_value())
 
     def parse_map(self) -> dict[Any, Any]:
-        self.advance()  # consume '{'
+        self.advance()
         items: list[Any] = []
         while True:
             self.skip_whitespace()
@@ -294,8 +292,6 @@ class _Parser:
         key_types: dict[Any, type] = {}
         for i in range(0, len(items), 2):
             key = items[i]
-            # Keyword/Symbol inherit str equality. Reject cross-type collisions
-            # before dict insertion erases information at a host data boundary.
             if key in key_types and key_types[key] is not type(key):
                 raise self.error("map keys collide across EDN types")
             key_types[key] = type(key)
@@ -303,7 +299,7 @@ class _Parser:
         return result
 
     def parse_string(self) -> str:
-        self.advance()  # consume opening quote
+        self.advance()
         out: list[str] = []
         while True:
             if self.at_end:
@@ -332,7 +328,7 @@ class _Parser:
         raise self.error(f"invalid escape sequence: \\{ch}")
 
     def parse_keyword(self) -> Keyword:
-        self.advance()  # consume ':'
+        self.advance()
         name = self._read_symbol_chars()
         if not name:
             raise self.error("keyword must have a name after ':'")

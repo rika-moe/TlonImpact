@@ -93,8 +93,6 @@ def _configure(path: Path, allowed: str, pending_restart: Path | None = None) ->
                 os.chmod(temporary, stat.st_mode & 0o777)
             if hasattr(os, "fchown") and os.geteuid() == 0:
                 os.fchown(stream.fileno(), stat.st_uid, stat.st_gid)
-        # Persist intent before changing the file: a crash or failed restart must
-        # not make the next startup mistake disk configuration for running state.
         if pending_restart is not None:
             write_private(pending_restart, {"pending": "restart"})
         os.replace(temporary, path)

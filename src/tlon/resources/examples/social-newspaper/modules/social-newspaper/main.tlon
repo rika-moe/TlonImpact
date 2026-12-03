@@ -2,7 +2,6 @@
   (:require [tlon.newspaper :as paper])
   (:export handle))
 
-;; Read public aggregate facts explicitly. No member mailbox or full trace scan.
 (defn total [metrics name]
   (reduce (fn [value point] (+ value (get point :value 0))) 0
     (get (get metrics name {}) :points [])))

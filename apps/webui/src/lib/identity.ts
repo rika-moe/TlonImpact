@@ -8,7 +8,6 @@ export type IdentityState = {
   error: string | null;
 };
 
-/** Load the instance identity before opening any business API or event stream. */
 export class IdentityController {
   private state: IdentityState = { identity: null, busy: true, error: null };
   private generation = 0;

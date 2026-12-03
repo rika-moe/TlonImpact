@@ -22,7 +22,7 @@ def test_bootstrap_is_idempotent(tmp_path: Path) -> None:
     p = _paths(tmp_path)
 
     bootstrap_society(p)
-    bootstrap_society(p)  # must not raise nor duplicate
+    bootstrap_society(p)
 
     assert len(yaml_load_all(p.tlon_home())) == 5
 

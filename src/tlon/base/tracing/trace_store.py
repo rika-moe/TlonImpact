@@ -131,12 +131,10 @@ class TraceRecord:
         Returns:
             Tree structure with nested children
         """
-        # Build lookup
         span_map = {span.span_id: span.to_dict() for span in self.spans}
         for span_dict in span_map.values():
             span_dict["children"] = []
 
-        # Build tree
         root = None
         for span in self.spans:
             span_dict = span_map[span.span_id]
@@ -271,9 +269,7 @@ class FileTraceStore(TraceStore):
         """List traces from files."""
         traces = []
 
-        # Load from files
         for file_path in self.data_dir.glob("trace-*.jsonl"):
-            # Extract trace_id from filename
             trace_id = file_path.stem.replace("trace-", "")
 
             trace = await self.get_trace(trace_id)
@@ -284,6 +280,5 @@ class FileTraceStore(TraceStore):
                     continue
                 traces.append(trace)
 
-        # Sort by start time (newest first) and limit
         traces.sort(key=lambda t: t.start_time, reverse=True)
         return traces[:limit]

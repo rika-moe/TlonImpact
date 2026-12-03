@@ -56,26 +56,12 @@ logger = get_logger(__name__)
 
 _T = TypeVar("_T")
 
-#: Container path where the agent's own home directory (``~/.tlon/{agent_id}``)
-#: is bind-mounted read-only (see docs/design/execution-device.md 「纵深防御」):
-#: file-read/file-list/file-search
-#: whitelist it (agents/assembly.py), file-write/file-edit do not, and the ``ro``
-#: mount is the kernel-level guarantee. Only the agent's own home is mounted —
-#: other members' homes never enter the container, so cross-agent reads are
-#: structurally impossible.
 AGENT_HOME_CONTAINER_PATH = "/tlon-home"
 
-#: Scratch space inside the container: with a read-only rootfs most programs
-#: still need a writable /tmp. tmpfs is RAM-backed and dies with the container.
 TMPFS_MOUNTS: dict[str, str] = {"/tmp": "rw,nosuid,nodev,size=64m"}
 
-#: cpu_period (microseconds) paired with cpu_quota at container creation.
 CPU_PERIOD = 100000
 
-#: Name segment separating an ephemeral exec unit's owning agent_id from
-#: its uuid suffix (``tlon-agent-{agent_id}-exec-{uuid8}``); the resource
-#: monitor (resource_monitor.py) uses it to attribute exec units to
-#: their owning member instead of spawning per-command metric series.
 EXEC_NAME_MARKER = "-exec-"
 
 
@@ -277,10 +263,8 @@ class DockerRuntime:
         """
         await self.prepare()
         try:
-            # Try to get existing container (blocking docker SDK call → thread)
             container = await asyncio.to_thread(self.client.containers.get, self.container_name)
         except NotFound:
-            # Container doesn't exist, create it
             logger.info("container_creation", container_name=self.container_name)
             await self._create_container()
             return
@@ -325,10 +309,6 @@ class DockerRuntime:
         """Bind-mount declaration in docker SDK ``volumes`` form (single source
         of truth for both container creation and drift comparison)."""
         workspace = self._paths.agent_workspace_dir(self.agent_id)
-        # Own home read-only (see docs/design/execution-device.md 「纵深防御」):
-        # the agent can inspect its behavior
-        # spec, memory and mailbox through the filesystem tools; the ro mount
-        # keeps writes impossible even if a whitelist were misconfigured.
         agent_home = self._paths.agent_dir(self.agent_id)
         return {
             str(workspace): {
@@ -407,8 +387,6 @@ class DockerRuntime:
 
         logger.info("container_run", container_name=self.container_name, image=image)
 
-        # Created but never started: archive operations work on stopped
-        # containers, and a cabinet that never runs stays sterile.
         self.container = await asyncio.to_thread(
             self.client.containers.create,
             **self._container_kwargs(name=self.container_name, command=["sleep", "infinity"]),
@@ -492,8 +470,6 @@ class DockerRuntime:
         creation: asyncio.Task[Container] | None = None
         starting: asyncio.Task[None] | None = None
         try:
-            # All docker SDK calls are blocking — run them in threads so
-            # the event loop stays responsive.
             kwargs = self._container_kwargs(
                 name=exec_name,
                 command=["timeout", str(timeout), "bash", "-c", program],
@@ -546,7 +522,6 @@ class DockerRuntime:
                 else ""
             )
 
-            # `timeout` kills the command with exit code 124
             if exit_code == 124:
                 logger.warning("command_timeout", timeout=timeout, container_name=exec_name)
                 return ExecutionResult(
@@ -559,8 +534,6 @@ class DockerRuntime:
 
         except Exception as e:
             if self.config.network_mode == "gitea":
-                # Docker errors may include the container creation payload,
-                # including credentials. Never forward that payload to logs.
                 logger.error("gitea_execution_error", agent_id=self.agent_id)
                 return ExecutionResult(
                     exit_code=-1,
@@ -574,9 +547,6 @@ class DockerRuntime:
         finally:
 
             async def cleanup() -> None:
-                # Cancelling to_thread does not stop its SDK call. Settle
-                # creation/start before removing, or a late SDK completion
-                # could leave a container behind after member shutdown.
                 unit = container
                 if unit is None and creation is not None:
                     try:
@@ -608,9 +578,6 @@ class DockerRuntime:
             if interrupted:
                 raise asyncio.CancelledError
 
-    # ------------------------------------------------------------------
-    # File I/O APIs (sandbox-only — Agent never touches host filesystem)
-    # ------------------------------------------------------------------
 
     async def _cabinet_io_retry(self, path: str, call: Callable[[], _T]) -> _T:
         """Run a blocking cabinet I/O call, recovering once from a stale
@@ -668,14 +635,13 @@ class DockerRuntime:
                 metadata = await asyncio.to_thread(self._path_stat, current)
             except NotFound:
                 if write:
-                    return  # descendants cannot exist under this missing parent
+                    return
                 raise FileNotFoundError(f"Path not found: {current}") from None
             except APIError as exc:
                 raise RuntimeError(f"Cannot validate sandbox path: {exc}") from exc
             if metadata is None:
                 raise RuntimeError(f"Missing sandbox path metadata: {current}")
             mode = metadata.get("mode", 0)
-            # Docker headers encode Go FileMode (ModeSymlink = 1 << 27).
             if metadata.get("linkTarget") or mode & (1 << 27) or stat_module.S_ISLNK(mode & 0xFFFF):
                 raise ValueError(f"Symbolic links are not allowed in file paths: {current}")
 
@@ -864,8 +830,6 @@ class DockerRuntime:
         if self.container is None:
             raise RuntimeError("Container not available")
 
-        # Anchor at the deepest existing ancestor; collect the missing
-        # parent dirs (deepest first) along the way.
         parent, _, filename = path.rpartition("/")
         anchor = parent or "/"
         missing: list[str] = []
@@ -877,8 +841,6 @@ class DockerRuntime:
                 missing.append(anchor)
                 anchor = anchor.rpartition("/")[0] or "/"
 
-        # Build an in-memory tar: missing ancestor dirs (shallowest
-        # first), then the file — all relative to the anchor.
         tar_stream = io.BytesIO()
         with tarfile.open(fileobj=tar_stream, mode="w") as tar:
             for directory in reversed(missing):

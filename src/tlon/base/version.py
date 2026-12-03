@@ -10,5 +10,4 @@ hardcoded strings had drifted apart (0.1.0 / 0.2.0 / pyproject's).
 
 import importlib.metadata
 
-#: The installed ``tlon-impact`` distribution version (pyproject.toml).
 VERSION: str = importlib.metadata.version("tlon-impact")

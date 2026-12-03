@@ -270,7 +270,6 @@ async def test_member_completes_mail_without_reading_or_maintaining_memory(tmp_p
     assert not hasattr(member, "_scheduler")
     await member.initialize()
     try:
-        # More than the former distillation threshold of three completed runs.
         for _ in range(4):
             await member._on_event(_event())
             await asyncio.wait_for(member._queue.join(), 2)
@@ -316,8 +315,6 @@ async def test_missing_frozen_operation_is_quarantined_without_blocking_new_even
           {:result "new-work"})
         """
     }
-    # The language registry/build is unchanged; the mail service is no longer
-    # assembled. Its frozen invocation must not fall back to a legacy action.
     restored = MemberRuntime(
         member_id="member",
         name="Member",
@@ -455,7 +452,7 @@ async def test_failure_courtesy_lookup_error_preserves_original_program_failure(
         assert "hello" in record.input_edn
         await member._restore_entry_failures()
         assert member._program_store.get_run("lookup-failed") == record
-        assert lookup.call_count == 1  # Transient lookup failures wait for retry backoff.
+        assert lookup.call_count == 1
         member._operation_executor.call.assert_not_awaited()
     finally:
         await member.shutdown()

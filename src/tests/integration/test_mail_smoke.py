@@ -63,7 +63,6 @@ async def test_mail_to_known_human_lands_in_inbox(tlon_server: tuple[str, Path])
     async with aiohttp.ClientSession(
         headers=WEBUI_HEADERS, timeout=aiohttp.ClientTimeout(total=30.0)
     ) as http:
-        # Reading bob's inbox creates his mailbox, making him a known human.
         _register_human(tlon_home, "bob")
         accepted = await _send_mail(http, base_url, token, to=["bob"], subject="smoke")
 

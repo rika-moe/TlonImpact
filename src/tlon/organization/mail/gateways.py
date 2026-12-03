@@ -36,7 +36,7 @@ class ExternalGatewayRegistry:
     """
 
     def __init__(self) -> None:
-        self._owners: dict[str, str] = {}  # external address -> gateway member id
+        self._owners: dict[str, str] = {}
 
     def claim(self, address: str, member_id: str) -> None:
         """Claim an external address for a gateway member.

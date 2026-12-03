@@ -54,8 +54,6 @@ class ModelSetupFacade:
 
     def status(self) -> dict[str, Any]:
         """Return non-secret state using credentials effective in this process."""
-        # Snapshot recognition prevents a partial configure from bypassing the
-        # remaining member writes simply because it already saved a key.
         complete = self._existing_credentials and self._has_member_credentials()
         self._configured_before = self._configured_before or self._marker.exists()
         if self._marker.exists():
@@ -159,8 +157,6 @@ class ModelSetupFacade:
                 ) from None
             pending: list[str] = []
             try:
-                # dotenv rewrites atomically and quotes values; the input grammar
-                # additionally excludes dotenv interpolation and line injection.
                 if state["initial_allowed"]:
                     self._pending.touch()
                 set_key(str(self._paths.env_file()), f"{provider.upper()}_API_KEY", key)
@@ -180,9 +176,6 @@ class ModelSetupFacade:
                     if not state["initial_allowed"] and member and member.get("resident"):
                         pending.append(agent_id)
                 if state["initial_allowed"]:
-                    # Boot may already have assembled the seeded members with
-                    # their original model. wait serializes with boot under the
-                    # registry wake lock and drains the old instance safely.
                     drained = await asyncio.gather(*(self._members.wait(i) for i in ids))
                     if not all(drained):
                         raise SetupError("成员仍在完成当前任务，请稍后重试以完成首次配置。")

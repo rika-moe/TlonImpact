@@ -12,7 +12,6 @@ from typing import Any
 from tlon.base.metrics import MetricsService
 from tlon.base.tracing.trace_store import FileTraceStore, TraceRecord
 
-# Level ordering for minimum-level filtering of log entries
 _LOG_LEVELS = ("debug", "info", "warning", "error", "critical")
 
 

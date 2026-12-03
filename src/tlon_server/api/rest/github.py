@@ -44,8 +44,6 @@ class GitHubWebhookMixin(RestHandlerBase):
         """
         secret = self.github_webhook_secret
         if not secret or not self.github_ingress or self.events is None:
-            # Unreachable via the route table (conditional registration);
-            # defensive guard for direct handler use.
             return self._json_response(
                 {"status": "error", "message": "GitHub webhook not configured"},
                 status=503,

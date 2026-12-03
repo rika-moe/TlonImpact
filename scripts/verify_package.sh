@@ -1,14 +1,4 @@
 #!/usr/bin/env bash
-# 打包内容验证：校验 wheel 该含的东西都含了（四包齐全、原型 DSL 数据文件、初始社会人物资源、WebUI 静态资源）。
-# 检查项的唯一事实源——正式打包脚本（scripts/build_package.sh）与质量门
-# （scripts/check_all.sh 的 verify-package 组）都调本脚本，检查项只在这里定义。
-#
-# 用法：
-#   bash scripts/verify_package.sh            # 质量门模式：临时构建一个 wheel 验证，打完即清理。
-#                                             # 本地缺 apps/webui/dist 时 WebUI 检查降级为跳过
-#                                             #（本地可接受；CI 恒有 dist）。
-#   bash scripts/verify_package.sh <wheel>    # 产物模式：直接验证指定 wheel，要求必含 WebUI，
-#                                             # 缺了即失败（build_package.sh 自检走这条路）。
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -23,14 +13,9 @@ bundle=1
 
 if [ -z "$wheel" ]; then
     bundle=0
-    # 构建产物（dist/、src/tlon_server/webui_dist/）退出时清理，不留在工作区。
-    # webui_dist 必须清：tlon_server/api/rest/app.py 的 packaged 布局优先，
-    # 残留会让 dev server 持续服务这份陈旧拷贝。
     cleanup() { rm -rf dist "$WEBUI_PKG"; }
     trap cleanup EXIT
 
-    # build_package.sh 会保留 dist/（正式产物），这里先清掉再构建，
-    # 保证 wheel 定位无歧义（ls dist/*.whl 只能命中一个）
     rm -rf dist
 
     if [ -f "$WEBUI_SRC/index.html" ]; then
@@ -46,8 +31,7 @@ if [ -z "$wheel" ]; then
 fi
 
 fail=0
-check() { # check <字符串> <描述>：wheel 清单里应能找到
-    # 不用 grep -q：-q 提前退出会让上游 unzip 吃 SIGPIPE，pipefail 下误判为失败
+check() {
     if unzip -l "$wheel" | grep "$1" >/dev/null; then
         printf '✅ %s\n' "$2"
     else
@@ -80,7 +64,6 @@ check "tlon/resources/examples/social-newspaper/modules/social-newspaper/main.tl
 check "tlon/resources/examples/standard-work/modules/work/methods.tlon" "wheel 含可组合标准工作示例"
 check "tlon/resources/examples/tool-reviewed-reply/modules/work/writing.tlon" "wheel 含工具核验回信示例"
 check "tlon/resources/examples/reviewed-reply/modules/work/writing.tlon" "wheel 含生成核验修订示例"
-# Verify the complete catalog rather than merely one matching Markdown file.
 if uv run python - "$wheel" <<'PYCODE'
 import json
 import sys

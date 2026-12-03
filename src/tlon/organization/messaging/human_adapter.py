@@ -24,14 +24,10 @@ if TYPE_CHECKING:
 
 logger = get_logger(__name__)
 
-# Default username when the client provides none.
 DEFAULT_USERNAME = "guest"
 
-# Prefix of the internal human member-id namespace ("human:<username>").
 HUMAN_ID_PREFIX = "human:"
 
-# Push callback for an attached session (sync or async, like the
-# NotificationService event handlers).
 EventHandler = Callable[[Event], None | Awaitable[None]]
 
 
@@ -55,7 +51,7 @@ class HumanAdapter(Member):
         Device.__init__(self, event_bus=event_bus, name=f"HumanAdapter:{username}")
         self._username = username
         self._post_office = post_office
-        self._sinks: dict[str, EventHandler] = {}  # session_id -> push callback
+        self._sinks: dict[str, EventHandler] = {}
 
     @property
     def username(self) -> str:
@@ -200,10 +196,10 @@ class AdapterManager(Component):
         super().__init__(name="AdapterManager")
         self._event_bus = event_bus
         self._paths = tlon_paths
-        self._adapters: dict[str, HumanAdapter] = {}  # username -> adapter
+        self._adapters: dict[str, HumanAdapter] = {}
         self._post_office = post_office
-        self._sessions: dict[str, str] = {}  # session_id -> username
-        self._lock = asyncio.Lock()  # serializes attach/detach
+        self._sessions: dict[str, str] = {}
+        self._lock = asyncio.Lock()
 
     async def initialize(self) -> None:
         """Initialize the manager (adapters are created lazily on attach)."""
@@ -353,8 +349,6 @@ class AdapterManager(Component):
         finally:
             if transient:
                 async with self._lock:
-                    # A session may have attached concurrently; only tear
-                    # down the adapter if it is still session-less.
                     if adapter.session_count == 0:
                         await adapter.shutdown()
                         if self._adapters.get(username) is adapter:

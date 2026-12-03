@@ -124,11 +124,10 @@ class TestNoiseDetection:
         await monitor.initialize()
 
         await _send(bus, "agent-a")
-        await asyncio.sleep(0.1)  # let the window expire
+        await asyncio.sleep(0.1)
         await _send(bus, "agent-a")
         await _send(bus, "agent-a")
         await asyncio.sleep(0.1)
-        # window held only the last 2 mails: 2 <= threshold, no fact
         assert noisy == []
         await monitor.shutdown()
 
@@ -195,7 +194,6 @@ class TestOrphanScan:
             content="question",
         )
         await mailbox.append_sent(root)
-        # Alice's own follow-up in her inbox (e.g. self-cc) is not an answer
         own = _mail(
             old + timedelta(hours=1),
             from_address="alice@tlon.internal",

@@ -30,8 +30,6 @@ from opentelemetry import trace
 from tlon.base.logger import get_logger
 from tlon.base.tracing import trace_context
 
-#: Commands are truncated in audit records (span attribute + log event);
-#: the full text already lives in the run journal's tool-call record.
 _COMMAND_AUDIT_LIMIT = 200
 
 
@@ -144,9 +142,6 @@ class AuditedExecutionDevice:
             result = await self._inner.run(program, timeout=timeout, workdir=workdir)
             duration_ms = int((time.perf_counter() - start) * 1000)
             timed_out = _is_timed_out(result)
-            # End-of-run values go on the span via set_attribute — the same
-            # pattern as llm_client / tool_executor; a no-op on a
-            # NonRecordingSpan (no tracer provider initialized).
             span = trace.get_current_span()
             span.set_attribute("exit_code", result.exit_code)
             span.set_attribute("timed_out", timed_out)

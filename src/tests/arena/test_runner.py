@@ -243,7 +243,6 @@ class _Harness:
             if agent_yaml:
                 self.config_at_build = yaml_load_file(agent_yaml[0])
                 agent_id = agent_yaml[0].parent.parent.name
-                # 投递接线：fake event bus 的 MAIL_NEW 落进临时成员收件箱
                 self.runtime.event_bus.mail_dir = arena_paths.agent_mail_dir(agent_id)
             return cast(IsolatedRuntime, self.runtime)
 
@@ -291,10 +290,8 @@ async def test_happy_path_layout_feed_archive_teardown(tmp_path: Path) -> None:
     assert await _wait_terminal(run) is RunStatus.DONE
 
     agent_id = f"arena-{run.run_id}"
-    # 隔离家园布局 + staging 原型拷进 trusted 库（拆除前在 runtime 工厂里见过）
     assert h.runtime_seen_paths is not None
     assert h.runtime_seen_paths.tlon_home() == tmp_path / "arena" / run.run_id
-    # 隔离家园已拆；staging 原件完好
     assert not (tmp_path / "arena" / run.run_id).exists()
     assert (proto_dir / "behavior.tlon").read_text(encoding="utf-8") == _RELAY_SPEC
     assert (proto_dir / "prototype.tlon").read_bytes() == original_metadata
@@ -304,12 +301,10 @@ async def test_happy_path_layout_feed_archive_teardown(tmp_path: Path) -> None:
         _RELAY_SPEC, MINIMAL_MODULES
     )
 
-    # 成员接入 + 每封语料一个 MAIL_NEW
     assert h.runtime.members.adopted == [agent_id]
     mail_events = [e for e in h.runtime.event_bus.events if e.type is EventType.MAIL_NEW]
-    assert len(mail_events) == 8  # 默认上限 8 = 5 对抗 + 3 典型
+    assert len(mail_events) == 8
     assert run.fed_count == 8
-    # ADR 0028：一个 run 批处理全部 8 封（fake 调度循环一轮收编）
     assert run.completed_count == 8
     assert run.drained is True
     for event in mail_events:
@@ -318,7 +313,6 @@ async def test_happy_path_layout_feed_archive_teardown(tmp_path: Path) -> None:
         assert mail.to == [address_for_member(agent_id)]
         assert "@" in mail.from_address
 
-    # config 收紧（runtime 装配时读到的 agent.yaml）
     assert h.config_at_build is not None
     assert h.config_at_build.docker.memory_limit == "256m"
     assert h.config_at_build.docker.cpu_limit == 0.5
@@ -326,11 +320,9 @@ async def test_happy_path_layout_feed_archive_teardown(tmp_path: Path) -> None:
     assert h.config_at_build.llm is not None
     assert h.config_at_build.llm.model_name == "deepseek/test-chat"
 
-    # 拆除：runtime shutdown + 容器 GC 按成员名调用
     assert h.runtime.shutdown_called
     assert h.gc.calls == [agent_id]
 
-    # 归档：corpus.json / runs/ / run.json 全在 staging 原型目录内
     archive = _archive_dir(h, run)
     corpus = json.loads((archive / "corpus.json").read_text(encoding="utf-8"))
     assert len(corpus["mails"]) == 8
@@ -397,7 +389,6 @@ async def test_time_box_cap(tmp_path: Path) -> None:
 
 
 async def test_time_box_path_times_out_and_still_tears_down(tmp_path: Path) -> None:
-    # journal 零额度（从不收编）：未读永不排空 → 撞时间盒
     h = _Harness(tmp_path, clock_step=100.0, journal_max_runs=0)
     _write_staging_proto(h.paths)
 
@@ -408,12 +399,10 @@ async def test_time_box_path_times_out_and_still_tears_down(tmp_path: Path) -> N
     assert run.completed_count == 0
     assert run.drained is False
 
-    # 拆除仍执行：shutdown + GC + 隔离家园删除
     assert h.runtime.shutdown_called
     assert h.gc.calls == [f"arena-{run.run_id}"]
     assert not (tmp_path / "arena" / run.run_id).exists()
 
-    # 部分证据也归档：corpus.json + run.json（无 runs 目录——零 run）
     archive = _archive_dir(h, run)
     assert (archive / "corpus.json").exists()
     record = json.loads((archive / "run.json").read_text(encoding="utf-8"))
@@ -493,7 +482,6 @@ async def test_container_gc_failure_is_fail_soft(tmp_path: Path) -> None:
 
 
 async def test_single_concurrency_rejects_second_run(tmp_path: Path) -> None:
-    # 真实时钟 + 零额度 journal（未读永不排空）：run 卡在 running 直到 0.3s 时间盒
     h = _Harness(tmp_path, real_clock=True, journal_max_runs=0)
     _write_staging_proto(h.paths)
 
@@ -502,7 +490,6 @@ async def test_single_concurrency_rejects_second_run(tmp_path: Path) -> None:
         await h.runner.start_run("relay", model="m/x")
     assert await _wait_terminal(first) is RunStatus.TIMED_OUT
 
-    # 第一个到终态后可以继续跑
     second = await h.runner.start_run("relay", model="m/x", time_box_seconds=0.3)
     await _wait_terminal(second)
     assert len(h.runner.list_runs()) == 2
@@ -512,17 +499,14 @@ async def test_instantiate_failure_marks_failed_and_cleans_up(tmp_path: Path) ->
     h = _Harness(tmp_path)
     _write_staging_proto(h.paths)
 
-    # relay 不声明 :parameters，多给 params → instantiate 拒绝
     run = await h.runner.start_run("relay", model="m/x", params={"unexpected": "x"})
     assert await _wait_terminal(run) is RunStatus.FAILED
     assert run.error is not None and ":parameters" in run.error
 
-    # runtime 从未装配、GC 无需调用；隔离家园已删
     assert h.runtime_seen_paths is None
     assert h.gc.calls == []
     assert not (tmp_path / "arena" / run.run_id).exists()
 
-    # run.json 仍落盘（失败也是证据）；语料未到生成阶段
     archive = _archive_dir(h, run)
     record = json.loads((archive / "run.json").read_text(encoding="utf-8"))
     assert record["status"] == "failed"
@@ -563,7 +547,7 @@ async def test_docker_container_gc_removes_only_the_runs_containers(
 ) -> None:
     cabinets = _FakeContainer("tlon-agent-arena-r1")
     exec_unit = _FakeContainer("tlon-agent-arena-r1-exec-ab12cd34")
-    lookalike = _FakeContainer("tlon-agent-arena-r10")  # 子串撞名，不是本 run 的
+    lookalike = _FakeContainer("tlon-agent-arena-r10")
     unrelated = _FakeContainer("tlon-agent-other")
     containers = [cabinets, exec_unit, lookalike, unrelated]
     client = _FakeDockerClient(containers)
@@ -588,7 +572,6 @@ async def test_docker_container_gc_daemon_unreachable_fail_soft(
     assert await docker_container_gc("arena-r1") == []
 
 
-# ── 报告接线（issue #29 切片 2/3）：归档原料补全 + fed 映射 + fail-soft 报告 ──
 
 
 async def test_run_archives_report_and_fed_mapping(tmp_path: Path) -> None:
@@ -601,7 +584,6 @@ async def test_run_archives_report_and_fed_mapping(tmp_path: Path) -> None:
     archive = _archive_dir(h, run)
     record = json.loads((archive / "run.json").read_text(encoding="utf-8"))
 
-    # fed 映射：每封语料一条 {mail_id, from, subject, origin}，与 MAIL_NEW 一一对应
     fed = record["fed"]
     assert len(fed) == 8
     assert all(set(entry) == {"mail_id", "from", "subject", "origin"} for entry in fed)
@@ -611,8 +593,6 @@ async def test_run_archives_report_and_fed_mapping(tmp_path: Path) -> None:
     assert [entry["origin"] for entry in fed[:5]] == ["adversarial"] * 5
     assert record["report_error"] is None
 
-    # 报告自动生成：report.json + ARENA.md 双落点（归档目录 + staging 原型根）
-    # 每封触发邮件对应一个 program run，报告按 run 组织
     payload = json.loads((archive / "report.json").read_text(encoding="utf-8"))
     assert payload["run_id"] == run.run_id
     assert payload["summary"]["fed"] == 8
@@ -660,10 +640,8 @@ async def test_archive_includes_ledger_and_mailbox(tmp_path: Path) -> None:
     assert (archive / "sent.jsonl").exists()
     assert not (archive / "runs" / "legacy.jsonl").exists()
     assert len(list((archive / "runs").glob("*.jsonl"))) == 8
-    # inbox.jsonl 是投递产物：8 封语料全在
     inbox_lines = (archive / "inbox.jsonl").read_text(encoding="utf-8").splitlines()
     assert len([line for line in inbox_lines if line.strip()]) == 8
-    # 报告汇总到了账本 token
     payload = json.loads((archive / "report.json").read_text(encoding="utf-8"))
     assert payload["summary"]["total_tokens"] == 7
 
@@ -680,12 +658,10 @@ async def test_report_failure_is_fail_soft(tmp_path: Path) -> None:
     run = await h.runner.start_run("relay", model="m/x")
     assert await _wait_terminal(run) is RunStatus.DONE
 
-    # 拆除照走：shutdown + GC + 隔离家园删除
     assert h.runtime.shutdown_called
     assert h.gc.calls == [f"arena-{run.run_id}"]
     assert not (tmp_path / "arena" / run.run_id).exists()
 
-    # 已归档的证据完好；report_error 落 run.json；无报告产物
     archive = _archive_dir(h, run)
     assert (archive / "corpus.json").exists()
     assert (archive / "runs").exists()

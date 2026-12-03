@@ -89,7 +89,7 @@ class MemberShellService:
 
     def _finished(self, task: asyncio.Task[ExecutionResult]) -> None:
         if not task.cancelled():
-            task.exception()  # Observe failures even if nobody polls this handle.
+            task.exception()
         self._trim()
 
     async def check(self, args: dict[str, Any]) -> dict[str, Any]:

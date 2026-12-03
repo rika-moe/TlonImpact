@@ -55,7 +55,6 @@ def _global_root(home: Path) -> Path:
     return home / "skills"
 
 
-# ===== scan_skills =====
 
 
 def test_scan_empty_when_no_skill_dirs(tmp_path: Path) -> None:
@@ -70,7 +69,6 @@ def test_scan_collects_distinct_names_in_layer_order(tmp_path: Path) -> None:
 
     skills = scan_skills(AGENT, TlonPaths(home=home))
 
-    # Layer order (project > agent > global), name-sorted within a layer.
     assert [(s.name, s.scope) for s in skills] == [
         ("b-proj", "project"),
         ("a-agent", "agent"),
@@ -132,7 +130,6 @@ def test_ignores_non_skill_entries_and_no_recursion(tmp_path: Path) -> None:
     _write_skill(root, "real")
     (root / "README.md").parent.mkdir(parents=True, exist_ok=True)
     (root / "README.md").write_text("not a skill", encoding="utf-8")
-    # A nested skill inside a skill dir is not scanned.
     _write_skill(root / "real" / "nested", "inner")
 
     skills = scan_skills(AGENT, TlonPaths(home=home))
@@ -140,7 +137,6 @@ def test_ignores_non_skill_entries_and_no_recursion(tmp_path: Path) -> None:
     assert [s.name for s in skills] == ["pdf-extract"]
 
 
-# ===== scan_signature =====
 
 
 def test_signature_changes_on_content_and_set_changes(tmp_path: Path) -> None:
@@ -156,7 +152,6 @@ def test_signature_changes_on_content_and_set_changes(tmp_path: Path) -> None:
     edited = scan_signature(AGENT, paths)
     assert edited != added
 
-    # Same content again -> signature stable (no spurious invalidation).
     assert scan_signature(AGENT, paths) == edited
 
 
@@ -167,7 +162,6 @@ def test_signature_stable_on_repeat(tmp_path: Path) -> None:
     assert scan_signature(AGENT, paths) == scan_signature(AGENT, paths)
 
 
-# ===== render_skills_index =====
 
 
 def test_render_index_format(tmp_path: Path) -> None:
@@ -186,7 +180,6 @@ def test_render_index_empty(tmp_path: Path) -> None:
     assert render_skills_index([]) == ""
 
 
-# ===== 内置 skill 播种与 pin =====
 
 
 def _builtin_skill_file() -> Path:
@@ -210,12 +203,10 @@ class TestBuiltinSkillPin:
         data = yaml.safe_load("\n".join(lines[1:end]))
 
         assert data["name"] == BUILTIN_SKILL
-        # description 是模型判断「要不要用」的唯一依据：必须写清触发场景。
         assert "为什么" in data["description"]
 
     def test_builtin_skill_body_teaches_evidence_discipline(self) -> None:
         body = _builtin_skill_file().read_text(encoding="utf-8")
-        # 三条证据源与回答纪律的关键词必须都在正文里。
         for keyword in (
             "traces-list",
             "trace-read",
@@ -252,11 +243,9 @@ class TestSeedSkills:
 
     def test_seed_never_overwrites_user_files(self, tmp_path: Path) -> None:
         p = TlonPaths(home=tmp_path)
-        # Existing user files must survive re-seeding all bundled skills.
         seed_skills(p)
         user_file = p.skills_dir() / BUILTIN_SKILL / "SKILL.md"
         user_file.write_text("用户改过的版本\n", encoding="utf-8")
-        # 用户自建的 skill 也必须存活。
         user_skill = _write_skill(p.skills_dir(), "mine", _skill("mine", "自建技能"))
 
         copied = seed_skills(p)

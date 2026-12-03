@@ -61,7 +61,6 @@ class TestShouldSendToSession:
             session_manager=SessionManager(),
         )
 
-    # ==================== Mode semantics ====================
 
     def test_chat_mode_allows_chat_event_set(self, service):
         """Chat mode: messages, agent lifecycle highlights, system events."""
@@ -102,7 +101,6 @@ class TestShouldSendToSession:
         for event_type in EventType:
             assert service._should_send_to_session(session, make_event(event_type))
 
-    # ==================== Mail delivery single-track (R2) ====================
 
     def test_chat_mode_mail_delivered_never_pushed(self, service):
         """Chat mode: mail.delivered never goes through this service.
@@ -113,7 +111,6 @@ class TestShouldSendToSession:
         """
         session = make_session(mode="chat", metadata={"username": "alice"})
 
-        # Even mail addressed to this session's own human is blocked here
         assert not service._should_send_to_session(
             session,
             make_event(EventType.MAIL_DELIVERED, payload={"recipient": "human:alice"}),
@@ -144,11 +141,9 @@ class TestShouldSendToSession:
         """The mail.delivered block applies to that event type only."""
         session = make_session(mode="chat", metadata={"username": "alice"})
 
-        # mail.new has no recipient and passes as before
         assert service._should_send_to_session(session, make_event(EventType.MAIL_NEW))
         assert service._should_send_to_session(session, make_event(EventType.AGENT_RESPONSE))
 
-    # ==================== Session filters ====================
 
     def test_trace_id_filter(self, service):
         """trace_id filter matches the event envelope trace_id."""
@@ -216,9 +211,7 @@ class TestShouldSendToSession:
         """Filters and mode semantics are ANDed."""
         session = make_session(mode="chat", filters={"event_types": ["agent.idle"]})
 
-        # agent.idle passes the event_types filter but not chat mode
         assert not service._should_send_to_session(session, make_event(EventType.AGENT_IDLE))
-        # mail.new passes chat mode but not the event_types filter
         assert not service._should_send_to_session(session, make_event(EventType.MAIL_NEW))
 
     def test_filters_combine_with_each_other(self, service):
@@ -245,7 +238,6 @@ class TestSessionManagerFilters:
         session = await manager.create_session("web", filters=filters)
 
         assert session.filters == filters
-        # The session must own a copy, not the caller's dict
         assert session.filters is not filters
 
     @pytest.mark.asyncio

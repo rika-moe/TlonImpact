@@ -82,7 +82,7 @@ class TestTaskManager:
         started, paused = self.manager.start_task(task.id)
 
         assert started.status == TaskStatus.DOING
-        assert paused is None  # No previous task to pause
+        assert paused is None
 
     def test_start_task_auto_pause(self):
         """Test that starting a task auto-pauses current task."""
@@ -173,18 +173,14 @@ class TestTaskManager:
 
     def test_save_and_load(self):
         """Test persisting and loading tasks."""
-        # Create and modify tasks
         task = self.manager.create_task("Test")
         self.manager.start_task(task.id)
 
-        # Save
         self.manager.save()
 
-        # Create new manager and load
         new_manager = TaskManager(agent_id="test-agent", tlon_paths=self._paths)
         new_manager.load()
 
-        # Verify
         assert len(new_manager.tasks) == 1
         loaded = new_manager.get_task("t-001")
         assert loaded.title == "Test"

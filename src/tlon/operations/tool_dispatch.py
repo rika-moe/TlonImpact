@@ -74,8 +74,6 @@ class ToolDispatch:
             if name not in names or name not in definitions:
                 raise InputError(f"tool-execute tool is outside the requested member scope: {name}")
         results: list[dict[str, Any]] = []
-        # Batch metadata participates in every leaf identity, but has no effect intent.
-        # A partial replay cannot silently change later calls or provider correlation IDs.
         for index, item in enumerate(calls):
             name = item["name"]
             child = replace(
@@ -90,8 +88,6 @@ class ToolDispatch:
                     ensure_ascii=False,
                 ),
             )
-            # Check identity before schema validation can turn changed replay input
-            # into ordinary model feedback and hide a previous unknown outcome.
             if self.executor.store is not None:
                 assert child.arguments_json is not None
                 await asyncio.to_thread(

@@ -34,7 +34,6 @@ class IdleReaper:
     ``drain``.
     """
 
-    # Idle monitor check period (seconds)
     IDLE_CHECK_INTERVAL_SECONDS = 30
 
     def __init__(self, registry: "AgentRegistry") -> None:
@@ -104,13 +103,11 @@ class IdleReaper:
         if agent.is_busy or agent.idle_seconds < config.idle_timeout_seconds:
             return
 
-        # Serialize with a concurrent start of the same persona
         lock = registry._wake_locks.setdefault(agent_id, asyncio.Lock())
         async with lock:
             agent = registry._agents.get(agent_id)
             if agent is None:
                 return
-            # Drain re-check under the lock
             if agent.is_busy:
                 return
             if agent.idle_seconds < config.idle_timeout_seconds:
@@ -125,14 +122,9 @@ class IdleReaper:
                 registry._agents[agent_id] = agent
                 raise
             except Exception as e:
-                # The agent is already out of the run table; a later
-                # start request assembles a fresh activation.
                 logger.error("agent_sleep_failed", agent_id=agent_id, error=str(e))
                 return
 
-            # Unified member model (ADR 0006): draining always means
-            # unloading a waiting member — members are never discarded, their home directories
-            # are archived forever.
             logger.info("agent_waiting", agent_id=agent_id, idle_seconds=idle, reason=reason)
             await registry.event_bus.publish(
                 Event(

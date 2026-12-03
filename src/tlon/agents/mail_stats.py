@@ -14,7 +14,6 @@ from tlon.observability.ports import MailStatsProvider
 from tlon.organization.mail.mail import address_for_member
 from tlon.organization.mail.mailbox import Mailbox
 
-#: Cap on the never-replied address list (payload bloat guard).
 NEVER_REPLIED_CAP = 20
 
 
@@ -57,7 +56,6 @@ async def collect_mail_stats(agent_id: str, *, tlon_paths: TlonPaths) -> dict[st
     inbox = await mailbox.inbox()
 
     stats: dict[str, dict[str, Any]] = {}
-    # thread_id -> (root send time, root recipient addresses)
     roots: dict[str, tuple[datetime, set[str]]] = {}
     for mail in sent:
         recipients = {address for address in [*mail.to, *mail.cc] if address != own_address}
@@ -68,7 +66,6 @@ async def collect_mail_stats(agent_id: str, *, tlon_paths: TlonPaths) -> dict[st
             for address in recipients:
                 _correspondent(stats, address)["threads_initiated"] += 1
 
-    # thread_id -> {correspondent: first reply time}
     first_replies: dict[str, dict[str, datetime]] = {}
     for mail in inbox:
         sender = mail.from_address

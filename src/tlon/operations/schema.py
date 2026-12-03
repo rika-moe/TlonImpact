@@ -131,8 +131,6 @@ def edn_value(value: Any) -> Any:
     if type(value) is dict:
         result: dict[str, Any] = {}
         for key, item in value.items():
-            # Arbitrary JSON keys (addresses, spaces, Unicode) need quoted
-            # EDN strings; only parser-roundtrippable keys become keywords.
             try:
                 parsed = loads(":" + key)
             except EDNParseError:

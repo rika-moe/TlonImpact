@@ -63,7 +63,6 @@ async def test_agent_config_crud_lifecycle(inproc_server: tuple[str, Path]) -> N
             assert updated["agent_id"] == agent_id
             assert "integration-test persona" in (config_dir / "IDENTITY.md").read_text()
         finally:
-            # Adoption returns after assembly; the module boot entry finishes in its worker.
             async def boot_idle() -> None:
                 database = tlon_home / agent_id / "program.sqlite3"
                 for _ in range(300):
@@ -114,37 +113,31 @@ async def test_agent_config_validation(inproc_server: tuple[str, Path]) -> None:
     bogus_id = f"m-nope-{uuid.uuid4().hex[:8]}"
 
     async with aiohttp.ClientSession(headers=WEBUI_HEADERS) as http:
-        # Missing name -> 400
         async with http.post(
             f"{base_url}/admin/config/agents", json={"prototype": builtin_id("标准智能体")}
         ) as resp:
             assert resp.status == 400
 
-        # Missing prototype -> 400
         async with http.post(f"{base_url}/admin/config/agents", json={"name": "无名氏"}) as resp:
             assert resp.status == 400
 
-        # Unknown prototype -> 400 (PrototypeError from instantiate)
         async with http.post(
             f"{base_url}/admin/config/agents",
             json={"prototype": "no-such-prototype", "name": "无名氏", "model": "openai/gpt-test"},
         ) as resp:
             assert resp.status == 400
 
-        # Missing model -> 400 (ADR 0016: no process-level fallback)
         async with http.post(
             f"{base_url}/admin/config/agents",
             json={"prototype": builtin_id("标准智能体"), "name": "无名氏"},
         ) as resp:
             assert resp.status == 400
 
-        # PATCH unknown agent -> 404
         async with http.patch(
             f"{base_url}/admin/config/agents/{bogus_id}", json={"persona": {}}
         ) as resp:
             assert resp.status == 404
 
-        # DELETE unknown agent -> 409 (StopRejectedError: unknown_agent)
         async with http.delete(f"{base_url}/admin/config/agents/{bogus_id}") as resp:
             assert resp.status == 409
             data: dict[str, Any] = await resp.json()

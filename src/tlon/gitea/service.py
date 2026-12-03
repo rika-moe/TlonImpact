@@ -140,7 +140,6 @@ class GiteaService:
         except GiteaError as exc:
             self._status.update(state="unavailable", message=str(exc))
         except Exception:
-            # SDK/HTTP exceptions can contain request bodies and credentials.
             self._status.update(
                 state="unavailable",
                 message="Gitea startup failed; check Docker availability, port and private storage",

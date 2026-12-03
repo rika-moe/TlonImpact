@@ -272,7 +272,6 @@ class TestSkips:
             )
             is None
         )
-        # A successful CI run is not mail-worthy.
         assert (
             await adapter.receive(
                 "check_run",
@@ -292,8 +291,6 @@ class TestSkips:
         adapter = _adapter(bus, tmp_path)
         mails = _collected(bus)
 
-        # Missing repository, missing nested objects, wrong field types —
-        # all skipped with a warning, never raised.
         assert await adapter.receive("issues", {"action": "opened"}) is None
         assert await adapter.receive("issues", {"action": "opened", "repository": _repo()}) is None
         assert (
@@ -495,7 +492,7 @@ class TestEgress:
         post = _FakePost()
         adapter = _adapter(bus, tmp_path, github_token=None, http_post=post)
         await adapter.initialize()
-        inbound = await self._inbound(bus, adapter)  # ingress still works
+        inbound = await self._inbound(bus, adapter)
 
         await bus.publish(_delivered_event(_reply(inbound, inbound.subject)))
 
@@ -525,7 +522,7 @@ class TestEgress:
 
         await bus.publish(_delivered_event(_reply(inbound, inbound.subject)))
 
-        await _wait_for(lambda: len(post.calls) == 1)  # attempted, logged
+        await _wait_for(lambda: len(post.calls) == 1)
         await adapter.shutdown()
 
     async def test_http_error_logged_no_raise(self, bus, tmp_path):
@@ -537,5 +534,5 @@ class TestEgress:
 
         await bus.publish(_delivered_event(_reply(inbound, inbound.subject)))
 
-        await _wait_for(lambda: len(post.calls) == 1)  # attempted, logged
+        await _wait_for(lambda: len(post.calls) == 1)
         await adapter.shutdown()

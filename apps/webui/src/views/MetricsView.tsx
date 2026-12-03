@@ -5,14 +5,12 @@ import type { LlmUsageRow, MetricsSnapshot } from "../lib/snapshot";
 import type { ViewProps } from "../types";
 import "../styles/metrics.css";
 
-/** Polling interval; same convention as the TUI metrics view. */
 const POLL_INTERVAL_MS = 2_000;
 
 function formatHitRate(rate: number | null): string {
   return rate === null ? "-" : `${(rate * 100).toFixed(1)}%`;
 }
 
-/** One LLM USAGE line: identity (agent/model or TOTAL) + the five counters. */
 function LlmUsageLine({ row, total }: { row: LlmUsageRow; total?: boolean }): ReactElement {
   return (
     <div className={total ? "llm-usage-row llm-usage-total" : "llm-usage-row"}>
@@ -38,13 +36,6 @@ function LlmUsageLine({ row, total }: { row: LlmUsageRow; total?: boolean }): Re
   );
 }
 
-/**
- * METRICS — dashboard of the server's in-process metrics (GET /metrics),
- * grouped by mail/agent/llm/tool/other via lib/snapshot.ts, polled every 2s.
- * Counter/gauge rows show a large glowing value; histogram rows show
- * count/avg/min/max (formatted by lib/snapshot.ts). Each row also shows the
- * metric description and unit as a dim subtitle when present.
- */
 export function MetricsView({ rest }: ViewProps): ReactElement {
   const [snapshot, setSnapshot] = useState<MetricsSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);

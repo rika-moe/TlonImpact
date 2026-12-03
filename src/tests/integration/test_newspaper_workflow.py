@@ -150,7 +150,6 @@ async def test_newsroom_freezes_sources_and_recovers_each_real_delivery(tmp_path
     first = paper.message("reporter@tlon.internal", "submit", "第一条观察。")
     second = paper.message("a@tlon.internal", "submit", "第二条观察。")
     await paper.execute(first)
-    # Reimporting the same mail in a distinct invocation also exercises DSL de-duplication.
     await paper.execute(first, invocation="reimport")
     await paper.execute(second)
     assert paper.store.state_get("pending") == [first.id, second.id]
@@ -181,7 +180,6 @@ async def test_newsroom_freezes_sources_and_recovers_each_real_delivery(tmp_path
         assert first.id in inbox[0].content and second.id in inbox[0].content
     assert await paper.inbox("c") == []
 
-    # A new command for an existing issue must use its frozen recipient/content snapshot.
     await paper.execute(paper.message("d@tlon.internal", "subscribe"))
     third = paper.message("reporter@tlon.internal", "submit", "后续投稿。")
     await paper.execute(third)
@@ -335,8 +333,6 @@ async def test_member_runtime_recovers_a_read_publication_before_program_complet
 
         async def recovery_completed() -> None:
             for _ in range(300):
-                # Recovery precedes deferred boot work. An empty mail queue
-                # or a gap between those runs does not mean startup is idle.
                 if (
                     not member._deferred_boot
                     and not member.is_busy

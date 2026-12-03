@@ -21,11 +21,8 @@ from tlon.base.logger import get_logger
 
 logger = get_logger(__name__)
 
-#: The built-in guardian's member id (matches ``make_adam``).
 ADAM_MEMBER_ID = "adam"
 
-#: The synthesized config that makes Adam resolvable. Read-only: Adam has
-#: no config file and nothing may write one through this provider.
 _ADAM_CONFIG = AgentConfig(id=ADAM_MEMBER_ID, name="Adam")
 
 

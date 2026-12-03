@@ -124,7 +124,6 @@ def initialize(
             ],
             control,
         )
-        # A previous request may have succeeded before its response was lost.
         code, admin = request(url, "user", password)
         if result != 0 and code != 200:
             raise GiteaError("Gitea management account initialization failed")

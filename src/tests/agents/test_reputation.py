@@ -57,27 +57,22 @@ def tlon_paths(tmp_path: Path) -> TlonPaths:
 async def _seed_society(tlon_paths: TlonPaths) -> None:
     """a-001's mail m1 gets endorsed by b-002 (twice) and c-003;
     a-001 endorses b-002's m2 once."""
-    # m1: authored by the target; sits in each endorser's inbox.
     m1 = _mail("m1", TARGET_ADDR, [BOB_ADDR, CAROL_ADDR], subject="m1主题")
     await Mailbox(tlon_paths.mail_database_file(), TARGET).append_sent(m1)
     for member in (BOB, CAROL):
         await Mailbox(tlon_paths.mail_database_file(), member).append_inbox(m1)
 
-    # b-002 endorses m1 twice: the (endorser, mail_id) pair counts once.
     bob = Mailbox(tlon_paths.mail_database_file(), BOB)
     await bob.append_sent(_mail("e1", BOB_ADDR, [TARGET_ADDR], endorsing="m1"))
     await bob.append_sent(_mail("e2", BOB_ADDR, [TARGET_ADDR], endorsing="m1"))
-    # An endorsement of somebody else's mail does not count for a-001.
     m9 = _mail("m9", CAROL_ADDR, [BOB_ADDR])
     await bob.append_inbox(m9)
     await bob.append_sent(_mail("e9", BOB_ADDR, [CAROL_ADDR], endorsing="m9"))
 
-    # c-003 endorses m1 once.
     await Mailbox(tlon_paths.mail_database_file(), CAROL).append_sent(
         _mail("e3", CAROL_ADDR, [TARGET_ADDR], endorsing="m1")
     )
 
-    # a-001 endorses b-002's m2 (given=1; m2 sits in a-001's inbox).
     m2 = _mail("m2", BOB_ADDR, [TARGET_ADDR])
     target = Mailbox(tlon_paths.mail_database_file(), TARGET)
     await target.append_inbox(m2)
@@ -93,7 +88,6 @@ class TestCollectReputation:
         assert report["member_id"] == TARGET
         assert report["address"] == TARGET_ADDR
         assert report["endorsements_given"] == 1
-        # b-002 twice + c-003 once, deduplicated per (endorser, mail)
         assert report["endorsements_received"] == 2
 
     async def test_top_endorsed_mails_ranked_by_distinct_endorsers(
@@ -119,9 +113,9 @@ class TestCollectReputation:
         report = await collect_reputation(TARGET, tlon_paths=tlon_paths, member_ids=MEMBERS)
 
         behavior = report["mail_behavior"]
-        assert behavior["total_sent"] == 2  # m1 + the endorsement mail
-        assert behavior["total_received"] == 1  # m2
-        assert behavior["reply_rate"] == 0.0  # m1 never answered
+        assert behavior["total_sent"] == 2
+        assert behavior["total_received"] == 1
+        assert behavior["reply_rate"] == 0.0
         assert behavior["avg_first_reply_seconds"] is None
 
     async def test_top_endorsed_capped(self, tlon_paths: TlonPaths) -> None:
@@ -150,7 +144,6 @@ class TestCollectReputation:
     ) -> None:
         await collect_reputation(TARGET, tlon_paths=tlon_paths, member_ids=[*MEMBERS, "ghost"])
 
-        # The scan opens only mailboxes that already exist on disk.
         assert not (tmp_path / "ghost").exists()
         assert not (tmp_path / BOB).exists()
 
@@ -194,7 +187,6 @@ async def test_public_member_query_resolves_internal_mailbox(tlon_paths: TlonPat
     assert result.data["mail_behavior"]["total_sent"] == 1
     assert "agent_id" not in result.data
     assert "human:" not in str(result.data)
-    # The same address precedence as delivery: a configured member wins.
     roster.append("rika")
     other = await tool.execute_context({"member_id": "rika"})
     assert other.data["endorsements_given"] == 0

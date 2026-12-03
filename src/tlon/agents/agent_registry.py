@@ -122,13 +122,8 @@ class AgentRegistry(Component):
         >>> agent = registry.get_agent("dev-001")  # Get running agent
     """
 
-    # Per-agent assembly timeout (seconds): a hung start must not wedge
-    # the agent's wake lock forever (restores the old boot-loop guard).
     _START_TIMEOUT_SECONDS = 60
 
-    # Pending-stop watcher poll interval (seconds): a stop registered with
-    # when_idle=true fires as soon as the member's work drains — it
-    # must not wait for the idle reaper's timeout.
     _PENDING_STOP_POLL_SECONDS = 1.0
 
     def __init__(
@@ -183,9 +178,6 @@ class AgentRegistry(Component):
         self._metrics_service = metrics_service
         self._trace_store = trace_store
 
-        # Spawn budget + idle reaper (stage 6b / scale-to-zero). The
-        # per-run quota ledger is persisted (program runs survive a
-        # restart via journal replay, so the anti-runaway cap must too).
         self._spawn = SpawnManager(
             self,
             max_activations,
@@ -193,17 +185,11 @@ class AgentRegistry(Component):
             run_spawn_quota,
         )
         self._reaper = IdleReaper(self)
-        # Social public-health monitor: noise detection + orphan-mail
-        # scan. Facts only — no enforcement. Same ownership as the reaper.
         self._health = PublicHealthMonitor(
             event_bus=event_bus,
             agent_info_provider=agent_info_provider,
             tlon_paths=tlon_paths,
         )
-        # Cron scheduler (docs/design/mail.md 「周期任务：tick 即邮件」):
-        # "tick is a mail" — periodic task mails
-        # from postmaster (declared cron.yaml entries only).
-        # Same ownership.
         self._cron = CronScheduler(
             post_office=post_office,
             event_bus=event_bus,
@@ -211,49 +197,22 @@ class AgentRegistry(Component):
             tlon_paths=tlon_paths,
         )
 
-        # Registered agent IDs (persona full set; may or may not be running)
         self._registered_ids: list[str] = []
 
-        # Running agents (activations): one unified member runtime — all
-        # expose shutdown / get_state / is_busy / idle_seconds
         self._agents: dict[str, MemberRuntime] = {}
 
-        # Docker runtimes are built during run assembly, keyed by
-        # agent id — but the registry deliberately does NOT hold handles
-        # for reclaim: a sleeping member keeps its container (zero-cost
-        # wake / lazy reuse on next boot, unified member model — members
-        # never have their home or container force-removed, ADR 0006).
-        # A re-assembly reuses the container by name.
 
-        # Request execution state: agents currently being started, and one
-        # lock per agent serializing start/drain of the same persona
         self._waking: set[str] = set()
         self._wake_locks: dict[str, asyncio.Lock] = {}
 
-        # Pending stops (member-stop when_idle=true): agent_id → stopped_by,
-        # with one watcher task per entry. In-memory only — a pending stop
-        # is a one-shot intent tied to the current activation; across a
-        # restart the target's run state changes anyway and the caller
-        # can re-issue, so persistence would add nothing ( precedent:
-        # transient runtime intents are not journaled).
         self._pending_stops: dict[str, str] = {}
         self._pending_stop_tasks: dict[str, asyncio.Task[None]] = {}
 
-        # Lifecycle request subscriptions + idle monitor task
         self._request_subscriptions: list[str] = []
         self._idle_monitor_task: asyncio.Task[None] | None = None
 
-        # Spec-derived lifecycle profile cache (phase E): per registered
-        # member, the loaded MemberSpec or None (unreadable). The boot set,
-        # the lazy set, and wake eligibility all derive from here — the
-        # spec is the single lifecycle authority. None is cached too so a
-        # broken spec is read once, not on every boot/status/wake query;
-        # adopt/reload invalidates the entry to retry.
         self._profiles: dict[str, MemberSpec | None] = {}
 
-        # Host builtins validated against — shared by the profile loader and
-        # ``_start_agent`` so a member's spec passes the same gate whether
-        # loaded for derivation or for assembly.
         self._host_builtins = make_member_builtins()
 
         logger.info("agent_registry_constructed")
@@ -290,7 +249,6 @@ class AgentRegistry(Component):
         for agent_id in agent_ids:
             self.register(agent_id)
 
-    # ==================== Spec-derived lifecycle (phase E) ====================
 
     def _load_activation_spec(self, agent_id: str, builtins: dict[str, Builtin]) -> MemberSpec:
         if has_frozen_work(agent_id, self._paths):
@@ -310,7 +268,7 @@ class AgentRegistry(Component):
         if cached is not None:
             return cached
         if agent_id in self._profiles:
-            return None  # cached failure
+            return None
         try:
             spec = self._load_activation_spec(agent_id, self._member_builtins())
         except (FileNotFoundError, ValueError, OSError) as e:
@@ -380,7 +338,6 @@ class AgentRegistry(Component):
                 self._schedule_deadline(member_id, wake_at)
         logger.info("agent_registry_initializing", agent_ids=self._registered_ids)
 
-        # Lifecycle request subscriptions (idempotent across re-initialize)
         if not self._request_subscriptions:
             self._request_subscriptions.append(
                 self.event_bus.subscribe(EventType.AGENT_START_REQUEST, self._on_start_request)
@@ -392,7 +349,6 @@ class AgentRegistry(Component):
                 self.event_bus.subscribe(EventType.MAIL_DELIVERED, self._on_mail_delivered)
             )
 
-        # Idle fact monitor (idempotent across re-initialize)
         if self._idle_monitor_task is None:
             with bind_execution(None):
                 self._idle_monitor_task = asyncio.create_task(self._reaper.run())
@@ -401,10 +357,8 @@ class AgentRegistry(Component):
             with bind_execution(None):
                 self._mail_rescue_task = asyncio.create_task(self._rescue_mail_loop())
 
-        # Public-health monitor (noise subscription + orphan scan task)
         await self._health.initialize()
 
-        # Cron scheduler (periodic task mails)
         await self._cron.initialize()
 
         self._initialized = True
@@ -431,7 +385,6 @@ class AgentRegistry(Component):
                 await self._mail_rescue_task
             self._mail_rescue_task = None
 
-        # Stop the idle monitor first so it cannot drain mid-shutdown
         if self._idle_monitor_task:
             self._idle_monitor_task.cancel()
             with suppress(asyncio.CancelledError):
@@ -446,13 +399,10 @@ class AgentRegistry(Component):
         self._lifecycle_tasks.clear()
         self._mail_rescue_not_before.clear()
 
-        # Stop the public-health monitor (scan task + MAIL_NEW subscription)
         await self._health.shutdown()
 
-        # Stop the cron scheduler
         await self._cron.shutdown()
 
-        # Pending stops die with the process (in-memory one-shot intents)
         for task in list(self._pending_stop_tasks.values()):
             task.cancel()
             with suppress(asyncio.CancelledError):
@@ -460,12 +410,10 @@ class AgentRegistry(Component):
         self._pending_stop_tasks.clear()
         self._pending_stops.clear()
 
-        # Stop lifecycle request subscriptions
         for subscription in self._request_subscriptions:
             self.event_bus.unsubscribe(subscription)
         self._request_subscriptions.clear()
 
-        # Stop members concurrently without serializing independent cleanup.
         async def stop_agent(agent_id: str, agent: MemberRuntime) -> None:
             try:
                 await agent.shutdown()
@@ -481,7 +429,7 @@ class AgentRegistry(Component):
         self._registered_ids.clear()
         self._waking.clear()
         self._spawn.reset()
-        self._profiles.clear()  # phase E: spec-derived lifecycle profiles
+        self._profiles.clear()
         self._initialized = False
 
         logger.info("agent_registry_shutdown_completed")
@@ -508,7 +456,6 @@ class AgentRegistry(Component):
             logger.warning("retired_member_start_rejected", agent_id=agent_id)
             return None
         if agent_id in self._agents:
-            # Already active
             return self._agents[agent_id]
 
         config = self._agent_info.get_config(agent_id)
@@ -520,10 +467,9 @@ class AgentRegistry(Component):
         try:
             logger.info("agent_starting", agent_id=agent_id, agent_name=config.name)
 
-            # Shared operation vocabulary admits ordinary module entry programs.
             builtins = self._member_builtins()
             spec = self._load_activation_spec(agent_id, builtins)
-            self._profiles[agent_id] = spec  # cache the profile (phase E)
+            self._profiles[agent_id] = spec
             mailbox = Mailbox(self._paths.mail_database_file(), config.id)
             services = await assemble_member_services(
                 config,
@@ -548,10 +494,8 @@ class AgentRegistry(Component):
             )
             await member.initialize()
 
-            # Track active agent
             self._agents[agent_id] = member
 
-            # Publish agent started event
             await self.event_bus.publish(
                 Event(
                     type=EventType.AGENT_STARTED,
@@ -580,7 +524,6 @@ class AgentRegistry(Component):
             logger.error("agent_start_failed", agent_id=agent_id, error=str(e), exc_info=True)
             return None
 
-    # ==================== Lifecycle request execution ====================
 
     async def _rescue_mail_loop(self) -> None:
         """Durable unread mail wakes sleepers even when a notification was lost."""
@@ -640,14 +583,14 @@ class AgentRegistry(Component):
         ):
             return
         if self._agents.get(recipient) is not None or recipient in self._waking:
-            return  # already running or waking — no request needed
+            return
         if self._agent_info.get_config(recipient) is None:
-            return  # unknown member
+            return
         spec = self._spec_profile(recipient)
         if spec is None or not any(
             handler.on is EventType.MAIL_DELIVERED for handler in spec.handlers
         ):
-            return  # spec does not subscribe to mail delivery
+            return
         await self.event_bus.publish(
             Event(
                 type=EventType.AGENT_START_REQUEST,
@@ -771,8 +714,6 @@ class AgentRegistry(Component):
             )
         )
 
-        # Join the mail's trace tree so wake cost is visible as an
-        # "agent.wake" span in the same trace.
         if request_event.trace_id:
             with (
                 continue_trace(request_event.trace_id, request_event.span_id),
@@ -838,7 +779,6 @@ class AgentRegistry(Component):
         if not self._shutting_down:
             self._launch_lifecycle(self._reaper.drain(request.agent_id, request.reason))
 
-    # ==================== Hot adoption + spawn (stage 6b) ====================
 
     async def adopt_agent(self, agent_id: str) -> str:
         """Adopt an agent created out-of-process (WebUI/ops), no restart.
@@ -902,8 +842,6 @@ class AgentRegistry(Component):
         if config is None:
             raise StopRejectedError("unknown_agent", f"agent '{agent_id}' not found")
 
-        # Retirement is durable before cleanup, and cleanup must remain
-        # retryable even when a previous cancellation already committed it.
         lock = self._wake_locks.setdefault(agent_id, asyncio.Lock())
         async with lock:
             self._terminating.add(agent_id)
@@ -932,8 +870,6 @@ class AgentRegistry(Component):
                 if timer is not None:
                     timer.cancel()
                 if agent is not None:
-                    # Keep the live reference on cancellation or failure. A
-                    # retired marker alone must never short-circuit this work.
                     await agent.shutdown()
                     self._agents.pop(agent_id, None)
                 if not retired or agent is not None:
@@ -947,9 +883,6 @@ class AgentRegistry(Component):
             finally:
                 self._terminating.discard(agent_id)
 
-        # The stop fulfills any pending intent for this member (cancel the
-        # watcher outside the wake lock; never cancel ourselves — the
-        # watcher calls stop_member to fire its intent).
         self._pending_stops.pop(agent_id, None)
         watcher = self._pending_stop_tasks.pop(agent_id, None)
         if watcher is not None and watcher is not asyncio.current_task():
@@ -992,10 +925,9 @@ class AgentRegistry(Component):
                 await asyncio.sleep(self._PENDING_STOP_POLL_SECONDS)
                 stopped_by = self._pending_stops.get(agent_id)
                 if stopped_by is None:
-                    return  # cancelled — stopped (or removed) by other means
+                    return
                 agent = self._agents.get(agent_id)
                 if agent is None:
-                    # Idle unload does not retire the member: finish the exit intent.
                     await self.stop_member(agent_id, stopped_by)
                     return
                 if agent.is_busy:
@@ -1005,15 +937,11 @@ class AgentRegistry(Component):
                         agent_id, stopped_by=stopped_by, when_idle=True
                     )
                 except StopRejectedError as e:
-                    # Only unknown_agent can reach here (the member left
-                    # the config); the intent is unfulfillable.
                     logger.warning("pending_stop_dropped", agent_id=agent_id, reason=e.reason)
                     return
                 if stopped_now:
                     logger.info("pending_stop_fired", agent_id=agent_id)
                     return
-                # A run slipped into the race window: stop_member
-                # re-registered the intent — keep watching.
         finally:
             self._pending_stop_tasks.pop(agent_id, None)
 
@@ -1041,7 +969,6 @@ class AgentRegistry(Component):
         if config is None:
             raise StopRejectedError("unknown_agent", f"agent '{agent_id}' not found")
 
-        # Serialize with a concurrent wake of the same persona
         lock = self._wake_locks.setdefault(agent_id, asyncio.Lock())
         async with lock:
             agent = self._agents.pop(agent_id, None)
@@ -1085,7 +1012,6 @@ class AgentRegistry(Component):
         )
         return True
 
-    # ==================== Idle drain execution ====================
 
     async def _drain_agent(self, agent_id: str, reason: str) -> None:
         """Execute a stop request: drain one idle lazy agent.
@@ -1096,7 +1022,6 @@ class AgentRegistry(Component):
         """
         await self._reaper.drain(agent_id, reason)
 
-    # ==================== State queries ====================
 
     def get_agent(self, agent_id: str) -> MemberRuntime | None:
         """Get an active agent by ID.
@@ -1374,7 +1299,6 @@ class AgentRegistry(Component):
                             self._scheduling_intents[member_id] = committed
                         self._schedule_deadline(member_id, expected[1])
                     break
-            # A completing run may need this same lock to commit self intent.
             await asyncio.sleep(0.05)
         await self.publish_scheduling_state(member_id)
         if expected[0] == "wait":

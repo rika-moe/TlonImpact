@@ -161,7 +161,6 @@ def parse_event(event_type: str, payload: dict[str, Any]) -> WebhookEvent | None
             participants.update(_user(value) for value in values)
     participants.add(_user(obj.get("assignee")))
     participants.add(_user(content.get("user")))
-    # Only the current contribution carries mentions, not the parent issue description.
     if content is not obj or action in {"opened", "edited"}:
         participants.update(re.findall(r"(?<![\w@])@([A-Za-z0-9][A-Za-z0-9_.-]*)(?![\w./-])", text))
     version = (

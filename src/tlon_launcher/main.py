@@ -43,13 +43,11 @@ Commands:
         """,
     )
 
-    # Global options (apply to all commands including embedded mode)
     parser.add_argument("--version", action="version", version=f"%(prog)s {VERSION}")
     parser.add_argument("--debug", action="store_true", help="Enable debug mode (verbose logging)")
 
     subparsers = parser.add_subparsers(dest="command", help="Available commands")
 
-    # dream command - maintain the dream (start server)
     dream_parser = subparsers.add_parser(
         "dream",
         help="Maintain the dream (start server daemon)",
@@ -76,7 +74,7 @@ The server is the dream that sustains the Tlon universe.""",
     )
     dream_parser.add_argument(
         "--debug", action="store_true", help=argparse.SUPPRESS
-    )  # Hidden alias
+    )
 
     return parser
 
@@ -94,13 +92,10 @@ async def main_async(args: Namespace | None = None) -> int:
         parser = create_parser()
         args = parser.parse_args()
 
-    # 进程入口纪律（ADR 0019）：TlonPaths / Settings 各构造一次并显式
-    # 往下传；.env 回退加载必须在任何 env 读取（Settings.from_env）之前。
     tlon_paths = TlonPaths()
     load_process_env(tlon_paths)
     settings = Settings.from_env()
 
-    # Configure logging - use --debug flag if provided
     is_debug = getattr(args, "debug", False) or settings.debug
 
     configure_logging(
@@ -108,14 +103,12 @@ async def main_async(args: Namespace | None = None) -> int:
         debug=is_debug,
     )
 
-    # Route to appropriate command
     cmd = args.command
 
     if cmd == "dream":
         return await run_dream(args, tlon_paths, settings)
 
     else:
-        # No command - show help
         print("""
 🐙 Tlon - 一个由观念构建的、正在入侵现实的宇宙
 
@@ -137,12 +130,10 @@ def main() -> int:
     Returns:
         Exit code
     """
-    # CLI output is UTF-8 even when redirected on a non-UTF-8 Windows code page.
     for stream in (sys.stdout, sys.stderr):
         if isinstance(stream, TextIOWrapper):
             stream.reconfigure(encoding="utf-8", errors=stream.errors)
 
-    # Parse args first to determine if we need async
     parser = create_parser()
     args = parser.parse_args()
 

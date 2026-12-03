@@ -163,9 +163,6 @@ def _validate(
             raise EvalError("empty form () is not a valid expression")
         head = value[0]
         if not isinstance(head, Symbol):
-            # A Form head is a function-valued expression applied to the
-            # arguments (e.g. ``((fn [x] (inc x)) 5)``); anything else
-            # stays a shape error.
             if not isinstance(head, Form):
                 raise EvalError(f"form head must be a symbol, got {dumps(head)}")
             _validate(head, builtins, scope, _non_tail(loop))
@@ -195,7 +192,6 @@ def _validate(
         if name == "if":
             if len(value) < 3 or len(value) > 4:
                 raise EvalError(f"if expects 2 or 3 arguments, got {len(value) - 1}")
-            # test is not a tail position; then/else inherit it.
             _validate(value[1], builtins, scope, _non_tail(loop))
             _validate(value[2], builtins, scope, loop)
             if len(value) == 4:
@@ -208,20 +204,14 @@ def _validate(
             _validate_seq(value[2:], builtins, scope, loop)
             return
         if name in ("and", "or"):
-            # Only the final argument may carry the loop's tail slot.
             _validate_seq(value[1:], builtins, scope, loop)
             return
         if name in scope:
-            # A name bound in scope heads a user function call (the
-            # evaluator resolves env before builtins, mirroring this);
-            # arguments are validated as ordinary non-tail expressions.
             for arg in value[1:]:
                 _validate(arg, builtins, scope, _non_tail(loop))
             return
         if name not in builtins:
             raise EvalError(f"unknown function or special form: {name} (in form {dumps(value)})")
-        # Builtin arguments are never tail positions (no recursion into
-        # builtins, so a recur there would not be a loop tail).
         for arg in value[1:]:
             _validate(arg, builtins, scope, _non_tail(loop))
         return
@@ -233,7 +223,6 @@ def _validate(
         for item in value:
             _validate(item, builtins, scope, _non_tail(loop))
     if isinstance(value, dict):
-        # map keys stay literal; values must be valid expressions
         for item in value.values():
             _validate(item, builtins, scope, _non_tail(loop))
 
@@ -291,7 +280,6 @@ def _validate_let(
     for name, init in zip(names, args[0][1::2], strict=True):
         _validate(init, builtins, local, _non_tail(loop))
         local.add(name)
-    # The final body form may be a loop tail (Clojure let).
     _validate_seq(args[1:], builtins, local, loop)
 
 
@@ -306,13 +294,9 @@ def _validate_while(
     for name, init in zip(names, args[0][1::2], strict=True):
         _validate(init, builtins, local, _non_tail(loop))
         local.add(name)
-    # The test is not a tail position; recur is rejected inside it.
     _validate(args[1], builtins, local, _non_tail(loop))
     arity = len(names)
     for body_form in args[2:]:
-        # Every direct body form is a tail position of this while.
-        # defn names thread forward like any other body (_validate_seq),
-        # mirroring the evaluator's shared per-iteration env dict.
         if _is_defn(body_form):
             local.add(_validate_defn(body_form, builtins, local, _WhileCtx(arity, True)))
             continue

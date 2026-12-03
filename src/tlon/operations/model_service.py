@@ -99,7 +99,6 @@ class ModelService:
         host = await self.host_context()
         names = tools if tools is not None else [item["function"]["name"] for item in host["tools"]]
         selected = self.select_tools(host["tools"], names)
-        # History uses the frozen catalog. Fresh effects must also pass today's authority.
         scope = current_execution()
         history = None
         if scope is not None:

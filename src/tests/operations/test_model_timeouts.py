@@ -122,7 +122,6 @@ async def test_runtime_model_exceeds_tool_cap_but_ordinary_tool_still_times_out(
         builtins=make_member_builtins(),
         services=services,
     )
-    # Frozen host context avoids persona filesystem setup for this request.
     member._program_store.freeze_model_context(
         "run", "host", {"system_prompt": "persona", "tools": []}
     )

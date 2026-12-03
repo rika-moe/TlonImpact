@@ -65,7 +65,7 @@ def test_retired_rejects_entire_post_but_history_remains(tmp_path: Path) -> None
     original = mail()
     store.accept(original, "alice", ["bob"], "first", "f", [])
     store.retire("bob")
-    store.register_member("bob")  # reloading registry cannot undo retirement
+    store.register_member("bob")
     with pytest.raises(RetiredRecipients) as error:
         store.accept(mail(), "alice", ["carol", "bob"], "second", "f", [])
     assert error.value.member_ids == ["bob"]

@@ -83,5 +83,5 @@ async def test_module_mail_needs_no_memory_or_background_models_and_reads_proven
             while await journal.list_pending():
                 await asyncio.sleep(0.01)
         assert await journal.list_pending() == []
-        assert calls == []  # Reading history does not regenerate the program or call a model.
+        assert calls == []
         assert not (home / member / "sessions.sqlite3").exists()

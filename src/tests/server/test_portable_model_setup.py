@@ -89,7 +89,7 @@ async def test_initial_thirty_members_persist_and_key_becomes_live(
     again = ModelSetupFacade(setup._paths, setup._configs, setup._members)
     assert again.status()["required"] is False
     setup._paths.env_file().unlink()
-    assert again.status()["required"] is False  # Process environment remains effective.
+    assert again.status()["required"] is False
     monkeypatch.delenv("OPENAI_API_KEY")
     assert again.status()["required"] is True
 
@@ -192,7 +192,7 @@ async def test_explicit_scope_does_not_overwrite_other_models(
     monkeypatch.setattr("litellm.acompletion", AsyncMock())
     await setup.configure(BODY)
     with pytest.raises(SetupError):
-        await setup.configure(BODY)  # Initial scope is never a later blanket reset.
+        await setup.configure(BODY)
     member_id = setup.status()["members"][0]["id"]
     result = await setup.configure(
         {**BODY, "model": "openai/gpt-4o", "scope": "selected", "agent_ids": [member_id]}
@@ -348,7 +348,6 @@ async def test_credential_repair_never_reauthorizes_initial_scope(
         monkeypatch.setenv("OPENAI_API_KEY", "")
     else:
         setup._marker.write_text("invalid", encoding="utf-8")
-    # Reopening the facade proves the restriction comes from persisted history.
     reopened = ModelSetupFacade(setup._paths, setup._configs, setup._members)
     state = reopened.status()
     assert state["required"] is True

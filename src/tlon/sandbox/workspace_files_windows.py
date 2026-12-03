@@ -54,7 +54,7 @@ def _read(handle: int) -> bytes:
         try:
             _, data = win32file.ReadFile(handle, _CHUNK)
         except pywintypes.error as exc:
-            if exc.winerror != 38:  # ERROR_HANDLE_EOF
+            if exc.winerror != 38:
                 raise
             data = b""
         if not data:
@@ -63,7 +63,6 @@ def _read(handle: int) -> bytes:
 
 
 def _replace(handle: int, parent: int, name: str) -> None:
-    # The caller retains parent throughout this same-directory operation.
     _attributes(parent)
     replace_relative(handle, name)
 
@@ -83,8 +82,6 @@ class WorkspaceFiles:
 
     @contextmanager
     def _directory(self, parts: list[str], *, create: bool = False) -> Iterator[int]:
-        # Host ancestors of the configured root are trusted. The root itself
-        # is opened without following its reparse point and verified below.
         if not self.root.is_absolute() or self.root.drive.startswith("\\\\"):
             raise ValueError("Workspace requires an absolute local Windows drive path")
         with _os_errors(), ExitStack() as stack:

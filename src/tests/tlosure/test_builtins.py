@@ -107,7 +107,6 @@ class TestEq:
         assert _call("=", 1, 1, 2) is False
 
     def test_string_types_stay_distinct(self):
-        # `:a` ≠ "a" ≠ a — Keyword/Symbol/str never compare equal.
         assert _call("=", Keyword("a"), "a") is False
         assert _call("=", "a", Symbol("a")) is False
         assert _call("=", Keyword("a"), Symbol("a")) is False
@@ -119,7 +118,7 @@ class TestEq:
         assert _call("=", [1, 2], [1, 2]) is True
         assert _call("=", {"a": 1}, {"a": 1}) is True
         assert _call("=", None, None) is True
-        assert _call("=", 1, 1.0) is True  # plain ==, no type strictness
+        assert _call("=", 1, 1.0) is True
 
 
 class TestNot:
@@ -136,13 +135,12 @@ class TestContains:
         assert _call("contains?", "hello", "z") is False
 
     def test_string_collection_requires_string_item(self):
-        # A non-string item against a string coll is False, not an error.
         assert _call("contains?", "hello", 1) is False
 
     def test_vector_membership(self):
         assert _call("contains?", [1, 2, 3], 2) is True
         assert _call("contains?", [1, 2, 3], 9) is False
-        assert _call("contains?", (1, 2), 2) is True  # tuples count as vectors
+        assert _call("contains?", (1, 2), 2) is True
 
     def test_other_collection_types_rejected(self):
         with pytest.raises(EvalError, match=r"contains\? expects a vector or string, got int"):
@@ -211,8 +209,8 @@ class TestStringVocabulary:
     def test_substring(self):
         assert _call("substring", "hello world", 6) == "world"
         assert _call("substring", "hello", 0, 2) == "he"
-        assert _call("substring", "hello", -2) == "lo"  # negative from the end
-        assert _call("substring", "hi", 0, 99) == "hi"  # out-of-range clamps
+        assert _call("substring", "hello", -2) == "lo"
+        assert _call("substring", "hi", 0, 99) == "hi"
 
     def test_substring_rejects_non_int_bounds(self):
         with pytest.raises(EvalError, match="substring start must be an int"):
@@ -225,7 +223,7 @@ class TestStringVocabulary:
         assert _call("count", []) == 0
         assert _call("count", "hello") == 5
         assert _call("count", {"a": 1, "b": 2}) == 2
-        assert _call("count", None) == 0  # Clojure semantics: (count nil) → 0
+        assert _call("count", None) == 0
 
     def test_count_rejects_non_collections(self):
         with pytest.raises(EvalError, match="count expects a vector, map or string"):
@@ -236,23 +234,23 @@ class TestStringVocabulary:
 
 class TestArithmetic:
     def test_add(self):
-        assert _call("+") == 0  # additive identity
+        assert _call("+") == 0
         assert _call("+", 1, 2, 3) == 6
         assert _call("+", 1.5, 2) == 3.5
 
     def test_multiply(self):
-        assert _call("*") == 1  # multiplicative identity
+        assert _call("*") == 1
         assert _call("*", 2, 3, 4) == 24
 
     def test_subtract(self):
-        assert _call("-", 5) == -5  # unary negation
+        assert _call("-", 5) == -5
         assert _call("-", 5, 2) == 3
         assert _call("-", -3) == 3
 
     def test_divide(self):
-        assert _call("/", 7, 2) == 3.5  # always float division
+        assert _call("/", 7, 2) == 3.5
         assert _call("/", 4, 2) == 2.0
-        assert _call("/", 24, 2, 3) == 4.0  # left fold: 24 / 2 / 3
+        assert _call("/", 24, 2, 3) == 4.0
         assert _call("/", 1, 4) == 0.25
 
     def test_divide_by_zero_rejected(self):

@@ -19,7 +19,4 @@ import tlon_server.api.rest.sessions as _sessions
 RESTAPIHandler = _app.RESTAPIHandler
 RESTServer = _app.RESTServer
 WEBUI_DIST_DIR: Path = _app.WEBUI_DIST_DIR
-# Bound at package level because tests monkeypatch
-# ``tlon_server.api.rest.SSE_HEARTBEAT_SECONDS``; the SSE handler reads
-# it through this namespace at call time (see sessions.py).
 SSE_HEARTBEAT_SECONDS = _sessions.SSE_HEARTBEAT_SECONDS

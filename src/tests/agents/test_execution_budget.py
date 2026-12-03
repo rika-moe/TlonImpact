@@ -396,7 +396,6 @@ async def test_real_assembled_tool_schemas_with_boolean_values_are_counted_as_te
     state_put = next(tool for tool in tools if tool["function"]["name"] == "state-put")
     assert state_put["function"]["parameters"]["properties"]["value"] is True
     assert len(tools) > 30
-    # The ordinary context estimator must accept that same real catalog.
     from tlon.operations.core import CallContext
     from tlon.operations.model_context import context_operation
     from tlon.operations.model_service import ModelService
@@ -519,8 +518,6 @@ async def test_output_concurrent_settlement_releases_only_completed_reservations
     settled = AsyncMock(return_value={"usage": {"completion_tokens": 1}})
     await scope.child("settled").model_call({}, 8, settled)
     settled.assert_awaited_once_with(4)
-    # The uncommitted provider still owns six tokens; only the settled
-    # request's unused three tokens become available to another request.
     assert store.budget_usage("concurrent-refund")["used"] == 7
     again = AsyncMock(return_value={"usage": {"completion_tokens": 1}})
     await scope.child("again").model_call({}, 8, again)

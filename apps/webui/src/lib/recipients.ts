@@ -31,14 +31,11 @@ function aliases(participant: ParticipantInfo): string[] {
     .map((value: string): string => value.toLowerCase());
 }
 
-/** Distinct addresses, so duplicate directory records do not create ambiguity. */
 function exactMatches(
   token: string,
   participants: readonly ParticipantInfo[],
 ): RecipientCandidate[] {
   const normalized = token.toLowerCase();
-  // Complete addresses are identities, never display-name aliases. Exact IDs
-  // likewise outrank names so another participant cannot shadow an identity.
   const isAddress = token.includes("@");
   const exactIdentities = participants.filter((participant: ParticipantInfo): boolean =>
     memberAddress(participant.id) === token || (!isAddress && participant.id === token),
@@ -65,7 +62,6 @@ function addressKey(address: string, participants: readonly ParticipantInfo[]): 
   return matches.length === 1 ? matches[0].address : address;
 }
 
-/** Case-insensitive substring search, with prefix matches first and no result cap. */
 export function searchRecipients(
   participants: readonly ParticipantInfo[],
   query: string,
@@ -91,7 +87,6 @@ export function searchRecipients(
   return matches.map(({ entry }): RecipientCandidate => entry);
 }
 
-/** Commit the whole draft atomically; invalid tokens leave all input intact. */
 export function commitRecipients(
   field: RecipientField,
   participants: readonly ParticipantInfo[],

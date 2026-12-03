@@ -69,11 +69,9 @@ class ClientGateway(Component):
     def __init__(
         self,
         *,
-        # Core specialized components (injected via DI)
         session_manager: SessionManager,
         notification_service: NotificationService,
         member_directory: MemberDirectory,
-        # Configuration
         data_dir: Path,
         host: str,
         port: int,
@@ -92,17 +90,14 @@ class ClientGateway(Component):
         """
         super().__init__(name="ClientGateway")
 
-        # Store injected dependencies
         self._session_manager = session_manager
         self._notifications = notification_service
         self._member_directory = member_directory
 
-        # Server configuration
         self.host = host
         self.port = port
         self.data_dir = data_dir
 
-        # State
         self._running = False
         self._shutdown_event = asyncio.Event()
 
@@ -115,7 +110,6 @@ class ClientGateway(Component):
         """
         logger.info("client_gateway_initializing")
 
-        # Initialize notification service
         await self._notifications.initialize()
 
         self._running = True
@@ -136,12 +130,10 @@ class ClientGateway(Component):
         self._shutdown_event.set()
         self._initialized = False
 
-        # Shutdown notification service
         await self._notifications.shutdown()
 
         logger.info("client_gateway_shutdown_completed")
 
-    # ==================== Session Management ====================
 
     async def open_session(
         self,
@@ -188,10 +180,8 @@ class ClientGateway(Component):
         Returns:
             True if session was found and removed
         """
-        # Unregister handler first
         self._notifications.unregister_handler(session_id)
 
-        # Close session
         result = await self._session_manager.close_session(session_id)
 
         if result:
@@ -242,7 +232,6 @@ class ClientGateway(Component):
         """
         return self._session_manager.update_session_filters(session_id, filters)
 
-    # ==================== Member Operations ====================
 
     def get_all_members(self) -> list[MemberInfo]:
         """Get all members (agents + humans).
@@ -271,7 +260,6 @@ class ClientGateway(Component):
         """
         return self._member_directory.get_member(member_id)
 
-    # ==================== Server State ====================
 
     def is_running(self) -> bool:
         """Check if the gateway is running.

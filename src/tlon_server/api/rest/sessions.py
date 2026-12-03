@@ -15,13 +15,10 @@ from .common import RestHandlerBase
 
 logger = get_logger("tlon_server.api.rest")
 
-# Protocol v2 (HTTP + SSE): the only version POST /sessions accepts.
 SESSION_PROTOCOL_VERSION = "2.0.0"
 
-# Valid session modes.
 SESSION_MODES = ("chat", "event", "agent")
 
-# SSE heartbeat: a ": ping" comment line every this many seconds.
 SSE_HEARTBEAT_SECONDS = 25.0
 
 
@@ -29,7 +26,6 @@ def _event_frame(event: Event) -> dict[str, Any]:
     """Serialize an event into the wire frame sent over the SSE stream."""
     payload = event.payload
     if isinstance(payload, dict):
-        # Mail delivery payloads nest a Mail under "mail"
         payload = {
             key: value.to_dict() if hasattr(value, "to_dict") else value
             for key, value in payload.items()
@@ -44,7 +40,6 @@ def _event_frame(event: Event) -> dict[str, Any]:
         "source": event.source,
         "timestamp": event.timestamp,
     }
-    # Include tracing fields so clients can observe server-side trace filtering
     if event.trace_id:
         frame["trace_id"] = event.trace_id
     if event.span_id:
@@ -83,7 +78,6 @@ class SessionHandlers(RestHandlerBase):
             }
         )
 
-    # ==================== Protocol v2: sessions + SSE ====================
 
     @staticmethod
     def _session_state(session: ClientSession) -> dict[str, Any]:
@@ -185,12 +179,11 @@ class SessionHandlers(RestHandlerBase):
             if refreshed is not None:
                 session = refreshed
 
-        # Snapshots for the client's initial state
         participants = [
             {"id": p.id, "name": p.name, "type": p.type}
             for p in self.client_gateway.get_all_members()
         ]
-        assert self.members is not None  # wired in production
+        assert self.members is not None
         agents = await self.members.get_all_agent_status()
 
         logger.info(
@@ -259,7 +252,7 @@ class SessionHandlers(RestHandlerBase):
             await self.client_gateway.update_session_filters(session_id, filters)
 
         session = self.client_gateway.get_session(session_id)
-        assert session is not None  # updated above, cannot vanish here
+        assert session is not None
         logger.info("rest_session_updated", session_id=session_id, mode=session.mode)
         return self._json_response(self._session_state(session))
 
@@ -324,8 +317,6 @@ class SessionHandlers(RestHandlerBase):
                 status=409,
             )
 
-        # Register the queue before the first await so a concurrent
-        # duplicate stream hits the 409 above instead of racing us.
         queue: asyncio.Queue[str | None] = asyncio.Queue()
         self._sse_queues[session.id] = queue
 
@@ -333,11 +324,6 @@ class SessionHandlers(RestHandlerBase):
             frame = json.dumps(_event_frame(event), ensure_ascii=False, default=str)
             await queue.put(f"data: {frame}\n\n")
 
-        # Wire the session up before prepare() so a client that sees the
-        # 200 headers is guaranteed to have its event handler registered
-        # and its human adapter attached (same handler doubles as the
-        # mail delivery sink: human mail reaches the session through the
-        # adapter, not the NotificationService — single-track delivery).
         self.client_gateway.set_event_handler(session.id, event_handler)
         username = session.metadata["username"]
         if self.events:
@@ -360,9 +346,6 @@ class SessionHandlers(RestHandlerBase):
             await self.client_gateway.disconnect_client(session.id)
             raise
 
-        # Resolved through the package namespace at call time so tests can
-        # monkeypatch tlon_server.api.rest.SSE_HEARTBEAT_SECONDS; the
-        # lazy import also avoids an import cycle with the package __init__.
         import tlon_server.api.rest as rest_pkg
 
         heartbeat = rest_pkg.SSE_HEARTBEAT_SECONDS
@@ -375,7 +358,6 @@ class SessionHandlers(RestHandlerBase):
                     frame = ": ping\n\n"
                 if frame is None:
                     break
-                # A failed write (heartbeat included) means the client is gone
                 await response.write(frame.encode("utf-8"))
         except asyncio.CancelledError:
             raise

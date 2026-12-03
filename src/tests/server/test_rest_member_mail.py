@@ -145,7 +145,6 @@ class TestHandleMemberMail:
 
         body = json.loads(response.text)
         assert body["count"] == 2
-        # The most recent mails are kept
         assert [m["content"] for m in body["mails"]] == ["letter 3", "letter 4"]
 
     async def test_invalid_member_id_rejected(self, handler: RESTAPIHandler):

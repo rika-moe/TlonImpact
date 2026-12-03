@@ -40,19 +40,13 @@ class _RegistryStub:
         self._configs = configs
         self._running = running or set()
         self._boot_eligible = boot_eligible or set()
-        # RegistryQueries.member_roster no longer touches paths (the
-        # yellow page carries no prototype metadata); None here is never
-        # hit either way.
         self._paths = None
         self.scheduling_publications: list[str] = []
 
     def can_schedule(self, member_id: str) -> bool:
-        # Like the real registry, admission does not require an activation
-        # config: Adam is a bus member outside the activation table.
         return True
 
     async def publish_scheduling_state(self, member_id: str) -> None:
-        # Real get_agent_status returns None for Adam, so no state fact is emitted.
         self.scheduling_publications.append(member_id)
 
     def get_agent(self, agent_id: str) -> str | None:
@@ -123,7 +117,7 @@ class TestAdamDecisions:
         bus.subscribe(EventType.AGENT_START_REQUEST, lambda e: starts.append(e))
 
         assert adam._registry is registry
-        await adam.initialize()  # boot executes member-start-all via LifecycleService
+        await adam.initialize()
         await _wait_for(lambda: len(starts) == 1)
         assert starts[0].payload.agent_id == "worker-1"
         assert starts[0].payload.reason == "boot"
@@ -228,9 +222,6 @@ class TestAdamDecisions:
         mail = mails[0].payload
         assert mail.from_address == "adam@tlon.internal"
         assert mail.to == ["c-xin-1a2b3c4d@tlon.internal"]
-        # Greeting names the newborn and points it at its own discovery
-        # channels (its contact book, the member-list yellow page); the
-        # roster is no longer embedded (docs/design/mail.md).
         assert "小新" in mail.content
         assert "：\n\n欢迎出生。" in mail.content
         assert "worker-1（worker-1）" not in mail.content
@@ -279,8 +270,6 @@ class TestGuardianInbox:
         monkeypatch.setattr(adam._mailbox, "mark_read", controlled_mark_read)
 
         incoming = self._mail_to_adam()
-        # Simulate delivery: the mail sits unread in Adam's inbox, then
-        # the MAIL_DELIVERED event arrives (docs/design/mail.md: 落盘先于通知).
         inbox = Mailbox(tlon_paths.mail_database_file(), "adam")
         await inbox.append_inbox(incoming)
         assert [m.id for m in await inbox.unread()] == [incoming.id]
@@ -294,13 +283,11 @@ class TestGuardianInbox:
         await _wait_for(lambda: len(mails) == 1)
         reply = mails[0].payload
         assert reply.from_address == "adam@tlon.internal"
-        assert reply.to == ["worker-1@tlon.internal"]  # replies to the sender
-        assert reply.in_reply_to == incoming.id  # threading inherited
+        assert reply.to == ["worker-1@tlon.internal"]
+        assert reply.in_reply_to == incoming.id
         assert reply.thread_id == incoming.thread_id
         assert "收讫" in reply.content
 
-        # Reply acceptance precedes the asynchronous read mark. A reply
-        # notification cannot serve as the completion barrier for that write.
         assert [m.id for m in await inbox.unread()] == [incoming.id]
         allow_mark_read.set()
         await asyncio.wait_for(marked_read.wait(), timeout=2)

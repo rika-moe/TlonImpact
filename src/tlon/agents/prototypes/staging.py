@@ -34,7 +34,6 @@ from tlosure.edn import Keyword, dumps, loads
 logger = get_logger(__name__)
 
 
-# ==================== Staging area (stage 4a trust gate) ====================
 
 
 def _validate_behavior(
@@ -123,7 +122,6 @@ def write_staging_prototype(
     """
     p = tlon_paths
     _validate_display_name(display_name)
-    # Validate first: a broken spec must never reach disk.
     generation = _resolve_parent_generation(parent, p) if parent is not None else 1
     spec_text = _validate_behavior(behavior_edn, tlon_paths=p, modules=modules)
 
@@ -212,7 +210,6 @@ def _approve_prototype_locked(name: str, tlon_paths: TlonPaths) -> PrototypeInfo
     data.setdefault(Keyword("description"), "")
     files: dict[str, str | bytes] = {BEHAVIOR_FILE: raw_text, METADATA_FILE: dumps(data) + "\n"}
     files.update({f"modules/{path}": source for path, source in modules.items()})
-    # Keep review and arena evidence together with the approved package.
     for source in sorted(staging_dir.rglob("*")):
         if source.is_symlink():
             raise PrototypeError(f"symlink is not allowed: {source}")

@@ -14,14 +14,10 @@ from tlon.base.logger import get_logger
 
 logger = get_logger(__name__)
 
-# 订阅者可注册同步或异步处理器；异步处理器在事件循环内 await，同步处理器在线程池运行
 EventHandler = Callable[[Event], None | Awaitable[None]]
 
-# 每个订阅者队列的容量上限：慢订阅者只会积自己的队列，溢出时丢新事件
-# 并记 event_queue_overflow 警告，防止慢订阅者静默涨内存拖垮整个进程
 SUBSCRIBER_QUEUE_MAX_SIZE = 1000
 
-# shutdown 时等待所有订阅者消费 task 停止的有界超时（秒）
 SHUTDOWN_TIMEOUT_SECONDS = 5.0
 
 
@@ -221,7 +217,6 @@ class EventBus(Component):
             logger.warning("event_handler_missing", event_type=event.type.value)
             return
 
-        # Snapshot: handlers (sync ones run in threads) may unsubscribe concurrently
         for subscription in list(subscriptions):
             try:
                 subscription.queue.put_nowait(event)
@@ -264,8 +259,6 @@ class EventBus(Component):
                         if result is not None:
                             await result
                     else:
-                        # Run sync handler in thread pool, awaited so
-                        # per-subscriber FIFO order is preserved
                         await asyncio.get_running_loop().run_in_executor(None, handler, event)
                     logger.info("handler_completed", subscription_id=subscription_id)
                 except asyncio.CancelledError:

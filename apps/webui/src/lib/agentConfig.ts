@@ -8,7 +8,6 @@ export const PERSONA_FIELDS = [
 
 export type AgentUpdate = { persona?: Partial<AgentPersona>; llm?: { model_name: string } };
 
-/** Only send changed fields: an untouched file may have been self-edited meanwhile. */
 export function buildAgentUpdate(
   initial: AgentConfig | null,
   persona: AgentPersona,

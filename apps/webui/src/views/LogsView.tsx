@@ -8,7 +8,6 @@ import "../styles/logs.css";
 const DEFAULT_LIMIT = 200;
 const AUTO_REFRESH_MS = 5_000;
 
-/** Minimum-level filter; "" means no level filter. */
 const LEVEL_OPTIONS = ["", "debug", "info", "warning", "error"] as const;
 
 interface LogFilters {
@@ -17,20 +16,8 @@ interface LogFilters {
   traceId: string;
 }
 
-/**
- * LOGS — server log stream (GET /logs), a webui-only view with no TUI
- * counterpart. Filters: minimum level (dropdown, applies instantly),
- * agent_id and trace_id (applied on REFRESH / next auto-refresh tick);
- * all filters combine server-side. The latest entries render in a
- * terminal panel, newest at the bottom; clicking a row expands the
- * entry's full JSON (same interaction as the Events view).
- * AUTO re-fetches every 5s.
- */
 export function LogsView({ rest }: ViewProps): ReactElement {
   const [filters, setFilters] = useState<LogFilters>({ level: "", agentId: "", traceId: "" });
-  // Ref mirror so `load` (stable identity) always sees current filters —
-  // typing in a filter input must not trigger a fetch per keystroke. All
-  // updates go through `applyFilters`, which writes the ref synchronously.
   const filtersRef = useRef(filters);
 
   const applyFilters = (patch: Partial<LogFilters>): LogFilters => {
@@ -73,7 +60,6 @@ export function LogsView({ rest }: ViewProps): ReactElement {
     return () => clearInterval(timer);
   }, [auto, load]);
 
-  // The log list is chronological; stick to the newest entries.
   useEffect(() => {
     const el = termRef.current;
     if (el) el.scrollTop = el.scrollHeight;
@@ -81,7 +67,6 @@ export function LogsView({ rest }: ViewProps): ReactElement {
 
   const onLevelChange = (e: ChangeEvent<HTMLSelectElement>): void => {
     applyFilters({ level: e.target.value });
-    // The dropdown is a discrete choice: apply it immediately.
     void load();
   };
 

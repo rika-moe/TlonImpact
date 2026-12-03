@@ -59,9 +59,6 @@ class SpawnManager:
         self._max_activations = max_activations
         self._max_spawn_depth = max_spawn_depth
         self._run_spawn_quota = run_spawn_quota
-        # (spawner_id, run_id) -> successful spawn count, persisted to
-        # disk so the anti-runaway quota survives restarts (program runs do,
-        # via journal replay).
         self._ledger_path: Path = registry._paths.spawn_quota_ledger_file()
         self._quota: dict[tuple[str, str], int] = self._load_ledger()
 
@@ -183,9 +180,6 @@ class SpawnManager:
         registry = self._registry
         tlon_paths = registry._paths
 
-        # Trust gate (stage 4a): before any budget check, an untrusted
-        # prototype (LLM-authored, awaiting human approval) cannot spawn.
-        # A missing prototype falls through to instantiate's not-found error.
         info = get_prototype_info(prototype, tlon_paths)
         if info is not None and not info.trusted:
             self._reject_spawn(
@@ -196,7 +190,6 @@ class SpawnManager:
                 detail=f"prototype '{prototype}' is untrusted (staged, awaiting approval)",
             )
 
-        # Budget 1: global activation cap (boot members included)
         if len(registry._agents) >= self._max_activations:
             self._reject_spawn(
                 "max_activations",
@@ -206,7 +199,6 @@ class SpawnManager:
                 detail=f"running agents {len(registry._agents)} >= cap {self._max_activations}",
             )
 
-        # Budget 2: spawn-chain depth (boot members are depth 0)
         spawner_config = registry._agent_info.get_config(spawner_id)
         spawner_depth = spawner_config.spawn_depth if spawner_config else 0
         depth = spawner_depth + 1
@@ -219,7 +211,6 @@ class SpawnManager:
                 detail=f"depth {depth} > cap {self._max_spawn_depth}",
             )
 
-        # Budget 3: fixed per-(spawner, run) quota, persisted across restarts.
         quota_key = (spawner_id, run_id)
         used = self._quota.get(quota_key, 0)
         if used >= self._run_spawn_quota:
@@ -244,12 +235,6 @@ class SpawnManager:
             ):
                 break
 
-        # Writes persona + behavior + agent.yaml (copy semantics; behavior
-        # frozen at creation time). PrototypeError propagates to the caller.
-        # Model inheritance (ADR 0016): the child runs the spawner's model —
-        # the cost/capability profile follows the bloodline (ADR 0014's
-        # selection-pressure semantics). A spawner without a declared model
-        # fails here (no process-level fallback exists anymore).
         parent_model = (
             spawner_config.llm.model_name
             if spawner_config is not None and spawner_config.llm is not None
@@ -264,14 +249,10 @@ class SpawnManager:
             tlon_paths=tlon_paths,
         )
 
-        # Lineage audit (ADR 0006): who spawned this member and how deep.
-        # No role is stamped — a spawned member is a member like any other.
-        # Re-save so the YAML on disk carries the final config.
         config.spawned_by = spawner_id
         config.spawn_depth = depth
         yaml_save(config, tlon_paths.tlon_home())
 
-        # Make the config visible to the provider (router, status queries)
         if not await registry._agent_info.reload_agent(agent_id):
             self._reject_spawn(
                 "config_reload_failed",
@@ -355,13 +336,13 @@ class SpawnManager:
         registry = self._registry
         if agent_id in registry._agents or agent_id in registry._registered_ids:
             await registry._agent_info.reload_agent(agent_id)
-            registry._profiles.pop(agent_id, None)  # spec may have changed (phase E)
+            registry._profiles.pop(agent_id, None)
             result = "already-known"
         elif not await registry._agent_info.reload_agent(agent_id):
             result = "config-not-found"
         else:
             registry.register(agent_id)
-            registry._profiles.pop(agent_id, None)  # spec may have changed (phase E)
+            registry._profiles.pop(agent_id, None)
             config = registry._agent_info.get_config(agent_id)
             if config is not None and registry.is_lazy(agent_id):
                 result = "registered-lazy"

@@ -29,7 +29,6 @@ async def test_session_edge_cases(inproc_server: tuple[str, Path]) -> None:
     suffix = uuid.uuid4().hex[:8]
 
     async with aiohttp.ClientSession(headers=WEBUI_HEADERS) as http:
-        # Wrong protocol version -> 400 unsupported_protocol_version
         async with http.post(
             f"{base_url}/sessions",
             json={
@@ -42,17 +41,14 @@ async def test_session_edge_cases(inproc_server: tuple[str, Path]) -> None:
             data = await resp.json()
             assert data["reason"] == "unsupported_protocol_version"
 
-        # PATCH an unknown session -> 404
         async with http.patch(
             f"{base_url}/sessions/no-such-{suffix}", json={"mode": "chat"}
         ) as resp:
             assert resp.status == 404
 
-        # DELETE is idempotent: unknown session -> 200
         async with http.delete(f"{base_url}/sessions/no-such-{suffix}") as resp:
             assert resp.status == 200
 
-        # Valid create -> 201 with the session state + snapshots
         async with http.post(
             f"{base_url}/sessions",
             json={
@@ -69,10 +65,8 @@ async def test_session_edge_cases(inproc_server: tuple[str, Path]) -> None:
         assert isinstance(created["participants"], list)
         assert isinstance(created["agents"], list)
 
-        # Listed
         assert session_id in await _session_ids(http, base_url)
 
-        # PATCH mode + filters -> 200 with the updated state
         async with http.patch(
             f"{base_url}/sessions/{session_id}",
             json={"mode": "event", "filters": {"event_types": ["mail.delivered"]}},
@@ -82,17 +76,14 @@ async def test_session_edge_cases(inproc_server: tuple[str, Path]) -> None:
         assert updated["mode"] == "event"
         assert updated["filters"] == {"event_types": ["mail.delivered"]}
 
-        # PATCH invalid mode -> 400 invalid_mode
         async with http.patch(f"{base_url}/sessions/{session_id}", json={"mode": "bogus"}) as resp:
             assert resp.status == 400
             data = await resp.json()
             assert data["reason"] == "invalid_mode"
 
-        # DELETE -> 200, and the session leaves the listing
         async with http.delete(f"{base_url}/sessions/{session_id}") as resp:
             assert resp.status == 200
         assert session_id not in await _session_ids(http, base_url)
 
-        # DELETE again -> still 200 (idempotent)
         async with http.delete(f"{base_url}/sessions/{session_id}") as resp:
             assert resp.status == 200

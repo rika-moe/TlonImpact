@@ -48,7 +48,6 @@ if TYPE_CHECKING:
 
 logger = get_logger(__name__)
 
-#: Max orphan entries carried in one scan payload (payload bloat guard).
 ORPHAN_REPORT_CAP = 20
 
 
@@ -137,7 +136,7 @@ async def _orphans_for(
     orphans: list[dict[str, Any]] = []
     for mail in await mailbox.sent():
         if mail.in_reply_to is not None:
-            continue  # not a thread root
+            continue
         timestamp = _mail_timestamp(mail.timestamp)
         if timestamp is None:
             continue
@@ -210,7 +209,6 @@ class PublicHealthMonitor:
     spawn budget): society-wide mechanism settings, not per-member config.
     """
 
-    #: Max orphan entries carried in one MAIL_ORPHAN_SCAN payload
     ORPHAN_REPORT_CAP = ORPHAN_REPORT_CAP
 
     def __init__(
@@ -233,8 +231,6 @@ class PublicHealthMonitor:
         self._noisy_threshold = noisy_threshold
         self._noisy_cooldown_seconds = noisy_cooldown_seconds
 
-        # Noise detection state: per-sender sliding window of monotonic
-        # send timestamps, and the last alert time
         self._windows: dict[str, deque[float]] = {}
         self._last_noisy_alert: dict[str, float] = {}
 
@@ -262,7 +258,6 @@ class PublicHealthMonitor:
             self._subscription_id = None
         logger.info("public_health_monitor_shutdown")
 
-    # ========== Noise detection (real-time) ==========
 
     async def _on_mail_new(self, event: Event) -> None:
         """Track one sent mail; publish AGENT_NOISY when a threshold trips.
@@ -313,7 +308,6 @@ class PublicHealthMonitor:
             )
         )
 
-    # ========== Orphan-mail scan (periodic) ==========
 
     async def run(self) -> None:
         """Periodically scan all mailboxes for orphan thread roots.

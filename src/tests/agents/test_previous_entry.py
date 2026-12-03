@@ -97,7 +97,6 @@ def test_disk_restart_reads_only_authority_and_preserves_completion_order(tmp_pa
     database.chmod(0o444)
     try:
         restarted = ProgramStore(database, build_id="different")
-        # Stable completion tie uses raw run ID, independent of insertion order.
         assert restarted.previous_entry("current")["previous"]["run_id"] == "z"
         assert database.read_bytes() == before
     finally:

@@ -52,8 +52,6 @@ def _client(
 
 
 def _mock_litellm(monkeypatch: pytest.MonkeyPatch, response: Any) -> None:
-    # The preflight (ADR 0016) requires the provider key env var; litellm
-    # itself is mocked, so the value never leaves the test.
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
     monkeypatch.setattr("litellm.acompletion", AsyncMock(return_value=response))
 
@@ -127,7 +125,6 @@ class TestLedgerRecording:
         monkeypatch.setattr("litellm.acompletion", provider)
         store = ProgramStore(None)
         for _ in range(2):
-            # A new scope replays the same durable model receipt after recovery.
             with bind_execution(ExecutionScope(store, "owner-run", 10000, "output")):
                 response = await client.chat(
                     system_prompt="sys",
@@ -294,7 +291,6 @@ class TestCollectAgentLedger:
         assert summary["total_tokens"] == 0
         assert summary["by_purpose"] == {}
         assert summary["by_model"] == {}
-        # Read-only discipline: the query creates nothing.
         assert not (tmp_path / "ghost").exists()
 
     async def test_non_llm_call_records_are_skipped(self, tmp_path: Path) -> None:
@@ -417,7 +413,6 @@ class TestCollectLineageLedgers:
         assert lineage["prompt_tokens"] == 35
         assert lineage["completion_tokens"] == 7
         assert lineage["total_tokens"] == 42
-        # A member with no ledger still shows up, counting zero.
         manual = lineages["manual"]
         assert manual["prototype"] is None
         assert manual["members"] == ["scribe"]

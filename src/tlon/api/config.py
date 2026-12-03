@@ -70,8 +70,6 @@ class ConfigFacade:
         if model_name:
             update["model_name"] = model_name
         if use_provider_defaults:
-            # A hosted-provider selection must not retain another endpoint or
-            # model's capability overrides (portable setup, ADR 0053).
             update.update(api_base=None, context_window=None, max_output_tokens=None)
         cfg.llm = base.model_copy(update=update)
         yaml_save(cfg, self._paths.tlon_home())

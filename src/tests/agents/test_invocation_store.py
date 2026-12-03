@@ -70,7 +70,6 @@ def test_restart_build_drift_rejects_program_and_session_roots(tmp_path: Path) -
     store.ensure_entry("program", "source", "input", {})
     store.ensure_root("session")
     changed = ProgramStore(path, build_id="changed")
-    # Enumeration must expose every root so the runtime can isolate each one.
     assert [run.run_id for run in changed.pending()] == ["program"]
     for action in [
         lambda: changed.ensure_entry("program", "source", "input", {}),
@@ -202,6 +201,5 @@ def test_receipt_nested_key_order_is_stable_through_replay(tmp_path: Path, disk:
     assert dumps(edn_value(replayed.value)) == original_text
     assert list(replayed.raw_result) == ["z-receipt", "a-status"]
     assert dumps(edn_value(replayed.raw_result["z-receipt"])) == original_text
-    # Re-confirmation must not rewrite a successful receipt or change its key order.
     restarted.commit_invocation(call, outcome)
     assert dumps(edn_value(restarted.lookup_invocation(call).value)) == original_text

@@ -46,7 +46,7 @@ async def _read_event_with_token(resp: aiohttp.ClientResponse, token: str) -> di
         async for raw in resp.content:
             line = raw.decode("utf-8", errors="replace").strip()
             if not line.startswith("data:"):
-                continue  # blank separators and ": ping" heartbeats
+                continue
             frame: dict[str, Any] = json.loads(line[5:].strip())
             if frame.get("event_type") == "mail.delivered" and token in line:
                 return frame
@@ -71,8 +71,6 @@ async def test_mail_delivered_pushed_to_sse_stream(inproc_server: tuple[str, Pat
                 assert stream.status == 200
                 assert stream.headers["Content-Type"].startswith("text/event-stream")
 
-                # The stream is attached before its 200 headers arrive, so
-                # alice is online and this send resolves her address.
                 async with http.post(
                     f"{base_url}/messages",
                     json={
@@ -89,8 +87,6 @@ async def test_mail_delivered_pushed_to_sse_stream(inproc_server: tuple[str, Pat
                 assert frame["payload"]["recipient"] == "human:alice"
                 assert token in frame["payload"]["mail"]["content"]
         finally:
-            # Closing the stream (context exit) detaches the session
-            # server-side; DELETE is the belt-and-braces idempotent cleanup.
             async with http.delete(f"{base_url}/sessions/{session_id}") as resp:
                 assert resp.status == 200
 

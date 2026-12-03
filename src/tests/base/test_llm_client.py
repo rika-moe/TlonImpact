@@ -105,7 +105,6 @@ class TestPreflight:
 
         with pytest.raises(ValueError, match="DEEPSEEK_API_KEY"):
             await client.chat(system_prompt="sys", messages=[{"role": "user", "content": "hi"}])
-        # no retry: the preflight raise never reaches litellm
         acompletion.assert_not_called()
 
     async def test_provider_name_dashes_become_underscores(
@@ -172,16 +171,10 @@ class TestCacheBreakpoints:
 
         sent, original = await self._send(client, monkeypatch, cache_prefix_len=2)
 
-        # system breakpoint (index 0) — also covers the tool schemas in
-        # Anthropic's tools → system → messages cache hierarchy
         assert sent[0]["content"] == self._cached_block("sys")
-        # the anchor's last message: messages[1] → sent[2]
         assert sent[2]["content"] == self._cached_block("m2")
-        # everything else untouched
         assert sent[1]["content"] == "m1"
         assert sent[3]["content"] == "m3"
-        # the caller's list is never mutated — the journaled session
-        # context stays marker-free
         assert all(isinstance(m["content"], str) for m in original)
 
     async def test_anthropic_without_prefix_len_marks_only_system(
@@ -201,7 +194,6 @@ class TestCacheBreakpoints:
         monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-anthropic")
         client = _client("anthropic/claude-sonnet-4-5")
 
-        # 4 > len(messages) = 3: no anchor breakpoint, system only
         sent, _ = await self._send(client, monkeypatch, cache_prefix_len=4)
 
         assert sent[0]["content"] == self._cached_block("sys")

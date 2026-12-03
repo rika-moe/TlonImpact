@@ -5,7 +5,6 @@ import type { ServerEvent, ViewProps } from "../types";
 import "../styles/events.css";
 
 const MAX_EVENTS = 500;
-/** Distance from the bottom (px) within which auto-follow stays engaged. */
 const FOLLOW_THRESHOLD_PX = 24;
 
 function formatTime(ev: ServerEvent): string {
@@ -31,21 +30,11 @@ function eventJson(ev: ServerEvent): string {
   );
 }
 
-/**
- * EVENTS — semantic activity feed over the full event stream (pure SSE,
- * no REST). Each ServerEvent is mapped to a human-readable entry by
- * lib/activity.ts (kind chip + title + detail); unknown types degrade to
- * the raw type name. Ring buffer of 500 events; the feed auto-follows
- * the bottom until the user scrolls up. PAUSE freezes the stream
- * (incoming events are dropped while paused); clicking a row expands the
- * event's JSON payload.
- */
 export function EventsView({ sse }: ViewProps): ReactElement {
   const [events, setEvents] = useState<ServerEvent[]>([]);
   const [paused, setPaused] = useState(false);
   const [follow, setFollow] = useState(true);
   const [expanded, setExpanded] = useState<ServerEvent | null>(null);
-  // Ref mirror so the SSE subscription (bound once) sees the pause flag.
   const pausedRef = useRef(paused);
   pausedRef.current = paused;
   const termRef = useRef<HTMLDivElement>(null);
@@ -65,7 +54,6 @@ export function EventsView({ sse }: ViewProps): ReactElement {
     };
   }, [sse]);
 
-  // Auto-follow: stick to the bottom while `follow` holds.
   useEffect(() => {
     const el = termRef.current;
     if (follow && el) el.scrollTop = el.scrollHeight;
