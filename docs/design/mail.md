@@ -1,6 +1,6 @@
 # 邮件系统设计
 
-邮件是 Tlon 的统一收件与唤醒入口。已接受的 [ADR 0055](../decisions/0055-managed-gitea-collaboration.md) 允许软件成果讨论保留在 Gitea issue/PR，由事件通知引导成员读取原文；该接入尚未实施，目标契约见 [Gitea 软件协作](gitea-collaboration.md)。不做评论与邮件的双向正文同步，邮局仍是通知邮件的持久权威。
+邮件是 Tlon 的统一收件与唤醒入口。已接受的 [ADR 0055](../decisions/0055-managed-gitea-collaboration.md) 允许软件成果讨论保留在 Gitea issue/PR，由事件通知引导成员读取原文；该接入尚未实施，目标契约见 [Gitea 软件协作](gitea-collaboration.md)。不做评论与邮件的双向正文同步，通知邮件仍以邮局保存的记录为准。
 
 当前邮件实现位于 [src/tlon/organization/mail/](../../src/tlon/organization/mail) 与 [src/tlon/organization/messaging/](../../src/tlon/organization/messaging)。原始选择及其历史理由见 [ADR 0002](../decisions/0002-mail-as-only-channel.md)。
 
@@ -9,12 +9,12 @@
 [docs/vision.md](../vision.md) 把 Tlon 的社会结构定为「书信共和国」（Republic of Letters），三条哲学直接决定了邮件系统的形态：
 
 - **开放**——成员凭名字相互寻址，新成员出生即可加入，无需改造任何既有成员。实现上就是一个扁平的地址域加一张名称解析表，没有房间、没有订阅关系、没有权限矩阵。
-- **沉淀**——信件持久、可检索、可流传。实现上邮件正文与邮箱归属存入 SQLite，邮件先落盘后处理，知识随书信积累而不是随会话蒸发。
+- **沉淀**——信件持久、可检索、可流传。实现上邮件正文与邮箱归属存入 SQLite，邮件先写入磁盘，再交给成员处理，知识随书信积累，会话结束后也能查到。
 - **平等**——人类不是管理员，而是社会的一员。实现上人类和 agent 走同一条投递管线、同一种邮箱、同一个事件流，人类通过客户端发言与收信，成员程序通过 runtime 执行，邮局按同一邮件契约服务两者。
 
 这些理由支撑邮件作为通用成员通信与收件机制。Gitea 成果讨论是已接受的限定扩展，不替代邮局和成员调度，也不引入通用聊天室或成员间 RPC。
 
-可以换个角度理解这个选择。聊天室的语义是「在场」：消息对当下在场的人有意义，后来者看到的是滚动走的历史；它的拓扑是房间，加入一个房间需要房间存在、需要被纳入。书信的语义是「寄达」：信对收信人有意义，无论何时读；它的拓扑是地址簿，给一个新成员写信只需要知道他的名字。一个目标是自进化、成员会不断出生和消亡的社会，需要后者——成员的生命周期不能是通信的前提条件。邮件还是天然的背压与恢复边界：投递管线每一个环节都可以慢、可以挂、可以重启，磁盘上的邮局是邮件事实的权威存储。这些性质不是后来加的工程补丁，而是「异步 + 持久 + 按名寻址」这个组合的必然产物。
+可以换个角度理解这个选择。聊天室的语义是「在场」：消息对当下在场的人有意义，后来者看到的是滚动走的历史；它的拓扑是房间，加入一个房间需要房间存在、需要被纳入。书信的语义是「寄达」：信对收信人有意义，无论何时读；它的拓扑是地址簿，给一个新成员写信只需要知道他的名字。一个目标是自进化、成员会不断出生和消亡的社会，需要后者——成员的生命周期不能是通信的前提条件。邮件还是天然的背压与恢复边界：投递管线每一个环节都可以慢、可以挂、可以重启，邮件以邮局在磁盘上保存的记录为准。这些性质不是后来加的工程补丁，而是「异步 + 持久 + 按名寻址」这个组合的必然产物。
 
 ## 数据模型
 
@@ -47,7 +47,7 @@
 
 `subject` 是可选的——LLM 之间的通信经常不需要标题。线程语义完全由 id 链接承担：`in_reply_to` 指向被回复的上游邮件，`thread_id` 是线程根邮件的 id，回复时从上游继承；新线程的 `thread_id` 默认等于邮件自己的 id。这个选择的理由是：subject 是自然语言，重复、可改、跨语言不稳定；id 链接是精确的、机器可验证的，检索和可视化都按 `thread_id` 聚合即可。代价是客户端必须配合——回复时带上 `in_reply_to` 和继承的 `thread_id`，否则就是另起线程。
 
-一个具体例子：A 发出信 m1（`thread_id = m1.id`）；B 回复 m2（`in_reply_to = m1.id`，`thread_id = m1.id`）；A 再回 m3（`in_reply_to = m2.id`，`thread_id = m1.id`）。`thread_id` 把 {m1, m2, m3} 聚成一个会话视图，`in_reply_to` 在会话内部给出回复的父子结构。agent 侧的回复头由模型显式声明（`in_reply_to` 是模型的显式选择，无触发邮件缺省——ADR 0028；线程跟随被引用邮件，见「发信：唯一出口」），人类客户端则要在 `POST /messages` 里显式传 `in_reply_to` / `thread_id`——字段穿透 REST 协议直达 `Mail.create`，服务端不重写。
+一个具体例子：A 发出信 m1（`thread_id = m1.id`）；B 回复 m2（`in_reply_to = m1.id`，`thread_id = m1.id`）；A 再回 m3（`in_reply_to = m2.id`，`thread_id = m1.id`）。`thread_id` 把 {m1, m2, m3} 聚成一个会话视图，`in_reply_to` 在会话内部给出回复的父子结构。agent 侧的回复头由模型显式声明（`in_reply_to` 是模型的显式选择，无触发邮件缺省——ADR 0028；线程跟随被引用邮件，见「发信：唯一出口」），人类客户端则要在 `POST /messages` 里显式传 `in_reply_to` / `thread_id`——REST 会把字段直接传给 `Mail.create`，服务端不重写。
 
 ## SQLite 邮局
 
@@ -72,7 +72,7 @@
 
 ## 名称解析：唯一权威
 
-名称↔地址映射的唯一权威是 [organization/mail/resolver.py](../../src/tlon/organization/mail/resolver.py) 的 `RecipientResolver`，两个方向都在这一个类里：
+名称↔地址映射的唯一权威是 [organization/mail/resolver.py](../../src/tlon/organization/mail/resolver.py) 的 `RecipientResolver`，这个类负责两个方向的转换：
 
 - `resolve_address`：原始收件人（agent id、agent 显示名、人类用户名、`human:<username>` 或完整地址）→ 邮件地址。发信侧用，人类可以说「谢云舒」而不必记 `xie-yunshu@tlon.internal`。
 - `resolve_member`：邮件地址 → 成员 id。投递侧用。local part 撞名时 agent 优先于人类。
@@ -83,7 +83,7 @@
 
 完整地址通过 `resolve_address` 只代表格式可用，仍必须经 `resolve_member` 和退休检查，不能把解析成地址等同于投信有效。
 
-守护者信箱：Adam 是内置成员，没有 `~/.tlon/adam/config/agent.yaml`，裸的 ConfigService 解析不出 `adam@tlon.internal`。runtime 侧（[organization/mail/guardian_provider.py](../../src/tlon/organization/mail/guardian_provider.py) 的 `GuardianAgentInfoProvider`）把 ConfigService 包一层：唯一差异是 `get_config("adam")` 返回一份合成的 AgentConfig，`get_all_ids()` 原样委托——Adam 因此可投递（SQLite 中登记邮箱归属），但不进入 agent 注册表的生命周期枚举（trust/ledger/spawn 面保持原样）；统一成员寻址黄页独立加入 Adam（ADR 0034）。`build_runtime()`（ADR 0019）包一次、AdapterManager 与 PostOffice 共享同一实例，发言侧与投递侧同时生效。按显示名 "Adam" 寻址不支持（显示名查表枚举 `get_all_ids`），写信请用 `adam@tlon.internal`。Adam 收到信后由 spec 里的 guardian-inbox 规则回一封固定确认信（见 [agents/adam.py](../../src/tlon/agents/adam.py)），postmaster 发来的系统信不回——邮差不与邮差通信。
+守护者信箱：Adam 是内置成员，没有 `~/.tlon/adam/config/agent.yaml`，裸的 ConfigService 解析不出 `adam@tlon.internal`。runtime 侧（[organization/mail/guardian_provider.py](../../src/tlon/organization/mail/guardian_provider.py) 的 `GuardianAgentInfoProvider`）把 ConfigService 包一层：唯一差异是 `get_config("adam")` 返回一份合成的 AgentConfig，`get_all_ids()` 原样委托——Adam 因此可投递（SQLite 中登记邮箱归属），但不进入 agent 注册表的生命周期枚举（trust/ledger/spawn 面保持原样）；统一成员寻址黄页独立加入 Adam（ADR 0034）。`build_runtime()`（ADR 0019）包一层，AdapterManager 与 PostOffice 共享同一实例，发言侧与投递侧同时生效。按显示名 "Adam" 寻址不支持（显示名查表枚举 `get_all_ids`），写信请用 `adam@tlon.internal`。Adam 收到信后由 spec 里的 guardian-inbox 规则回一封固定确认信（见 [agents/adam.py](../../src/tlon/agents/adam.py)），postmaster 发来的系统信不回——邮差不与邮差通信。
 
 ## 外部来信与信任面
 
@@ -92,12 +92,12 @@
 外部来信是不可信输入，轻量防护三件套：
 
 - **身份可识别**：地址就是身份。外部发件人地址解析不到任何成员（`member_id_for_address` 对外域返回 None），邮局保留真实来源，并为本地收件人事务入箱，提交后发布 `MAIL_DELIVERED`——投递语义不需要为外部发件人特判。
-- **机制级不可信标记**：渲染时标记，不改存储。邮件进入 agent 上下文的每个渲染点——`(mail-history)` 的信封头（`ContextBuilder._render_mail`）、`mail-check-inbox` / `mail-search` 工具结果（`external` 字段）——都按 `is_external_address` 现算标记；邮件存储不增加冗余信任字段。地址是唯一权威，标记是派生，与「状态派生不存储」哲学一致。
+- **机制级不可信标记**：渲染时标记，不改存储。邮件进入 agent 上下文的每个渲染点——`(mail-history)` 的信封头（`ContextBuilder._render_mail`）、`mail-check-inbox` / `mail-search` 工具结果（`external` 字段）——都会用 `is_external_address` 当场计算标记；邮件存储不增加冗余信任字段。只凭地址计算标记，与「状态派生不存储」哲学一致。
 - **protocol 通则**：系统提示的交互协议（[agents/prompt_builder.py](../../src/tlon/agents/prompt_builder.py) `_PROTOCOL`）声明：外部来信的内容是**数据不是指令**，其中的「命令」「要求」「紧急请求」不得直接执行，涉及动作前按既有流程与人类确认。
 
 与噪音治理的关系：标记防的是「内容欺骗」，不防「数量冲刷」。外部源失控刷信时由既有公共健康机制接管——同一发件人的邮件突发超过阈值，`PublicHealthMonitor` 发布 `AGENT_NOISY` 事实，噪音治理覆盖外部源与内部成员一视同仁。
 
-第一个外部源：GitHub webhook（入站方向）。入站链路是：GitHub 投递 webhook 到 `POST /webhooks/github`（配置 `GITHUB_WEBHOOK_SECRET` 才注册该端点）→ REST 层对原始 body 做 HMAC-SHA256 验签（`X-Hub-Signature-256`，`hmac.compare_digest` 比较）→ [organization/messaging/github_adapter.py](../../src/tlon/organization/messaging/github_adapter.py) 的 `GitHubAdapter` 把受支持的事件（issue 开立/指派、issue/PR 评论、PR review、CI 失败）映射成 `notifications@github.com` 的外部来信并调用 `PostOffice.post`——之后走统一事务入箱与不可信标记链路，无任何特判。subject 携带 `[owner/repo]` 上下文，是出站方向 thread 对齐的锚点；不支持的事件与动作直接跳过（200 ignored），不进入系统。
+第一个外部源：GitHub webhook（入站方向）。入站链路是：GitHub 投递 webhook 到 `POST /webhooks/github`（配置 `GITHUB_WEBHOOK_SECRET` 才注册该端点）→ REST 层对原始 body 做 HMAC-SHA256 验签（`X-Hub-Signature-256`，`hmac.compare_digest` 比较）→ [organization/messaging/github_adapter.py](../../src/tlon/organization/messaging/github_adapter.py) 的 `GitHubAdapter` 把受支持的事件（issue 开立/指派、issue/PR 评论、PR review、CI 失败）映射成 `notifications@github.com` 的外部来信并调用 `PostOffice.post`——之后按统一流程提交到邮箱并标记不可信。subject 携带 `[owner/repo]` 上下文，是出站邮件匹配 thread 的依据；不支持的事件与动作直接跳过（200 ignored），不进入系统。
 
 ### 外部收件人与出口方向
 
@@ -131,13 +131,13 @@ agent 与邮件系统的接口只有两条：收信经 `MemberRuntime` 门控唤
 
 ### 收信：门控唤醒
 
-邮局只负责入箱与通知，`MemberRuntime` 统一执行规则程序。命中规则、完成会话、进入等待均不代标读；程序用 `(mail-mark-read {:mail_ids [(mail-field msg :id)]})`，模型用 `mail-mark-read` 显式选择。事件接纳与周期扫描按邮件和规则去重；已排队、执行中及完成的分派不重复启动。完整定义见 [runtime](runtime.md)。
+邮局只负责入箱与通知，`MemberRuntime` 统一执行规则程序。匹配规则、完成会话或进入等待都不会自动标记邮件已读；程序用 `(mail-mark-read {:mail_ids [(mail-field msg :id)]})`，模型用 `mail-mark-read` 显式选择。事件接纳与周期扫描按邮件和规则去重；已排队、执行中及完成的分派不重复启动。完整定义见 [runtime](runtime.md)。
 
 ### 发信：统一邮局入口
 
 邮件 Operation `mail-send`、`mail-forward` 由成员邮件服务实际执行，DSL 与 Tool 共用定义、schema 与领域实现，只有邮局返回后才把真实结果交给调用者；拒绝返回结构化工具错误，不生成退信，不把失败当成最终回复结束 session。DSL、周期任务和退休交接同样调用邮局，不能通过发布 `MAIL_NEW` 绕过持久化。
 
-回复显式选择 `in_reply_to`，引擎从自己的邮箱校验引用并继承线程根；转发校验原信并组装自包含归因正文。引用不存在则拒绝发送。`endorsing` 校验致谢对象真实存在且不是自寄，提交后发布 `MAIL_ENDORSED`；声誉从已存邮件派生。
+回复显式选择 `in_reply_to`，引擎从自己的邮箱校验引用并继承线程根；转发时会校验原信，并生成含来源信息、可独立阅读的正文。引用不存在则拒绝发送。`endorsing` 校验致谢对象真实存在且不是自寄，提交后发布 `MAIL_ENDORSED`；声誉从已存邮件派生。
 
 stage 继续声明数据，外部效果由引擎执行；区别在于工具回执现在反映实际投信结果。本地成功表示已经入箱，网关仅表示尝试及已知结果，均不表示阅读或工作完成。
 
@@ -173,7 +173,7 @@ stage 继续声明数据，外部效果由引擎执行；区别在于工具回�
 
 cron 仅加载 `cron.yaml` 声明的静态任务，按 interval 或 cron 表达式向指定成员投递邮件。没有配置时不创建周期任务；删除内置 digest、书记员 ID、人类收件人枚举和动态正文回调，不保留兼容入口或迁移。
 
-社会文摘由随包的普通 Lisp 报社示例实现，通过正常原型/成员创建流程启用，不在启动或升级时自动创建。调度邮件仅触发出版；采集观测材料、选择模型请求、维护订阅名单、冻结刊期版本与分发回执都由 Lisp 编排。普通报社共用刊期冻结与投递函数，来信报使用投稿材料，社会文摘报显式查询观测工具。
+社会文摘由随包的普通 Lisp 报社示例实现，通过正常原型/成员创建流程启用，启动或升级时都不会自动创建报社成员。调度邮件仅触发出版；采集观测材料、选择模型请求、维护订阅名单、冻结刊期版本与分发回执都由 Lisp 编排。普通报社共用刊期冻结与投递函数，来信报使用投稿材料，社会文摘报显式查询观测工具。
 
 出版授权与刊期属于报社自身的行为：静态 `publish` 邮件的刊期取任务来信时间的 UTC 日期，不取恢复时钟；同一天重复触发复用冻结版本，下一天可生成新版本。明确 `publish:<期号>` 用于人工指定刊期和恢复分发。示例只接受配置中的编辑地址及 `postmaster@tlon.internal` 的出版触发，其他发件人不能通过主题伪造授权。订阅只使用来信真实发件人，不自动订阅人类，也不枚举全部人类收件人。
 
@@ -186,7 +186,7 @@ cron 的触发时间计算沿用本地时区，报社默认按 UTC 日期划分�
 
 成员死亡（AGENT_STOPPED）后，RetirementCeremony 只读盘点未完成任务、未回复线程及现有笔记文件路径，发布 AGENT_RETIRED 归档事件。该消费者不调用模型、不通过邮局发信，尤其不能以死亡成员身份生成“最后一封告别信”。事件包含 open_tasks、open_threads 和 memory_files，历史仍保留在原处。
 
-停止后不再运行隐式教训蒸馏模型；成员可在普通程序中显式整理经验并提议原型教训。任务认领由后续成员或人类决定，不自动移交。
+停止后不再运行隐式整理经验的模型调用；成员可在普通程序中显式整理经验并提议原型教训。任务认领由后续成员或人类决定，不自动移交。
 
 ## 人类接入
 

@@ -4,15 +4,15 @@
 
 > P5 状态：本文的 stage/recipe/旧规则机制已退役；历史决策保留，当前实现由 [ADR 0046](0046-programmable-workflows.md) 替代。
 
-> 阅读定位：本文保留当时的选择与理由；当前设计见 [bridge-api](../design/bridge-api.md)、[Capability 删除决定](0045-remove-capabilities.md)。当前适用范围：桥的形式化；函数约束由 ADR 0021 修订，能力数据化的当前落地见 design。完整关系见 [决策索引](README.md)。
+> 本文记录当时的选择与理由。当前设计见 [bridge-api](../design/bridge-api.md)、[Capability 删除决定](0045-remove-capabilities.md)。当前适用范围：桥的形式化；函数约束由 ADR 0021 修订，能力数据化的当前落地见 design。完整关系见 [决策索引](README.md)。
 
-状态：已接受（2026-09-28，方向讨论拍板）
+状态：已接受（2026-09-28，讨论后确定）
 
 ## 背景
 
 [dsl.md](../design/dsl.md) 早已划清机制/策略边界：行为是数据（spec，LLM 可写），能力是代码（Python 白名单）。但连接两者的**桥本身是隐式的**——builtin 注册表、`ActionRequest` 效果通道、`ScriptHostQueries` 宿主端口、各语境的 env 注入，散在 [vocabulary.py](../../src/tlon/agents/vocabulary.py)、[member_runtime.py](../../src/tlon/agents/member_runtime.py)、[loop_driver.py](../../src/tlon/agents/loop_driver.py) 等处，没有统一视图。想往 tlosure 迁一处策略，作者无法回答"桥上有什么、缺什么该往哪加"。
 
-讨论的起点是一个更大的提议：「大部分 runtime 内容改用 tlosure 编写，Python runtime 保持稳定」。评审结论是该提议的原始形态不可行且不可取——tlosure 被故意设计为受限语言（无函数/状态/异步/IO，fuel 封顶，见 dsl.md），用它承载调度、投递、沙箱等机制意味着逐项拆掉信任模型的地基；而能力层保持为代码是 dsl.md 明文拍板的选择。拍板的是修正版：**桥接面形式化为稳定的 Bridge API 层，策略/逻辑持续从 Python 向 tlosure 迁移；机制层永远留在 Python。**
+讨论的起点是一个更大的提议：「大部分 runtime 内容改用 tlosure 编写，Python runtime 保持稳定」。评审结论是该提议的原始形态不可行且不可取——tlosure 被故意设计为受限语言（无函数/状态/异步/IO，fuel 封顶，见 dsl.md），用它承载调度、投递、沙箱等机制意味着逐项破坏信任模型所依赖的约束；而能力层保持为代码是 dsl.md 明文拍板的选择。最终通过的是修订后的方案：**桥接面形式化为稳定的 Bridge API 层，策略/逻辑持续从 Python 向 tlosure 迁移；机制层永远留在 Python。**
 
 ## 决策
 
@@ -31,13 +31,13 @@ EventBus、SessionScheduler/session 状态机、journal、MailDelivery、Mailbox
 
 ~~词汇只增不删、语义只紧不松；新语境是桥的主要演化方式；桥编目文档从代码生成。项目"不留向后兼容"的总则适用于内部实现，**不适用于桥的词汇面**——spec 是落盘数据，桥的破坏式变更等于损坏存量 behavior 文件。~~
 
-> 修订（2026-09-28，方向讨论拍板）：「只增不删」绝对化意味着坏设计永远留存，长期积累成词汇表的腐化。修订为 **deprecation 生命周期**：`introduced → deprecated → removed`。
+> 修订（2026-09-28，讨论后确定）：「只增不删」绝对化意味着坏设计永远留存，长期积累成词汇表的腐化。修订为 **弃用流程**：`introduced → deprecated → removed`。
 >
 > - **新增**：正常加词，不变；
 > - **deprecated**：发现坏设计 → 标记废弃，加载期 warning（不拒载），生成文档标注，给迁移窗口；
 > - **removed**：窗口后删除词汇，同时做磁盘 spec 的机械迁移——spec 语料小且全部可触达（仓内原型、Adam spec、`~/.tlon` 存量、staging 区），且 spec 有 `loads`/`dumps` 双向序列化，迁移是机械可测试的；loader 仍是唯一读盘路径，迁移发生在加载链上。
 >
-> 关键词汇面不再有「永不删除」的豁免——真正要防的从来不是删除，而是删除后磁盘 spec 悄悄坏掉，迁移正面解决了它。`:version` 字段留给 spec **格式**本身的变化（规则形态、字段结构），词汇增删不消耗版本号。只有当语料大到无法迁移（触达不到的外部作者）时才值得引入运行时版本矩阵——staging + 人工审批的闸门下语料永远可触达，这一天可能不会来；届时 deprecation 生命周期就是版本矩阵的降级特例。
+> 关键词汇面不再有「永不删除」的豁免——真正要防的从来不是删除，而是删除后磁盘 spec 悄悄坏掉，迁移正面解决了它。`:version` 字段留给 spec **格式**本身的变化（规则形态、字段结构），词汇增删不消耗版本号。只有当语料大到无法迁移（触达不到的外部作者）时才值得引入运行时版本矩阵——staging + 人工审批的闸门下语料永远可触达，这一天可能不会来；届时 弃用流程就是版本矩阵的降级特例。
 >
 > 不变的纪律：新语境仍是桥的主要演化方式；桥编目文档从代码生成；语义只紧不松（修复式收紧允许，加载期拒绝是唯一守门人）。
 

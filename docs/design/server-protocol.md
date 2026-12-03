@@ -13,7 +13,7 @@ Tlon 服务端对外只暴露一个 HTTP 端口：纯 REST + SSE，没有 WebSoc
 
 没有请求/响应配对的 RPC-over-socket，没有服务端向客户端发起的「调用」。上行用 POST，下行用 SSE，各走各的。
 
-这个二分直接来自系统的通信拓扑：人类客户端对服务端只有「发起动作」和「接收通知」两种关系，而收件人的阅读与处理是异步的——投信请求同步完成本地入箱，事件推送不需要客户端应答。把两个方向拆到两条通道上，每条通道各自是 HTTP 里最朴素的形态；合起来却覆盖了全部需求。
+这样划分对应客户端与服务端的两种交互：人类客户端对服务端只有「发起动作」和「接收通知」两种关系，而收件人的阅读与处理是异步的——投信请求同步完成本地入箱，事件推送不需要客户端应答。两条 HTTP 通道分别处理发起动作和接收通知，覆盖这里的通信需求。
 
 ## 事件帧格式
 
@@ -23,19 +23,19 @@ SSE 流上只有一种数据帧（`rest/sessions.py` 的 `_event_frame` 生成�
 {"type": "event", "event_type": "mail.delivered", "payload": {...}, "source": "mail_delivery", "timestamp": "...", "trace_id": "...", "span_id": "...", "parent_span_id": "..."}
 ```
 
-payload 里的 `Mail` 等对象序列化为 `to_dict()` 的平直 JSON；trace 三字段在事件携带时透传，让客户端能把事件挂回服务端 trace 树做关联观察。心跳是 SSE 注释行（`: ping`），不是数据帧——客户端解析器天然忽略注释，不需要专门处理。帧格式没有版本字段：协议版本在会话建立时握手（`protocol_version`），会话存续期间帧格式不变。
+payload 里的 `Mail` 等对象序列化为 `to_dict()` 的平直 JSON；事件带有三个 trace 字段时原样转发，供客户端在服务端 trace 树中找到对应记录。心跳是 SSE 注释行（`: ping`），不是数据帧——客户端解析器天然忽略注释，不需要专门处理。帧格式没有版本字段：协议版本在会话建立时握手（`protocol_version`），会话存续期间帧格式不变。
 
 ## 端点分组
 
-路由集中在 `RESTAPIHandler.create_app` 注册。端点全表（每条路由的注册条件、请求/响应细节、错误枚举）以 [reference/api-reference.md](../reference/api-reference.md) 的生成总表为单一事实源，本文不手工复制清单（双写必漂移）。按职责粗分：消息（`POST /messages` 发信、`GET /inbox` 分页读邮箱、`POST /inbox/read` 显式标读）、会话（`POST/PATCH/DELETE /sessions` + `GET /events` SSE 流）、成员与配置（含 `/admin/*` 管理面）、可观测性（traces/metrics/logs）。
+路由集中在 `RESTAPIHandler.create_app` 注册。端点全表（每条路由的注册条件、请求/响应细节、错误枚举）以 [reference/api-reference.md](../reference/api-reference.md) 的生成总表为单一事实源，本文不再复制清单，避免两份清单不一致。按职责粗分：消息（`POST /messages` 发信、`GET /inbox` 分页读邮箱、`POST /inbox/read` 显式标读）、会话（`POST/PATCH/DELETE /sessions` + `GET /events` SSE 流）、成员与配置（含 `/admin/*` 管理面）、可观测性（traces/metrics/logs）。
 
 几个端点层面的设计选择：
 
-- **错误形态统一**：所有 4xx 都返回 `{"error", "reason"}`，`reason` 是机器可读的稳定枚举（`invalid_json`、`invalid_username`、`unsupported_protocol_version`、`recipient_unresolved` 等），`error` 是给人看的消息。客户端分支判 `reason`，不解析文案。
+- **错误形态统一**：所有 4xx 都返回 `{"error", "reason"}`，`reason` 是机器可读的稳定枚举（`invalid_json`、`invalid_username`、`unsupported_protocol_version`、`recipient_unresolved` 等），`error` 是给人看的消息。客户端根据 `reason` 决定如何处理错误，不解析文案。
 - **快照随会话建立返回**：`POST /sessions` 的 201 响应内嵌 participants/agents 快照，省掉客户端启动时的一轮级联查询；之后的变化靠 SSE 事件增量。这是「历史 + 增量」读模型在成员目录上的复用。
 - **读写职责明确**：邮件写操作包括 `POST /messages` 投信与 `POST /inbox/read` 显式修改人类收件关系的已读状态；会话管理使用 POST/PATCH/DELETE，管理面另有配置写入接口。读取邮箱和观察成员不改变已读状态。
 - **条件注册**：admin 配置路由在 configs facade 注入时才注册，traces 路由在 observability facade 注入时才注册，`/metrics` 无观测 facade 时返回 503。装配层（`ServerApp`）决定哪些能力上线，API 层不猜测——缺失的能力以明确的 503/缺路由表达，不伪装成功。
-- **热重载走管理面**：`POST /admin/config/agents/{agent_id}/reload` 让运行中的服务端注册并启动一个磁盘上已存在的 agent（或登记为 lazy）——创建类管理操作的收尾。配置的唯一权威仍是磁盘文件，端点只是触发重读。
+- **热重载走管理面**：`POST /admin/config/agents/{agent_id}/reload` 让运行中的服务端注册并启动一个磁盘上已存在的 agent（或登记为 lazy）——创建类管理操作的收尾。配置仍然以磁盘文件为准，这个端点只触发重新读取。
 
 会话即存在（presence）：SSE 流建立时才把会话 attach 到对应人类的 `HumanAdapter` 并注册事件处理器；流断开（客户端断连、心跳写失败、主动 DELETE）即可靠地 detach 并关闭会话——**会话 SSE 断开即结束该 attachment**，客户端重连需重新 `POST /sessions` 拿新 session id 和新快照。
 
@@ -72,7 +72,7 @@ SSE 不提供持久事件游标，也不以 `Last-Event-ID` 补播邮件。邮�
 mode 是会话级的粗粒度语义，filters 是其上的细粒度裁剪，过滤管线按 AND 组合：
 
 1. chat 会话的 `mail.delivered` 排除规则（见下文，第 0 步）；
-2. mode 语义：`MODE_EVENT_PATTERNS` 是 mode 到事件类型模式表的唯一权威——chat 收邮件类与 agent 生命周期/响应事件，`agent` 收 `agent.*`，未列出的 mode（`event`）不加限制；
+2. mode 语义：`MODE_EVENT_PATTERNS` 统一定义各 mode 对应的事件类型模式——chat 收邮件类与 agent 生命周期/响应事件，`agent` 收 `agent.*`，未列出的 mode（`event`）不加限制；
 3. filters 逐项裁剪：`trace_id` 只看某条 trace 的事件，`event_types` / `exclude_event_types` 是事件类型的包含/排除列表，`agent` 按事件来源过滤（通配 `*`）。
 
 mode 与 filters 都可经 `PATCH /sessions/{id}` 在线修改，立即生效，无需重开流。
@@ -81,7 +81,7 @@ mode 与 filters 都可经 `PATCH /sessions/{id}` 在线修改，立即生效，
 
 为什么不让 NotificationService 统一推一切、再去重？因为两条路径的语义不同：HumanAdapter 推的是「你的邮箱到了一封信」（成员视角，已按收件人过滤，只含发给自己的副本），NotificationService 推的是「系统里发生了一个事件」（观察者视角，按 mode/filters 过滤）。chat 会话要的是前者——一个人类用户打开邮箱客户端，想看自己的信，不是全社会的邮件流量；运维控制台要的是后者。让两类语义各有其推送点，再在 NotificationService 里显式排除重叠，比统一后按 mode 特判要直白。双轨的代价（同一件事件可能有两条推送路径）被限定为**零重叠**：排除规则保证任何会话的任何一个事件只从一个口子进来。
 
-过滤只在服务端做。客户端只声明自己想要的 mode 和 filters，随会话建立/PATCH 发给服务端，本地不再二次过滤——过滤规则只有一个权威副本。
+过滤只在服务端做。客户端只声明自己想要的 mode 和 filters，随会话建立/PATCH 发给服务端，本地不再二次过滤——过滤规则只在服务端维护。
 
 ## 身份与安全边界
 
@@ -95,7 +95,7 @@ ADR 0013 的 admin token 已删除，所有业务接口遵守统一来源边界�
 
 [WebUI](./webui.md) 只经 REST + SSE 与服务端通信：使用浏览器 EventSource + REST，真实开流后报告 connected；邮箱另以持久快照同步。旧客户端已[退役删除](../decisions/legacy-client-retirement.md)。
 
-客户端的约定值得强调：**过滤声明在服务端执行**。客户端把想要的 mode 和 filters 随 `POST /sessions` / `PATCH` 发给服务端，本地收到什么就展示什么，不再二次过滤。这让「客户端看到什么」的语义只有一个权威实现（`NotificationService`），客户端类型再怎么增加也不会各自漂移出自己的过滤规则。
+客户端的约定值得强调：**过滤声明在服务端执行**。客户端把想要的 mode 和 filters 随 `POST /sessions` / `PATCH` 发给服务端，本地收到什么就展示什么，不再二次过滤。这让「客户端看到什么」的语义只有一个权威实现（`NotificationService`），增加客户端类型时也共用这套过滤规则。
 
 ## 设计取舍
 
@@ -117,7 +117,7 @@ ADR 0013 的 admin token 已删除，所有业务接口遵守统一来源边界�
 
 ## 端口与生命周期
 
-`RESTServer` 是 aiohttp 生命周期的薄封装：`start()` 建 app、起 `AppRunner` 和 `TCPSite`，`stop()` 清理。装配在 `ServerApp.initialize()` 完成（构造 `RESTAPIHandler` 并注入 ClientGateway 与 [tlon/api/](../../src/tlon/api) 的 domain facade——members / mail / prototypes / observability / configs / events / arena / capabilities，ADR 0019；handler 不直摸 runtime 内脏），但**装配阶段不开端口**——监听发生在 `ServerApp.start()` 调 `RESTServer.start()` 时；关停严格反序，RESTServer 最先停。这条顺序保证两件事：装配失败时进程没有任何对外暴露；关停时不再接受新请求之后，内部组件才开始拆。
+`RESTServer` 是 aiohttp 生命周期的薄封装：`start()` 建 app、起 `AppRunner` 和 `TCPSite`，`stop()` 清理。装配在 `ServerApp.initialize()` 完成（构造 `RESTAPIHandler` 并注入 ClientGateway 与 [tlon/api/](../../src/tlon/api) 的 domain facade——members / mail / prototypes / observability / configs / events / arena / capabilities，ADR 0019；handler 不直接访问 runtime 内部实现），但**装配阶段不开端口**——监听发生在 `ServerApp.start()` 调 `RESTServer.start()` 时；关停严格反序，RESTServer 最先停。这条顺序保证两件事：装配失败时进程没有任何对外暴露；关停时不再接受新请求之后，内部组件才开始拆。
 
 默认绑定 `127.0.0.1:8080`，对外只有这一个端口。可观测性（traces/metrics/logs）也走同一个端口的 GET 端点，不开独立的 admin 端口——本地工具场景下，第二个端口是比「端点级的条件注册」更重的隔离手段。
 

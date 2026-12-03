@@ -1,6 +1,6 @@
 # Windows 便携版
 
-便携版的目标是下载 ZIP、解压、双击使用，不安装 Python、uv、Node 或 Docker。发行设计见 [ADR 0053](../decisions/0053-portable-windows-distribution.md)。构建与测试能力不等于 Windows 10/11 实机验收；具体可下载版本及验收情况以发布记录为准。
+便携版的目标是让用户下载 ZIP 后，解压并双击即可运行，无需安装 Python、uv、Node 或 Docker。发行设计见 [ADR 0053](../decisions/0053-portable-windows-distribution.md)。构建与测试能力不等于 Windows 10/11 实机验收；具体可下载版本及验收情况以发布记录为准。
 
 ## 启动
 
@@ -15,7 +15,7 @@
 
 ## 备份与移动
 
-先从托盘退出 Tlon，等待退出完成，再复制整个 `Tlon` 文件夹。可以在另一位置或另一台受支持 Windows x64 电脑的本地固定磁盘上运行副本。运行中的数据库文件不能按此方式当作一致备份。
+先从托盘退出 Tlon，等待退出完成，再复制整个 `Tlon` 文件夹。可以在另一位置或另一台受支持 Windows x64 电脑的本地固定磁盘上运行副本。应先退出程序再备份，运行时复制的数据库文件无法保证是同一时刻的数据。
 
 完整副本包含 API Key。不要将自己的 `data/` 放进公开发行包或发送给不可信的人。用户手动填写的外部文件路径及外部服务配置仍可能需要在新电脑调整。
 
@@ -31,9 +31,9 @@
 ## 运行边界
 
 - 服务只供本机浏览器使用，不提供局域网或公网访问。
-- 文件夹必须可写，不能以静默改写其他目录的方式绕过权限问题。
+- 文件夹必须可写。遇到权限问题时，程序不能悄悄改写其他目录来绕过限制。
 - 关闭浏览器不等于停止模型调用；需要停止工作时从托盘退出。
-- 修改已有成员的模型后，其生效时机以设置页提示为准；正在进行的任务不承诺改用新模型。
+- 修改已有成员的模型后，请在设置页查看何时生效。正在运行的任务未必会换用新模型。
 
 首次发行必须验证干净 Windows 环境、中文与空格路径、移动后启动、重复启动、异常退出、保留数据升级及真实模型通信。源码单元测试和托管 Windows Server CI 只能覆盖其中一部分。
 
@@ -47,8 +47,8 @@ npm --prefix apps/webui run build
 bash scripts/check_all.sh --windows-portable
 ```
 
-该分组执行 Windows 类型与单元检查，在不安装开发依赖的构建环境中使用 PyInstaller 目录模式打包，再运行真实 EXE 验收。输出为 `dist/windows-portable/Tlon-windows-x64.zip`，内容只有 `Tlon.exe` 和 `runtime/`；推送 `v*` tag 时，Release 工作流运行全部 Windows 检查并上传 ZIP；Linux 质量门与 Windows 验收全部通过后，ZIP 随 Python 包附在 GitHub Release 中。PR 与 main 推送不运行 Windows 检查或打包。
+这组命令在 Windows 上运行类型检查和单元测试。打包使用 PyInstaller 的目录模式，构建环境不安装开发依赖。最后运行打包好的 EXE 验收。输出为 `dist/windows-portable/Tlon-windows-x64.zip`，内容只有 `Tlon.exe` 和 `runtime/`；推送 `v*` tag 时，Release 工作流运行全部 Windows 检查并上传 ZIP；Linux 质量门与 Windows 验收全部通过后，ZIP 随 Python 包附在 GitHub Release 中。PR 与 main 推送不运行 Windows 检查或打包。
 
 自动验收使用本机模拟模型服务验证实际 LiteLLM 请求和成员工作程序，不使用真实用户 API Key，也不表示外部服务商已人工验收。`--headless` 与 `--quit` 供自动验收管理进程；普通用户直接双击，无需命令行。
 
-成员装配时的 Docker 连接探测在工作线程执行，避免不可用的 Docker 地址阻塞网页及实例控制；装配取消时仍会回收随后建立的客户端。冻结包测试以不存在的 Windows named pipe 模拟未安装 Docker，慢连接与取消行为由独立回归测试覆盖。
+初始化成员时，工作线程负责尝试连接 Docker。即使 Docker 地址不可用，网页和实例控制也能继续运行。如果初始化被取消，随后才建立的 Docker 客户端也会被回收。冻结包测试以不存在的 Windows named pipe 模拟未安装 Docker，慢连接与取消行为由独立回归测试覆盖。

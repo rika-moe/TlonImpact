@@ -10,20 +10,20 @@
 |---|---|
 | DSL / MemberSpec | 受限 EDN 行为语言及其加载模型；成员规则落在 `config/behavior.tlon` |
 | Prototype | 纯数据出生定义：行为、元数据、可选教训与评审记录；不包含成员人格或运行状态 |
-| Member | 持久身份、行为副本、人格、记忆、邮箱和 workspace，加上按需装配的 `MemberRuntime` |
+| Member | 持久身份、行为副本、人格、记忆、邮箱和 workspace，以及按需装配的 `MemberRuntime` |
 | Agent | 代码与接口中对成员的称呼，不表示另一种成员类型 |
 
-成员只有一种，执行的是 `on / when / actions` 程序。模型会话是可组合的 `run-loop` 效果，不产生规则或成员类型。spawn 与手建成员使用相同运行体系；来源字段用于审计。
+成员只有一种，都执行 `on / when / actions` 程序。模型会话只是可组合的 `run-loop` 效果，不会因此产生新的规则或成员类型。spawn 出生的成员和手工创建的成员使用同一套运行体系，来源字段只用于审计。
 
-原型与成员不是同一个对象：实例化把原型行为冻结拷贝进成员目录，此后修改原型不改变既有成员。原型可以编辑或删除，成员历史的保留策略不延伸成原型库不可删除的规则。
+原型和成员是两个对象：实例化时，原型的行为被冻结拷贝进成员目录，之后修改原型不影响既有成员。原型可以编辑或删除——「成员历史保留」的策略不意味着原型库也不可删除。
 
 ## 领域约束
 
 ### 行为演化走世代更替
 
-成员不能改写自己或他人的 `behavior.tlon`。行为更新走「新原型提案 → 审批 → 派生新成员」，不提供成员自改 spec 的热更新旁路。这样避免运行会话读到混合版本，也让行为变更的来源可以审计。
+成员不能改写自己或他人的 `behavior.tlon`。行为更新只有一条路：「新原型提案 → 审批 → 派生新成员」，成员不能通过修改自己的 spec 在运行中更新行为。这样既能避免运行中的会话读到新旧混合的版本，也让每次行为变更都有据可查。
 
-spec 的权威范围是可执行规则：触发、条件、会话配方、上下文及动作，boot/lazy/wake 资格从这些规则派生。它不是人格、模型部署配置或执行装置运行权限的唯一来源；后者仍由相应领域的配置与执行检查约束。
+可执行规则只以 spec 为准：触发、条件、会话配方、上下文和动作；boot/lazy/wake 资格也从这些规则派生。人格、模型部署配置和执行装置的运行权限不归 spec 管，仍由各自领域的配置和执行检查约束。
 
 人格与行为分开：`IDENTITY.md` / `SOUL.md` 是成员可自主修改的叙事，`RULES.md` 由人类维护。记忆与人格可以随个体经历变化；不可自改的是行为规则，不是成员全部数据。
 
@@ -35,29 +35,29 @@ spec 的权威范围是可执行规则：触发、条件、会话配方、上下
 
 ## 当前生命周期
 
-成员对外为 active、waiting、sleeping、dead 四态。active 包括 LLM、工具执行与结果等待；waiting 可因符合规则的邮件激活；sleeping 在持久 UTC 期限之前不处理邮件；dead 拒收新信，保留历史。内部 session 的 WAITING 指工具等待，归属成员 active。实例装卸与启动属于诊断，不能显示为额外调度状态。
+成员对外有 active、waiting、sleeping、dead 四种状态。active 涵盖 LLM 调用、工具执行和结果等待；waiting 表示可被符合规则的邮件激活；sleeping 在持久化的 UTC 期限之前不处理邮件；dead 拒收新信，但保留历史。内部 session 的 WAITING 只是工具等待，对成员仍算 active。实例的装卸和启动属于诊断信息，不应显示为额外的调度状态。
 
-finish-turn 结束自己的本次工作；sleep-until 定时睡眠；exit-agent 自我退出。普通成员没有管理他人的状态工具。管理终止先排空，强制取消和提前唤醒均不提供。完整转换、持久化与竞争契约见 [agent-scheduling-states.md](agent-scheduling-states.md) 和 [ADR 0039](../decisions/0039-four-state-scheduling.md)。
+finish-turn 结束自己本次工作；sleep-until 定时睡眠；exit-agent 自我退出。普通成员没有管理他人状态的工具。管理终止会先排空，不提供强制取消和提前唤醒。完整的状态转换、持久化和竞争契约见 [agent-scheduling-states.md](agent-scheduling-states.md) 和 [ADR 0039](../decisions/0039-four-state-scheduling.md)。
 
 ### 统一装配与按需加载
 
-装配由 `assemble_member_services` 统一组织，按配置和信任等级构造服务，模型调用与容器启动按需发生。程序是否调用模型不改变装配或权限模型。L0 不创建执行装置，L1 不注册 shell 工具，见 [execution-device](execution-device.md)。
+装配由 `assemble_member_services` 统一组织，根据配置和信任等级准备服务；模型调用和容器启动都是按需发生的。程序调不调用模型，不影响装配方式和权限模型。L0 不创建执行装置，L1 不注册 shell 工具，见 [execution-device](execution-device.md)。
 
 ### 经验传到下一代
 
-成员自行维护的私有笔记可为提案提供材料。普通 tlon.authoring/draft 接收任务/经验，用文件工具读取作者资料，经模型编写、program-check 校验与修订返回完整模块候选，调用方再 prototype-write 写入 staging 并记录父原型与变更说明；它不直接更新自身。
+成员自己维护的私有笔记可以作为提案素材。普通函数 tlon.authoring/draft 接收任务和经验，用文件工具读取作者资料，经模型编写、program-check 校验和修订后返回完整的模块候选；调用方再用 prototype-write 把它写入 staging，并记录父原型和变更说明。整个过程不会直接更新成员自身。
 
-永久退休只触发 `RetirementCeremony` 清点未完成任务、待回复邮件与已有笔记文件路径，不读取笔记正文或以退休成员身份调用模型。成员可在普通程序中显式整理教训，经原型审核后作为 `LESSONS.md` 随包传递，实例化后落入新成员 `config/LESSONS.md`。这不是任意跨成员私有笔记读取，也不是原型携带完整知识库。
+永久退休只会触发 `RetirementCeremony` 清点未完成任务、待回复邮件和已有笔记的文件路径；它不读笔记正文，也不以退休成员的身份调用模型。成员可以在普通程序里显式整理教训，经原型审核后作为 `LESSONS.md` 随包传递，实例化时落进新成员的 `config/LESSONS.md`。这不是跨成员任意读取私有笔记，原型也不会携带完整知识库。
 
 ## 成员工具与通信边界
 
-所有成员均可调用 `member-spawn` 和 `prototype-write`，不按出生来源或背书划分正式／见习资格。普通程序和模型工具共享宿主检查：派生仍限于 trusted 原型并受固定资源配额约束，提案仍需完整校验与人类审批。详见 [原型与预算](prototypes.md) 和 [ADR 0052](../decisions/0052-remove-reproduction-social-gates.md)。
+所有成员都可以调用 `member-spawn` 和 `prototype-write`，出生来源和背书不影响这两项操作的使用资格。普通程序和模型工具走同一套宿主检查：派生仍限于 trusted 原型并受固定资源配额约束，提案仍要完整校验和人类审批。详见 [原型与预算](prototypes.md) 和 [ADR 0052](../decisions/0052-remove-reproduction-social-gates.md)。
 
-发信仅使用显式 `to` / `cc`，不因 `spawned_by` 自动抄送创建者。来源与背书是审计事实，不构成工具资格或通信访问权。普通成员的状态工具只绑定自身；管理他人的终止仅在人类管理端提供。DSL 生命周期请求仍验证发起主体。
+发信只使用显式的 `to` / `cc`，不会因为 `spawned_by` 自动抄送创建者。来源和背书只是审计事实，不构成工具资格或通信访问权。普通成员的状态工具只绑定自己；终止他人的操作只在人类管理端提供。DSL 的生命周期请求仍会验证发起主体。
 
 ## 当前默认生命周期政策：Adam
 
-Adam 是内置 `MemberRuntime`，使用同一种规则程序与注册表查询端口，不进入普通 agent 生命周期注册表，但列入成员寻址黄页。其内置程序目前不请求模型，五条规则选择响应：
+Adam 是内置 `MemberRuntime`，使用同一种规则程序与注册表查询端口，不进入普通 agent 生命周期注册表，但列入成员寻址黄页。其内置程序目前不请求模型，按五条规则选择性响应：
 
 | 事实 | 当前响应 |
 |---|---|
@@ -67,7 +67,7 @@ Adam 是内置 `MemberRuntime`，使用同一种规则程序与注册表查询�
 | agent-spawned | 给新成员发欢迎信，介绍联系簿、寻址黄页和通信惯例 |
 | 寄给 Adam 的邮件 | 固定确认收讫，排除 postmaster 系统邮件避免回信循环 |
 
-wake-on-mail 由注册表根据 spec 机械派生，不经过 Adam。`MAIL_ORPHAN_SCAN` 没有自动消费者：对周期事实做无状态回应会产生周期噪声，需要滞回状态或人类摘要通道才能另行设计。Adam 的生命周期 Lisp 规则保留；原社会资格政策入口已由 ADR 0052 删除。
+wake-on-mail 由注册表按 spec 直接计算，不经过 Adam。`MAIL_ORPHAN_SCAN` 目前没有自动消费者：对周期性事实做无状态回应只会制造周期性噪声，要支持它需要滞回状态或人类摘要通道，另行设计。Adam 的生命周期 Lisp 规则保留；原来的按成员社会资格管理权限的政策入口已由 ADR 0052 删除。
 
 ## 代码锚点
 

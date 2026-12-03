@@ -1,6 +1,6 @@
 # Tlon 模块程序参考
 
-行为是事件入口声明；工作流程是普通模块函数。语言语法、模块可见性和求值规则见 [tlosure-reference](tlosure-reference.md)。宿主模型、工具、记忆及领域操作见 [tools-reference](tools-reference.md)。
+行为配置指定每种事件由哪个函数处理。工作流程写在普通模块函数中。语言语法、模块可见性和求值规则见 [tlosure-reference](tlosure-reference.md)。宿主侧的模型、工具、记忆与领域操作见 [tools-reference](tools-reference.md)。
 
 ## 1. 行为入口
 
@@ -11,13 +11,13 @@
  :execution {:level :L1}}
 ```
 
-`:version` 必须为 `2`；`:handlers` 是非空事件→限定函数名映射。`:fuel` 为 1..400000 的共享求值预算，默认 1000。`:execution` 可省略，声明时只接受 `:level :L0/:L1/:L2`；实例化投影到部署配置，运行中改行为不能提权。模型与根 token 预算来自成员部署配置。未知字段、旧版本和旧规则格式一律拒绝。
+`:version` 必须为 `2`；`:handlers` 是非空映射，把事件对应到带命名空间的函数名。`:fuel` 为 1..400000 的共享求值预算，默认 1000。`:execution` 可省略，声明时只接受 `:level :L0/:L1/:L2`；创建成员时写入部署配置，运行中修改行为不能提权。模型和整个程序的 token 预算由成员部署配置指定。未知字段、旧版本和旧规则格式一律拒绝。
 
-模块源文件位于 `modules/`，完整源码闭包在受理时冻结。导入、导出、初始化纯度、路径边界和处理函数均经静态校验；源码更新只影响新受理的程序。
+模块源文件位于 `modules/`，受理程序时保存完整源码及其依赖的快照。导入、导出、初始化纯度、路径边界和处理函数均经静态校验；源码更新只影响新受理的程序。
 
 ## 2. 事件与返回值
 
-入口接收物化的事件 map，含 `:mail`、`:self`、`:sender` 等相应数据。普通函数自行判断条件、读取上下文、调用模型、执行工具或投递邮件。子函数返回只结束自身；只有根入口返回的 `:next` 影响成员调度，具体形状见 [工作流程设计](../design/programmable-workflows.md)。
+入口接收已组装好的事件 map，含 `:mail`、`:self`、`:sender` 等相应数据。普通函数自行判断条件、读取上下文、调用模型、执行工具或投递邮件。子函数返回只结束自身；只有根入口返回的 `:next` 影响成员调度，返回格式见 [工作流程设计](../design/programmable-workflows.md)。
 
 <!-- BEGIN GENERATED: dsl-on-events -->
 合法值共 32 个（`:boot` + 全部 `EventType` 成员，转换逻辑 `member_spec._handler_event` / `MemberHandler.event_name`）：（本区块由 `scripts/gen_reference_docs.py` 生成，勿手改；改了会被 `--check` 打回）
@@ -111,7 +111,7 @@
 
 ## 4. 资源与恢复
 
-模型、工具、压缩及嵌套函数共享根预算和截止时间；持久执行身份与回执来自 ProgramStore。未知外部结果阻塞，不能改根身份绕过。RunJournal 只读 ProgramStore 运行投影，不参与恢复或追加新执行记录。
+模型、工具、压缩及嵌套函数共享根预算和截止时间；持久执行身份与回执来自 ProgramStore。外部操作结果未知时，程序会被阻塞，不能通过更改根调用标识绕过。RunJournal 提供 ProgramStore 运行记录的只读视图，不参与恢复，也不追加新执行记录。
 
 <!-- BEGIN GENERATED: dsl-fuel-defaults -->
 语言级求值预算常量（`tlosure/eval.py`，3 个；上文的默认值/上限数字以此表为准）：（本区块由 `scripts/gen_reference_docs.py` 生成，勿手改；改了会被 `--check` 打回）
@@ -125,4 +125,4 @@
 
 ## 5. 原型模板
 
-`:parameters` 属于写侧模板元数据；实例化会渲染行为和全部模块源码并移除声明，再校验完整 v2 程序包。运行时不解释模板参数。内置原型使用普通模块组合，纯路由和转发不调用模型。
+`:parameters` 是写入原型时使用的模板声明。创建成员时会先替换行为配置和全部模块源码中的占位符，移除声明，再校验完整的 v2 程序包。运行时不解释模板参数。内置原型使用普通模块组合，纯路由和转发不调用模型。

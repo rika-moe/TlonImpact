@@ -5,7 +5,7 @@ WebUI 是浏览器中的人类客户端，由 React + Vite + TypeScript 实现�
 ## 领域约束
 
 - 所有数据与动作经 REST/SSE；浏览器不直接访问 runtime 或成员文件。
-- 邮箱与已读以服务端持久快照为权威；SSE 只是实时通知。打开页面、线程或重连不自动标读。
+- 邮箱内容与已读状态以服务端保存的快照为准；SSE 只是实时通知。打开页面、线程或重连不自动标读。
 - 本人邮箱可以显式标读，观察其他成员邮箱只读，也不展示他人的 read 状态。
 - 线程严格按 `thread_id` 分组，不按主题或参与者猜测合并。回复显式携带父邮件和线程头。
 - 页面必须说明尚未加载的历史与缺失引用；最近一页不能伪装成完整线程。
@@ -13,7 +13,7 @@ WebUI 是浏览器中的人类客户端，由 React + Vite + TypeScript 实现�
 
 ## 当前结构与状态所有权
 
-[App.tsx](../../apps/webui/src/App.tsx) 持有 REST/SSE 客户端与当前视图，用 React 状态驱动导航，没有独立路由库或全局状态库。视图持有各自页面状态，纯逻辑集中在 `src/lib/`。邮箱同步是需要跨异步操作协调的例外，由 [MailboxController](../../apps/webui/src/lib/mailbox.ts) 持有、通过 `useSyncExternalStore` 交给视图；它不是第二份服务端邮箱事实。
+[App.tsx](../../apps/webui/src/App.tsx) 持有 REST/SSE 客户端与当前视图，用 React 状态驱动导航，没有独立路由库或全局状态库。视图持有各自页面状态，纯逻辑集中在 `src/lib/`。邮箱同步是需要跨异步操作协调的例外，由 [MailboxController](../../apps/webui/src/lib/mailbox.ts) 持有、通过 `useSyncExternalStore` 交给视图；它不是服务端邮箱的第二份事实来源。
 
 | 模块 | 职责 |
 |---|---|
@@ -24,7 +24,7 @@ WebUI 是浏览器中的人类客户端，由 React + Vite + TypeScript 实现�
 | `lib/activity.ts` / `lib/agentLiveStatus.ts` | 事件摘要与成员实时展示 |
 | `lib/snapshot.ts` / `lib/sessions.ts` / `lib/logs.ts` | 指标、会话与日志的纯展示逻辑 |
 | `views/` | 页面交互与渲染 |
-| `styles/tokens.css` | 视觉 token 权威 |
+| `styles/tokens.css` | 视觉 token 定义 |
 
 TUI 与 WebUI 各自保有纯逻辑模块，没有跨 app 的共享 workspace 包；二者的传输与渲染环境不同，当前没有为小规模重复引入额外工程层。
 
@@ -32,11 +32,11 @@ TUI 与 WebUI 各自保有纯逻辑模块，没有跨 app 的共享 workspace �
 
 ### 连接就绪后拉快照
 
-SSE 客户端新建会话并切换所需 mode 后打开 EventSource；只有 `onopen` 才报告 connected。开流失败关闭旧流，从零重建会话，指数退避重连，不能继续复用服务端已清理的 session id。
+SSE 客户端新建会话并切换所需 mode 后打开 EventSource；只有 `onopen` 才报告 connected。开流失败时关闭旧流、从零重建会话，按指数退避重连，不能继续复用服务端已清理的 session id。
 
-MailboxController 先订阅 event/status，再读取当前连接状态。每次从未连接转为 connected 都触发同步。初次只拉最近页，并保留 `has_more` / `next_before` 给“加载更早邮件”。重连或手动刷新从最新页向前翻，直到覆盖上次成功快照的最新邮件边界，或到历史末尾；补信可以超过一页。失败不推进成功快照边界，本地发信也不推进该边界。
+MailboxController 先订阅 event/status，再读取当前连接状态。每次从未连接转为 connected 都触发同步。首次只取最近一页，并保留 `has_more` / `next_before` 给“加载更早邮件”。重连或手动刷新从最新页向前翻，直到覆盖上次成功快照的最新邮件边界，或到历史末尾；可以补回多页邮件。同步失败或本地发信时，上次成功快照的边界不变。
 
-实时 `mail.delivered` 按本人或被观察成员地址筛选，并按 mail id 去重。通知不携带权威 read，不能用重复通知覆盖已加载同 id 邮件。快照可更新 read；它不是仅用于补不存在的邮件。
+实时 `mail.delivered` 按本人或被观察成员地址筛选，并按 mail id 去重。已读状态不以通知里的信息为准，不能用重复通知覆盖已加载同 id 邮件。快照既可以补回缺失邮件，也可以更新已有邮件的 read。
 
 ### 抵御异步竞态
 
@@ -61,7 +61,7 @@ TO 与 CC 使用“已选标签 + 独立搜索输入”，候选选择保存稳�
 
 支持逗号、分号（含中文标点）及换行分隔粘贴。选择或成功确认地址后收起候选并保留输入焦点，继续输入、点击输入框或按方向键可重新展开；点击字段外部（包括弹窗空白处）也会收起，不影响已选标签。Enter 选中候选或确认完整地址；Tab 正常移动焦点，失焦仅确认明确输入；Escape 先关闭候选；空输入 Backspace 删除最后一个标签。输入法组合期间不选择、不发送；Ctrl/Cmd+Enter 只执行统一投信流程，投信前同步解析两栏草稿，界面地址与提交地址一致。候选使用 combobox/listbox 语义，高亮项自动滚入可见区，标签可独立删除，提交时禁用编辑。
 
-通讯录首次进入、打开写信/回复、手动刷新时重新获取；显示加载和失败状态并提供重试，加载失败不清空已选标签，完整地址输入仍可用。组件使用项目现有 React 依赖实现，不新增国际化、搜索或表单框架；窄屏与短屏延续现有弹窗边界约束。写信弹窗外框固定，表单在独立的内部容器滚动，正文框和按钮始终位于外框内，霓虹装饰不随表单滚动。
+通讯录首次进入、打开写信/回复、手动刷新时重新获取；显示加载和失败状态并提供重试，加载失败时保留已选标签，仍可输入完整地址。组件使用项目现有 React 依赖实现，不新增国际化、搜索或表单框架；窄屏与短屏延续现有弹窗边界约束。写信弹窗外框固定，表单在独立的内部容器滚动，正文框和按钮始终位于外框内，霓虹装饰不随表单滚动。
 
 ## 其他页面
 
@@ -97,7 +97,7 @@ WebUI 面向用户的固定文案统一使用英文，覆盖导航、标题、�
 
 ### Agents 单一状态与稳定布局（2026-10-18）
 
-成员卡片只在右上角展示服务端 `agent.state`，不区分处理 session 与等待 LLM 返回；`thinking` 使用青色呼吸效果，减少动态效果偏好下关闭动画。删除事件驱动的第二个 THINKING 标签及其瞬时状态跟踪。详情面板复用同一状态展示。
+成员卡片只在右上角展示服务端 `agent.state`，不区分处理 session 与等待 LLM 返回；`thinking` 使用青色呼吸效果，在「减少动态效果」偏好下关闭动画。删除事件驱动的第二个 THINKING 标签及其瞬时状态跟踪。详情面板复用同一状态展示。
 
 卡片始终预留两行历史信息，分别展示最近 LLM 耗时/模型与工具结果；未收到事件时展示占位。每行不换行，长内容省略并通过悬停查看全文。状态标签预留宽度，操作按钮置于底部，状态切换和历史信息更新不改变卡片高度。
 
@@ -107,7 +107,7 @@ WebUI 面向用户的固定文案统一使用英文，覆盖导航、标题、�
 
 开发使用 Vite dev proxy；生产构建写入 `apps/webui/dist/`，dream 同一 HTTP 端口托管于 `/ui/`，`/ui` 重定向。无构建产物时不注册静态路由，启动 banner 提供构建提示。运行操作见 [快速开始](../guides/quickstart.md)。
 
-WebUI 采用本地单人身份设置（[ADR 0033](../decisions/0033-local-webui-identity.md)）：启动先查询 `/identity`，未设置时填写 username，保存到实例 `{TLON_HOME}/webui-identity.json`；已设置自动进入。身份不再来自 URL 或 localStorage，无密码、登录会话或 admin token。所有 API fetch 带 `X-Tlon-WebUI: 1`，原生 EventSource 由同源 Fetch Metadata 校验；生产 `/ui/` 与 API 同源，开发继续走 Vite 代理，拒绝跨域来源。固定地址是普通 member 地址，不向 agents 添加特殊身份信息。完整来源边界见 [server-protocol.md](./server-protocol.md)。
+WebUI 采用本地单人身份设置（[ADR 0033](../decisions/0033-local-webui-identity.md)）：启动先查询 `/identity`，未设置时填写 username，保存到实例 `{TLON_HOME}/webui-identity.json`；已设置时自动进入。身份不再来自 URL 或 localStorage，无密码、登录会话或 admin token。所有 API fetch 带 `X-Tlon-WebUI: 1`，原生 EventSource 由同源 Fetch Metadata 校验；生产 `/ui/` 与 API 同源，开发继续走 Vite 代理，拒绝跨域来源。固定地址是普通 member 地址，不向 agents 添加特殊身份信息。完整来源边界见 [server-protocol.md](./server-protocol.md)。
 
 ### 人格文件查看与编辑
 

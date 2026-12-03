@@ -2,9 +2,9 @@
 
 > 后续变更（2026-10-31）：Operator TUI、Python SDK 与 Telegram 已[退役删除](legacy-client-retirement.md)；下文涉及它们的实现和验证记录属于历史。当前客户端为 WebUI，包结构与入口以[当前架构](../architecture.md)为准。
 
-> 阅读定位：本文保留当时的选择与理由；当前设计见 [infrastructure](../design/infrastructure.md)、[server-protocol](../design/server-protocol.md)。当前适用范围：包边界保留；facade 数量等历史快照以当前 architecture 为准。完整关系见 [决策索引](README.md)。
+> 本文记录当时的选择与理由。当前设计见 [infrastructure](../design/infrastructure.md)、[server-protocol](../design/server-protocol.md)。当前适用范围：包边界保留；facade 数量等历史快照以当前 architecture 为准。完整关系见 [决策索引](README.md)。
 
-状态：已接受（2026-09-20，方向讨论拍板）
+状态：已接受（2026-09-20，讨论后确定）
 
 ## 背景
 
@@ -41,7 +41,7 @@ src/
 | `config` | `config_manager.agents` 直读、`agent.yaml` 读写 |
 | `events` | 事件订阅端口（供 NotificationService 挂接）+ github webhook ingress |
 
-facade 是小类，构造器注入 runtime 对象，由 `build_runtime()` 装配。`build_runtime()` 收编 `ServerApp.initialize()` 的 runtime 装配步骤（bus/config/registry/delivery/adam 等），tlon_server 只装配自己的 session/notification/HTTP 生命周期。`guardian_provider`（实际服务 runtime 的 MailDelivery，误置 app 侧）归位 runtime。
+facade 是小类，构造器注入 runtime 对象，由 `build_runtime()` 装配。`build_runtime()` 收编 `ServerApp.initialize()` 的 runtime 装配步骤（bus/config/registry/delivery/adam 等），tlon_server 只装配自己的 session/notification/HTTP 生命周期。`guardian_provider` 归位 runtime——它实际服务的是 runtime 的 MailDelivery，此前误置在 app 侧。
 
 ### 3. SessionManager / NotificationService / ClientGateway 归 tlon_server
 

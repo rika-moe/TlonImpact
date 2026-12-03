@@ -2,23 +2,23 @@
 
 > 客户端退役更新：后续验收以隔离 TLON_HOME 的 dream + HTTP 投信与持久收件箱核对为准；下文已完成阶段的 SDK 验收保留为历史事实。见[退役决策](../decisions/legacy-client-retirement.md)。
 
-> 历史施工记录：本文保留当时验收与实施状态；其中近亲拒绝、偿付／配额倾斜、见习限制和导师抄送已由 [ADR 0052](../decisions/0052-remove-reproduction-social-gates.md) 删除，现行约束见 [prototypes](prototypes.md) 与 [unified-member-model](unified-member-model.md)。
+> 历史实施记录：本文保留当时验收与实施状态；其中近亲拒绝、偿付／配额倾斜、见习限制和导师抄送已由 [ADR 0052](../decisions/0052-remove-reproduction-social-gates.md) 删除，现行约束见 [prototypes](prototypes.md) 与 [unified-member-model](unified-member-model.md)。
 
 > 历史实施与验收记录：文中 claims、自动蒸馏、反思及其维护根属于当时实现，已由 [可选私有笔记](memory.md) 取代；现行接口见 [Runtime](runtime.md) 与 [操作参考](../reference/operations-reference.md)。
 
 > 后续修订：[ADR 0049](../decisions/0049-retire-agent-session.md) 已删除 agent session 及旧历史读取；下文旧阶段验收记录保留为历史，不代表当前兼容能力。
 > 后续修订：[ADR 0047](../decisions/0047-workspace-contact-files.md) 将联系人改为 workspace 普通文件，删除专用工具与正文注入；所有等级的 workspace 文件操作无需 Docker。下文阶段记录保留历史。
-状态：2026-10-23，设计已接受；P0 文档与任务已建立，P1–P5 全部合并（#208/#209/#210/#211/#212/#213），两个 EPIC 的功能验收已完成。设计基线 `9fe00817bd75944e49a05cfd8e0149fa240dc757`（#198），P4a 施工基线 `a65088f`（#210）。设计权威：[目标设计](programmable-workflows.md)；选择理由：[ADR 0046](../decisions/0046-programmable-workflows.md)。当前能力以各阶段实施记录及 reference 为准。
+状态：2026-10-23，设计已接受；P0 文档与任务已建立，P1–P5 全部合并（#208/#209/#210/#211/#212/#213），两个 EPIC 的功能验收已完成。设计基线 `9fe00817bd75944e49a05cfd8e0149fa240dc757`（#198），P4a 实施起点 `a65088f`（#210）。设计权威：[目标设计](programmable-workflows.md)；选择理由：[ADR 0046](../decisions/0046-programmable-workflows.md)。当前能力以各阶段实施记录及 reference 为准。
 
 ## 施工与共同完成标准
 
-两个 EPIC 严格串行：A 建立可恢复的普通工作程序（P1–P3）；B 替换标准会话并退役 stage（P4a、P4b、P5）。每项一个 PR；若切片过大，先调整 issue 与本文，不先堆半套平台。各阶段均已按授权独立施工并经人类合并；后续工作仍需单独授权。
+两个 EPIC 严格串行：A 建立可恢复的普通工作程序（P1–P3）；B 替换标准会话并退役 stage（P4a、P4b、P5）。每项一个 PR；若单项任务范围过大，先调整 issue 与本文，避免先写出无法运行的平台。各阶段均已按授权独立施工并由人类合并；后续工作仍需单独授权。
 
 每阶段必须：主会话复核 diff 和调用方；运行 `scripts/check_all.sh` 全量且全绿；给出场景/故障注入/实际结果；同步当前设计与生成 reference；隔离 TLON_HOME 起真实 dream，经 SDK 发信并核对持久收件箱，清理临时数据、进程与端口。质量检查项只定义在脚本中。模型阶段区分确定性 fake/provider 故障测试与真实模型冒烟；没有凭据或未实际调用不声称真实模型通过。已知 SDK 高层旧身份字段问题另案处理，使用底层 submit_mail 的验证必须明确标注。
 
 阶段只删本阶段被替代的机制与对应专属测试，不删无关失败来凑绿。无兼容入口、迁移、失败 fallback 或用户历史清库；建设期根据入口格式明确选择执行器，最终一次删除旧路径。
 
-以下 P0–P5 范围与施工时边界保留为原计划；阶段历史不代表当前仍有旧执行路径。当前验收结论见文末“EPIC 收尾核对”。
+以下 P0–P5 范围与实施时的限制按原计划保留；阶段历史不代表当前仍有旧执行路径。当前验收结论见文末“EPIC 收尾核对”。
 
 ## P0 — 决策和跟踪（已完成）
 
@@ -28,7 +28,7 @@
 
 ### P1 — 模块、入口、冻结程序包与最小发信链路
 
-依赖：P0；获得阶段施工授权。
+依赖：P0；获得本阶段实施授权。
 
 范围：`src/tlosure/{edn,eval,validate}.py` 及新的模块语义；`agents/{member_spec,loader,program_driver,program_store,member_runtime,scheduler}.py`；`agents/prototypes/{management,staging,instantiate}.py`，必要的 api/prototypes 与 server 管理接线。新增模块包只实现最小源码映射，不动态加载或做包管理器。
 
@@ -111,7 +111,7 @@
 
 验收：
 
-- 权威记录提交后投影失败、追赶/重复消费、全量重建均不重新调用模型/工具；不重复计完成次数或触发重复维护任务。
+- 提交原始记录后，无论生成视图失败、补读或重复读取记录，还是重建整个视图，都不会再调用模型或工具；不重复计完成次数或触发重复维护任务。
 - 新运行可被蒸馏、反思、session-read、thread recap、教训、提案与退休归档消费；来源引用可追溯；混合旧/新来源、较早开始但投影延迟的运行均无蒸馏水位遗漏。
 - 原交互历史可读，不转换/清库；旧/新来源查询边界明确，同一运行不被两次恢复。
 - 客户端连接会话、REST/SSE 不受替换影响；不借本阶段新增对话轨迹 UI。
@@ -158,7 +158,7 @@ issue 用于进度、PR 与证据，目标契约仍以本设计为准。阶段�
 
 P1（#208）实现独立 v2 handlers、tlosure 源码模块、人工完整包发布/审批/实例化及模块运行冻结和调度恢复。v1 仍服务旧原型，不进行格式迁移或执行 fallback。P1 不提供机器自动起草、完整对话循环或新交互投影。
 
-v2 源码包采用不可变发布：staging/trusted 源码 PATCH 均拒绝，改源码创建带 parent 的新包；metadata 可编辑。这样复用目录原子发布，避免原位替换的崩溃缺席窗口，也不会把元数据修改变为重新批准。创建人工 staging 是新增管理入口；模块审阅在 API 和 WebUI 只读展示，现有人工 v1 编辑保持。
+v2 源码包采用不可变发布：staging/trusted 源码 PATCH 均拒绝，改源码创建带 parent 的新包；metadata 可编辑。这样复用目录原子发布，避免原位替换在崩溃时出现内容缺席的窗口，也不会把元数据修改变为重新批准。创建人工 staging 是新增管理入口；模块审阅在 API 和 WebUI 只读展示，现有人工 v1 编辑保持。
 
 ProgramStore 新增 entry_programs 表，不改旧 runs 列、不迁移/清库；输入和源码同事务，完成和调度意图同事务。调度库另存 run_id 接纳回执，与调度意图同事务提交，再由程序库确认已交付；跨库恢复靠幂等交付，不依赖分布式事务。
 
@@ -180,7 +180,7 @@ P2 本地最终验证：`scripts/check_all.sh` 15/15 全绿，单元 2754 passed
 
 纯 tlon.messages 将规范化工具建议转换为 provider 消息，一次追加完整 assistant 响应，再严格配对全部结果；保留 reasoning_content 和可空 content。conversation/run 要求正整数 max_rounds，返回 content/messages/reason；无工具建议、单独 finish-turn 或轮数上限仅结束子函数，外层仍可核验/修订/发信。finish-turn 不执行宿主控制操作，混合控制请求和非空参数拒绝。conversation 仅在作者显式 require 时链接，纯程序无需模型服务。
 
-共享适配层删除兜底普通失败转换，只有 InputError/RejectedError 可反馈；明确文件/路径/命令非零等领域错误同步分类，设备丢失、IO、unknown、输出违约、预算、截止和恢复失配传播。提交回执失败使用真实业务输入保留 request_id，不将含批次元数据的身份快照误当业务参数。内置 stage/旧收集器保留至 P5，P4 的自动起草和交互投影尚未实现。
+共享适配层删除兜底普通失败转换，只有 InputError/RejectedError 可反馈；文件/路径错误、命令非零退出等明确的领域错误同步分类，设备丢失、IO、unknown、输出违约、预算、截止和恢复失配向外传播。提交回执失败使用真实业务输入保留 request_id，不将含批次元数据的身份快照误当业务参数。内置 stage/旧收集器保留至 P5，P4 的自动起草和交互投影尚未实现。
 
 P3 最终本地验证：`scripts/check_all.sh` 15/15 全绿；单元 2825 passed / 15 skipped，集成 38 passed。真实 dream + SDK + DeepSeek 工具对话、核验、修订和回信通过：4 次模型调用、1 次 time-now、同根 output 占用 512、一封回信。服务和隔离目录已清理。P3 已随 #210 合并完成。
 
@@ -198,7 +198,7 @@ program-check 复用现有完整包验证，不执行或发布候选；报告持
 
 新运行使用 `program:<run_id>` 来源 ID。ProgramStore 在入口创建与终态提交事务内记录生命周期时间；读取通过只读 SQLite 快照取得元数据或单个来源的输入、模型/工具回执、结果与失败。旧无时间记录明确保持无时间，不转换历史。SessionJournal 联合旧 SessionStore 读视图，完成列表按结束时间排序；resume/find_unfinished 只服务旧会话，新来源明确拒绝旧恢复入口。
 
-投影采用读取时重建，不建设额外投影表或追赶后台服务。完成事实提交后读取失败，仅重试读取；故障不能触发新的模型或工具调用。模型未决请求以 unknown 事实展示，已提交效果即使入口失败也保留。原历史不清库、不转换；客户端 REST /sessions 和 WebUI SessionsView 无变动。
+每次读取时从原始记录重建视图，无须额外的视图表或后台同步服务。完成记录已经提交时，如果读取失败，只重试读取；故障不能触发新的模型或工具调用。状态无法确认的模型请求显示为 unknown，已提交效果即使入口失败也保留。原有历史记录保留原样；客户端 REST /sessions 和 WebUI SessionsView 无变动。
 
 蒸馏与反思均按稳定来源集合建立固定维护批次，使用独立额度根。蒸馏移除开始时间水位过滤，保存消费 ID、固定投影、候选 claims 与冲突计划；反思移除内存完成计数，保存固定 digest、操作及应用进度。记录使用稳定 claim ID，删除目标在应用前固定；重复扫描、重启或进度保存失败不重复消费与模型请求。无 origin 字段的旧 claims 的来源引用作为已消费历史证据，不依据旧标量跳过新来源。
 
@@ -219,7 +219,7 @@ P4b 评审补充：v2 在途反思统一计入排空；维护临时失败指数�
 
 ## P5 实施记录与旧记录处置
 
-P5 已于 #213 合并，合并提交 `e0c4c14`。施工基线：main `04e48da`（#212）。删除前后调用图、删除项、只读边界和验证证据见 [P5 审计](workflow-p5-audit.md)。当前只接受 v2 模块包；8 套内置原型、Adam、报纸示例已转换。模型工具、投递前核验、压缩和上下文读取均由普通函数组合。质量门删除只服务 stage 的 purity 项，现为 14 项。
+P5 已于 #213 合并，合并提交 `e0c4c14`。实施起点：main `04e48da`（#212）。删除前后调用图、删除项、只读边界和验证证据见 [P5 审计](workflow-p5-audit.md)。当前只接受 v2 模块包；8 套内置原型、Adam、报纸示例已转换。模型工具、投递前核验、压缩和上下文读取均由普通函数组合。质量门删除了只服务 stage 的 purity 项，现为 14 项。
 
 旧工作盘点仅查询生命周期元数据，不读邮件正文或改库：本地 32 个成员历史目录，可读数据库未发现旧未完成记录，1 个数据库读取失败。因此不能声称本地所有旧工作已排空；不可读成员仍属未知并阻塞。没有自动操作真实成员生命周期。该盘点是本机快照，不代替部署时逐成员检查。
 

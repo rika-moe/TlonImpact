@@ -3,7 +3,7 @@
 > 修订：[ADR 0049](0049-retire-agent-session.md) 已退役 agent session 及旧历史查询；以下 session 存储/读取设计仅为历史记录，当前以 ProgramStore run 历史为准。
 > 更新（2026-10-20，P3b）：本文保留决策时的术语；记忆、联系人等旧 Tool 已切换为共享 Operation，当前契约见 [operations-reference](../reference/operations-reference.md)。
 
-> 阅读定位：本文保留当时的选择与理由；当前设计见 [runtime](../design/runtime.md)、[memory](../design/memory.md)。当前适用范围：SQLite journal；替代 ADR 0007 的 JSONL 存储，保留事件溯源不变式。完整关系见 [决策索引](README.md)。
+> 本文记录当时的选择与理由。当前设计见 [runtime](../design/runtime.md)、[memory](../design/memory.md)。当前适用范围：SQLite journal；替代 ADR 0007 的 JSONL 存储，保留事件溯源不变式。完整关系见 [决策索引](README.md)。
 
 日期：2026-10-17。状态：已实施。
 
@@ -13,7 +13,7 @@
 
 JSONL 实现把完成状态藏在每个事件文件内部。`list_completed`、`latest_completed` 和 boot 的 `find_unfinished` 必须扫描目录并全文解析日志；蒸馏在 reap 点先做一次完成集合扫描，再回读已完成日志以应用 watermark，生命周期累计读取为 O(N²)。thread-recap 与演武场轮询复用这些扫描路径。
 
-仅增加派生索引仍会引入「journal 已提交、索引尚未更新」的跨存储崩溃窗口。既然替换存储契约，事件和生命周期元数据应进入同一事务性事实存储，而不是维护两个需要互相修复的真相副本。
+仅增加派生索引仍会引入「journal 已提交、索引尚未更新」的跨存储崩溃窗口。既然要替换存储契约，事件和生命周期元数据就应进入同一个事务性事实存储，而不是维护两个需要互相修复的真相副本。
 
 ## 决策
 
@@ -30,7 +30,7 @@ JSONL 实现把完成状态藏在每个事件文件内部。`list_completed`、`
 
 ### append 是一个事务
 
-每次 append 在一个 `BEGIN IMMEDIATE` 事务中推进 `last_seq`、插入事件，并在 start/end 时更新对应生命周期元数据。提交成功后 `SessionJournal.append` 才返回，调用方随后才能修改内存中的 `AgentSession`；失败抛异常且事件、序号和元数据一起回滚。
+每次 append 在一个 `BEGIN IMMEDIATE` 事务中推进 `last_seq`、插入事件，并在 start/end 时更新对应生命周期元数据。提交成功后 `SessionJournal.append` 才返回，调用方随后才能修改内存中的 `AgentSession`；失败时抛异常，事件、序号和元数据一起回滚。
 
 SQLite 使用 WAL、busy timeout 和 `synchronous=FULL`。异步业务经工作线程调用同步 `sqlite3`，沿用 ADR 0030 的既有模式，不新增数据库依赖。进程内同一数据库的 append 由共享异步锁排序，数据库事务负责连接间互斥。
 
@@ -39,7 +39,7 @@ SQLite 使用 WAL、busy timeout 和 `synchronous=FULL`。异步业务经工作�
 ### 查询先过滤元数据，再读取必要事件
 
 - `list_completed`、`count_completed`、`latest_completed`、`find_unfinished`、`end_reason` 只查 `sessions`，不读取事件正文。
-- 完成 ID 列表与 `COUNT(*)` 计数共用同一 `started_at` watermark 过滤；没有可用 `started_at` 的完成 session 始终 pending，沿用 ADR 0017 的安全方向。MemoryManager 蒸馏只对过滤后的 pending session 调用 `read_events`，digest 与演武场等待只要数量时只调用 `count_completed`。
+- 完成 ID 列表与 `COUNT(*)` 计数共用同一 `started_at` watermark 过滤；没有可用 `started_at` 的完成 session 始终 pending，沿用 ADR 0017 的安全方向。MemoryManager 蒸馏只对过滤后的 pending session 调用 `read_events`，digest 与演武场等待只需要数量时只调用 `count_completed`。
 - `read_events` / `resume` 只查询并重放一个 session 的事件，原有 context、tool collect、孤儿 dispatch 自愈和完成状态重放规则不变。
 - 第一版继续采用 `last_distilled_at` 时间戳 watermark，不同时改成 completion sequence，避免把存储替换与蒸馏语义变化耦合。
 

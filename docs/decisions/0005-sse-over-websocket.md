@@ -2,7 +2,7 @@
 
 > 后续变更（2026-10-31）：Operator TUI、Python SDK 与 Telegram 已[退役删除](legacy-client-retirement.md)；下文涉及它们的实现和验证记录属于历史。当前客户端为 WebUI，包结构与入口以[当前架构](../architecture.md)为准。
 
-> 阅读定位：本文保留当时的选择与理由；当前设计见 [server-protocol](../design/server-protocol.md)。当前适用范围：REST + SSE 通信选择。完整关系见 [决策索引](README.md)。
+> 本文记录当时的选择与理由。当前设计见 [server-protocol](../design/server-protocol.md)。当前适用范围：REST + SSE 通信选择。完整关系见 [决策索引](README.md)。
 
 - 状态：已接受（回溯记录，2026-08-15）
 - 相关：[../design/server-protocol.md](../design/server-protocol.md)（服务端协议设计）
@@ -30,4 +30,4 @@
 ## 后果
 
 - 正面：服务端只维护一个 aiohttp HTTP 栈；当时的 SDK（ADR 0019 拆分后的 `tlon_client/sdk`）与 TUI 都不依赖 WebSocket 库；协议可被任何 HTTP 工具完整复现。
-- 负面：客户端不能经推送通道上行——但这本来就不是需求，上行 POST 语义更清晰；SSE 连接在 HTTP/1.1 下占用每域连接槽，本场景是本地单用户客户端，无感；断连期间的推送事件丢失，客户端以重连后重新拉取 `GET /inbox` 和会话快照补齐（邮件是持久事实，丢不了；瞬时事件可丢）。
+- 负面：客户端不能经推送通道上行——但这本来就不是需求，上行 POST 语义更清晰；SSE 连接在 HTTP/1.1 下占用每域连接槽，本场景是本地单用户客户端，无感；断连期间的推送事件丢失，客户端在重连后重新拉取 `GET /inbox` 和会话快照补齐（邮件是持久事实，丢不了；瞬时事件可丢）。
