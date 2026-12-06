@@ -4,7 +4,6 @@ from typing import Any
 
 import pytest
 
-from tlon.agents.prototype_admission import approve_prototype, write_staging_prototype
 from tlon_foundation.paths import TlonPaths
 from tlon_prototypes.ports import PrototypeError
 from tlon_prototypes.reviews import (
@@ -13,6 +12,7 @@ from tlon_prototypes.reviews import (
     submit_prototype_review,
 )
 from tlon_prototypes.staging import reject_prototype
+from tlon_server.runtime.prototype_admission import approve_prototype, write_staging_prototype
 
 _SPEC = "{:version 2 :handlers {:mail-delivered work.reply/handle}}"
 _MODULES = {
@@ -295,7 +295,7 @@ def test_material_operations_wait_for_complete_human_update(
     from concurrent.futures import TimeoutError as FutureTimeoutError
     from threading import Event
 
-    from tlon.agents.prototype_admission import update_prototype
+    from tlon_server.runtime.prototype_admission import update_prototype
 
     paths, name = _stage(tmp_path)
     if not staging:
@@ -367,8 +367,8 @@ def test_human_update_waits_for_review_version_check_and_commit(
     from concurrent.futures import TimeoutError as FutureTimeoutError
     from threading import Event
 
-    from tlon.agents.prototype_admission import update_prototype
     from tlon_prototypes import reviews
+    from tlon_server.runtime.prototype_admission import update_prototype
 
     paths, name = _stage(tmp_path)
     before = read_prototype(name, tlon_paths=paths)["digest"]

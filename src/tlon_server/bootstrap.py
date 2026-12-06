@@ -1,10 +1,6 @@
 import asyncio
 from dataclasses import dataclass
 
-from tlon.agents.adam import make_adam
-from tlon.agents.bootstrap import bootstrap_society
-from tlon.agents.create_registry import create_registry
-from tlon.agents.prototype_admission import instantiate
 from tlon_arena.runner import ArenaRunner
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.logger import get_logger
@@ -31,6 +27,10 @@ from tlon_server.application.observability import ObservabilityFacade
 from tlon_server.application.prototypes import PrototypesFacade
 from tlon_server.integrations.github_adapter import GitHubAdapter
 from tlon_server.integrations.human_adapter import AdapterManager
+from tlon_server.runtime.adam import make_adam
+from tlon_server.runtime.bootstrap import bootstrap_society
+from tlon_server.runtime.create_registry import create_registry
+from tlon_server.runtime.prototype_admission import instantiate
 
 logger = get_logger(__name__)
 

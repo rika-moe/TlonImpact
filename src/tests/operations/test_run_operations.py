@@ -3,11 +3,11 @@ from pathlib import Path
 import pytest
 
 from tests.agents.test_previous_entry import entry
-from tlon.operations.definitions import host_operation_definitions
 from tlon_members.operations.runs import make_run_operations
 from tlon_members.program_store import ProgramStore
 from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 from tlon_operations.schema import InputError, OperationError
+from tlon_server.runtime.operations.definitions import host_operation_definitions
 
 
 @pytest.mark.parametrize("disk", [False, True])

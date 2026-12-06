@@ -1,9 +1,6 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from tlon.operations.definitions import host_operation_definitions
-from tlon.operations.mail import make_mail_operations
-from tlon.operations.time import time_operation_definitions
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.execution import MemberWriteGate
 from tlon_foundation.logger import get_logger
@@ -32,6 +29,9 @@ from tlon_prototypes.member_spec import (
     MemberSpec,
 )
 from tlon_sandbox.shell import MemberShellService
+from tlon_server.runtime.operations.definitions import host_operation_definitions
+from tlon_server.runtime.operations.mail import make_mail_operations
+from tlon_server.runtime.operations.time import time_operation_definitions
 from tlosure.builtins import Builtin
 
 if TYPE_CHECKING:

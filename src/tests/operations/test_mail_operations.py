@@ -5,7 +5,6 @@ from unittest.mock import AsyncMock
 import pytest
 
 from tests.unit.test_post_office import office_at
-from tlon.operations.mail import make_mail_operations
 from tlon_mail.mail import Mail
 from tlon_mail.mailbox import Mailbox
 from tlon_mail.member_mail import (
@@ -18,6 +17,7 @@ from tlon_operations.adapters import OperationTool
 from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 from tlon_operations.dsl import DSLAdapter
 from tlon_operations.schema import RejectedError, UnknownOutcomeError
+from tlon_server.runtime.operations.mail import make_mail_operations
 from tlosure.edn import Keyword
 
 

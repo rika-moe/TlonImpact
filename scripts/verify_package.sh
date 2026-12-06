@@ -80,7 +80,7 @@ with ZipFile(sys.argv[1]) as archive:
     for prototype in prototype_roots:
         assert prototype + "/modules/work/main.tlon" in archive.namelist(), prototype
         assert b":version 2" in archive.read(prototype + "/behavior.tlon"), prototype
-    root = "tlon/initial_society/"
+    root = "tlon_server/runtime/initial_society/"
     manifest = json.loads(archive.read(root + "manifest.json"))
     members = manifest["members"]
     expected_keys = {"confucius", "leonardo-da-vinci", "michael-faraday",

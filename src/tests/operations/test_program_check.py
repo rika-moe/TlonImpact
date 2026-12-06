@@ -1,6 +1,6 @@
-from tlon.agents.program_package import check_program_sources
-from tlon.operations.program import program_check_operation
 from tlon_operations.core import CallContext
+from tlon_server.runtime.operations.program import program_check_operation
+from tlon_server.runtime.program_package import check_program_sources
 
 
 async def test_program_check_reports_invalid_then_accepts_single_module() -> None:
@@ -38,7 +38,7 @@ async def test_checker_does_not_disguise_infrastructure_type_error() -> None:
 
     operation = program_check_operation(check_program_sources)
     with (
-        patch("tlon.agents.program_package.validate_program_sources", side_effect=TypeError("bug")),
+        patch("tlon_server.runtime.program_package.validate_program_sources", side_effect=TypeError("bug")),
         pytest.raises(TypeError, match="bug"),
     ):
         await operation.handler(

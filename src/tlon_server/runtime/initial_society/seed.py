@@ -6,9 +6,9 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-from tlon.agents.prototype_admission import instantiate
 from tlon_foundation.identifiers import new_member_id
 from tlon_foundation.paths import TlonPaths
+from tlon_server.runtime.prototype_admission import instantiate
 
 
 class _Member(BaseModel):
@@ -153,7 +153,7 @@ def _existing_society(paths: TlonPaths) -> bool:
 
 
 def _new_plan() -> _State:
-    package = resources.files("tlon.initial_society")
+    package = resources.files("tlon_server.runtime.initial_society")
     manifest = _Manifest.model_validate_json(package.joinpath("manifest.json").read_text("utf-8"))
     return _State(
         status="pending",
@@ -224,6 +224,11 @@ def _publish_member(paths: TlonPaths, key: str, address: str) -> None:
     if not source.is_dir():
         raise RuntimeError(f"初始社会暂存成员丢失：{source}")
     source.rename(target)
+
+
+def seeded_member_ids(paths: TlonPaths) -> tuple[str, ...]:
+    state = _read_state(paths)
+    return tuple(state.addresses.values()) if state and state.status == "complete" else ()
 
 
 def seed_initial_society(paths: TlonPaths) -> int:

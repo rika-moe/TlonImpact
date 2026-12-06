@@ -3,10 +3,6 @@ from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
 
-from tlon.agents.prototype_admission import write_staging_prototype
-from tlon.evolution.list_staging import StagingCatalog
-from tlon.evolution.write_prototype import PrototypeWriter
-from tlon.operations.evolution import make_evolution_operations
 from tlon_foundation.paths import TlonPaths
 from tlon_operations.adapters import OperationTool
 from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
@@ -14,6 +10,10 @@ from tlon_operations.dsl import DSLAdapter
 from tlon_operations.schema import OperationError, UnknownOutcomeError, json_value
 from tlon_prototypes.publication import publish_directory
 from tlon_prototypes.staging import list_staging_prototypes
+from tlon_server.runtime.operations.evolution import make_evolution_operations
+from tlon_server.runtime.operations.prototypes.list_staging import StagingCatalog
+from tlon_server.runtime.operations.prototypes.write_prototype import PrototypeWriter
+from tlon_server.runtime.prototype_admission import write_staging_prototype
 from tlosure.builtins import BuiltinCall
 from tlosure.edn import Keyword
 
@@ -194,8 +194,6 @@ def test_concurrent_same_name_publication_never_overwrites(tmp_path: Path) -> No
 async def test_member_explicit_review_uses_shared_contract_without_model(tmp_path: Path) -> None:
     from functools import partial
 
-    from tlon.evolution.get_lineage import PrototypeLineage
-    from tlon.evolution.list_prototypes import PrototypeCatalog
     from tlon_prototypes.catalog import list_prototypes
     from tlon_prototypes.lineage import get_prototype_lineage
     from tlon_prototypes.reviews import (
@@ -203,6 +201,8 @@ async def test_member_explicit_review_uses_shared_contract_without_model(tmp_pat
         recover_prototype_review,
         submit_prototype_review,
     )
+    from tlon_server.runtime.operations.prototypes.get_lineage import PrototypeLineage
+    from tlon_server.runtime.operations.prototypes.list_prototypes import PrototypeCatalog
 
     paths = TlonPaths(home=tmp_path)
     proposal = write_staging_prototype(

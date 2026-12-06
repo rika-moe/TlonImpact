@@ -232,7 +232,7 @@ Query 接受 `limit` 与 `before`，分页及响应元数据与 `GET /inbox` 相
 | `mode` | string | 否（默认 `"chat"`） | `chat` / `event` / `agent`，否则 400 `invalid_mode` |
 | `filters` | object | 否 | 初始事件过滤器（见 SSE 节），非 object 报 400 `invalid_filters` |
 
-- 201：会话状态 + 快照，字段 `session_id`、`username`、`client_type`、`mode`、`filters`、`connected_at`（ISO）、`participants`（`[{id, name, type}]`）、[agents](../../src/tlon/agents)（同 `GET /agents` 元素）。session id 由 `SessionManager.create_session` 生成，格式 `{client_type}-{四位计数}`，进程内单调，重启清零
+- 201：会话状态 + 快照，字段 `session_id`、`username`、`client_type`、`mode`、`filters`、`connected_at`（ISO）、`participants`（`[{id, name, type}]`）、[agents](../../src/tlon_server/runtime)（同 `GET /agents` 元素）。session id 由 `SessionManager.create_session` 生成，格式 `{client_type}-{四位计数}`，进程内单调，重启清零
 - 400：`{"error", "reason"}`
 - 会话状态全在内存（`SessionManager`），服务端重启即清空；客户端重连必须重新 POST
 

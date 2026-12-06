@@ -3,17 +3,6 @@ import threading
 from functools import partial
 from typing import TYPE_CHECKING
 
-from tlon.agents.create_member import MemberServices
-from tlon.agents.program_package import check_program_sources
-from tlon.agents.prototype_admission import write_staging_prototype
-from tlon.evolution.get_lineage import PrototypeLineage
-from tlon.evolution.list_prototypes import PrototypeCatalog
-from tlon.evolution.list_staging import StagingCatalog
-from tlon.evolution.write_prototype import PrototypeWriter
-from tlon.operations.evolution import make_evolution_operations
-from tlon.operations.filesystem import make_filesystem_operations
-from tlon.operations.shell import make_shell_operations
-from tlon.operations.time import time_operation_definitions
 from tlon_foundation.execution import MemberWriteGate
 from tlon_foundation.logger import get_logger
 from tlon_foundation.metrics import MetricsService
@@ -51,6 +40,17 @@ from tlon_sandbox.device import AuditedExecutionDevice, ExecutionDevice
 from tlon_sandbox.docker_runtime import AGENT_HOME_CONTAINER_PATH, DockerRuntime
 from tlon_sandbox.filesystem import MemberFilesystemService
 from tlon_sandbox.shell import MemberShellService
+from tlon_server.runtime.create_member import MemberServices
+from tlon_server.runtime.operations.evolution import make_evolution_operations
+from tlon_server.runtime.operations.filesystem import make_filesystem_operations
+from tlon_server.runtime.operations.prototypes.get_lineage import PrototypeLineage
+from tlon_server.runtime.operations.prototypes.list_prototypes import PrototypeCatalog
+from tlon_server.runtime.operations.prototypes.list_staging import StagingCatalog
+from tlon_server.runtime.operations.prototypes.write_prototype import PrototypeWriter
+from tlon_server.runtime.operations.shell import make_shell_operations
+from tlon_server.runtime.operations.time import time_operation_definitions
+from tlon_server.runtime.program_package import check_program_sources
+from tlon_server.runtime.prototype_admission import write_staging_prototype
 
 if TYPE_CHECKING:
     from tlon_members.agent_registry import AgentRegistry

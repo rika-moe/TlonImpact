@@ -3,13 +3,6 @@ from pathlib import Path
 
 import pytest
 
-from tlon.agents.prototype_admission import (
-    approve_prototype,
-    instantiate,
-    update_prototype,
-    write_staging_prototype,
-    write_trusted_prototype,
-)
 from tlon_foundation.paths import TlonPaths
 from tlon_members.config import yaml_load_file
 from tlon_prototypes.catalog import get_prototype_detail
@@ -17,6 +10,13 @@ from tlon_prototypes.info import PrototypeInfo
 from tlon_prototypes.management import delete_prototype
 from tlon_prototypes.ports import PrototypeError
 from tlon_prototypes.reviews import read_prototype, submit_prototype_review
+from tlon_server.runtime.prototype_admission import (
+    approve_prototype,
+    instantiate,
+    update_prototype,
+    write_staging_prototype,
+    write_trusted_prototype,
+)
 
 _FIXTURE_MODULES = {
     "{:version 2 :handlers {:mail-delivered work.fixturee7336d73/handle0}}\n": {

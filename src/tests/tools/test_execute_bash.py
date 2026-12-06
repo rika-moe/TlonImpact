@@ -3,13 +3,13 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from tlon.operations.shell import make_shell_operations
 from tlon_foundation.docker_config import DockerRuntimeConfig
 from tlon_operations.adapters import OperationTool
 from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 from tlon_operations.schema import OperationError
 from tlon_sandbox.device import ExecutionResult
 from tlon_sandbox.shell import MemberShellService
+from tlon_server.runtime.operations.shell import make_shell_operations
 
 
 def service_and_tools(device=None, enabled=True):

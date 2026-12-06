@@ -1,8 +1,5 @@
 from typing import TYPE_CHECKING
 
-from tlon.agents.assembly import assemble_member_services
-from tlon.agents.create_member import create_member
-from tlon.agents.vocabulary import make_member_builtins
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.metrics import MetricsService
 from tlon_foundation.paths import TlonPaths
@@ -15,6 +12,9 @@ from tlon_members.agent_registry import AgentRegistry
 from tlon_members.config import AgentConfig
 from tlon_members.runtime import MemberRuntime
 from tlon_prototypes.member_spec import MemberSpec
+from tlon_server.runtime.assembly import assemble_member_services
+from tlon_server.runtime.create_member import create_member
+from tlon_server.runtime.vocabulary import make_member_builtins
 
 if TYPE_CHECKING:
     from tlon_members.config import AgentInfoProvider

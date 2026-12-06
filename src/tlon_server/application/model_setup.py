@@ -7,13 +7,13 @@ from typing import Any
 import litellm
 from dotenv import set_key
 
-from tlon.agents.initial_society import _read_state
 from tlon_foundation.logger import get_logger
 from tlon_foundation.paths import TlonPaths
 from tlon_members.config import LLMConfig
 from tlon_members.model.limits import resolve_model_limits
 from tlon_server.application.config import ConfigFacade
 from tlon_server.application.members import MembersFacade
+from tlon_server.runtime.initial_society.seed import seeded_member_ids
 
 PROVIDERS = ("deepseek", "openai", "anthropic", "gemini")
 logger = get_logger(__name__)
@@ -34,10 +34,7 @@ class ModelSetupFacade:
         self._pending = paths.tlon_home() / "model-setup.pending"
         self._existing_credentials = not self._pending.exists() and self._has_member_credentials()
         self._configured_before = self._marker.exists() or self._existing_credentials
-        state = _read_state(paths)
-        self._initial_ids = (
-            tuple(state.addresses.values()) if state and state.status == "complete" else ()
-        )
+        self._initial_ids = seeded_member_ids(paths)
 
     def _has_member_credentials(self) -> bool:
         for config in self._configs.list_agent_configs():

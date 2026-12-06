@@ -7,7 +7,6 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from tests.program_helpers import write_program
-from tlon.agents.create_registry import create_registry
 from tlon_foundation.events.event import Event, EventType
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.paths import TlonPaths
@@ -17,6 +16,7 @@ from tlon_mail.store import MailStore
 from tlon_members.agent_registry import AgentRegistry
 from tlon_members.config import AgentConfig, AgentInfoProvider
 from tlon_members.scheduling_store import SchedulingStore
+from tlon_server.runtime.create_registry import create_registry
 
 
 class Configs(AgentInfoProvider):
@@ -61,7 +61,7 @@ async def test_start_guard_allows_gitea_image_preparation_budget(
     config.docker.enabled = enabled
     monkeypatch.setattr(registry._agent_info, "get_config", lambda _: config)
     monkeypatch.setattr(registry, "_START_TIMEOUT_SECONDS", 0.05)
-    monkeypatch.setattr("tlon.agents.create_registry.GITEA_IMAGE_BUILD_TIMEOUT_SECONDS", 1)
+    monkeypatch.setattr("tlon_server.runtime.create_registry.GITEA_IMAGE_BUILD_TIMEOUT_SECONDS", 1)
     completed = asyncio.Event()
     cancelled = asyncio.Event()
     member = MagicMock()
@@ -77,8 +77,8 @@ async def test_start_guard_allows_gitea_image_preparation_budget(
         completed.set()
         return MagicMock()
 
-    monkeypatch.setattr("tlon.agents.create_registry.assemble_member_services", slow_assembly)
-    monkeypatch.setattr("tlon.agents.create_registry.create_member", MagicMock(return_value=member))
+    monkeypatch.setattr("tlon_server.runtime.create_registry.assemble_member_services", slow_assembly)
+    monkeypatch.setattr("tlon_server.runtime.create_registry.create_member", MagicMock(return_value=member))
     result = await registry._start_agent_guarded("member")
     if network == "gitea" and enabled:
         assert result is member
@@ -106,7 +106,7 @@ async def test_gitea_start_guard_propagates_external_cancellation(
         finally:
             settled.set()
 
-    monkeypatch.setattr("tlon.agents.create_registry.assemble_member_services", assembly)
+    monkeypatch.setattr("tlon_server.runtime.create_registry.assemble_member_services", assembly)
     task = asyncio.create_task(registry._start_agent_guarded("member"))
     await asyncio.wait_for(started.wait(), 2)
     task.cancel()

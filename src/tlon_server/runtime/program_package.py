@@ -1,9 +1,9 @@
 from typing import Any
 
-from tlon.agents.vocabulary import make_member_builtins
 from tlon_members.program_package import compile_program
 from tlon_prototypes.member_spec import MemberSpec, MemberSpecValidationError
 from tlon_prototypes.sources import program_digest
+from tlon_server.runtime.vocabulary import make_member_builtins
 from tlosure.builtins import Builtin
 from tlosure.edn import EDNParseError
 from tlosure.modules import ModuleError
@@ -20,8 +20,8 @@ def validate_program_sources(
 
 
 def check_program_sources(behavior: str, modules: dict[str, Any]) -> dict[str, Any]:
-    from tlon.evolution.write_prototype import require_bundle
     from tlon_operations.schema import RejectedError
+    from tlon_server.runtime.operations.prototypes.write_prototype import require_bundle
 
     digest = program_digest(behavior, modules)
     try:

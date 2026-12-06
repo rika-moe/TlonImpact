@@ -67,7 +67,7 @@ async def test_first_setup_replaces_booted_models_before_first_reply(
     monkeypatch.setenv("OPENAI_API_KEY", "")
     monkeypatch.setenv("DEEPSEEK_API_KEY", "")
     monkeypatch.setattr(
-        "tlon.agents.assembly.DockerRuntime",
+        "tlon_server.runtime.assembly.DockerRuntime",
         MagicMock(side_effect=RuntimeError("test without Docker")),
     )
     async with TestServer(model_app) as model_server:

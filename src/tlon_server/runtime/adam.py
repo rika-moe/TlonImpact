@@ -1,12 +1,12 @@
-from tlon.agents.create_member import create_member
-from tlon.agents.program_package import validate_program_sources
-from tlon.agents.vocabulary import make_member_builtins
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.paths import TlonPaths
 from tlon_mail.mailbox import Mailbox
 from tlon_mail.post_office import PostOffice
 from tlon_members.agent_registry import AgentRegistry
 from tlon_members.runtime import MemberRuntime
+from tlon_server.runtime.create_member import create_member
+from tlon_server.runtime.program_package import validate_program_sources
+from tlon_server.runtime.vocabulary import make_member_builtins
 
 ADAM_SPEC_EDN = r"""
 {:version 2 :handlers {:boot adam.policy/boot :agent-idle adam.policy/drain :agent-noisy adam.policy/noisy_circuit_breaker :agent-spawned adam.policy/welcome :mail-delivered adam.policy/guardian_inbox} :fuel 10000}

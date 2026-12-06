@@ -1,8 +1,8 @@
-from tlon.agents.initial_society import seed_initial_society
 from tlon_foundation.logger import get_logger
 from tlon_foundation.paths import TlonPaths
 from tlon_members.skills import seed_skills
 from tlon_prototypes.catalog import seed_prototypes
+from tlon_server.runtime.initial_society.seed import seed_initial_society
 
 logger = get_logger(__name__)
 

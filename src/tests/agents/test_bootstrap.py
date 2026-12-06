@@ -1,8 +1,8 @@
 from pathlib import Path
 
-from tlon.agents.bootstrap import bootstrap_society
 from tlon_foundation.paths import TlonPaths
 from tlon_members.config import yaml_load_all
+from tlon_server.runtime.bootstrap import bootstrap_society
 
 
 def _paths(tmp_path: Path) -> TlonPaths:

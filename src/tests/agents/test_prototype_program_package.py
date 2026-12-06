@@ -2,16 +2,16 @@ from pathlib import Path
 
 import pytest
 
-from tlon.agents.prototype_admission import (
+from tlon_foundation.paths import TlonPaths
+from tlon_prototypes.ports import PrototypeError
+from tlon_server.application.prototypes import PrototypesFacade
+from tlon_server.runtime.prototype_admission import (
     approve_prototype,
     instantiate,
     update_prototype,
     write_staging_prototype,
     write_trusted_prototype,
 )
-from tlon_foundation.paths import TlonPaths
-from tlon_prototypes.ports import PrototypeError
-from tlon_server.application.prototypes import PrototypesFacade
 
 BEHAVIOR = "{:version 2 :handlers {:mail-delivered work.reply/handle}}\n"
 MODULES = {"work/reply.tlon": "(ns work.reply (:export handle)) (defn handle [event] event)"}

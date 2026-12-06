@@ -7,10 +7,10 @@ from unittest.mock import patch
 
 import pytest
 
-from tlon.agents import initial_society
-from tlon.agents.bootstrap import bootstrap_society
 from tlon_foundation.paths import TlonPaths
 from tlon_members.config import AgentConfig, yaml_load_all
+from tlon_server.runtime.bootstrap import bootstrap_society
+from tlon_server.runtime.initial_society import seed as initial_society
 
 
 def test_members_have_model_persona_and_local_contacts(tmp_path: Path) -> None:

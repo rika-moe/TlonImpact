@@ -9,7 +9,6 @@ import pytest
 
 from tests.history_helpers import append_history
 from tests.program_helpers import MINIMAL_MODULES, write_program
-from tlon.agents.prototype_admission import instantiate
 from tlon_arena.runner import (
     ArenaError,
     ArenaRun,
@@ -28,6 +27,7 @@ from tlon_members.config import AgentConfig, yaml_load_file
 from tlon_members.model.client import LLMResponse
 from tlon_members.run_journal import RunJournal
 from tlon_prototypes.sources import program_digest
+from tlon_server.runtime.prototype_admission import instantiate
 
 _RELAY_SPEC = "{:version 2 :handlers {:mail-delivered work/handle}}"
 

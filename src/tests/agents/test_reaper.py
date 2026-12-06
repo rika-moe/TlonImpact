@@ -7,7 +7,6 @@ from unittest.mock import Mock
 
 import pytest
 
-from tlon.agents.create_registry import create_registry
 from tlon_foundation.events.event import Event, EventType
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.paths import TlonPaths
@@ -15,6 +14,7 @@ from tlon_members.agent_registry import AgentRegistry
 from tlon_members.config import AgentConfig, AgentInfoProvider
 from tlon_members.reaper import IdleReaper
 from tlon_members.runtime import MemberRuntime
+from tlon_server.runtime.create_registry import create_registry
 
 
 class _FakeAgent:

@@ -63,7 +63,7 @@ Tlon 的新成员不从代码里长出来，而从**原型**里派生：原型�
 
 ### 列出与实例化
 
-`prototype-list` 工具（[evolution/list_prototypes.py](../../src/tlon/evolution/list_prototypes.py) 的 `PrototypeCatalog`）把库的元数据暴露给 agent（名称、显示名、描述、trusted 标志）。`instantiate` 做真正的派生，语义是**拷贝，不是引用**：
+`prototype-list` 工具（[evolution/list_prototypes.py](../../src/tlon_server/runtime/operations/prototypes/list_prototypes.py) 的 `PrototypeCatalog`）把库的元数据暴露给 agent（名称、显示名、描述、trusted 标志）。`instantiate` 做真正的派生，语义是**拷贝，不是引用**：
 
 1. 读原型的 `behavior.tlon`；声明了 `:parameters` 则先用调用方给的 `params` 渲染（见下节），未声明则必须为空 params——参数门是双向的：该给的没给拒绝，不该给的给了也拒绝（`render_template` 对未知参数直接报错）。模板契约是精确的，没有「多给了就忽略」的宽松。
 2. 完整行为与渲染后的模块源码写入新 agent 的 `~/.tlon/{agent_id}/config/`——行为在创建时刻**冻结**，此后改原型不影响已派生的 agent。原型携带 `LESSONS.md` 时同样逐字拷贝到同一目录（与 behavior.tlon 为邻），普通程序可通过 `member-context` 读取这些教训后自行构造对话；原型没有该文件则成员侧也不产生。
@@ -129,7 +129,7 @@ agent 侧入口是 `LifecycleService`（[lifecycle/service.py](../../src/tlon_me
 「agent 创造 agent」的安全闸是两区制：
 
 - **trusted 区**（`~/.tlon/prototypes/`）——包内播种的与人类手写的原型，`:trusted true`，可直接 spawn。手写即可信：能写文件进这个目录的人本来就有系统的完全控制权。
-- **staging 区**（`~/.tlon/prototypes-staging/`）——LLM 经 `prototype-write`（[evolution/write_prototype.py](../../src/tlon/evolution/write_prototype.py) 的 `PrototypeWriter`）创作的原型落在这里，元数据强制 `:trusted false`、`:author` 记录作者 agent id（审计）。`member-spawn` 拒绝 spawn 不可信原型。
+- **staging 区**（`~/.tlon/prototypes-staging/`）——LLM 经 `prototype-write`（[evolution/write_prototype.py](../../src/tlon_server/runtime/operations/prototypes/write_prototype.py) 的 `PrototypeWriter`）创作的原型落在这里，元数据强制 `:trusted false`、`:author` 记录作者 agent id（审计）。`member-spawn` 拒绝 spawn 不可信原型。
 
 `write_staging_prototype`（[agents/prototypes/staging.py](../../src/tlon_prototypes/staging.py)）必须**先校验，再写入磁盘**：格式与模板校验 → EDN 解析 → `validate_program_sources` 完整入口及模块校验（用无 host 谓词的默认注册表——host 谓词是 Adam 的词汇表，不许过闸），任何一步失败则什么都不写，错误原文返回给 LLM 让它改了重试。名称做字符集检查（字母数字加 `-`/`_`），且在两个区里都须唯一；`reject_prototype` 删除时还有路径穿越防护（resolve 后必须严格落在 staging 根下）。`prototype-write` 可带可选的 `parent`/`proposal_note` 参数记录谱系（见下节）：给了 `parent` 时校验父原型存在（trusted 或 staging 皆可——staging 提案可以继续派生提案），`:generation` 由服务端推导为父代 + 1，客户端无权指定。`lessons` 参数（可选）把随包提交的经验写入 `LESSONS.md`——后续从该原型创建成员时，这些经验也随包提供。
 
@@ -158,7 +158,7 @@ agent 侧入口是 `LifecycleService`（[lifecycle/service.py](../../src/tlon_me
 
 - **落盘的只有三个元数据字段**：`:parent`（父原型名）、`:generation`（代数，根=1、子=父+1，永远服务端推导）、`:proposal-note`（本代变更说明）。写入点只有 `write_staging_prototype` / `write_trusted_prototype` / `update_prototype` 三处；`approve_prototype` 的晋级是目录搬迁 + 元数据改写，谱系字段原样保留（审计链不断）。
 - **谱系查询是派生的，不另落盘**：`get_prototype_lineage` 沿 `:parent` 链向上走到根，返回每一代的 `{name, generation, author, proposal_note, trusted}` 加相邻两代 behavior 和全部 modules 逐文件的 unified diff（difflib 文本 diff，不做结构化 diff——模板 `${var}` 占位符会让 EDN loads 失败，而 behavior.tlon 本身已是规范化文本）。父原型被删除/改名时链断在哪就停在哪，最老可达的一代标注 `broken`；环与失控链由 visited 集合 + 链长上限（32）截断，同样标注 `broken`。
-- **两个查询面**：agent 侧有 `prototype-lineage` 工具（[evolution/get_lineage.py](../../src/tlon/evolution/get_lineage.py)），`prototype-list`/`prototype-staging-list` 的输出也带上了 `parent`/`generation`；人类侧 `GET /admin/prototypes/{name}`（含 staging 变体）的详情 payload 内嵌同一份 lineage 结果，`POST`/`PATCH` 接受 `parent`/`proposal_note`（`generation` 不接受客户端指定）。
+- **两个查询面**：agent 侧有 `prototype-lineage` 工具（[evolution/get_lineage.py](../../src/tlon_server/runtime/operations/prototypes/get_lineage.py)），`prototype-list`/`prototype-staging-list` 的输出也带上了 `parent`/`generation`；人类侧 `GET /admin/prototypes/{name}`（含 staging 变体）的详情 payload 内嵌同一份 lineage 结果，`POST`/`PATCH` 接受 `parent`/`proposal_note`（`generation` 不接受客户端指定）。
 
 已知限制：同名原型原地 `update_prototype` 改写 behavior 不产生新代——代际只在「创建新原型」时推进，原地编辑会造成同一 `generation` 下行为混杂。这是刻意的简化：代际语义绑定在派生动作上，不绑定在编辑动作上。
 
@@ -169,7 +169,7 @@ agent 侧入口是 `LifecycleService`（[lifecycle/service.py](../../src/tlon_me
 - [lifecycle/ports.py](../../src/tlon_members/lifecycle_service/ports.py) 定义生命周期、成员目录及状态查询端口与共享拒绝异常。
 - [evolution/ports.py](../../src/tlon_prototypes/ports.py) 定义 `PrototypeError` 与只读 `PrototypeSummary`；原型库的 `PrototypeInfo` 结构化满足该协议。旧 tools 目录下的重复端口已删除。
 
-装配层（`assemble_member_services`，[agents/assembly.py](../../src/tlon/agents/assembly.py)）将成员身份、注册表和 callable 绑定到 LifecycleService 与演化领域服务，Operation handler 负责共享契约投影。依赖方向由 `uv run lint-imports` 检查。异常类型放在领域端口中，使调用方与实现方共享同一个错误身份，无需反向导入实现模块。
+装配层（`assemble_member_services`，[agents/assembly.py](../../src/tlon_server/runtime/assembly.py)）将成员身份、注册表和 callable 绑定到 LifecycleService 与演化领域服务，Operation handler 负责共享契约投影。依赖方向由 `uv run lint-imports` 检查。异常类型放在领域端口中，使调用方与实现方共享同一个错误身份，无需反向导入实现模块。
 
 普通起草及评审程序中的显式模型请求使用当前 ExecutionScope；原型读取和意见提交本身不调用模型。额度不足与已知截止错误保持原错误类型；provider 明确拒绝（包括上下文长度拒绝）投影为 RejectedError；已派发但未取得可靠回执仍为 unknown。同一调用恢复不重发未知模型请求，未通过模型步骤不会写入提案或评审。
 

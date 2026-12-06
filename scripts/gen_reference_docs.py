@@ -8,11 +8,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from tlon.operations.evolution import evolution_operation_definitions
-from tlon.operations.filesystem import filesystem_operation_definitions
-from tlon.operations.mail import mail_operation_definitions
-from tlon.operations.shell import shell_operation_definitions
-from tlon.operations.time import time_operation_definitions
 from tlon_members.model.operations import model_operation_definitions
 from tlon_members.operations.context import member_context_operation
 from tlon_members.operations.identity import identity_operation_definitions
@@ -23,20 +18,25 @@ from tlon_members.operations.runs import run_operation_definitions, run_read_ope
 from tlon_members.operations.state import state_operation_definitions
 from tlon_members.operations.tasks import task_operation_definitions
 from tlon_operations.core import Operation
+from tlon_server.runtime.operations.evolution import evolution_operation_definitions
+from tlon_server.runtime.operations.filesystem import filesystem_operation_definitions
+from tlon_server.runtime.operations.mail import mail_operation_definitions
+from tlon_server.runtime.operations.shell import shell_operation_definitions
+from tlon_server.runtime.operations.time import time_operation_definitions
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-SRC = REPO_ROOT / "src" / "tlon"
+SRC = REPO_ROOT / "src"
 TLOSURE_SRC = REPO_ROOT / "src" / "tlosure"
 SERVER_SRC = REPO_ROOT / "src" / "tlon_server"
-EVENTS_FILE = SRC.parent / "tlon_foundation" / "events" / "event.py"
+EVENTS_FILE = SRC / "tlon_foundation" / "events" / "event.py"
 EVAL_FILE = TLOSURE_SRC / "eval.py"
 BUILTINS_FILE = TLOSURE_SRC / "builtins.py"
-VOCABULARY_FILE = SRC / "agents" / "vocabulary.py"
-MEMBER_SPEC_FILE = SRC.parent / "tlon_prototypes" / "member_spec.py"
+VOCABULARY_FILE = SERVER_SRC / "runtime" / "vocabulary.py"
+MEMBER_SPEC_FILE = SRC / "tlon_prototypes" / "member_spec.py"
 REST_FILE = SERVER_SRC / "api" / "rest" / "app.py"
 NOTIFICATION_FILE = SERVER_SRC / "core" / "notification_service.py"
-CONFIG_FILE = SRC.parent / "tlon_members" / "config.py"
-SETTINGS_FILE = SRC.parent / "tlon_foundation" / "settings.py"
+CONFIG_FILE = SRC / "tlon_members" / "config.py"
+SETTINGS_FILE = SRC / "tlon_foundation" / "settings.py"
 TOOLS_REF = REPO_ROOT / "docs" / "reference" / "tools-reference.md"
 API_REF = REPO_ROOT / "docs" / "reference" / "api-reference.md"
 DSL_REF = REPO_ROOT / "docs" / "reference" / "dsl-reference.md"
@@ -361,7 +361,7 @@ def _default_repr(node: ast.expr) -> str:
 
 
 def config_model_fields(class_name: str) -> list[FieldInfo]:
-    source = SRC.parent / "tlon_foundation" / "docker_config.py" if class_name == "DockerRuntimeConfig" else CONFIG_FILE
+    source = SRC / "tlon_foundation" / "docker_config.py" if class_name == "DockerRuntimeConfig" else CONFIG_FILE
     tree = _parse(source)
     cls = next(
         (n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == class_name),

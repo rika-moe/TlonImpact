@@ -8,11 +8,11 @@
 
 ## 人物与有向关系
 
-人物和逐条关系由[随包 manifest](../../src/tlon/initial_society/manifest.json)维护。相生、相克各形成一个有向环。单向初始情感可以随交往改变，不授予职位、权限或工具。
+人物和逐条关系由[随包 manifest](../../src/tlon_server/runtime/initial_society/manifest.json)维护。相生、相克各形成一个有向环。单向初始情感可以随交往改变，不授予职位、权限或工具。
 
 ## 包内资料与实例数据
 
-`src/tlon/initial_society/` 随 wheel/sdist 提供 manifest 与五位人物的中文 IDENTITY.md、SOUL.md、RULES.md，共十五个人格文件，不复制运行中的 ~/.tlon。
+`src/tlon_server/runtime/initial_society/` 随 wheel/sdist 提供 manifest 与五位人物的中文 IDENTITY.md、SOUL.md、RULES.md，共十五个人格文件，不复制运行中的 ~/.tlon。
 
 manifest 中每个成员包含 key、name、background、element（wood/fire/earth/metal/water），不再有 organization。relations 是由 source、target、kind（love/hate）、reason 组成的有向对象列表。先为全部成员分配 m-UUID，再解析关系；种子键只用于关联资料。成员地址使用分配好的标识。未知端点、自指、重复边、错误的度数或未组成五节点环的图必须被拒绝。
 
@@ -20,7 +20,7 @@ manifest 中每个成员包含 key、name、background、element（wood/fire/ear
 
 ## 创建与生命周期
 
-bootstrap 先写入内置原型和技能，再初始化成员。初始成员使用标准智能体原型，默认模型与部署设置由[初始化代码](../../src/tlon/agents/initial_society.py)维护。API key 由用户在实例 `.env` 配置，不打包密钥。
+bootstrap 先写入内置原型和技能，再初始化成员。初始成员使用标准智能体原型，默认模型与部署设置由[初始化代码](../../src/tlon_server/runtime/initial_society/seed.py)维护。API key 由用户在实例 `.env` 配置，不打包密钥。
 
 `initial-society.json` 保存初始化状态、初始成员地址索引和未完成计划，多个进程通过 SQLite 初始化锁互斥，`.initial-society-staging/` 暂存完整成员。未完成计划会冻结地址、manifest 和人格；中断后按原计划继续，已发布的成员文件不被覆盖。完成后重启或升级不再创建、补回或覆盖成员，也不应重新验证已经完成的历史人物计划。完成后保留地址索引，供首次模型配置定位初始成员；manifest 与人格计划不再承担运行职责。
 

@@ -362,13 +362,13 @@ async def test_real_assembled_tool_schemas_with_boolean_values_are_counted_as_te
     store: ProgramStore, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from tests.program_helpers import make_program
-    from tlon.agents.assembly import assemble_member_services
-    from tlon.agents.create_member import create_member
-    from tlon.agents.vocabulary import make_member_builtins
     from tlon_foundation.docker_config import DockerRuntimeConfig
     from tlon_foundation.events.event_bus import EventBus
     from tlon_foundation.paths import TlonPaths
     from tlon_members.config import AgentConfig
+    from tlon_server.runtime.assembly import assemble_member_services
+    from tlon_server.runtime.create_member import create_member
+    from tlon_server.runtime.vocabulary import make_member_builtins
 
     config = AgentConfig(
         id="counter",

@@ -5,7 +5,6 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from docker.errors import NotFound
 
-from tlon.operations.filesystem import make_filesystem_operations
 from tlon_foundation.docker_config import DockerRuntimeConfig
 from tlon_operations.adapters import OperationTool
 from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
@@ -14,6 +13,7 @@ from tlon_operations.schema import UnknownOutcomeError
 from tlon_sandbox.archive import DirectoryArchive
 from tlon_sandbox.docker_runtime import DockerRuntime
 from tlon_sandbox.filesystem import MemberFilesystemService
+from tlon_server.runtime.operations.filesystem import make_filesystem_operations
 from tlosure.builtins import BuiltinCall
 from tlosure.edn import Keyword
 

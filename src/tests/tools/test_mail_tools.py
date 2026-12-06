@@ -1,7 +1,6 @@
 import pytest
 
 from tests.mail_helpers import make_office
-from tlon.operations.mail import make_mail_operations
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.paths import TlonPaths
 from tlon_mail.mail import Mail
@@ -15,6 +14,7 @@ from tlon_mail.member_mail import (
 )
 from tlon_operations.adapters import OperationTool
 from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
+from tlon_server.runtime.operations.mail import make_mail_operations
 
 
 def _tool(paths: TlonPaths, name: str) -> OperationTool:

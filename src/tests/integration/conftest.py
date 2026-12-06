@@ -48,7 +48,7 @@ def minimal_initial_society(
     def skip_initial_members(paths: TlonPaths) -> int:
         return 0
 
-    monkeypatch.setattr("tlon.agents.bootstrap.seed_initial_society", skip_initial_members)
+    monkeypatch.setattr("tlon_server.runtime.bootstrap.seed_initial_society", skip_initial_members)
 
 
 @pytest.fixture(autouse=True)

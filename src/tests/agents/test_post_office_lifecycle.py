@@ -6,7 +6,6 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from tests.program_helpers import write_program
-from tlon.agents.create_registry import create_registry
 from tlon_foundation.events.event import Event, EventType
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.paths import TlonPaths
@@ -16,6 +15,7 @@ from tlon_mail.store import MailStore
 from tlon_members.agent_registry import AgentRegistry
 from tlon_members.config import AgentConfig, AgentInfoProvider
 from tlon_members.lifecycle import StartRequest
+from tlon_server.runtime.create_registry import create_registry
 
 
 class Provider(AgentInfoProvider):

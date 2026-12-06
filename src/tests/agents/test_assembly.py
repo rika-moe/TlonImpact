@@ -6,10 +6,10 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from tlon.agents.assembly import _build_llm_config, assemble_member_services
 from tlon_foundation.docker_config import DockerRuntimeConfig
 from tlon_foundation.paths import TlonPaths
 from tlon_members.config import DEFAULT_CONTEXT_WINDOW, AgentConfig, LLMConfig
+from tlon_server.runtime.assembly import _build_llm_config, assemble_member_services
 
 _MODEL = "moonshot/kimi-k2.5"
 
@@ -166,7 +166,7 @@ class TestDockerAssembly:
             assert release.wait(timeout=3), "Docker probe blocked the event loop"
             return client
 
-        monkeypatch.setattr("tlon.agents.assembly.DockerRuntime", construct)
+        monkeypatch.setattr("tlon_server.runtime.assembly.DockerRuntime", construct)
         task = asyncio.create_task(self._assemble(tlon_paths, True))
         try:
             await asyncio.wait_for(started.wait(), timeout=2)
@@ -197,7 +197,7 @@ class TestDockerAssembly:
         runtime_ctor = MagicMock(
             side_effect=AssertionError("disabled Docker must not construct DockerRuntime")
         )
-        monkeypatch.setattr("tlon.agents.assembly.DockerRuntime", runtime_ctor)
+        monkeypatch.setattr("tlon_server.runtime.assembly.DockerRuntime", runtime_ctor)
 
         caps = await self._assemble(tlon_paths, False)
 
@@ -218,7 +218,7 @@ class TestDockerAssembly:
     async def test_enabled_registers_device_tools(
         self, tlon_paths: TlonPaths, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.setattr("tlon.agents.assembly.DockerRuntime", MagicMock())
+        monkeypatch.setattr("tlon_server.runtime.assembly.DockerRuntime", MagicMock())
         caps = await self._assemble(tlon_paths, True)
 
         names = set(caps.tool_executor.list_tools()) | {op.name for op in caps.operations}
@@ -286,7 +286,7 @@ async def test_workspace_operations_survive_unavailable_docker(
     from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 
     constructor = MagicMock(side_effect=RuntimeError("Docker deliberately unavailable"))
-    monkeypatch.setattr("tlon.agents.assembly.DockerRuntime", constructor)
+    monkeypatch.setattr("tlon_server.runtime.assembly.DockerRuntime", constructor)
     caps = await TestDockerAssembly()._assemble(tlon_paths, enabled)
     member_id = f"member-{str(enabled).lower()}"
     assert caps.docker_runtime is None
@@ -313,10 +313,10 @@ async def test_born_member_runtime_exposes_and_executes_reproduction_tools(tmp_p
     from unittest.mock import AsyncMock
 
     from tests.program_helpers import make_program
-    from tlon.agents.create_member import create_member
-    from tlon.agents.vocabulary import make_member_builtins
     from tlon_foundation.events.event_bus import EventBus
     from tlon_operations.core import CallContext
+    from tlon_server.runtime.create_member import create_member
+    from tlon_server.runtime.vocabulary import make_member_builtins
 
     paths = TlonPaths(home=tmp_path)
     config = AgentConfig(
@@ -378,11 +378,11 @@ async def test_born_member_runtime_exposes_and_executes_reproduction_tools(tmp_p
 async def test_gitea_assembly_prepares_image_and_closes_failed_client(
     tlon_paths: TlonPaths, monkeypatch: pytest.MonkeyPatch, failure: bool
 ) -> None:
-    from tlon.agents.assembly import _create_docker_runtime
+    from tlon_server.runtime.assembly import _create_docker_runtime
 
     runtime = MagicMock()
     runtime.prepare = AsyncMock(side_effect=RuntimeError("build failed") if failure else None)
-    monkeypatch.setattr("tlon.agents.assembly.DockerRuntime", MagicMock(return_value=runtime))
+    monkeypatch.setattr("tlon_server.runtime.assembly.DockerRuntime", MagicMock(return_value=runtime))
     config = AgentConfig(id="member-dev", name="developer", docker=DockerRuntimeConfig(enabled=True))
     if failure:
         with pytest.raises(RuntimeError, match="build failed"):

@@ -4,8 +4,6 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from tlon.agents.prototype_admission import approve_prototype, write_staging_prototype
-from tlon.operations.evolution import make_evolution_operations
 from tlon_foundation.execution import ExecutionDeadlineError, ExecutionScope, bind_execution
 from tlon_foundation.paths import TlonPaths
 from tlon_members.program_store import ProgramStore
@@ -17,6 +15,8 @@ from tlon_prototypes.reviews import (
     recover_prototype_review,
     submit_prototype_review,
 )
+from tlon_server.runtime.operations.evolution import make_evolution_operations
+from tlon_server.runtime.prototype_admission import approve_prototype, write_staging_prototype
 
 _SPEC = "{:version 2 :handlers {:boot work/handle}}"
 _MODULES = {"work.tlon": "(ns work (:export handle)) (defn handle [event] {})"}

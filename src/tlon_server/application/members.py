@@ -1,7 +1,6 @@
 from collections.abc import Collection
 from typing import Any
 
-from tlon.agents.prototype_admission import instantiate
 from tlon_foundation.identifiers import new_member_id
 from tlon_foundation.paths import TlonPaths
 from tlon_mail.mail import HUMAN_ID_PREFIX
@@ -11,6 +10,7 @@ from tlon_members.config import AgentConfig
 from tlon_members.lifecycle_service.ports import StopRejectedError
 from tlon_prototypes.ports import PrototypeError
 from tlon_server.application.member_info import MemberInfo
+from tlon_server.runtime.prototype_admission import instantiate
 
 __all__ = [
     "MembersFacade",

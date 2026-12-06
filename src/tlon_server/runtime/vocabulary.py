@@ -1,7 +1,7 @@
 import re
 from typing import Any
 
-from tlon.operations.definitions import host_operation_definitions
+from tlon_server.runtime.operations.definitions import host_operation_definitions
 from tlosure.builtins import (
     ARITHMETIC_BUILTINS,
     CORE_BUILTINS,

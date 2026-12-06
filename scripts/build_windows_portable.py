@@ -19,7 +19,7 @@ def verify_distribution(folder: Path) -> None:
         "runtime/tlon_server/webui_dist/index.html",
         "runtime/tlon_foundation/resources/docs/README.md",
         "runtime/tlon_foundation/resources/stdlib/messages.tlon",
-        "runtime/tlon/initial_society/manifest.json",
+        "runtime/tlon_server/runtime/initial_society/manifest.json",
         "runtime/tlon_operations/runtime_identity.py",
     )
     for name in required:

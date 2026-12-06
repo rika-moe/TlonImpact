@@ -7,7 +7,6 @@ import pytest
 from tests.identity_helpers import make_identity
 from tests.program_helpers import MINIMAL_MODULES, fixture_modules
 from tests.prototype_helpers import builtin_id
-from tlon.agents.prototype_admission import write_staging_prototype
 from tlon_foundation.paths import TlonPaths
 from tlon_members.config import yaml_load_all
 from tlon_members.lifecycle_service.ports import StopRejectedError
@@ -21,6 +20,7 @@ from tlon_server.api.rest import RESTAPIHandler
 from tlon_server.application.config import ConfigFacade
 from tlon_server.application.members import MembersFacade
 from tlon_server.application.prototypes import PrototypesFacade
+from tlon_server.runtime.prototype_admission import write_staging_prototype
 
 
 class StubRequest:
@@ -193,7 +193,7 @@ class TestAdminUpdateAgent:
     async def test_offline_identity_collision_rejected_before_writes_or_adopt(
         self, tmp_path: Path, agent_id: str, body: dict[str, object]
     ) -> None:
-        from tlon.agents.prototype_admission import instantiate
+        from tlon_server.runtime.prototype_admission import instantiate
 
         handler, registry, paths = _handler(tmp_path)
         instantiate(
@@ -223,7 +223,7 @@ class TestAdminUpdateAgent:
 
     async def test_update_persona_and_llm(self, tmp_path: Path):
         handler, reg, p = _handler(tmp_path)
-        from tlon.agents.prototype_admission import instantiate
+        from tlon_server.runtime.prototype_admission import instantiate
 
         instantiate(
             builtin_id("标准智能体"), "dev-1", "新工程师", model="openai/gpt-5", tlon_paths=p

@@ -1,11 +1,5 @@
 from typing import Any
 
-from tlon.agents.prototype_admission import (
-    approve_prototype,
-    update_prototype,
-    write_staging_prototype,
-    write_trusted_prototype,
-)
 from tlon_foundation.paths import TlonPaths
 from tlon_prototypes.behavior_template import BehaviorTemplateError, analyze
 from tlon_prototypes.catalog import get_prototype_detail, list_prototypes
@@ -16,6 +10,12 @@ from tlon_prototypes.member_spec import MemberSpec, MemberSpecValidationError
 from tlon_prototypes.ports import PrototypeError
 from tlon_prototypes.sources import read_module_sources
 from tlon_prototypes.staging import list_staging_prototypes, reject_prototype
+from tlon_server.runtime.prototype_admission import (
+    approve_prototype,
+    update_prototype,
+    write_staging_prototype,
+    write_trusted_prototype,
+)
 from tlosure.edn import EDNParseError, loads
 
 __all__ = ["PrototypeError", "PrototypeInfo", "PrototypesFacade", "parse_execution_enabled"]
