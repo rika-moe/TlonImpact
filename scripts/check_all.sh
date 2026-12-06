@@ -60,6 +60,7 @@ if [ "$want_static" -eq 1 ]; then
     run "no-reexport"       uv run python scripts/check_no_reexport.py
     run "mypy"              uv run mypy src/tlon src/tlon_foundation src/tlon_operations src/tlon_mail src/tlon_sandbox src/tlon_prototypes src/tlon_members src/tlosure src/tlon_server src/tlon_launcher
     run "lint-imports"      uv run lint-imports
+    run "dependency-cycles" uv run python scripts/check_dependency_cycles.py
     run "runtime-identity"  uv run python scripts/gen_runtime_identity.py --check
     run "docs-freshness"    uv run python scripts/gen_reference_docs.py --check
     run "dev-proxy"         uv run python scripts/check_dev_proxy.py

@@ -2492,6 +2492,7 @@ otlp = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "grimp" },
     { name = "import-linter" },
     { name = "mypy" },
     { name = "opentelemetry-exporter-otlp-proto-http" },
@@ -2532,6 +2533,7 @@ provides-extras = ["otlp"]
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "grimp", specifier = ">=3.15" },
     { name = "import-linter", specifier = ">=2.5" },
     { name = "mypy", specifier = ">=1.19.1" },
     { name = "opentelemetry-exporter-otlp-proto-http", specifier = ">=1.30" },

@@ -133,6 +133,7 @@ dev = [
     "types-docker>=7.2.0",
     "opentelemetry-exporter-otlp-proto-http>=1.30",
     "import-linter>=2.5",
+    "grimp>=3.15",
     "types-croniter>=6.2.4.20260711",
 ]
 

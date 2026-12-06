@@ -128,3 +128,7 @@ AgentRegistry 持有运行实例、成员锁和 profile 缓存，负责登记、
 SpawnManager 使用运行数量、已登记 ID 和父配置快照创建子成员，在配置重载成功后扣除
 对应父成员和 run 的配额。并发创建共享同一配额，启动失败仍保留已创建的成员。
 IdleReaper 轮询空闲快照并发布事件。Registry 在成员锁内重新检查当前实例和配置后执行休眠。
+
+静态质量门的 `dependency-cycles` 检查复用 import-linter 配置中的生产根包清单。
+它分别检查 Python 模块之间以及顶层包之间的静态导入环，覆盖函数内导入和
+`TYPE_CHECKING` 分支。失败时输出闭合的导入链，每一跳附一处导入语句的文件和行号。
