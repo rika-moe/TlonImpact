@@ -21,7 +21,7 @@ Tlon 让一组成员通过邮件协作，人类也以成员身份收发邮件。
 
 以下规则约束跨领域协作。变更这些规则须先讨论并同步相关领域设计；实现类名、默认值和技术选型在下一节描述，不自动成为永久规则。
 
-1. **依赖单向、公开边界明确。** tlosure 不依赖 tlon；runtime 不依赖 server/launcher；serving 通过 runtime 的公开 facade 调用领域功能。工具通过注入端口使用上层能力，不反向 import 调用方。具体包边界见下表。
+1. **依赖单向、公开边界明确。** 语言核心和领域包独立于 server/launcher；HTTP、SSE 和会话层通过 application 的接口使用领域能力。工具通过注入端口使用上层能力，不反向 import 调用方。具体包边界见下表。
 2. **邮件承担成员收件与唤醒。** 成员可在 Gitea issue/PR 讨论成果，符合路由规则的事件由[通知桥接](design/gitea-collaboration.md)转成邮件。邮件与进程内事件是不同通道：EventBus 通知内部事实和生命周期意图，不能替代成员投信。显式注入的服务、facade 和查询端口可以直接调用，不存在「所有方法调用都必须改成事件」的要求。
 3. **机制与策略分离。** 宿主掌握 IO、调度、预算执行和准入检查；策略通过行为 spec、社会政策等明确入口使用机制，不能绕过宿主的执行边界。每个策略入口都有自己的使用规则和权限，不能任意修改。
 4. **规则权威与派生状态分开。** 成员规则由 spec 定义。唤醒资格等属性由规则推导，不能另存一份供单独修改。模型、执行授权、人格与记忆各有自己的归属，不能从「spec 权威」推出成员可自行改写这些配置。
@@ -40,7 +40,7 @@ Tlon 让一组成员通过邮件协作，人类也以成员身份收发邮件。
 
 ### 运行时包边界
 
-运行时继续由一个 `tlon-impact` wheel 分发。下表列出 wheel 内的七个运行时包及其允许的依赖。
+运行时继续由一个 `tlon-impact` wheel 分发。下表列出 wheel 内的运行时包及其允许的依赖。
 
 | 包 | 状态或行为的归属 | 允许的项目内依赖 |
 |---|---|---|
@@ -50,7 +50,9 @@ Tlon 让一组成员通过邮件协作，人类也以成员身份收发邮件。
 | `tlon_sandbox` | 工作区、容器、shell 和执行结果 | foundation |
 | `tlon_prototypes` | 模板、原型内容、草稿、谱系、评审与发布 | foundation、tlosure |
 | `tlon_members` | 成员规格、创建、运行、调度、退役与恢复 | foundation、operations、mail、prototypes、tlosure |
-| `tlon` | 对外 facade、应用装配、业务操作绑定与跨域集成 | 上述各包及 tlosure |
+| `tlon_gitea` | Gitea 服务、成员、项目、Webhook 和执行镜像 | foundation、mail、sandbox |
+| `tlon_arena` | 原型隔离评测、语料、报告 | foundation、members、prototypes、mail、sandbox、tlosure |
+| `tlon_server` | application 提供应用接口，runtime 装配成员和操作，bootstrap 组装服务，api 处理 HTTP/SSE | 各领域包及 tlosure |
 
 领域服务报告实际发生的结果。以文件写入为例，沙箱判断写入成功、拒绝或结果未知；操作绑定将其转换为执行协议，在结果未知时附上本次调用标识并禁止自动重试。操作执行器负责记录。成员装配决定提供哪些操作，运行循环消费注册表。
 
@@ -135,8 +137,8 @@ IdleReaper 轮询空闲快照并发布事件。Registry 在成员锁内重新检
 
 ### 应用包迁移决策
 
-按依赖方向分阶段移除 Python 包 `tlon`。模型客户端和限制归 `tlon_members.model`，
+原 Python 包 `tlon` 已移除。模型客户端和限制归 `tlon_members.model`，
 可分发的示例与内置原型分别存放在 `tlon_prototypes/resources/examples` 和
-`tlon_prototypes/builtin`。后续依次独立 Gitea 和 Arena，将应用接口和启动装配移入
-服务端，迁移成员操作、宿主绑定和首次启动资源，最后移除旧根包并验收安装产物。
+`tlon_prototypes/builtin`。Gitea 和 Arena 独立成包。服务端负责应用接口、宿主绑定和首次启动资源；
+成员域负责成员操作。
 各包共同发行；CLI、DSL 命名空间、邮箱地址继续使用现有产品名称。

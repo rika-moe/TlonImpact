@@ -33,7 +33,6 @@ def runtime_identity() -> str:
     roots = [
         source_root / name
         for name in (
-            "tlon",
             "tlon_gitea",
             "tlon_arena",
             "tlon_server",

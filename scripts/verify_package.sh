@@ -40,7 +40,7 @@ check() {
     fi
 }
 
-for pkg in tlon tlon_arena tlon_gitea tlon_foundation tlon_operations tlon_mail tlon_sandbox tlon_prototypes tlon_members tlosure tlon_server tlon_launcher; do
+for pkg in tlon_arena tlon_gitea tlon_foundation tlon_operations tlon_mail tlon_sandbox tlon_prototypes tlon_members tlosure tlon_server tlon_launcher; do
     check "$pkg/__init__.py" "wheel 含 $pkg 包"
 done
 check "tlon_operations/_locked_dependencies.py" "wheel 含锁定依赖指纹"
@@ -70,6 +70,7 @@ import sys
 from zipfile import ZipFile
 
 with ZipFile(sys.argv[1]) as archive:
+    assert not any(name.startswith("tlon/") for name in archive.namelist()), "obsolete tlon package in wheel"
     prototype_roots = {name.rsplit("/", 1)[0] for name in archive.namelist()
                        if name.startswith("tlon_prototypes/builtin/p-") and name.endswith("/behavior.tlon")}
     assert prototype_roots == {

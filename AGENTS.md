@@ -44,8 +44,7 @@ uv run pytest
 | `tlon_arena` | 隔离原型评测、语料和报告 |
 | `tlon_gitea` | Gitea 服务、凭据、仓库管理与 Webhook 投递 |
 | `tlon_members` | 成员配置、实例化、注册、调度、程序运行与恢复 |
-| `tlon` | 迁移中的成员工厂、宿主词汇和初始社会 |
-| `tlon_server` | serving 进程：REST/SSE、session/notification、WebUI 托管；只通过 `tlon_server.application` 的领域接口访问 runtime |
+| `tlon_server` | 服务入口与应用装配。HTTP/SSE 和会话层调用 application 接口，runtime 负责成员工厂和操作绑定 |
 | `tlon_launcher` | `tlon` CLI 入口（dream 子命令），装配上面各包 |
 
 上述各包共同组成一个发行包。具体依赖方向见[运行时包边界](docs/architecture.md#运行时包边界)，由 import-linter 检查。文件系统路径无全局单例：`TlonPaths` 在进程入口构造一次，作为参数传给各层。
