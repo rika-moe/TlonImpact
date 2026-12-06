@@ -2,6 +2,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from tlon.api.arena import ArenaError, ArenaFacade, ArenaRun, RunStatus
+from tlon.api.bootstrap import build_runtime
 from tlon.arena.runner import ArenaRunner
 from tlon_foundation.paths import TlonPaths
 from tlon_foundation.settings import Settings
@@ -39,8 +40,7 @@ async def test_facade_delegates_to_runner(tmp_path: Path) -> None:
     stub = _StubRunner()
     facade = ArenaFacade(
         tlon_paths=TlonPaths(home=tmp_path),
-        settings=Settings.from_env(),
-        runner_factory=lambda paths: cast(ArenaRunner, stub),
+        runner=cast(ArenaRunner, stub),
     )
     run = await facade.start_run(
         "relay", model="m/x", params={"a": 1}, corpus_size=10, time_box_seconds=30.0
@@ -59,6 +59,9 @@ async def test_facade_delegates_to_runner(tmp_path: Path) -> None:
     assert facade.list_runs() == []
 
 
-def test_facade_default_runner_factory(tmp_path: Path) -> None:
-    facade = ArenaFacade(tlon_paths=TlonPaths(home=tmp_path), settings=Settings.from_env())
-    assert isinstance(facade._runner, ArenaRunner)
+async def test_runtime_wires_arena_runner(tmp_path: Path) -> None:
+    runtime = await build_runtime(TlonPaths(home=tmp_path), Settings.from_env())
+    try:
+        assert runtime.arena.list_runs() == []
+    finally:
+        await runtime.shutdown()

@@ -12,6 +12,7 @@ from tlon.api.mail import MailFacade
 from tlon.api.members import MembersFacade
 from tlon.api.observability import ObservabilityFacade
 from tlon.api.prototypes import PrototypesFacade
+from tlon.arena.runner import ArenaRunner
 from tlon.organization.messaging.github_adapter import GitHubAdapter
 from tlon.organization.messaging.human_adapter import AdapterManager
 from tlon_foundation.events.event_bus import EventBus
@@ -163,6 +164,11 @@ async def build_runtime(runtime_paths: TlonPaths, settings: Settings) -> Runtime
     else:
         logger.info("github_webhook_not_configured")
 
+    arena_runner = ArenaRunner(
+        tlon_paths=runtime_paths,
+        runtime_factory=lambda arena_paths: build_runtime(arena_paths, settings),
+        settings=settings,
+    )
     return Runtime(
         event_bus=event_bus,
         config_service=config_service,
@@ -194,6 +200,6 @@ async def build_runtime(runtime_paths: TlonPaths, settings: Settings) -> Runtime
             adapter_manager=adapter_manager,
             github_adapter=github_adapter,
         ),
-        arena=ArenaFacade(tlon_paths=runtime_paths, settings=settings),
+        arena=ArenaFacade(tlon_paths=runtime_paths, runner=arena_runner),
         gitea=gitea,
     )
