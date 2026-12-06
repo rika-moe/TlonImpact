@@ -38,20 +38,20 @@ from tlon.operations.runs import make_run_read_operations
 from tlon.operations.shell import make_shell_operations
 from tlon.operations.tasks import make_task_operations
 from tlon.operations.time import time_operation_definitions
-from tlon.organization.mail.mail import address_for_member
-from tlon.organization.mail.mailbox import Mailbox
-from tlon.organization.mail.store import MailStore
-from tlon.sandbox.device import AuditedExecutionDevice, ExecutionDevice
-from tlon.sandbox.docker_runtime import AGENT_HOME_CONTAINER_PATH, DockerRuntime
-from tlon.sandbox.filesystem import MemberFilesystemService
-from tlon.sandbox.gitea_access import GiteaAccessProvider
-from tlon.sandbox.shell import MemberShellService
 from tlon.tasks.manager import TaskManager
 from tlon_foundation.execution import MemberWriteGate
 from tlon_foundation.logger import get_logger
 from tlon_foundation.metrics import MetricsService
 from tlon_foundation.paths import TlonPaths
 from tlon_foundation.tracing.trace_store import TraceStore
+from tlon_mail.mail import address_for_member
+from tlon_mail.mailbox import Mailbox
+from tlon_mail.store import MailStore
+from tlon_sandbox.device import AuditedExecutionDevice, ExecutionDevice
+from tlon_sandbox.docker_runtime import AGENT_HOME_CONTAINER_PATH, DockerRuntime
+from tlon_sandbox.filesystem import MemberFilesystemService
+from tlon_sandbox.gitea_access import GiteaAccessProvider
+from tlon_sandbox.shell import MemberShellService
 
 if TYPE_CHECKING:
     from tlon.agents.agent_registry import AgentRegistry

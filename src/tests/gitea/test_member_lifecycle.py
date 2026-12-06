@@ -7,8 +7,8 @@ import pytest
 from tlon.api.gitea_members import GiteaMembersCoordinator
 from tlon.gitea.members import MemberCredentials
 from tlon.gitea.storage import GiteaError
-from tlon.organization.mail.store import MailStore
 from tlon_foundation.paths import TlonPaths
+from tlon_mail.store import MailStore
 
 
 def make_coordinator(

@@ -1,8 +1,8 @@
 import asyncio
 from pathlib import Path
 
-from tlon.organization.mail.mail import Mail
-from tlon.organization.mail.store import MailStore
+from tlon_mail.mail import Mail
+from tlon_mail.store import MailStore
 
 
 class Mailbox:

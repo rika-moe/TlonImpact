@@ -1,7 +1,8 @@
 import pytest
 from pydantic import ValidationError
 
-from tlon.base.config import AgentConfig, DockerRuntimeConfig
+from tlon.base.config import AgentConfig
+from tlon_sandbox.config import DockerRuntimeConfig
 
 
 class TestDockerEnabled:

@@ -1,8 +1,15 @@
+from collections.abc import Awaitable
 from typing import Any
 
-from tlon.sandbox.shell import DEFAULT_TIMEOUT, MemberShellService
 from tlon_operations.core import CallContext, Operation
-from tlon_operations.schema import UnknownOutcomeError
+from tlon_operations.schema import OperationError, RejectedError, UnknownOutcomeError
+from tlon_sandbox.shell import (
+    DEFAULT_TIMEOUT,
+    MemberShellService,
+    ShellError,
+    ShellOutcomeUnknownError,
+    ShellRejectedError,
+)
 
 _OUTPUT = {
     "type": "object",
@@ -18,16 +25,26 @@ _OUTPUT = {
 }
 
 
+async def _invoke_shell(call: Awaitable[dict[str, Any]], *, call_id: str | None = None) -> dict[str, Any]:
+    try:
+        return await call
+    except ShellRejectedError as exc:
+        raise RejectedError(str(exc), exc.data) from exc
+    except ShellOutcomeUnknownError as exc:
+        data = dict(exc.data)
+        if call_id is not None:
+            data["call_id"] = call_id
+        raise UnknownOutcomeError(str(exc), data) from exc
+    except ShellError as exc:
+        raise OperationError(str(exc)) from exc
+
+
 def make_shell_operations(service: MemberShellService) -> tuple[Operation, ...]:
     async def run(context: CallContext, args: dict[str, Any]) -> dict[str, Any]:
-        try:
-            return await service.run(args)
-        except UnknownOutcomeError as error:
-            error.data["call_id"] = context.call_id
-            raise
+        return await _invoke_shell(service.run(args), call_id=context.call_id)
 
     async def check(context: CallContext, args: dict[str, Any]) -> dict[str, Any]:
-        return await service.check(args)
+        return await _invoke_shell(service.check(args))
 
     return (
         Operation(
@@ -66,6 +83,6 @@ def make_shell_operations(service: MemberShellService) -> tuple[Operation, ...]:
 
 
 def shell_operation_definitions() -> tuple[Operation, ...]:
-    from tlon.base.config import DockerRuntimeConfig
+    from tlon_sandbox.config import DockerRuntimeConfig
 
     return make_shell_operations(MemberShellService(DockerRuntimeConfig(enabled=False), None))

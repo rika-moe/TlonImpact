@@ -11,9 +11,9 @@ from aiohttp import web
 from aiohttp.test_utils import TestServer
 
 from tests.program_helpers import member_boot_idle
-from tlon.organization.mail.store import MailStore
 from tlon_foundation.paths import TlonPaths
 from tlon_foundation.settings import Settings
+from tlon_mail.store import MailStore
 from tlon_server.serverapp import ServerApp
 
 from .conftest import WEBUI_HEADERS, _initialize_identity

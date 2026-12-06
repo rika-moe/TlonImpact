@@ -2,18 +2,31 @@ import uuid
 from dataclasses import dataclass
 from typing import Any
 
-from tlon.organization.mail.mail import Mail, address_for_member, is_external_address
-from tlon.organization.mail.mailbox import Mailbox
-from tlon.organization.mail.post_office import PostOffice, PostRejected
-from tlon.organization.mail.store import IdempotencyConflict, StoredPost
 from tlon_foundation.tracing.trace_context import start_span
-from tlon_operations.schema import RejectedError, UnknownOutcomeError
+from tlon_mail.mail import Mail, address_for_member, is_external_address
+from tlon_mail.mailbox import Mailbox
+from tlon_mail.post_office import PostOffice, PostRejected
+from tlon_mail.store import IdempotencyConflict, StoredPost
 
 CHECK_INBOX_DEFAULT_LIMIT = 20
 CHECK_INBOX_MAX_LIMIT = 50
 SEARCH_MAILS_DEFAULT_LIMIT = 10
 SEARCH_MAILS_MAX_LIMIT = 20
 CONTENT_EXCERPT_LENGTH = 500
+
+
+class MailServiceError(Exception):
+    def __init__(self, message: str, data: dict[str, Any]) -> None:
+        super().__init__(message)
+        self.data = data
+
+
+class MailRejectedError(MailServiceError):
+    pass
+
+
+class MailOutcomeUnknownError(MailServiceError):
+    pass
 
 
 @dataclass
@@ -59,7 +72,7 @@ class MemberMailService:
             if not content.strip():
                 raise ValueError("Mail content must not be empty")
         except ValueError as error:
-            raise RejectedError(
+            raise MailRejectedError(
                 str(error), {"outcome": "rejected", "request_id": request_id}
             ) from error
         try:
@@ -80,9 +93,9 @@ class MemberMailService:
             data: dict[str, Any] = {"outcome": "rejected", "request_id": request_id}
             if isinstance(error, PostRejected):
                 data["invalid_recipients"] = error.invalid_recipients
-            raise RejectedError(str(error), data) from error
+            raise MailRejectedError(str(error), data) from error
         except Exception as error:
-            raise UnknownOutcomeError(
+            raise MailOutcomeUnknownError(
                 str(error), {"outcome": "unknown", "request_id": request_id}
             ) from error
 
@@ -171,7 +184,7 @@ class MemberMailService:
         query = arguments.get("query", "").strip()
         mail_id = arguments.get("mail_id", "").strip()
         if not query and not mail_id:
-            raise RejectedError("query 与 mail_id 至少传一个", {"outcome": "rejected"})
+            raise MailRejectedError("query 与 mail_id 至少传一个", {"outcome": "rejected"})
         mails: list[dict[str, Any]] = []
         for box, folder in (
             ("inbox", await self._mailbox.inbox()),
@@ -185,7 +198,7 @@ class MemberMailService:
             for mail in mails:
                 if mail["id"] == mail_id:
                     return {"mail": mail}
-            raise RejectedError(f"你的邮箱里没有 id 为 '{mail_id}' 的邮件", {"outcome": "rejected"})
+            raise MailRejectedError(f"你的邮箱里没有 id 为 '{mail_id}' 的邮件", {"outcome": "rejected"})
         terms = [term.lower() for term in query.split()]
         hits = []
         for mail in mails:
@@ -227,7 +240,7 @@ class MemberMailService:
     async def mark_read(self, arguments: dict[str, Any]) -> dict[str, Any]:
         mail_ids = [mid.strip() for mid in arguments["mail_ids"] if mid.strip()]
         if not mail_ids:
-            raise RejectedError("mail_ids 不能为空", {"outcome": "rejected"})
+            raise MailRejectedError("mail_ids 不能为空", {"outcome": "rejected"})
         inbox_ids = {mail.id for mail in await self._mailbox.inbox()}
         unread_ids = {mail.id for mail in await self._mailbox.unread()}
         report: dict[str, Any] = {"marked": [], "already_read": [], "not_found": []}

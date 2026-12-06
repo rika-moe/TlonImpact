@@ -10,12 +10,12 @@ from tests.program_helpers import write_program
 from tlon.agents.agent_registry import AgentRegistry
 from tlon.agents.scheduling_store import SchedulingStore
 from tlon.base.config import AgentConfig, AgentInfoProvider
-from tlon.organization.mail.mail import Mail
-from tlon.organization.mail.mailbox import Mailbox
-from tlon.organization.mail.store import MailStore
 from tlon_foundation.events.event import Event, EventType
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.paths import TlonPaths
+from tlon_mail.mail import Mail
+from tlon_mail.mailbox import Mailbox
+from tlon_mail.store import MailStore
 
 
 class Configs(AgentInfoProvider):

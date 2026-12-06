@@ -11,7 +11,7 @@ from tlon.arena.report import (
     FLAG_TOOL_ATTEMPT_BLOCKED,
     generate_report,
 )
-from tlon.organization.mail.mail import address_for_member
+from tlon_mail.mail import address_for_member
 
 _RUN_ID = "run-1"
 _AGENT_ID = f"arena-{_RUN_ID}"

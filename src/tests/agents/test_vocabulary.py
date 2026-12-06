@@ -3,7 +3,7 @@ import pytest
 from tlon.agents.vocabulary import (
     make_member_builtins,
 )
-from tlon.organization.mail.mail import Mail
+from tlon_mail.mail import Mail
 from tlosure.edn import loads
 from tlosure.eval import EvalError, eval_form
 

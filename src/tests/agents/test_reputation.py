@@ -3,9 +3,9 @@ from pathlib import Path
 import pytest
 
 from tlon.agents.reputation import TOP_ENDORSED_CAP, collect_reputation, reputation_provider
-from tlon.organization.mail.mail import Mail
-from tlon.organization.mail.mailbox import Mailbox
 from tlon_foundation.paths import TlonPaths
+from tlon_mail.mail import Mail
+from tlon_mail.mailbox import Mailbox
 
 TARGET = "a-001"
 TARGET_ADDR = "a-001@tlon.internal"

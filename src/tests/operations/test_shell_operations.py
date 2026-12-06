@@ -6,15 +6,15 @@ import pytest
 
 from tlon.agents.program_driver import ProgramDriver
 from tlon.agents.program_store import ProgramStore
-from tlon.base.config import DockerRuntimeConfig
 from tlon.operations.shell import make_shell_operations
 from tlon.operations.time import time_operation_definitions
-from tlon.sandbox.device import ExecutionResult
-from tlon.sandbox.shell import MemberShellService, ShellExecutionError
 from tlon_operations.adapters import OperationTool
 from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 from tlon_operations.dsl import DSLAdapter
-from tlon_operations.schema import InputError, OperationError, UnknownOutcomeError
+from tlon_operations.schema import InputError, OperationError, RejectedError, UnknownOutcomeError
+from tlon_sandbox.config import DockerRuntimeConfig
+from tlon_sandbox.device import ExecutionResult
+from tlon_sandbox.shell import MemberShellService
 from tlosure.builtins import Closure
 from tlosure.edn import Keyword, loads
 from tlosure.eval import Evaluator
@@ -99,7 +99,7 @@ async def test_dsl_and_tool_nonzero_preserve_same_failure_data():
     device.run.return_value = ExecutionResult(7, "partial", "failed")
     _, executor, adapter = bindings(device)
     tool = await OperationTool(executor, "shell-run").execute_context({"command": "false"})
-    with pytest.raises(ShellExecutionError) as error:
+    with pytest.raises(RejectedError) as error:
         await Evaluator(adapter.builtins(), 10000, 100).eval_async(
             loads('(shell-run {:command "false"})'), {}, 0, adapter.handle
         )

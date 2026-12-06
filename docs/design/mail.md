@@ -2,7 +2,7 @@
 
 邮件是 Tlon 的统一收件与唤醒入口。软件成果讨论保留在 Gitea issue/PR，由事件通知引导成员读取原文；路由、投递和平台验证边界见 [Gitea 软件协作](gitea-collaboration.md)。不做评论与邮件的双向正文同步，通知邮件仍以邮局保存的记录为准。
 
-当前邮件实现位于 [src/tlon/organization/mail/](../../src/tlon/organization/mail) 与 [src/tlon/organization/messaging/](../../src/tlon/organization/messaging)。原始选择及其历史理由见 [原 ADR 0002](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0002-mail-as-only-channel.md)。
+当前邮件实现位于 [src/tlon_mail/](../../src/tlon_mail) 与 [src/tlon/organization/messaging/](../../src/tlon/organization/messaging)。原始选择及其历史理由见 [原 ADR 0002](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0002-mail-as-only-channel.md)。
 
 ## 定位：书信共和国的实现形态
 
@@ -26,7 +26,7 @@ Gitea 评审依赖差异和版本上下文，所以讨论留在成果旁，事�
 
 ## 数据模型
 
-邮件模型是 [organization/mail/mail.py](../../src/tlon/organization/mail/mail.py) 的 `Mail`：一个纯数据 dataclass。字段一览：
+邮件模型是 [organization/mail/mail.py](../../src/tlon_mail/mail.py) 的 `Mail`：一个纯数据 dataclass。字段一览：
 
 - `id`：uuid hex，全系统唯一，持久化幂等、已读状态、线程链接都以它为锚。
 - `from_address`：发件人地址，构造时校验形态。
@@ -59,7 +59,7 @@ Gitea 评审依赖差异和版本上下文，所以讨论留在成果旁，事�
 
 ## SQLite 邮局
 
-本地投信、入箱与阅读分别记录。本地投信通过 [PostOffice](../../src/tlon/organization/mail/post_office.py) 完成，所有入口共用同一服务：
+本地投信、入箱与阅读分别记录。本地投信通过 [PostOffice](../../src/tlon_mail/post_office.py) 完成，所有入口共用同一服务：
 
 1. 解析并验证全部 `to` / `cc`。任一地址不存在或成员已退休，整封拒绝，列出全部问题；发件箱与所有收件箱均不产生记录。休眠和离线成员正常收信；无组地址，允许自寄，重复成员只入箱一次。
 2. 在一个 SQLite 事务中写入邮件正文、全部本地邮箱归属、幂等请求和网关尝试的初始未知状态。退休与本地入箱通过写事务排序。提交失败明确报错，不报告成功。
@@ -80,7 +80,7 @@ Gitea 评审依赖差异和版本上下文，所以讨论留在成果旁，事�
 
 ## 名称解析：唯一权威
 
-名称↔地址映射的唯一权威是 [organization/mail/resolver.py](../../src/tlon/organization/mail/resolver.py) 的 `RecipientResolver`，这个类负责两个方向的转换：
+名称↔地址映射的唯一权威是 [organization/mail/resolver.py](../../src/tlon_mail/resolver.py) 的 `RecipientResolver`，这个类负责两个方向的转换：
 
 - `resolve_address`：原始收件人（agent id、agent 显示名、人类用户名、`human:<username>` 或完整地址）→ 邮件地址。发信侧用，人类可以说「谢云舒」而不必记 `xie-yunshu@tlon.internal`。
 - `resolve_member`：邮件地址 → 成员 id。投递侧用。local part 撞名时 agent 优先于人类。
@@ -91,11 +91,11 @@ Gitea 评审依赖差异和版本上下文，所以讨论留在成果旁，事�
 
 完整地址通过 `resolve_address` 只代表格式可用，仍必须经 `resolve_member` 和退休检查，不能把解析成地址等同于投信有效。
 
-守护者信箱：Adam 是内置成员，没有 `~/.tlon/adam/config/agent.yaml`，裸的 ConfigService 解析不出 `adam@tlon.internal`。runtime 侧（[organization/mail/guardian_provider.py](../../src/tlon/organization/mail/guardian_provider.py) 的 `GuardianAgentInfoProvider`）把 ConfigService 包一层：唯一差异是 `get_config("adam")` 返回一份合成的 AgentConfig，`get_all_ids()` 原样委托——Adam 因此可投递（SQLite 中登记邮箱归属），但不进入 agent 注册表的生命周期枚举（trust/ledger/spawn 面保持原样）；统一成员寻址黄页独立加入 Adam。`build_runtime()`包一层，AdapterManager 与 PostOffice 共享同一实例，发言侧与投递侧同时生效。按显示名 "Adam" 寻址不支持（显示名查表枚举 `get_all_ids`），写信请用 `adam@tlon.internal`。Adam 收到信后由 spec 里的 guardian-inbox 规则回一封固定确认信（见 [agents/adam.py](../../src/tlon/agents/adam.py)），postmaster 发来的系统信不回——邮差不与邮差通信。
+守护者信箱：Adam 是内置成员，没有 `~/.tlon/adam/config/agent.yaml`，裸的 ConfigService 解析不出 `adam@tlon.internal`。runtime 侧（[organization/mail/guardian_provider.py](../../src/tlon/agents/guardian_provider.py) 的 `GuardianAgentInfoProvider`）把 ConfigService 包一层：唯一差异是 `get_config("adam")` 返回一份合成的 AgentConfig，`get_all_ids()` 原样委托——Adam 因此可投递（SQLite 中登记邮箱归属），但不进入 agent 注册表的生命周期枚举（trust/ledger/spawn 面保持原样）；统一成员寻址黄页独立加入 Adam。`build_runtime()`包一层，AdapterManager 与 PostOffice 共享同一实例，发言侧与投递侧同时生效。按显示名 "Adam" 寻址不支持（显示名查表枚举 `get_all_ids`），写信请用 `adam@tlon.internal`。Adam 收到信后由 spec 里的 guardian-inbox 规则回一封固定确认信（见 [agents/adam.py](../../src/tlon/agents/adam.py)），postmaster 发来的系统信不回——邮差不与邮差通信。
 
 ## 外部来信与信任面
 
-外部事件源（GitHub webhook、监控告警等）经适配器进入系统后就是「外部来信」。外部发件人使用**原始真实地址**（如 `notifications@github.com`），不发明内部 id——因此「外部」的判定从地址域派生：`tlon.internal` 是内部域（成员/人类/系统地址），此外一切地址都是外部地址。判定谓词是 [organization/mail/mail.py](../../src/tlon/organization/mail/mail.py) 的 `is_external_address`，信任面判定的唯一来源。
+外部事件源（GitHub webhook、监控告警等）经适配器进入系统后就是「外部来信」。外部发件人使用**原始真实地址**（如 `notifications@github.com`），不发明内部 id——因此「外部」的判定从地址域派生：`tlon.internal` 是内部域（成员/人类/系统地址），此外一切地址都是外部地址。判定谓词是 [organization/mail/mail.py](../../src/tlon_mail/mail.py) 的 `is_external_address`，信任面判定的唯一来源。
 
 外部来信是不可信输入，轻量防护三件套：
 
@@ -109,7 +109,7 @@ Gitea 评审依赖差异和版本上下文，所以讨论留在成果旁，事�
 
 ### 外部收件人与出口方向
 
-注册网关通过 [ExternalGatewayRegistry](../../src/tlon/organization/mail/gateways.py) 认领外部地址，resolver 可将它解析为网关 owner。未注册的外部收件人导致整封拒绝。已注册网关只得到一次尽力投递其 SQLite 信箱的尝试，不保证入箱成功。
+注册网关通过 [ExternalGatewayRegistry](../../src/tlon_mail/gateways.py) 认领外部地址，resolver 可将它解析为网关 owner。未注册的外部收件人导致整封拒绝。已注册网关只得到一次尽力投递其 SQLite 信箱的尝试，不保证入箱成功。
 
 本地事务保存网关目标与初始未知状态。实际入箱成功、失败或结果未知记录在回执中；成功入箱的邮件可供审计。没有入箱成功记录也可能已经尝试过，不能据此自动重发。外部 HTTP 的成败独立于网关入箱结果，当前由网关日志记录。
 
@@ -125,7 +125,7 @@ Gitea 评审依赖差异和版本上下文，所以讨论留在成果旁，事�
 
 ## mailbox 即持久事实
 
-[Mailbox](../../src/tlon/organization/mail/mailbox.py) 是共享 SQLite 数据库的成员视图。正文只保存一份，发件箱按发件人查询，收件箱按邮箱归属查询，每个收件人单独保存已读位。查看不自动标读，`mark_read` 幂等，不向发件人提供已读回执。
+[Mailbox](../../src/tlon_mail/mailbox.py) 是共享 SQLite 数据库的成员视图。正文只保存一份，发件箱按发件人查询，收件箱按邮箱归属查询，每个收件人单独保存已读位。查看不自动标读，`mark_read` 幂等，不向发件人提供已读回执。
 
 人类客户端的显式已读管理：`POST /inbox/read` 只修改实例身份对应成员的收件关系，支持单封或整个线程，线程操作包括尚未加载的历史邮件。本人邮箱展示未读数，观察其他成员邮箱仍纯只读。同步与历史分页契约见 [server-protocol.md](./server-protocol.md)，页面合并规则见 [webui.md](./webui.md)；选择的历史见 [原 ADR 0031](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0031-webui-mail-consistency.md)。
 

@@ -16,7 +16,7 @@ pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="Windows native 
 
 @pytest.fixture
 def backend() -> ModuleType:
-    return importlib.import_module("tlon.sandbox.workspace_files_windows")
+    return importlib.import_module("tlon_sandbox.workspace_files_windows")
 
 
 def _junction(link: Path, target: Path) -> None:

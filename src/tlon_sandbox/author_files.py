@@ -8,7 +8,7 @@ import tarfile
 from collections.abc import Iterator
 from pathlib import Path
 
-from tlon.sandbox.windows_paths import validate_windows_component
+from tlon_sandbox.windows_paths import validate_windows_component
 
 
 def author_root(working_dir: str) -> str:
@@ -16,7 +16,7 @@ def author_root(working_dir: str) -> str:
 
 
 def author_mounts(working_dir: str) -> dict[str, Path]:
-    package = Path(__file__).resolve().parents[1]
+    package = Path(__file__).resolve().parent.parent / "tlon"
     docs = package / "resources" / "docs"
     if not docs.is_dir():
         docs = package.parents[1] / "docs"

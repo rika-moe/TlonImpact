@@ -2,7 +2,7 @@ from abc import ABC, abstractmethod
 from pathlib import Path
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, Field, field_validator
 
 from tlon_foundation.component import Component
 from tlon_foundation.device import Device
@@ -10,6 +10,7 @@ from tlon_foundation.events.event import EventType
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.logger import get_logger
 from tlon_foundation.paths import TlonPaths
+from tlon_sandbox.config import DockerRuntimeConfig
 
 logger = get_logger(__name__)
 
@@ -48,18 +49,6 @@ class LLMConfig(BaseModel):
     max_retries: int = Field(default=3, exclude=True)
     base_delay: float = Field(default=1.0, exclude=True)
     request_timeout: float = Field(default=300.0, exclude=True)
-
-
-class DockerRuntimeConfig(BaseModel):
-
-    model_config = ConfigDict(extra="forbid")
-
-    enabled: bool = True
-    image: str = "ubuntu:22.04"
-    working_dir: str = "/workspace"
-    memory_limit: str = "512m"
-    cpu_limit: float = 1.0
-    network_mode: str = "gitea"
 
 
 class ToolConfig(BaseModel):

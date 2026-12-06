@@ -7,10 +7,10 @@ import pytest
 from tests.agents.test_module_programs import _member
 from tlon.agents.member_runtime import MemberRuntime
 from tlon.agents.program_store import ProgramRun, ProgramStore
-from tlon.organization.mail.mail import Mail, address_for_member
-from tlon.organization.mail.mailbox import Mailbox
-from tlon.organization.mail.store import MailStore
 from tlon_foundation.paths import TlonPaths
+from tlon_mail.mail import Mail, address_for_member
+from tlon_mail.mailbox import Mailbox
+from tlon_mail.store import MailStore
 from tlon_operations.invocation import Invocation, InvocationOutcome
 from tlon_operations.schema import RecoveryMismatchError, UnknownOutcomeError, edn_value
 from tlosure.edn import dumps

@@ -41,13 +41,7 @@ from tlon.operations.registry import make_registry_query_operations
 from tlon.operations.runs import make_run_operations
 from tlon.operations.state import make_state_operations
 from tlon.operations.time import time_operation_definitions
-from tlon.organization.mail.mail import Mail, address_for_member
-from tlon.organization.mail.mailbox import Mailbox
-from tlon.organization.mail.member_mail import MemberMailService
-from tlon.organization.mail.post_office import PostOffice
-from tlon.organization.mail.store import MailStore
 from tlon.organization.messaging.member import Member
-from tlon.sandbox.shell import MemberShellService
 from tlon.tasks.manager import TaskManager
 from tlon_foundation.component import Component
 from tlon_foundation.device import Device
@@ -57,19 +51,25 @@ from tlon_foundation.execution import ExecutionScope, MemberWriteGate, bind_exec
 from tlon_foundation.logger import get_logger
 from tlon_foundation.maintenance import MaintenanceRetry
 from tlon_foundation.paths import TlonPaths
+from tlon_mail.mail import Mail, address_for_member
+from tlon_mail.mailbox import Mailbox
+from tlon_mail.member_mail import MemberMailService
+from tlon_mail.post_office import PostOffice
+from tlon_mail.store import MailStore
 from tlon_operations.adapters import OperationTool
 from tlon_operations.core import CallContext, Operation, OperationExecutor, OperationRegistry
 from tlon_operations.dsl import DSLAdapter
 from tlon_operations.invocation import registry_identity
 from tlon_operations.schema import RecoveryMismatchError, UnknownOutcomeError, json_value
 from tlon_operations.tool_dispatch import ToolDispatch
+from tlon_sandbox.shell import MemberShellService
 from tlosure.builtins import Builtin, EvalError
 from tlosure.edn import Keyword, dumps, loads
 from tlosure.modules import ModuleError, ModulePackage
 
 if TYPE_CHECKING:
     from tlon.agents.agent_registry import AgentRegistry
-    from tlon.sandbox.device import ExecutionDevice
+    from tlon_sandbox.device import ExecutionDevice
 
 logger = get_logger(__name__)
 

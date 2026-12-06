@@ -7,11 +7,11 @@ from tlon.agents.run_journal import RunJournal
 from tlon.agents.run_projection import build_run_projection
 from tlon.agents.skills import Signature, render_skills_index, scan_signature, scan_skills
 from tlon.base.config import AgentConfig
-from tlon.organization.mail.mail import Mail, is_external_address
-from tlon.organization.mail.mailbox import Mailbox
 from tlon.tasks.manager import TaskManager
 from tlon_foundation.logger import get_logger
 from tlon_foundation.paths import TlonPaths
+from tlon_mail.mail import Mail, is_external_address
+from tlon_mail.mailbox import Mailbox
 
 logger = get_logger(__name__)
 

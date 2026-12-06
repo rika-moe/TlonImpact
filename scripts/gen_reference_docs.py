@@ -361,13 +361,14 @@ def _default_repr(node: ast.expr) -> str:
 
 
 def config_model_fields(class_name: str) -> list[FieldInfo]:
-    tree = _parse(CONFIG_FILE)
+    source = SRC.parent / "tlon_sandbox" / "config.py" if class_name == "DockerRuntimeConfig" else CONFIG_FILE
+    tree = _parse(source)
     cls = next(
         (n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == class_name),
         None,
     )
     if cls is None:
-        raise GenerationError(f"{CONFIG_FILE}: class {class_name} not found")
+        raise GenerationError(f"{source}: class {class_name} not found")
     fields: list[FieldInfo] = []
     for stmt in cls.body:
         if not (isinstance(stmt, ast.AnnAssign) and isinstance(stmt.target, ast.Name)):
@@ -386,7 +387,7 @@ def config_model_fields(class_name: str) -> list[FieldInfo]:
         ):
             if value.args:
                 raise GenerationError(
-                    f"{CONFIG_FILE}:{stmt.lineno} {class_name}.{field_name} uses "
+                    f"{source}:{stmt.lineno} {class_name}.{field_name} uses "
                     "positional Field() args — teach the generator"
                 )
             kwargs = {kw.arg: kw.value for kw in value.keywords if kw.arg}
@@ -407,7 +408,7 @@ def config_model_fields(class_name: str) -> list[FieldInfo]:
             default = _default_repr(value)
         fields.append(FieldInfo(name=field_name, type=type_str, default=default, desc=desc))
     if not fields:
-        raise GenerationError(f"{CONFIG_FILE}: {class_name} has no annotated fields")
+        raise GenerationError(f"{source}: {class_name} has no annotated fields")
     return fields
 
 

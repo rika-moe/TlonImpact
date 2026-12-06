@@ -4,10 +4,6 @@ from collections.abc import AsyncGenerator, Callable
 import pytest
 
 from tlon.base.config import AgentConfig
-from tlon.organization.mail.mail import Mail
-from tlon.organization.mail.post_office import PostOffice
-from tlon.organization.mail.resolver import RecipientResolver
-from tlon.organization.mail.store import MailStore
 from tlon.organization.messaging.human_adapter import (
     AdapterManager,
     HumanAdapter,
@@ -15,6 +11,10 @@ from tlon.organization.messaging.human_adapter import (
 from tlon_foundation.events.event import Event, EventType
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.paths import TlonPaths
+from tlon_mail.mail import Mail
+from tlon_mail.post_office import PostOffice
+from tlon_mail.resolver import RecipientResolver
+from tlon_mail.store import MailStore
 
 
 class MockAgentInfoProvider:

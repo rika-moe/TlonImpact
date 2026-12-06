@@ -4,8 +4,8 @@ from unittest.mock import MagicMock
 import pytest
 from structlog.testing import capture_logs
 
-from tlon.sandbox import resource_monitor
-from tlon.sandbox.resource_monitor import (
+from tlon_sandbox import resource_monitor
+from tlon_sandbox.resource_monitor import (
     ContainerResourceMonitor,
     ContainerUsage,
     _container_usage,

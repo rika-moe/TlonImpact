@@ -6,10 +6,10 @@ import pytest
 from tlon.agents.context_builder import EXTERNAL_MAIL_MARKER, ContextBuilder
 from tlon.base.config import AgentConfig
 from tlon.operations.context import member_context_operation
-from tlon.organization.mail.mail import Mail
-from tlon.organization.mail.mailbox import Mailbox
 from tlon.tasks.manager import TaskManager
 from tlon_foundation.paths import TlonPaths
+from tlon_mail.mail import Mail
+from tlon_mail.mailbox import Mailbox
 from tlon_operations.core import CallContext
 from tlon_operations.schema import OperationError
 

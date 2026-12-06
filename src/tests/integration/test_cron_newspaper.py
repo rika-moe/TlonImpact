@@ -18,11 +18,11 @@ from tlon.evolution.ports import PrototypeSummary
 from tlon.operations.evolution import make_evolution_operations
 from tlon.operations.model import make_model_operations
 from tlon.operations.observability import make_observability_operations
-from tlon.organization.mail.mail import POSTMASTER_ADDRESS, Mail
-from tlon.organization.mail.mailbox import Mailbox
-from tlon.organization.mail.store import StoredPost
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.paths import TlonPaths
+from tlon_mail.mail import POSTMASTER_ADDRESS, Mail
+from tlon_mail.mailbox import Mailbox
+from tlon_mail.store import StoredPost
 from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 from tlon_operations.dsl import DSLAdapter
 from tlosure.edn import Keyword

@@ -6,11 +6,6 @@ from typing import Any
 import pytest
 
 from tlon.base.config import AgentConfig, AgentInfoProvider
-from tlon.organization.mail.gateways import ExternalGatewayRegistry
-from tlon.organization.mail.mail import Mail, address_for_member
-from tlon.organization.mail.post_office import PostOffice
-from tlon.organization.mail.resolver import RecipientResolver
-from tlon.organization.mail.store import MailStore
 from tlon.organization.messaging.github_adapter import (
     GATEWAY_MEMBER_ID,
     GITHUB_FROM_ADDRESS,
@@ -20,6 +15,11 @@ from tlon.organization.messaging.github_adapter import (
 from tlon_foundation.events.event import Event, EventType
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.paths import TlonPaths
+from tlon_mail.gateways import ExternalGatewayRegistry
+from tlon_mail.mail import Mail, address_for_member
+from tlon_mail.post_office import PostOffice
+from tlon_mail.resolver import RecipientResolver
+from tlon_mail.store import MailStore
 
 REPO = "alice/Tlon"
 

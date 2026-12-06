@@ -7,13 +7,9 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from tlon.agents.assembly import _build_llm_config, assemble_member_services
-from tlon.base.config import (
-    DEFAULT_CONTEXT_WINDOW,
-    AgentConfig,
-    DockerRuntimeConfig,
-    LLMConfig,
-)
+from tlon.base.config import DEFAULT_CONTEXT_WINDOW, AgentConfig, LLMConfig
 from tlon_foundation.paths import TlonPaths
+from tlon_sandbox.config import DockerRuntimeConfig
 
 _MODEL = "moonshot/kimi-k2.5"
 

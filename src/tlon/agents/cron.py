@@ -7,12 +7,12 @@ from typing import TYPE_CHECKING
 import yaml
 from croniter import croniter
 
-from tlon.organization.mail.mail import POSTMASTER_ADDRESS, Mail, address_for_member
-from tlon.organization.mail.post_office import PostOffice
-from tlon.organization.mail.store import MailStore
 from tlon_foundation.execution import bind_execution
 from tlon_foundation.logger import get_logger
 from tlon_foundation.paths import TlonPaths
+from tlon_mail.mail import POSTMASTER_ADDRESS, Mail, address_for_member
+from tlon_mail.post_office import PostOffice
+from tlon_mail.store import MailStore
 
 if TYPE_CHECKING:
     from tlon.base.config import AgentInfoProvider

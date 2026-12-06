@@ -1,14 +1,14 @@
 from collections.abc import Awaitable, Callable
 from typing import Any
 
-from tlon.sandbox.filesystem import (
+from tlon_operations.core import CallContext, Operation
+from tlon_operations.schema import OperationError, RejectedError, UnknownOutcomeError
+from tlon_sandbox.filesystem import (
     FilesystemError,
     FilesystemRejectedError,
     MemberFilesystemService,
     WriteOutcomeUnknownError,
 )
-from tlon_operations.core import CallContext, Operation
-from tlon_operations.schema import OperationError, RejectedError, UnknownOutcomeError
 
 
 def _object(properties: dict[str, Any], required: list[str] | None = None) -> dict[str, Any]:
@@ -172,6 +172,6 @@ def make_filesystem_operations(service: MemberFilesystemService) -> tuple[Operat
 
 
 def filesystem_operation_definitions() -> tuple[Operation, ...]:
-    from tlon.base.config import DockerRuntimeConfig
+    from tlon_sandbox.config import DockerRuntimeConfig
 
     return make_filesystem_operations(MemberFilesystemService(DockerRuntimeConfig(), None, [], []))

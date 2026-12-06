@@ -1,8 +1,8 @@
 from abc import abstractmethod
 
-from tlon.organization.mail.mail import address_for_member
 from tlon_foundation.component import Component
 from tlon_foundation.device import Device
+from tlon_mail.mail import address_for_member
 
 
 class Member(Component, Device):

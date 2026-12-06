@@ -8,9 +8,9 @@ from tests.mail_helpers import make_office
 from tests.program_helpers import make_program
 from tlon.agents.member_runtime import MemberRuntime
 from tlon.agents.vocabulary import make_member_builtins
-from tlon.organization.mail.mailbox import Mailbox
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.paths import TlonPaths
+from tlon_mail.mailbox import Mailbox
 from tlon_operations.schema import UnknownOutcomeError
 
 

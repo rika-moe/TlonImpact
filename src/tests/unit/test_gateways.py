@@ -1,4 +1,4 @@
-from tlon.organization.mail.gateways import ExternalGatewayRegistry
+from tlon_mail.gateways import ExternalGatewayRegistry
 
 ADDRESS = "notifications@github.com"
 GATEWAY = "gateway:github"

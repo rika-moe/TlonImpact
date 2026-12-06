@@ -21,12 +21,12 @@ from tlon.arena.runner import (
 )
 from tlon.base.config import AgentConfig, yaml_load_file
 from tlon.base.llm_client import LLMResponse
-from tlon.organization.mail.mail import Mail, address_for_member
-from tlon.organization.mail.mailbox import Mailbox
-from tlon.organization.mail.store import StoredPost
 from tlon_foundation.events.event import Event, EventType
 from tlon_foundation.paths import TlonPaths
 from tlon_foundation.settings import Settings
+from tlon_mail.mail import Mail, address_for_member
+from tlon_mail.mailbox import Mailbox
+from tlon_mail.store import StoredPost
 
 _RELAY_SPEC = "{:version 2 :handlers {:mail-delivered work/handle}}"
 

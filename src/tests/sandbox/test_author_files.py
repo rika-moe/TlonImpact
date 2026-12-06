@@ -6,10 +6,10 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from tlon.base.config import DockerRuntimeConfig
-from tlon.sandbox.author_files import author_mounts
-from tlon.sandbox.docker_runtime import DockerRuntime
-from tlon.sandbox.filesystem import FilesystemRejectedError, MemberFilesystemService
+from tlon_sandbox.author_files import author_mounts
+from tlon_sandbox.config import DockerRuntimeConfig
+from tlon_sandbox.docker_runtime import DockerRuntime
+from tlon_sandbox.filesystem import FilesystemRejectedError, MemberFilesystemService
 
 
 def filesystem(enabled: bool = False, working_dir: str = "/workspace") -> MemberFilesystemService:
@@ -66,7 +66,7 @@ async def test_reference_symlink_rejected(tmp_path: Path, monkeypatch: pytest.Mo
     (tmp_path / "secret").write_text("private")
     (docs / "escape").symlink_to(tmp_path / "secret")
     monkeypatch.setattr(
-        "tlon.sandbox.author_files.author_mounts",
+        "tlon_sandbox.author_files.author_mounts",
         lambda working_dir: {"/workspace/tlon/docs": docs},
     )
     with pytest.raises(FilesystemRejectedError, match="Symbolic"):
@@ -113,9 +113,9 @@ async def test_windows_author_components_rejected_before_host_join(
     docs = tmp_path / "docs"
     docs.mkdir()
     (tmp_path / "secret").write_text("private", encoding="utf-8")
-    monkeypatch.setattr("tlon.sandbox.author_files.sys", SimpleNamespace(platform="win32"))
+    monkeypatch.setattr("tlon_sandbox.author_files.sys", SimpleNamespace(platform="win32"))
     monkeypatch.setattr(
-        "tlon.sandbox.author_files.author_mounts",
+        "tlon_sandbox.author_files.author_mounts",
         lambda working_dir: {"/workspace/tlon/docs": docs},
     )
     for operation, argument in [
@@ -142,7 +142,7 @@ async def test_windows_author_junctions_are_rejected(
         ["cmd", "/c", "mklink", "/J", str(junction), str(outside)], check=True, capture_output=True
     )
     monkeypatch.setattr(
-        "tlon.sandbox.author_files.author_mounts",
+        "tlon_sandbox.author_files.author_mounts",
         lambda working_dir: {"/workspace/tlon/docs": docs},
     )
     logical = "tlon/docs/secret" if mount_root else "tlon/docs/escape/secret"

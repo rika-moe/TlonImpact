@@ -2,17 +2,26 @@ import asyncio
 import uuid
 from typing import Any
 
-from tlon.base.config import DockerRuntimeConfig
-from tlon.sandbox.device import ExecutionDevice, ExecutionResult
-from tlon_operations.schema import OperationError, RejectedError, UnknownOutcomeError
+from tlon_sandbox.config import DockerRuntimeConfig
+from tlon_sandbox.device import ExecutionDevice, ExecutionResult
 
 DEFAULT_TIMEOUT = 60
 
 
-class ShellExecutionError(RejectedError):
+class ShellError(Exception):
+    pass
 
+
+class ShellRejectedError(ShellError):
     def __init__(self, message: str, data: dict[str, Any]) -> None:
-        super().__init__(message, data)
+        super().__init__(message)
+        self.data = data
+
+
+class ShellOutcomeUnknownError(ShellError):
+    def __init__(self, message: str, data: dict[str, Any]) -> None:
+        super().__init__(message)
+        self.data = data
 
 
 class MemberShellService:
@@ -23,9 +32,9 @@ class MemberShellService:
 
     def _device(self) -> ExecutionDevice:
         if not self.config.enabled:
-            raise RejectedError("shell requires docker.enabled=true", {})
+            raise ShellRejectedError("shell requires docker.enabled=true", {})
         if self.device is None:
-            raise OperationError("Declared execution device is unavailable")
+            raise ShellError("Declared execution device is unavailable")
         return self.device
 
     @staticmethod
@@ -38,13 +47,13 @@ class MemberShellService:
             "stderr": result.stderr,
         }
         if result.exit_code == -1:
-            raise UnknownOutcomeError(
+            raise ShellOutcomeUnknownError(
                 "Command interrupted; effects may have occurred",
                 {**data, "outcome": "unknown", "retry_safe": False},
             )
         if result.exit_code != 0:
             data["outcome"] = "failed"
-            raise ShellExecutionError(
+            raise ShellRejectedError(
                 f"Command failed with exit code {result.exit_code}: {result.stderr}", data
             )
         return data
@@ -62,7 +71,7 @@ class MemberShellService:
             return self._result(await self._run(device, command, timeout))
         self._trim()
         if sum(not task.done() for task in self._tasks.values()) >= 20:
-            raise RejectedError("Background task limit (20) reached", {})
+            raise ShellRejectedError("Background task limit (20) reached", {})
         task_id = f"bg-{uuid.uuid4().hex}"
         task = asyncio.create_task(self._run(device, command, timeout))
         self._tasks[task_id] = task
@@ -79,7 +88,7 @@ class MemberShellService:
         try:
             return await device.run(command, timeout=timeout)
         except Exception as error:
-            raise UnknownOutcomeError(
+            raise ShellOutcomeUnknownError(
                 f"Command execution outcome unknown: {error}",
                 {"outcome": "unknown", "retry_safe": False},
             ) from error
@@ -94,7 +103,7 @@ class MemberShellService:
         task_id = args["task_id"]
         task = self._tasks.get(task_id)
         if task is None:
-            raise RejectedError("Task not found in this member's retained in-memory results", {})
+            raise ShellRejectedError("Task not found in this member's retained in-memory results", {})
         if not task.done():
             return {
                 "task_id": task_id,
@@ -104,7 +113,7 @@ class MemberShellService:
                 "stderr": "",
             }
         if task.cancelled():
-            raise UnknownOutcomeError(
+            raise ShellOutcomeUnknownError(
                 "Task cancelled; effects may have occurred",
                 {
                     "task_id": task_id,
@@ -115,11 +124,11 @@ class MemberShellService:
             )
         try:
             result = task.result()
-        except UnknownOutcomeError as error:
+        except ShellOutcomeUnknownError as error:
             error.data["task_id"] = task_id
             raise
         except Exception as error:
-            raise UnknownOutcomeError(
+            raise ShellOutcomeUnknownError(
                 f"Task failed with unknown execution outcome: {error}",
                 {"task_id": task_id, "status": "failed", "outcome": "unknown", "retry_safe": False},
             ) from error

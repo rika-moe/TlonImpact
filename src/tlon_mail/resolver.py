@@ -1,19 +1,27 @@
 from collections.abc import Callable
-from typing import TYPE_CHECKING, TypedDict
+from typing import Protocol, TypedDict
 
-from tlon.organization.mail.mail import (
+from tlon_foundation.logger import get_logger
+from tlon_foundation.paths import TlonPaths
+from tlon_mail.mail import (
     HUMAN_ID_PREFIX,
     POSTMASTER_ADDRESS,
     address_for_member,
     is_mail_address,
     member_id_for_address,
 )
-from tlon.organization.mail.store import MailStore
-from tlon_foundation.logger import get_logger
-from tlon_foundation.paths import TlonPaths
+from tlon_mail.store import MailStore
 
-if TYPE_CHECKING:
-    from tlon.base.config import AgentInfoProvider
+
+class NamedMember(Protocol):
+    @property
+    def name(self) -> str: ...
+
+
+class MemberDirectory(Protocol):
+    def get_all_ids(self) -> set[str]: ...
+    def get_config(self, agent_id: str) -> NamedMember | None: ...
+
 
 logger = get_logger(__name__)
 
@@ -29,7 +37,7 @@ class RecipientResolver:
 
     def __init__(
         self,
-        agent_info_provider: "AgentInfoProvider",
+        agent_info_provider: MemberDirectory,
         tlon_paths: TlonPaths,
         external_owner: Callable[[str], str | None] | None = None,
     ) -> None:

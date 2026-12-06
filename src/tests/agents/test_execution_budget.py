@@ -365,9 +365,10 @@ async def test_real_assembled_tool_schemas_with_boolean_values_are_counted_as_te
     from tlon.agents.assembly import assemble_member_services
     from tlon.agents.member_runtime import MemberRuntime
     from tlon.agents.vocabulary import make_member_builtins
-    from tlon.base.config import AgentConfig, DockerRuntimeConfig
+    from tlon.base.config import AgentConfig
     from tlon_foundation.events.event_bus import EventBus
     from tlon_foundation.paths import TlonPaths
+    from tlon_sandbox.config import DockerRuntimeConfig
 
     config = AgentConfig(
         id="counter",

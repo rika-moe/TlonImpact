@@ -13,10 +13,10 @@ import pywintypes
 import win32con
 import win32file
 
-from tlon.sandbox.windows_paths import validate_windows_component
+from tlon_sandbox.windows_paths import validate_windows_component
 
 if sys.platform == "win32":
-    from tlon.sandbox._windows_handles import open_relative, replace_relative
+    from tlon_sandbox._windows_handles import open_relative, replace_relative
 
 assert sys.platform == "win32", "Windows native module"
 

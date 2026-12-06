@@ -9,14 +9,14 @@ import pytest
 from tests.program_helpers import write_program
 from tlon.agents.retirement import RetirementCeremony
 from tlon.base.llm_client import LLMClient
-from tlon.organization.mail.mail import Mail, address_for_member
-from tlon.organization.mail.mailbox import Mailbox
-from tlon.organization.mail.post_office import PostOffice
-from tlon.organization.mail.store import MailStore
 from tlon.tasks.manager import TaskManager
 from tlon_foundation.events.event import Event, EventType
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.paths import TlonPaths
+from tlon_mail.mail import Mail, address_for_member
+from tlon_mail.mailbox import Mailbox
+from tlon_mail.post_office import PostOffice
+from tlon_mail.store import MailStore
 
 _SESSION_PROGRAM = "{:version 2 :handlers {:mail-delivered work/handle}}"
 _RELAY_PROGRAM = "{:version 2 :handlers {:boot work/handle}}"

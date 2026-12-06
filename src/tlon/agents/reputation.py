@@ -4,9 +4,9 @@ from typing import Any
 
 from tlon.agents.mail_stats import collect_mail_stats
 from tlon.observability.ports import ReputationProvider
-from tlon.organization.mail.mail import HUMAN_ID_PREFIX, address_for_member
-from tlon.organization.mail.mailbox import Mailbox
 from tlon_foundation.paths import TlonPaths
+from tlon_mail.mail import HUMAN_ID_PREFIX, address_for_member
+from tlon_mail.mailbox import Mailbox
 
 TOP_ENDORSED_CAP = 5
 

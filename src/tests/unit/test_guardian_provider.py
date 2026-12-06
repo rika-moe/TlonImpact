@@ -1,9 +1,9 @@
 import pytest
 
+from tlon.agents.guardian_provider import GuardianAgentInfoProvider
 from tlon.base.config import AgentConfig
-from tlon.organization.mail.guardian_provider import GuardianAgentInfoProvider
-from tlon.organization.mail.resolver import RecipientResolver
 from tlon_foundation.paths import TlonPaths
+from tlon_mail.resolver import RecipientResolver
 
 
 class MockAgentInfoProvider:

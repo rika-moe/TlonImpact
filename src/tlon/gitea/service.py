@@ -11,8 +11,8 @@ from tlon.gitea.projects import ProjectManager
 from tlon.gitea.storage import GiteaError, load_records
 from tlon.gitea.webhook_remote import WebhookRemote
 from tlon.gitea.webhook_transport import prepare_transport, probe_transport
-from tlon.sandbox.docker_client import create_docker_client
 from tlon_foundation.paths import TlonPaths
+from tlon_sandbox.docker_client import create_docker_client
 
 
 class GiteaService:

@@ -19,10 +19,10 @@ from tlon.agents.vocabulary import make_member_builtins
 from tlon.operations.mail import make_mail_operations
 from tlon.operations.model import make_model_operations
 from tlon.operations.state import make_state_operations
-from tlon.organization.mail.mail import Mail
-from tlon.organization.mail.mailbox import Mailbox
-from tlon.organization.mail.member_mail import MemberMailService
 from tlon_foundation.events.event_bus import EventBus
+from tlon_mail.mail import Mail
+from tlon_mail.mailbox import Mailbox
+from tlon_mail.member_mail import MemberMailService
 from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 from tlon_operations.dsl import DSLAdapter
 from tlon_operations.invocation import Invocation, registry_identity

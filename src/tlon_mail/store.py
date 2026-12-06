@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, TypedDict
 
-from tlon.organization.mail.mail import Mail
+from tlon_mail.mail import Mail
 
 
 class MailPage(TypedDict):

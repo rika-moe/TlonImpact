@@ -11,11 +11,11 @@ from opentelemetry.sdk.metrics.export import InMemoryMetricReader
 
 from tests.identity_helpers import make_identity
 from tlon.api.observability import ObservabilityFacade
-from tlon.organization.mail.mail import POSTMASTER_ADDRESS, Mail
 from tlon_foundation import metrics as metrics_module
 from tlon_foundation.events.event import Event, EventType
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.metrics import MetricsService
+from tlon_mail.mail import POSTMASTER_ADDRESS, Mail
 from tlon_server.api.rest import RESTAPIHandler
 
 ALLOWED_ATTRIBUTE_KEYS = {"agent", "kind", "agent_id", "tool_name", "endorser", "model"}

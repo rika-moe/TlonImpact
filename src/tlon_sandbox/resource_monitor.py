@@ -6,11 +6,11 @@ from typing import Any, cast
 import docker
 from docker.utils import parse_bytes
 
-from tlon.sandbox.docker_client import create_docker_client
-from tlon.sandbox.docker_runtime import EXEC_NAME_MARKER
 from tlon_foundation.component import Component
 from tlon_foundation.execution import bind_execution
 from tlon_foundation.logger import get_logger
+from tlon_sandbox.docker_client import create_docker_client
+from tlon_sandbox.docker_runtime import EXEC_NAME_MARKER
 
 logger = get_logger(__name__)
 

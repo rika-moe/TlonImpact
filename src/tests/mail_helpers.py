@@ -1,10 +1,10 @@
 from pathlib import Path
 
 from tlon.base.config import AgentConfig
-from tlon.organization.mail.post_office import PostOffice
-from tlon.organization.mail.resolver import RecipientResolver
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.paths import TlonPaths
+from tlon_mail.post_office import PostOffice
+from tlon_mail.resolver import RecipientResolver
 
 
 class TestMembers:

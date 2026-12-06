@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from tlon.base.config import DockerRuntimeConfig
-from tlon.sandbox.filesystem import (
+from tlon_sandbox.config import DockerRuntimeConfig
+from tlon_sandbox.filesystem import (
     FilesystemRejectedError,
     MemberFilesystemService,
     WriteOutcomeUnknownError,

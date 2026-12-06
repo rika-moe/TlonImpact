@@ -2,7 +2,7 @@ import re
 from typing import Any, TypedDict
 
 from tlon.operations.definitions import host_operation_definitions
-from tlon.organization.mail.mail import Mail, address_for_member
+from tlon_mail.mail import Mail, address_for_member
 from tlosure.builtins import (
     ARITHMETIC_BUILTINS,
     CORE_BUILTINS,

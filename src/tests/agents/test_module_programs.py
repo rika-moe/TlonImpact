@@ -9,11 +9,11 @@ from tests.mail_helpers import make_office
 from tlon.agents.member_runtime import MemberRuntime
 from tlon.agents.member_spec import MemberSpecValidationError
 from tlon.agents.program_package import read_module_sources, validate_program_sources
-from tlon.organization.mail.mail import Mail, address_for_member
-from tlon.organization.mail.mailbox import Mailbox
 from tlon_foundation.events.event import Event, EventType
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.paths import TlonPaths
+from tlon_mail.mail import Mail, address_for_member
+from tlon_mail.mailbox import Mailbox
 from tlosure.edn import loads
 
 BEHAVIOR = "{:version 2 :handlers {:mail-delivered work.reply/handle} :fuel 1000}"
@@ -376,7 +376,7 @@ def test_authors_cannot_replace_host_module_namespace(path: str) -> None:
 async def test_entry_failure_courtesy_mail_is_durable_and_human_only(
     tmp_path: Path, registered_human: bool
 ) -> None:
-    from tlon.organization.mail.store import MailStore
+    from tlon_mail.store import MailStore
 
     modules = {
         "work/reply.tlon": """
@@ -426,7 +426,7 @@ async def test_entry_failure_courtesy_mail_is_durable_and_human_only(
 async def test_failure_courtesy_lookup_error_preserves_original_program_failure(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from tlon.organization.mail.store import MailStore
+    from tlon_mail.store import MailStore
 
     member = _member(
         tmp_path,

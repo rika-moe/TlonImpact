@@ -226,8 +226,8 @@ async def test_mail_commit_failure_reports_actual_request_id_without_repeating_e
 ) -> None:
     from tests.unit.test_post_office import office_at
     from tlon.operations.mail import make_mail_operations
-    from tlon.organization.mail.mailbox import Mailbox
-    from tlon.organization.mail.member_mail import MemberMailService
+    from tlon_mail.mailbox import Mailbox
+    from tlon_mail.member_mail import MemberMailService
 
     office = office_at(tmp_path)
     sender = Mailbox(office._paths.mail_database_file(), "a")

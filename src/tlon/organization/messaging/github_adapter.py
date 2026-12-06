@@ -5,17 +5,17 @@ from typing import TYPE_CHECKING, Any
 
 import aiohttp
 
-from tlon.organization.mail.gateways import ExternalGatewayRegistry
-from tlon.organization.mail.mail import HUMAN_ID_PREFIX, Mail, address_for_member
-from tlon.organization.mail.post_office import PostOffice
 from tlon_foundation.device import Device
 from tlon_foundation.events.event import Event, EventType
 from tlon_foundation.logger import get_logger
 from tlon_foundation.paths import TlonPaths
+from tlon_mail.gateways import ExternalGatewayRegistry
+from tlon_mail.mail import HUMAN_ID_PREFIX, Mail, address_for_member
+from tlon_mail.post_office import PostOffice
 
 if TYPE_CHECKING:
-    from tlon.base.config import AgentInfoProvider
     from tlon_foundation.events.event_bus import EventBus
+    from tlon_mail.resolver import MemberDirectory
 
 logger = get_logger(__name__)
 
@@ -60,7 +60,7 @@ class GitHubAdapter(Device):
     def __init__(
         self,
         event_bus: "EventBus",
-        agent_info_provider: "AgentInfoProvider",
+        agent_info_provider: "MemberDirectory",
         gateway_registry: ExternalGatewayRegistry,
         tlon_paths: TlonPaths,
         post_office: PostOffice,

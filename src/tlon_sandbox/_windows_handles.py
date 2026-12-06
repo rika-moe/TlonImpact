@@ -4,7 +4,7 @@ import ctypes
 import sys
 from ctypes import wintypes
 
-from tlon.sandbox.windows_paths import validate_windows_component
+from tlon_sandbox.windows_paths import validate_windows_component
 
 _FILE_OPEN = 1
 _FILE_CREATE = 2

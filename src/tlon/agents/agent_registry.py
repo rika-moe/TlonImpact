@@ -19,12 +19,6 @@ from tlon.agents.spawn import SpawnManager
 from tlon.agents.vocabulary import make_member_builtins
 from tlon.base.config import AgentConfig
 from tlon.lifecycle.ports import StopRejectedError
-from tlon.organization.mail.mailbox import Mailbox
-from tlon.organization.mail.post_office import PostOffice
-from tlon.organization.mail.resolver import MemberAddress
-from tlon.organization.mail.store import MailStore
-from tlon.sandbox.gitea_access import GiteaAccessProvider
-from tlon.sandbox.gitea_image import GITEA_IMAGE_BUILD_TIMEOUT_SECONDS
 from tlon_foundation.component import Component
 from tlon_foundation.events.event import Event, EventType
 from tlon_foundation.events.event_bus import EventBus
@@ -34,6 +28,12 @@ from tlon_foundation.metrics import MetricsService
 from tlon_foundation.paths import TlonPaths
 from tlon_foundation.tracing.trace_context import continue_trace, start_span
 from tlon_foundation.tracing.trace_store import TraceStore
+from tlon_mail.mailbox import Mailbox
+from tlon_mail.post_office import PostOffice
+from tlon_mail.resolver import MemberAddress
+from tlon_mail.store import MailStore
+from tlon_sandbox.gitea_access import GiteaAccessProvider
+from tlon_sandbox.gitea_image import GITEA_IMAGE_BUILD_TIMEOUT_SECONDS
 from tlosure.builtins import Builtin
 
 if TYPE_CHECKING:

@@ -3,15 +3,15 @@ import hashlib
 import json
 from dataclasses import replace
 
-from tlon.organization.mail.mail import Mail, is_external_address
-from tlon.organization.mail.mailbox import Mailbox
-from tlon.organization.mail.resolver import MemberAddress, RecipientResolver
-from tlon.organization.mail.store import MailStore, RetiredRecipients, StoredPost
 from tlon_foundation.events.event import Event, EventType
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.logger import get_logger
 from tlon_foundation.paths import TlonPaths
 from tlon_foundation.tracing.trace_context import get_current_trace, start_span
+from tlon_mail.mail import Mail, is_external_address
+from tlon_mail.mailbox import Mailbox
+from tlon_mail.resolver import MemberAddress, RecipientResolver
+from tlon_mail.store import MailStore, RetiredRecipients, StoredPost
 
 logger = get_logger(__name__)
 

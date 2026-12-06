@@ -10,13 +10,14 @@ from tlon.agents.lifecycle import StartRequest
 from tlon.agents.loader import load_member_spec
 from tlon.agents.member_runtime import MemberRuntime
 from tlon.agents.registry_queries import RegistryQueries
-from tlon.base.config import AgentConfig, AgentInfoProvider, DockerRuntimeConfig, LLMConfig
+from tlon.base.config import AgentConfig, AgentInfoProvider, LLMConfig
 from tlon.lifecycle.ports import StopRejectedError
-from tlon.organization.mail.mail import Mail
-from tlon.organization.mail.mailbox import Mailbox
 from tlon_foundation.events.event import Event, EventType
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.paths import TlonPaths
+from tlon_mail.mail import Mail
+from tlon_mail.mailbox import Mailbox
+from tlon_sandbox.config import DockerRuntimeConfig
 
 RELAY_EDN = "{:version 2 :handlers {:mail-delivered work/handle}}"
 BOOTY_EDN = "{:version 2 :handlers {:mail-delivered work/handle :boot work/boot}}"
@@ -233,9 +234,9 @@ class TestRegistryQueries:
         assert registry.boot_candidates() == []
 
     def test_member_roster(self, tmp_path):
-        from tlon.organization.mail.guardian_provider import GuardianAgentInfoProvider
-        from tlon.organization.mail.post_office import PostOffice
-        from tlon.organization.mail.resolver import RecipientResolver
+        from tlon.agents.guardian_provider import GuardianAgentInfoProvider
+        from tlon_mail.post_office import PostOffice
+        from tlon_mail.resolver import RecipientResolver
 
         p = TlonPaths(home=tmp_path)
         configs = {
@@ -272,8 +273,8 @@ class TestRegistryQueries:
         assert registry.get_config("adam") is None
 
     def test_empty_member_roster(self, tmp_path):
-        from tlon.organization.mail.post_office import PostOffice
-        from tlon.organization.mail.resolver import RecipientResolver
+        from tlon_mail.post_office import PostOffice
+        from tlon_mail.resolver import RecipientResolver
 
         paths = TlonPaths(home=tmp_path)
         provider = _StaticProvider({})
@@ -419,9 +420,9 @@ class TestWakeOnMail:
             tlon_paths=p,
             post_office=make_office(bus, tmp_path),
         )
-        from tlon.organization.mail.post_office import PostOffice
-        from tlon.organization.mail.resolver import RecipientResolver
-        from tlon.organization.mail.store import MailStore
+        from tlon_mail.post_office import PostOffice
+        from tlon_mail.resolver import RecipientResolver
+        from tlon_mail.store import MailStore
 
         MailStore(p.mail_database_file()).register_member("human:user")
         registry._post_office = PostOffice(bus, RecipientResolver(registry, p), p)

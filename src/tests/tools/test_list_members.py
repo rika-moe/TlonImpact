@@ -3,7 +3,7 @@ from typing import Any
 
 from tlon.lifecycle.service import LifecycleService
 from tlon.operations.lifecycle import make_lifecycle_operations
-from tlon.organization.mail.resolver import MemberAddress
+from tlon_mail.resolver import MemberAddress
 from tlon_operations.adapters import OperationTool
 from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 

@@ -118,7 +118,7 @@ class TestAdminCreateAgent:
         tmp_path: Path,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        from tlon.organization.mail.store import MailStore
+        from tlon_mail.store import MailStore
 
         handler, registry, paths = _handler(tmp_path)
         registry.get_all_ids.return_value = ["m-registered"]

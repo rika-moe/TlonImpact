@@ -5,15 +5,15 @@ from contextlib import suppress
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
+from tlon.agents.guardian_provider import GuardianAgentInfoProvider
 from tlon.observability.ports import OrphanMailProvider
-from tlon.organization.mail.guardian_provider import GuardianAgentInfoProvider
-from tlon.organization.mail.mail import address_for_member
-from tlon.organization.mail.mailbox import Mailbox
-from tlon.organization.mail.resolver import RecipientResolver
 from tlon_foundation.events.event import Event, EventType
 from tlon_foundation.execution import bind_execution
 from tlon_foundation.logger import get_logger
 from tlon_foundation.paths import TlonPaths
+from tlon_mail.mail import address_for_member
+from tlon_mail.mailbox import Mailbox
+from tlon_mail.resolver import RecipientResolver
 
 if TYPE_CHECKING:
     from tlon.base.config import AgentInfoProvider

@@ -58,7 +58,7 @@ ts_run() {
 if [ "$want_static" -eq 1 ]; then
     run "ruff"              uv run ruff check src/
     run "no-reexport"       uv run python scripts/check_no_reexport.py
-    run "mypy"              uv run mypy src/tlon src/tlon_foundation src/tlon_operations src/tlosure src/tlon_server src/tlon_launcher
+    run "mypy"              uv run mypy src/tlon src/tlon_foundation src/tlon_operations src/tlon_mail src/tlon_sandbox src/tlosure src/tlon_server src/tlon_launcher
     run "lint-imports"      uv run lint-imports
     run "runtime-identity"  uv run python scripts/gen_runtime_identity.py --check
     run "docs-freshness"    uv run python scripts/gen_reference_docs.py --check
@@ -94,9 +94,9 @@ fi
 
 if [ "$want_windows_workspace" -eq 1 ]; then
     run "mypy-windows-workspace" uv run mypy --platform win32 \
-        src/tlon/sandbox/_windows_handles.py \
-        src/tlon/sandbox/workspace_files_windows.py \
-        src/tlon/sandbox/windows_paths.py
+        src/tlon_sandbox/_windows_handles.py \
+        src/tlon_sandbox/workspace_files_windows.py \
+        src/tlon_sandbox/windows_paths.py
     run "pytest-windows-workspace" uv run pytest -q \
         src/tests/sandbox/test_windows_workspace_files.py \
         src/tests/sandbox/test_workspace_files.py \

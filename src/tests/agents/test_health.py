@@ -7,12 +7,12 @@ import pytest
 
 from tlon.agents.health import PublicHealthMonitor, collect_orphan_mails
 from tlon.base.config import AgentConfig, AgentInfoProvider
-from tlon.organization.mail.mail import Mail, address_for_member
-from tlon.organization.mail.mailbox import Mailbox
-from tlon.organization.mail.store import MailStore
 from tlon_foundation.events.event import Event, EventType
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.paths import TlonPaths
+from tlon_mail.mail import Mail, address_for_member
+from tlon_mail.mailbox import Mailbox
+from tlon_mail.store import MailStore
 
 
 class _AgentInfoStub(AgentInfoProvider):

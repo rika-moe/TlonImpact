@@ -4,13 +4,13 @@ from unittest.mock import AsyncMock
 import pytest
 
 from tlon.base.config import AgentConfig, AgentInfoProvider
-from tlon.organization.mail.mailbox import Mailbox
-from tlon.organization.mail.post_office import PostOffice, PostRejected
-from tlon.organization.mail.resolver import RecipientResolver
-from tlon.organization.mail.store import IdempotencyConflict
 from tlon_foundation.events.event import EventType
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.paths import TlonPaths
+from tlon_mail.mailbox import Mailbox
+from tlon_mail.post_office import PostOffice, PostRejected
+from tlon_mail.resolver import RecipientResolver
+from tlon_mail.store import IdempotencyConflict
 
 
 class Provider(AgentInfoProvider):
@@ -149,7 +149,7 @@ async def test_gateway_status_failure_returns_unknown_without_retry(
 async def test_retirement_during_accept_becomes_structured_rejection(
     tmp_path: Path, monkeypatch
 ) -> None:
-    from tlon.organization.mail.store import RetiredRecipients
+    from tlon_mail.store import RetiredRecipients
 
     office = office_at(tmp_path)
 
@@ -199,7 +199,7 @@ async def test_send_resolves_each_alias_once(tmp_path: Path, monkeypatch) -> Non
 
 
 def test_post_office_constructor_has_no_filesystem_io(tmp_path: Path, monkeypatch) -> None:
-    from tlon.organization.mail.store import MailStore
+    from tlon_mail.store import MailStore
 
     def unexpected_initialize(self) -> None:
         raise AssertionError("constructor must not initialize SQLite")
@@ -214,7 +214,7 @@ async def test_recipient_lookup_uses_one_worker_snapshot(
 ) -> None:
     import threading
 
-    from tlon.organization.mail.store import MailStore
+    from tlon_mail.store import MailStore
 
     office = office_at(tmp_path)
     office.store.register_member("human:bob")

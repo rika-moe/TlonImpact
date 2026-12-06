@@ -17,14 +17,14 @@ from docker.errors import APIError, ImageNotFound, NotFound
 from docker.models.containers import Container
 from docker.utils import parse_bytes
 
-from tlon.base.config import DockerRuntimeConfig
-from tlon.sandbox.author_files import author_mounts, author_root, is_author_path
-from tlon.sandbox.device import ExecutionResult
-from tlon.sandbox.docker_client import create_docker_client
-from tlon.sandbox.gitea_access import GiteaAccessProvider
-from tlon.sandbox.gitea_image import ensure_gitea_image, execution_environment
 from tlon_foundation.logger import get_logger
 from tlon_foundation.paths import TlonPaths
+from tlon_sandbox.author_files import author_mounts, author_root, is_author_path
+from tlon_sandbox.config import DockerRuntimeConfig
+from tlon_sandbox.device import ExecutionResult
+from tlon_sandbox.docker_client import create_docker_client
+from tlon_sandbox.gitea_access import GiteaAccessProvider
+from tlon_sandbox.gitea_image import ensure_gitea_image, execution_environment
 
 logger = get_logger(__name__)
 
@@ -382,7 +382,7 @@ class DockerRuntime:
             return await asyncio.to_thread(call)
 
     async def check_path(self, path: str, allowed_paths: list[str], *, write: bool = False) -> None:
-        from tlon.sandbox.path_guard import resolve_container_path
+        from tlon_sandbox.path_guard import resolve_container_path
 
         resolved = resolve_container_path(path, self.config.working_dir, allowed_paths)
         if write and is_author_path(resolved, self.config.working_dir):

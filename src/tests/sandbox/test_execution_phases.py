@@ -5,10 +5,10 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from tlon.base.config import DockerRuntimeConfig
-from tlon.sandbox import docker_runtime
-from tlon.sandbox.docker_runtime import DockerRuntime
 from tlon_foundation.paths import TlonPaths
+from tlon_sandbox import docker_runtime
+from tlon_sandbox.config import DockerRuntimeConfig
+from tlon_sandbox.docker_runtime import DockerRuntime
 
 
 @pytest.fixture

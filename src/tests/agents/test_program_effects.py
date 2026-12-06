@@ -10,7 +10,7 @@ from tlon.agents.vocabulary import make_member_builtins
 from tlon.base.config import LLMConfig
 from tlon.base.llm_client import LLMClient
 from tlon.operations.model import make_model_operations
-from tlon.organization.mail.mail import Mail
+from tlon_mail.mail import Mail
 from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 from tlon_operations.invocation import Invocation, InvocationOutcome
 from tlon_operations.schema import RecoveryMismatchError

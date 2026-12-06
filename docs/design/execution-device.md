@@ -29,7 +29,7 @@
 
 ## 接口与审计
 
-[sandbox/device.py](../../src/tlon/sandbox/device.py) 定义 `ExecutionDevice` Protocol：
+[sandbox/device.py](../../src/tlon_sandbox/device.py) 定义 `ExecutionDevice` Protocol：
 
 ```python
 async def run(program: str, timeout: int = 60, workdir: str | None = None) -> ExecutionResult
@@ -49,7 +49,7 @@ def close() -> None
 
 ## 双容器模型与生命周期
 
-[sandbox/docker_runtime.py](../../src/tlon/sandbox/docker_runtime.py) 的 `DockerRuntime` 实现两种容器：
+[sandbox/docker_runtime.py](../../src/tlon_sandbox/docker_runtime.py) 的 `DockerRuntime` 实现两种容器：
 
 - **文件柜**：`tlon-agent-{agent_id}`，创建后不启动，只经 Docker archive API 服务文件 I/O。
 - **一次性执行单元**：`tlon-agent-{agent_id}-exec-{uuid8}`，启用 Docker 时每次 `run()` 创建，start → wait → 分别取 stdout/stderr → finally 强制删除。避免 auto_remove 在读取日志前删掉容器。
@@ -79,13 +79,13 @@ workspace 下的 `tlon/docs` 与 `tlon/stdlib` 是 runtime 文档和标准库源
 
 宿主文件通道按平台选择原生实现：POSIX 保留目录描述符相对访问；Windows 使用父目录句柄相对打开、保留祖先句柄并拒绝共享写入/删除，拒绝所有 reparse point（包括 junction），由临时文件句柄完成替换。Windows workspace 限定固定本地磁盘，逻辑路径拒绝反斜杠、备用数据流、设备名和有歧义的尾点/空格；配置根的宿主祖先须为可信管理路径。Windows 文件刷盘后替换不声称与 POSIX 目录 fsync 具有同等断电持久性。实现及验证范围见 [Windows 适配设计](windows-support.md)。内置作者资料在宿主路径拼接前执行同样的 Windows 组件校验，遍历或打开前拒绝链接和 reparse point；其安装资源树仍是可信只读来源。
 
-装置通道的 `read_file` 与 `write_file` 使用 get_archive / put_archive，字节不经 stdout 解码；MemberFilesystemService 在领域边界另要求 UTF-8 文本。`file_exists` 读 archive 响应头；list/search 把目录 tar 拉回宿主分析，由 [sandbox/archive.py](../../src/tlon/sandbox/archive.py) 完成遍历与匹配，不依赖镜像内 find/grep。搜索内容正则采用 Python `re`。写入父目录通过 tar 目录条目创建，只加入缺失父目录，避免修改已有目录元数据。
+装置通道的 `read_file` 与 `write_file` 使用 get_archive / put_archive，字节不经 stdout 解码；MemberFilesystemService 在领域边界另要求 UTF-8 文本。`file_exists` 读 archive 响应头；list/search 把目录 tar 拉回宿主分析，由 [sandbox/archive.py](../../src/tlon_sandbox/archive.py) 完成遍历与匹配，不依赖镜像内 find/grep。搜索内容正则采用 Python `re`。写入父目录通过 tar 目录条目创建，只加入缺失父目录，避免修改已有目录元数据。
 
 ## 网络与资源
 
 网络默认 `gitea`：启用 Docker 的执行单元使用预装开发镜像、实例网络和瞬时成员凭据；文件柜不启动、保持离线且没有凭据。成员仍可显式声明 `none` 或其他 `docker.network_mode`。
 
-每容器内存/CPU 限额由 Docker 执行。[sandbox/resource_monitor.py](../../src/tlon/sandbox/resource_monitor.py) 的 `ContainerResourceMonitor` 在后台采样，按成员归并执行单元，向 metrics 提供内存、CPU 与社会汇总的内存快照；metrics 读取不阻塞等待 Docker。连不上 Docker daemon 时记录警告，返回空的资源用量记录。
+每容器内存/CPU 限额由 Docker 执行。[sandbox/resource_monitor.py](../../src/tlon_sandbox/resource_monitor.py) 的 `ContainerResourceMonitor` 在后台采样，按成员归并执行单元，向 metrics 提供内存、CPU 与社会汇总的内存快照；metrics 读取不阻塞等待 Docker。连不上 Docker daemon 时记录警告，返回空的资源用量记录。
 
 社会级 `TLON_CONTAINER_MEMORY_BUDGET` 目前只报警，不拒绝激活。每日 CPU 秒、磁盘总量和社会级强制预算尚不存在，不能把它们当作已有安全保证。
 

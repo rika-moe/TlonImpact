@@ -9,7 +9,7 @@ from unittest.mock import Mock
 import pytest
 from docker.errors import APIError, ImageNotFound
 
-from tlon.sandbox.gitea_image import (
+from tlon_sandbox.gitea_image import (
     ensure_gitea_image,
     execution_environment,
     gitea_image_tag,
@@ -19,7 +19,7 @@ from tlon.sandbox.gitea_image import (
 def _helper(operation: str, credential: str, env: dict[str, str]) -> str:
     if os.name == "nt":
         pytest.skip("Linux image helper requires a POSIX shell")
-    helper = files("tlon.sandbox").joinpath("gitea_assets/git-credential-tlon")
+    helper = files("tlon_sandbox").joinpath("gitea_assets/git-credential-tlon")
     result = subprocess.run(
         ["/bin/sh", str(helper), operation],
         input=credential,
