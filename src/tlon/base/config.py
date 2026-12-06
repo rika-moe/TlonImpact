@@ -2,7 +2,7 @@ from abc import ABC, abstractmethod
 from pathlib import Path
 
 import yaml
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from tlon.base.component import Component
 from tlon.base.device import Device
@@ -52,22 +52,14 @@ class LLMConfig(BaseModel):
 
 class DockerRuntimeConfig(BaseModel):
 
-    level: str = "L1"
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool = True
     image: str = "ubuntu:22.04"
     working_dir: str = "/workspace"
     memory_limit: str = "512m"
     cpu_limit: float = 1.0
     network_mode: str = "gitea"
-
-    @field_validator("level")
-    @classmethod
-    def validate_level(cls, v: str) -> str:
-        if v not in ("L0", "L1", "L2"):
-            raise ValueError(
-                f'docker.level 只接受 "L0"（无执行装置）、"L1"（文件层）或 '
-                f'"L2"（Docker 完整 userland），收到 {v!r}'
-            )
-        return v
 
 
 class ToolConfig(BaseModel):

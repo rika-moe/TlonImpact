@@ -125,8 +125,8 @@ async def assemble_member_services(
     )
 
     docker_runtime: ExecutionDevice | None = None
-    if config.docker.level == "L0":
-        logger.info("execution_device_declared_none", agent_id=config.id)
+    if not config.docker.enabled:
+        logger.info("execution_device_disabled", agent_id=config.id)
     else:
         try:
             docker_runtime = AuditedExecutionDevice(
@@ -161,7 +161,7 @@ async def assemble_member_services(
     )
     filesystem_operations = make_filesystem_operations(filesystem)
     operations.extend(filesystem_operations)
-    if config.docker.level == "L2" and docker_runtime is not None:
+    if config.docker.enabled and docker_runtime is not None:
         shell_service = MemberShellService(config.docker, docker_runtime)
         operations.extend(make_shell_operations(shell_service))
     operations.extend(

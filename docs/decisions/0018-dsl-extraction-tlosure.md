@@ -1,6 +1,6 @@
 # ADR 0018：DSL 抽取为独立包 tlosure
 
-> 后续变更（2026-10-31）：Operator TUI、Python SDK 与 Telegram 已[退役删除](legacy-client-retirement.md)；下文涉及它们的实现和验证记录属于历史。当前客户端为 WebUI，包结构与入口以[当前架构](../architecture.md)为准。
+> 后续变更（2026-10-31）：Operator TUI、Python SDK 与 Telegram 已退役删除；下文涉及它们的实现和验证记录属于历史。当前客户端为 WebUI，包结构与入口以[当前架构](../architecture.md)为准。
 
 > 当前覆盖：普通模块程序已替代旧 stage/v1 执行链；注册表查询现为具名输入的普通 Operation，旧宿主谓词不保留。本文保留历史决策背景，当前接口和历史读取边界见 [退役代码清理](../design/workflow-retirement-cleanup.md)。
 
@@ -19,7 +19,7 @@
 
 ## 背景
 
-DSL（EDN 子集，ADR 0001）及其求值器内核自始内嵌在 `tlon.agents` 下，与成员引擎（`member_runtime` / `on_complete` / `loop_driver`）混居一包。实际上 DSL 核心早已是一个干净的内部 DAG——`edn.py`（L0 解析）→ `builtins.py`（内建词汇表 + 契约类型）→ `validate.py`（静态校验）→ `eval.py`（L1 燃料计费求值内核）——纯标准库实现，对外只有一处跨界 import（`builtins.py` 引 `tlon.organization.mail.mail` 的 `Mail` / `address_for_member`）。把它抽成独立包，让"语言"与"宿主"边界显式化：tlosure 是可独立理解、独立测试的语言核心，tlon 是它的第一个宿主。
+DSL（EDN 子集，ADR 0001）及其求值器内核自始内嵌在 `tlon.agents` 下，与成员引擎（`member_runtime` / `on_complete` / `loop_driver`）混居一包。实际上 DSL 核心早已是一个干净的内部 DAG——`edn.py`（解析）→ `builtins.py`（内建词汇表 + 契约类型）→ `validate.py`（静态校验）→ `eval.py`（燃料计费求值内核）——纯标准库实现，对外只有一处跨界 import（`builtins.py` 引 `tlon.organization.mail.mail` 的 `Mail` / `address_for_member`）。把它抽成独立包，让"语言"与"宿主"边界显式化：tlosure 是可独立理解、独立测试的语言核心，tlon 是它的第一个宿主。
 
 ## 决策
 

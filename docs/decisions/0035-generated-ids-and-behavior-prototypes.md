@@ -2,12 +2,12 @@
 
 > 2026-10-31 更新：本文的预置原型清单已由[当前三原型决策](../design/prototypes.md#预置原型精简2026-10-31)覆盖；以下保留历史背景，普通标准库能力不因此删除。
 
-> 后续变更（2026-10-31）：Operator TUI、Python SDK 与 Telegram 已[退役删除](legacy-client-retirement.md)；下文涉及它们的实现和验证记录属于历史。当前客户端为 WebUI，包结构与入口以[当前架构](../architecture.md)为准。
+> 后续变更（2026-10-31）：Operator TUI、Python SDK 与 Telegram 已退役删除；下文涉及它们的实现和验证记录属于历史。当前客户端为 WebUI，包结构与入口以[当前架构](../architecture.md)为准。
 
 > P3c 当前实现：宿主能力统一定义为 Operation；Tool 与 DSL 共用定义和执行边界。旧工具名和类名仅记录当时设计，当前入口见 [工具手册](../reference/tools-reference.md)。
 - 状态：已采纳（2026-10-17）
 - 修订：ADR 0006 的行为原型呈现、ADR 0024 的身份边界；不改变成员自主社会身份。
-- 后续修订：[ADR 0038](0038-distinct-behavior-prototypes.md) 调整内置行为清单，保留 8 个原型；本文合并清单保留为当时的决策记录。
+- 后续修订：内置行为清单已再次精简；本文合并清单保留为当时的决策记录，当前清单以设计文档为准。
 
 ## 决策
 

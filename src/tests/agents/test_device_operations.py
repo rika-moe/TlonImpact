@@ -24,7 +24,7 @@ from tlon.sandbox.shell import MemberShellService
 def member_at(
     home: Path, device: ExecutionDevice, actions: str, shell: MemberShellService | None = None
 ) -> MemberRuntime:
-    config = DockerRuntimeConfig(level="L2" if shell else "L1")
+    config = DockerRuntimeConfig(enabled=True)
     (home / "device-member" / "workspace").mkdir(parents=True, exist_ok=True)
     files = MemberFilesystemService(
         config,
@@ -110,7 +110,7 @@ async def test_shutdown_drains_shell_before_close_and_wake_has_new_handles(tmp_p
 
     device.run = AsyncMock(side_effect=run)
     device.close.side_effect = lambda: order.append("device closed")
-    shell = MemberShellService(DockerRuntimeConfig(level="L2"), device)
+    shell = MemberShellService(DockerRuntimeConfig(enabled=True), device)
     member = member_at(tmp_path, device, "", shell)
     tool = member._services.tool_executor
     started = await tool.execute("shell-run", {"command": "wait", "background": True})
@@ -120,7 +120,7 @@ async def test_shutdown_drains_shell_before_close_and_wake_has_new_handles(tmp_p
     assert order == ["task stopped", "device closed"]
     assert not shell._tasks
     new_device = MagicMock(spec=ExecutionDevice)
-    new_shell = MemberShellService(DockerRuntimeConfig(level="L2"), new_device)
+    new_shell = MemberShellService(DockerRuntimeConfig(enabled=True), new_device)
     awakened = member_at(tmp_path, new_device, "", new_shell)
     try:
         result = await awakened._services.tool_executor.execute(

@@ -17,7 +17,7 @@ def execution(
 ) -> tuple[DockerRuntime, MagicMock, MagicMock]:
     monkeypatch.setattr(DockerRuntime, "_create_client", lambda self: MagicMock())
     runtime = DockerRuntime(
-        DockerRuntimeConfig(level="L2", network_mode="none"),
+        DockerRuntimeConfig(enabled=True, network_mode="none"),
         agent_id="phase-test",
         tlon_paths=TlonPaths(home=tmp_path),
     )

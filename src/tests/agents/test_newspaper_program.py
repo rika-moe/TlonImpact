@@ -65,4 +65,4 @@ def test_shipped_program_links_shared_newspaper_module(example: str) -> None:
     spec = validate_program_sources(
         (root / "behavior.tlon").read_text(), read_module_sources(root / "modules")
     )
-    assert spec.execution_level == "L0"
+    assert spec.execution_enabled is False

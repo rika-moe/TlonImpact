@@ -373,7 +373,7 @@ async def test_real_assembled_tool_schemas_with_boolean_values_are_counted_as_te
         id="counter",
         name="Counter",
         llm=LLMConfig(model_name="openai/gpt-4o-mini", max_output_tokens=5, context_window=128000),
-        docker=DockerRuntimeConfig(level="L0"),
+        docker=DockerRuntimeConfig(enabled=False),
     )
     paths = TlonPaths(home=tmp_path / "member")
     services = await assemble_member_services(

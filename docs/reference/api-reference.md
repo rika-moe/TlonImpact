@@ -345,7 +345,7 @@ Query 接受 `limit` 与 `before`，分页及响应元数据与 `GET /inbox` 相
 - `GET /admin/arena-runs`——全部 run 记录（最旧在前）。200：`{"status": "success", "runs": [<ArenaRun.to_dict()>]}`
 - `GET /admin/arena-runs/{run_id}`——单个 run 实时状态（WebUI 轮询到终态 done/timed_out/failed）。200：`{"status": "success", "run": <ArenaRun.to_dict()>}`；404：`run_not_found`
 - `GET /admin/prototypes/staging/{name}/arena-runs/{run_id}/report`——归档的 report.json + ARENA.md 全文。200：`{"status": "success", "report": <report.json 对象>, "arena_md": "<ARENA.md 全文>"}`；404：`report_not_found`（run 进行中或报告生成失败时同理）
-- staging 详情（`GET /admin/prototypes/staging/{name}`）payload 另带 `arena` 字段：最新 run 目录有 report.json 时 `{"latest_run": <run.json 对象>, "red_flags": [<报告红旗 {kind, detail, evidence}>]}`，否则 `null`——与 execution-level 的 `red_flags` 是两个独立字段，互不混淆。报告是证据不是判决，不进 approve 逻辑
+- staging 详情（`GET /admin/prototypes/staging/{name}`）payload 另带 `arena` 字段：最新 run 目录有 report.json 时 `{"latest_run": <run.json 对象>, "red_flags": [<报告红旗 {kind, detail, evidence}>]}`，否则 `null`——与 `execution_enabled` / `docker-enabled` 对应的 `red_flags` 是两个独立字段，互不混淆。报告是证据不是判决，不进 approve 逻辑
 
 ### GET /traces（条件注册）
 

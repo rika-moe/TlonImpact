@@ -8,10 +8,10 @@
 {:version 2
  :handlers {:mail-delivered my.worker/respond :boot my.worker/boot}
  :fuel 1000
- :execution {:level :L1}}
+ :execution {:enabled true}}
 ```
 
-`:version` 必须为 `2`；`:handlers` 是非空映射，把事件对应到带命名空间的函数名。`:fuel` 为 1..400000 的共享求值预算，默认 1000。`:execution` 可省略，声明时只接受 `:level :L0/:L1/:L2`；创建成员时写入部署配置，运行中修改行为不能提权。模型和整个程序的 token 预算由成员部署配置指定。未知字段、旧版本和旧规则格式一律拒绝。
+`:version` 必须为 `2`；`:handlers` 是非空映射，把事件对应到带命名空间的函数名。`:fuel` 为 1..400000 的共享求值预算，默认 1000。`:execution` 可省略，声明时只接受 `:enabled true/false`；省略时默认启用 Docker。创建成员时写入 `docker.enabled`，运行中修改行为不能提权。旧 `:level` 声明会被拒绝。模型和整个程序的 token 预算由成员部署配置指定。未知字段、旧版本和旧规则格式一律拒绝。
 
 模块源文件位于 `modules/`，受理程序时保存完整源码及其依赖的快照。导入、导出、初始化纯度、路径边界和处理函数均经静态校验；源码更新只影响新受理的程序。
 

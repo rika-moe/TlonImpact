@@ -48,9 +48,9 @@ Tool 协议的根参数必须是键为字符串的 JSON object。OperationTool �
 
 [file Operation](../../src/tlon/operations/filesystem.py)、[Shell Operation](../../src/tlon/operations/shell.py) 和[时间 Operation](../../src/tlon/operations/time.py) 各自保有唯一 schema，参数与结果由两入口共同使用。名称及完整字段见[工具参考](tools-reference.md#filesystem)。旧 Tool 类和旧名字已删除，无别名、迁移或 fallback。
 
-`file-read`、`file-list`、`file-search`、`shell-check`、`time-now` 属于 read。`file-write`、`file-edit`、`shell-run` 属于 write。时间为外部读取，不能进入纯条件。本域中 L0/L1/L2 均装配时间及五个文件操作，自己的 workspace 无需装置；L2 再有 Shell；workspace 外访问仍受装置权限约束；其他非装置域保持各自既有约束。即使工具出现在目录中，领域服务执行时也会重新检查成员等级及所需装置。
+`file-read`、`file-list`、`file-search`、`shell-check`、`time-now` 属于 read。`file-write`、`file-edit`、`shell-run` 属于 write。时间为外部读取，不能进入纯条件。本域中所有成员均装配时间及五个文件操作，自己的 workspace 无需装置；启用 Docker 且装置可用时再有 Shell；workspace 外访问仍受开关及装置可用性约束；其他非装置域保持各自既有约束。即使工具出现在目录中，领域服务执行时也会重新检查开关及所需装置。
 
-文件服务只使用成员的 ExecutionDevice，沿用容器工作目录、读写路径白名单与 archive-only 文件柜。读取额外允许自身只读 `/tlon-home`；写入仅可到配置的 allowed_paths。没有通用宿主文件系统后门。归档内容仅在内存读取，成员路径和归档条目仍需独立校验。
+文件服务只使用成员的 ExecutionDevice，沿用容器工作目录、读写路径白名单与文件柜。读取额外允许自身只读 `/tlon-home`；写入仅可到配置的 allowed_paths。没有通用宿主文件系统后门。归档内容仅在内存读取，成员路径和归档条目仍需独立校验。
 
 `default_timeout` 是宿主操作的默认执行秒数。普通工具默认采用成员 tool.per_timeout；model-call 使用成员模型 request_timeout（默认 300 秒），不受普通工具默认 30 秒限制；schema 声明的显式 timeout 参数则进一步优先。`timeout_grace` 是操作声明的清理宽限（默认 0，Shell 为 10 秒），与当前执行域剩余期限取小。两个入口的限时都由 OperationExecutor 实施，LoopDriver 不再维护第二套计时。局部期限向内部模型传播，但不改写预算根冻结期限。
 

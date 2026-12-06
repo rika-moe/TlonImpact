@@ -15,7 +15,7 @@
 behavior.tlon：
 
 ```clojure
-{:version 2 :handlers {:mail-delivered work.reply/handle} :fuel 10000 :execution {:level :L0}}
+{:version 2 :handlers {:mail-delivered work.reply/handle} :fuel 10000 :execution {:enabled false}}
 ```
 
 modules/work/reply.tlon：

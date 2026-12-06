@@ -22,8 +22,8 @@ class MemberShellService:
         self._tasks: dict[str, asyncio.Task[ExecutionResult]] = {}
 
     def _device(self) -> ExecutionDevice:
-        if self.config.level != "L2":
-            raise RejectedError("shell requires execution level L2", {})
+        if not self.config.enabled:
+            raise RejectedError("shell requires docker.enabled=true", {})
         if self.device is None:
             raise OperationError("Declared execution device is unavailable")
         return self.device

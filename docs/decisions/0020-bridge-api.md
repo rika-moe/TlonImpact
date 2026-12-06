@@ -10,7 +10,7 @@
 
 ## 背景
 
-[dsl.md](../design/dsl.md) 早已划清机制/策略边界：行为是数据（spec，LLM 可写），能力是代码（Python 白名单）。但连接两者的**桥本身是隐式的**——builtin 注册表、`ActionRequest` 效果通道、`ScriptHostQueries` 宿主端口、各语境的 env 注入，散在 [vocabulary.py](../../src/tlon/agents/vocabulary.py)、[member_runtime.py](../../src/tlon/agents/member_runtime.py)、[loop_driver.py](../../src/tlon/agents/loop_driver.py) 等处，没有统一视图。想往 tlosure 迁一处策略，作者无法回答"桥上有什么、缺什么该往哪加"。
+[dsl.md](../design/dsl.md) 早已划清机制/策略边界：行为是数据（spec，LLM 可写），能力是代码（Python 白名单）。但连接两者的**桥本身是隐式的**——builtin 注册表、`ActionRequest` 效果通道、`ScriptHostQueries` 宿主端口、各语境的 env 注入，散在 [vocabulary.py](../../src/tlon/agents/vocabulary.py)、[member_runtime.py](../../src/tlon/agents/member_runtime.py)、`loop_driver.py` 等处，没有统一视图。想往 tlosure 迁一处策略，作者无法回答"桥上有什么、缺什么该往哪加"。
 
 讨论的起点是一个更大的提议：「大部分 runtime 内容改用 tlosure 编写，Python runtime 保持稳定」。评审结论是该提议的原始形态不可行且不可取——tlosure 被故意设计为受限语言（无函数/状态/异步/IO，fuel 封顶，见 dsl.md），用它承载调度、投递、沙箱等机制意味着逐项破坏信任模型所依赖的约束；而能力层保持为代码是 dsl.md 明文拍板的选择。最终通过的是修订后的方案：**桥接面形式化为稳定的 Bridge API 层，策略/逻辑持续从 Python 向 tlosure 迁移；机制层永远留在 Python。**
 

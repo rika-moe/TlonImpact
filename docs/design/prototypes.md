@@ -21,17 +21,17 @@ Tlon 的新成员不从代码里长出来，而从**原型**里派生：原型�
 两个「不声明」值得注意：
 
 - **不声明运行时类型**。原型是行为程序模板，元数据不含 `:runtime`；条件、循环、模型会话都通过普通函数组合，不能按某个动作的有无给成员分类。
-- **不提供任意行为 overrides**。入口、函数和上下文组合来自完整模块包，模板只能填写事先声明的常量位置。`:execution` 声明创建成员时写入 `docker.level`；运行时权限还受装置配置、挂载和工具注册约束，不能把 spec 称为所有权限的唯一来源。
+- **不提供任意行为 overrides**。入口、函数和上下文组合来自完整模块包，模板只能填写事先声明的常量位置。`:execution {:enabled ...}` 声明创建成员时写入 `docker.enabled`；运行时权限还受装置配置、挂载和工具注册约束，不能把 spec 称为所有权限的唯一来源。
 
 原型列表对缺失元数据提供展示缺省值，但实例化必须读取有效的 `prototype.tlon`，确认 `trusted=true` 且 `program-digest` 与 behavior/modules 的精确内容一致。staging 写入显式标为不可信；人类批准后才允许从该包派生成员。
 
-[src/tlon/prototypes/](../../src/tlon/prototypes) 随包携带 3 个行为原型（[ADR 0035](../decisions/0035-generated-ids-and-behavior-prototypes.md)、[ADR 0038](../decisions/0038-distinct-behavior-prototypes.md)）。目录及元数据 `name` 使用一次生成并固定的 `p-<uuid4 hex>`，播种不会重新编号。显示名与描述说明实际行为，不赋予职业：
+[src/tlon/prototypes/](../../src/tlon/prototypes) 随包携带 3 个行为原型（[ADR 0035](../decisions/0035-generated-ids-and-behavior-prototypes.md)）。目录及元数据 `name` 使用一次生成并固定的 `p-<uuid4 hex>`，播种不会重新编号。显示名与描述说明实际行为，不赋予职业：
 
-| 行为显示名 | 执行层 | 实际差异 |
+| 行为显示名 | Docker | 实际差异 |
 |---|---|---|
-| 标准智能体 | L2 | 普通工具循环，最多 200 轮 |
-| 定址转发 | L0 | 按程序直接转发，`to` 参数指定转发目标 |
-| 条件路由 | L0 | 按条件直接转发；投递给自己，且指定发件人和正文正则同时匹配才转发 |
+| 标准智能体 | 启用 | 普通工具循环，最多 200 轮 |
+| 定址转发 | 禁用 | 按程序直接转发，`to` 参数指定转发目标 |
+| 条件路由 | 禁用 | 按条件直接转发；投递给自己，且指定发件人和正文正则同时匹配才转发 |
 
 标准智能体沿用原技术 ID，显示名由“标准工具迭代”更新；DSL fuel 硬顶与该原型 fuel 预算提高到 400000，其他程序默认 fuel 仍为 1000。标准库循环实测 199 轮每轮 5 个工具、再在第 200 轮结束消耗约 19 万 fuel，保留约一倍余量；回归测试覆盖第 200 轮完成及轮数耗尽失败。既有实例与用户原型不会由播种自动覆盖。
 
@@ -43,7 +43,7 @@ Tlon 的新成员不从代码里长出来，而从**原型**里派生：原型�
 
 原型只回答「怎样行动」。系统不从原型名或显示名推导成员职业、组织、能力认证或人格。创建原型必须提供非空行为显示名；技术 ID 由写入函数生成，调用方不得指定。成员显示名和人格种子仍可自主表达社会身份。
 
-`:execution` 是执行装置声明（见 [execution-device.md](./execution-device.md)），创建成员时写入 `agent.yaml` 的 `docker.level`。内置程序通过 `tlon.agent/respond` 组合上下文、模型请求、工具调用和跨 run 交接，方法与轮次参数在模块源码中可见；没有 Python stage 名称表。
+`:execution {:enabled ...}` 是 Docker 开关声明（见 [execution-device.md](./execution-device.md)），创建成员时写入 `agent.yaml` 的 `docker.enabled`；省略时默认启用。内置程序通过 `tlon.agent/respond` 组合上下文、模型请求、工具调用和跨 run 交接，方法与轮次参数在模块源码中可见；没有 Python stage 名称表。
 
 原型不带人格。创建成员时会写入 IDENTITY.md / SOUL.md / RULES.md 的初始内容；前两者可由成员自主修改，RULES 由人类维护。人格、模型部署与执行权限各自保留权威边界。
 
@@ -144,7 +144,7 @@ agent 侧入口是 `LifecycleService`（[lifecycle/service.py](../../src/tlon/li
 - `prototype-review-submit` 接受 `name`、`digest`、`verdict`（通过／不通过／弃权）和非空 `reason`，仅对仍在 staging 且材料版本相符的提案新增记录。评审者、run、调用标识和时间由宿主绑定，模型不能指定。记录表达成员意见，不声称由独立或异质模型验证；不根据配置模型伪造意见来源。
 - `REVIEW.md` 原子写入意见及可恢复的结构化回执。相同宿主调用只生成一条记录；发生“记录已写、操作回执未提交”时，恢复钩子按调用标识读取已存回执，批准搬迁后也可恢复，绝不重新请求模型。材料读取、评审提交及人工更新（staging 和 trusted 的元数据／教训）、批准／拒绝使用同一把跨进程锁；更新的完整读取、校验与写入都在锁内，避免读出混合版本或写入已搬离的目录。
 
-评审仍是咨询性的，不自动批准。人类详情接口展示记录，批准时随包保留。可选的评审 skill 提供阅读与分析步骤；执行能力声明（例如 `:L2` 是否必要）、显示名、实际行为、模块依赖与教训均应按任务审阅。详情 payload 的 `execution_level`、`red_flags` 和 WebUI 警示保留。
+评审仍是咨询性的，不自动批准。人类详情接口展示记录，批准时随包保留。可选的评审 skill 提供阅读与分析步骤；Docker 开关是否必要、显示名、实际行为、模块依赖与教训均应按任务审阅。详情 payload 的 `execution_enabled`、`red_flags` 和 WebUI 警示保留；省略 `:execution` 按默认启用处理。
 
 信任门与预算检查的顺序也是设计：`spawn_member` 里 `untrusted_prototype` 的拒绝排在一切预算检查**之前**。不可信原型连预算都消耗不到——否则 LLM 可以用不存在的权限反复试探配额边界，把拒绝回执当成预算状态的探针。
 

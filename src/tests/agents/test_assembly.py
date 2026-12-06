@@ -138,14 +138,14 @@ def tlon_paths(tmp_path: Path) -> TlonPaths:
     return TlonPaths(home=tmp_path)
 
 
-class TestExecutionLevelAssembly:
+class TestDockerAssembly:
 
-    async def _assemble(self, tlon_paths: TlonPaths, level: str) -> Any:
+    async def _assemble(self, tlon_paths: TlonPaths, enabled: bool = True) -> Any:
         config = AgentConfig(
-            id=f"member-{level.lower()}",
-            name=f"member-{level.lower()}",
+            id=f"member-{str(enabled).lower()}",
+            name=f"member-{str(enabled).lower()}",
             llm=LLMConfig(model_name="test/model", max_output_tokens=8192, context_window=64000),
-            docker=DockerRuntimeConfig(level=level, network_mode="none"),
+            docker=DockerRuntimeConfig(enabled=enabled, network_mode="none"),
         )
         return await assemble_member_services(
             config,
@@ -171,7 +171,7 @@ class TestExecutionLevelAssembly:
             return client
 
         monkeypatch.setattr("tlon.agents.assembly.DockerRuntime", construct)
-        task = asyncio.create_task(self._assemble(tlon_paths, "L2"))
+        task = asyncio.create_task(self._assemble(tlon_paths, True))
         try:
             await asyncio.wait_for(started.wait(), timeout=2)
             assert not task.done()
@@ -195,13 +195,15 @@ class TestExecutionLevelAssembly:
                 task.cancel()
             await asyncio.gather(task, return_exceptions=True)
 
-    async def test_l0_has_workspace_files_without_runtime(
+    async def test_disabled_has_workspace_files_without_runtime(
         self, tlon_paths: TlonPaths, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        runtime_ctor = MagicMock(side_effect=AssertionError("L0 must not construct DockerRuntime"))
+        runtime_ctor = MagicMock(
+            side_effect=AssertionError("disabled Docker must not construct DockerRuntime")
+        )
         monkeypatch.setattr("tlon.agents.assembly.DockerRuntime", runtime_ctor)
 
-        caps = await self._assemble(tlon_paths, "L0")
+        caps = await self._assemble(tlon_paths, False)
 
         runtime_ctor.assert_not_called()
         assert caps.docker_runtime is None
@@ -217,28 +219,11 @@ class TestExecutionLevelAssembly:
         if caps.docker_runtime is not None:
             caps.docker_runtime.close()
 
-    async def test_l1_registers_file_tools_without_bash(
+    async def test_enabled_registers_device_tools(
         self, tlon_paths: TlonPaths, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.setattr("tlon.agents.assembly.DockerRuntime", MagicMock())
-
-        caps = await self._assemble(tlon_paths, "L1")
-
-        assert caps.docker_runtime is not None
-        names = set(caps.tool_executor.list_tools()) | {op.name for op in caps.operations}
-        assert names >= FILE_TOOLS
-        assert names.isdisjoint(BASH_TOOLS)
-
-        if caps.shell_service is not None:
-            await caps.shell_service.shutdown()
-        if caps.docker_runtime is not None:
-            caps.docker_runtime.close()
-
-    async def test_l2_registers_device_tools(
-        self, tlon_paths: TlonPaths, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        monkeypatch.setattr("tlon.agents.assembly.DockerRuntime", MagicMock())
-        caps = await self._assemble(tlon_paths, "L2")
+        caps = await self._assemble(tlon_paths, True)
 
         names = set(caps.tool_executor.list_tools()) | {op.name for op in caps.operations}
         assert names >= DEVICE_TOOLS
@@ -268,7 +253,7 @@ async def test_real_assembly_evolution_writes_use_injected_paths(
         id="author",
         name="author",
         llm=LLMConfig(model_name="test/model", max_output_tokens=8192, context_window=64000),
-        docker=DockerRuntimeConfig(level="L0"),
+        docker=DockerRuntimeConfig(enabled=False),
     )
     caps = await assemble_member_services(
         config,
@@ -298,16 +283,16 @@ async def test_real_assembly_evolution_writes_use_injected_paths(
     assert not paths.prototypes_dir().exists()
 
 
-@pytest.mark.parametrize("level", ["L0", "L1", "L2"])
+@pytest.mark.parametrize("enabled", [False, True])
 async def test_workspace_operations_survive_unavailable_docker(
-    tlon_paths: TlonPaths, monkeypatch: pytest.MonkeyPatch, level: str
+    tlon_paths: TlonPaths, monkeypatch: pytest.MonkeyPatch, enabled: bool
 ) -> None:
     from tlon.operations.core import CallContext, OperationExecutor, OperationRegistry
 
     constructor = MagicMock(side_effect=RuntimeError("Docker deliberately unavailable"))
     monkeypatch.setattr("tlon.agents.assembly.DockerRuntime", constructor)
-    caps = await TestExecutionLevelAssembly()._assemble(tlon_paths, level)
-    member_id = f"member-{level.lower()}"
+    caps = await TestDockerAssembly()._assemble(tlon_paths, enabled)
+    member_id = f"member-{str(enabled).lower()}"
     assert caps.docker_runtime is None
     assert caps.shell_service is None
     assert BASH_TOOLS.isdisjoint(caps.tool_executor.list_tools())
@@ -324,7 +309,7 @@ async def test_workspace_operations_survive_unavailable_docker(
     assert tlon_paths.agent_contacts_file(member_id).read_text() == "current"
     assert (await executor.call("file-list", {}))["entries"][0]["name"] == "CONTACTS.md"
     assert (await executor.call("file-search", {"pattern": "current"}))["count"] == 1
-    if level == "L0":
+    if not enabled:
         constructor.assert_not_called()
 
 
@@ -345,7 +330,7 @@ async def test_born_member_runtime_exposes_and_executes_reproduction_tools(tmp_p
         prototype="source",
         spawn_depth=1,
         llm=LLMConfig(model_name="test/model", max_output_tokens=8192, context_window=64000),
-        docker=DockerRuntimeConfig(level="L0"),
+        docker=DockerRuntimeConfig(enabled=False),
     )
     registry = MagicMock()
     registry.spawn_member = AsyncMock(
@@ -402,7 +387,7 @@ async def test_gitea_assembly_prepares_image_and_closes_failed_client(
     runtime = MagicMock()
     runtime.prepare = AsyncMock(side_effect=RuntimeError("build failed") if failure else None)
     monkeypatch.setattr("tlon.agents.assembly.DockerRuntime", MagicMock(return_value=runtime))
-    config = AgentConfig(id="member-dev", name="developer", docker=DockerRuntimeConfig(level="L2"))
+    config = AgentConfig(id="member-dev", name="developer", docker=DockerRuntimeConfig(enabled=True))
     if failure:
         with pytest.raises(RuntimeError, match="build failed"):
             await _create_docker_runtime(config, tlon_paths)

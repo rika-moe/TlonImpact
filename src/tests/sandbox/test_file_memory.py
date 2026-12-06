@@ -11,7 +11,7 @@ from tlon.sandbox.filesystem import MemberFilesystemService
 
 def _executor(workspace: Path, member: str) -> OperationExecutor:
     service = MemberFilesystemService(
-        DockerRuntimeConfig(level="L0"), None, [], [], workspace=workspace
+        DockerRuntimeConfig(enabled=False), None, [], [], workspace=workspace
     )
     return OperationExecutor(
         OperationRegistry(make_filesystem_operations(service)),

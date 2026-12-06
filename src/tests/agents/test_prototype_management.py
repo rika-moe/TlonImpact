@@ -33,7 +33,7 @@ _FIXTURE_MODULES = {
     '{:version 2 :handlers {:mail-delivered work.fixtured59e2318/handle0} :llm {:model "deepseek/deepseek-chat"}}\n': {
         "work/fixtured59e2318.tlon": '(ns work.fixtured59e2318 (:export handle0))\n(defn handle0 [event] (let [msg (get event :mail) self (get event :self)] (let [action0 (mail-forward {:mail_id (mail-field msg :id) :to ["x@tlon.internal"]})] {:result nil})))\n'
     },
-    "{:version 2 :handlers {:mail-delivered work.fixturec79a4a08/handle0} :execution {:level :L1}}\n": {
+    "{:version 2 :handlers {:mail-delivered work.fixturec79a4a08/handle0} :execution {:enabled false}}\n": {
         "work/fixturec79a4a08.tlon": '(ns work.fixturec79a4a08 (:export handle0))\n(defn handle0 [event] (let [msg (get event :mail) self (get event :self)] (let [action0 (mail-forward {:mail_id (mail-field msg :id) :to ["x@tlon.internal"]})] {:result nil})))\n'
     },
 }
@@ -570,23 +570,23 @@ class TestInstantiateLessons:
         assert not (tmp_path / "agent1" / "config" / "LESSONS.md").exists()
 
 
-class TestInstantiateExecutionLevel:
+class TestInstantiateExecutionSwitch:
 
-    L1_BEHAVIOR = "{:version 2 :handlers {:mail-delivered work.fixturec79a4a08/handle0} :execution {:level :L1}}\n"
+    DISABLED_BEHAVIOR = "{:version 2 :handlers {:mail-delivered work.fixturec79a4a08/handle0} :execution {:enabled false}}\n"
 
-    def test_execution_section_projects_docker_level(self, tmp_path):
+    def test_execution_section_projects_docker_switch(self, tmp_path):
         p = TlonPaths(home=tmp_path)
         created_1 = write_trusted_prototype(
-            self.L1_BEHAVIOR,
+            self.DISABLED_BEHAVIOR,
             tlon_paths=p,
             display_name="定址转发",
-            modules=_FIXTURE_MODULES.get(self.L1_BEHAVIOR),
+            modules=_FIXTURE_MODULES.get(self.DISABLED_BEHAVIOR),
         )
         cfg = instantiate(created_1.name, "agent1", "新成员", model="openai/gpt-5", tlon_paths=p)
-        assert cfg.docker.level == "L1"
+        assert cfg.docker.enabled is False
         on_disk = yaml_load_file(p.agent_config_file("agent1"))
         assert on_disk is not None
-        assert on_disk.docker.level == "L1"
+        assert on_disk.docker.enabled is False
 
     def test_absent_section_keeps_default(self, tmp_path):
         p = TlonPaths(home=tmp_path)
@@ -597,7 +597,7 @@ class TestInstantiateExecutionLevel:
             modules=_FIXTURE_MODULES.get(VALID_BEHAVIOR),
         )
         cfg = instantiate(created_1.name, "agent1", "新成员", model="openai/gpt-5", tlon_paths=p)
-        assert cfg.docker.level == "L1"
+        assert cfg.docker.enabled is True
 
 
 class TestDeletePrototype:

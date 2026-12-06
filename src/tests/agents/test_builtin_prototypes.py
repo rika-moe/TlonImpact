@@ -37,8 +37,8 @@ def test_complete_builtin_module_package(tmp_path: Path, label: str) -> None:
         "boot": "work.main/boot",
         "mail-delivered": "work.main/handle",
     }
-    assert spec.execution_level == ("L2" if label == "标准智能体" else "L0")
-    assert config.docker.level == spec.execution_level
+    assert spec.execution_enabled is (label == "标准智能体")
+    assert config.docker.enabled == spec.execution_enabled
     assert len(modules) == 1
     assert "run-loop" not in behavior + str(modules)
     assert "${" not in str(modules)

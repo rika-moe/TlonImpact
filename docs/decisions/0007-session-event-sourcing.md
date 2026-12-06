@@ -17,7 +17,7 @@
 
 ## 决策
 
-每个 agent 一个 append-only SQLite session 数据库，路径 `~/.tlon/{agent_id}/sessions.sqlite3`（ADR 0032 取代原「每 session 一个 JSONL 文件」的物理决策）；`sessions` 表保存 start/end 生命周期元数据与 `last_seq`，`events` 表按 `(session_id, seq)` 保存完整事件。数据库是 session 状态的**唯一真相**，重启后只重放指定 session 的事件恢复。实现为 [src/tlon/agents/session_journal.py](../../src/tlon/agents/session_journal.py) 的异步 `SessionJournal` 与 [src/tlon/agents/session_store.py](../../src/tlon/agents/session_store.py) 的事务存储，只在引擎层（`LoopDriver` / `SessionScheduler` / 装配点）使用——stage 纯度不变（`scripts/check_stage_purity.py` 的适用边界不收口）。session_id = `{agent_id}-{uuid 前缀}`，每 session 一个全新 uuid（ADR 0028 决策 8）。
+每个 agent 一个 append-only SQLite session 数据库，路径 `~/.tlon/{agent_id}/sessions.sqlite3`（ADR 0032 取代原「每 session 一个 JSONL 文件」的物理决策）；`sessions` 表保存 start/end 生命周期元数据与 `last_seq`，`events` 表按 `(session_id, seq)` 保存完整事件。数据库是 session 状态的**唯一真相**，重启后只重放指定 session 的事件恢复。实现为 `src/tlon/agents/session_journal.py` 中的异步 `SessionJournal` 与 `src/tlon/agents/session_store.py` 中的事务存储，只在引擎层（`LoopDriver` / `SessionScheduler` / 装配点）使用——stage 纯度不变（`scripts/check_stage_purity.py` 的适用边界不收口）。session_id = `{agent_id}-{uuid 前缀}`，每 session 一个全新 uuid（ADR 0028 决策 8）。
 
 事件结构仍为 `{seq, ts, type, ...payload}`：seq 在每个 session 内从 0 递增，ts 为 ISO8601。每次 append 在一个事务里插入事件、推进 `last_seq` 并更新 start/end 元数据，提交成功后才允许改内存。
 

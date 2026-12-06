@@ -16,8 +16,7 @@ ADR 按历史编号保留，不按重要程度搬迁。理解当前系统先读 
 |---|---|---|
 | [ADR 0001：用 Lisp 风格 EDN 作为行为 DSL 的语法](0001-edn-as-dsl.md) | [dsl](../design/dsl.md) | 语法选择保留；「无 fn/def」由 ADR 0021 修订，语言核心路径由 ADR 0018 调整 |
 | [ADR 0002：邮件是唯一通信通道](0002-mail-as-only-channel.md) | [mail](../design/mail.md) | 邮件投信契约由 ADR 0030 明确；ADR 0055 接受 Gitea 成果讨论例外（成员接入已实现，通知桥接待实施） |
-| [ADR 0003：机制与策略分离——注册表纯机制，策略集中于 Adam](0003-mechanism-vs-policy.md) | [infrastructure](../design/infrastructure.md)、[society-policy](../design/society-policy.md) | 机制/策略分离保留；ADR 0022 的资格政策求值面由 ADR 0052 删除 |
-| [ADR 0004：stage 纯度——状态变更一律声明为 StageOutcome 数据](0004-stage-purity.md) | [runtime](../design/runtime.md) | Stage 纯度与效果数据化 |
+| [ADR 0003：机制与策略分离——注册表纯机制，策略集中于 Adam](0003-mechanism-vs-policy.md) | [infrastructure](../design/infrastructure.md)、[society-policy](../design/society-policy.md) | 机制/策略分离保留；旧资格政策求值面由 ADR 0052 删除 |
 | [ADR 0005：SSE 而非 WebSocket](0005-sse-over-websocket.md) | [server-protocol](../design/server-protocol.md) | REST + SSE 通信选择 |
 | [ADR 0018：DSL 抽取为独立包 tlosure](0018-dsl-extraction-tlosure.md) | [dsl](../design/dsl.md)、[bridge-api](../design/bridge-api.md) | tlosure 语言核心独立于宿主 |
 | [ADR 0019：tlon runtime / server / client 包级拆分](0019-runtime-server-client-split.md) | [infrastructure](../design/infrastructure.md)、[server-protocol](../design/server-protocol.md) | 包边界保留；facade 数量等历史快照以当前 architecture 为准 |
@@ -28,7 +27,6 @@ ADR 按历史编号保留，不按重要程度搬迁。理解当前系统先读 
 |---|---|---|
 | [ADR 0006：统一成员模型——一类成员 + 世代更替](0006-unified-member-model.md) | [unified-member-model](../design/unified-member-model.md)、[prototypes](../design/prototypes.md) | 统一成员与世代模型；人格边界由 ADR 0024 澄清，档案保留不排除人类显式治理删除 |
 | [ADR 0014：环境-Agent 协同演化——代谢经济学与演化分层](0014-environment-agent-coevolution.md) | [prototypes](../design/prototypes.md)、[society-policy](../design/society-policy.md) | 保留用量审计与谱系；近亲拒绝和生育经济门槛由 ADR 0052 删除，其余含未实施方向 |
-| [ADR 0022：社会政策语境——policy.tlon 与 pull 型求值点](0022-society-policy-context.md) | [society-policy](../design/society-policy.md) | 全部政策 hook 已由 ADR 0052 删除，正文为历史记录 |
 | [ADR 0024：主观身份与自组织社会——人格自主权、联系簿与 all@ 退役](0024-subjective-identity.md) | [identity](../design/identity.md)、[unified-member-model](../design/unified-member-model.md) | 主观身份、联系簿、人格自主权与 all@ 退役 |
 | [ADR 0034：统一成员寻址黄页与信息边界](0034-member-address-directory.md) | [identity](../design/identity.md)、[mail](../design/mail.md) | 修订 ADR 0024 黄页范围：覆盖所有已登记且可投递成员，黄页公开，私有材料边界保留 |
 | [ADR 0035：系统生成标识与行为化原型库](0035-generated-ids-and-behavior-prototypes.md) | [prototypes](../design/prototypes.md)、[identity](../design/identity.md) | 原型／新成员系统 ID、行为显示名，合并相同行为，移除职业暗示与旧参数 |
@@ -71,7 +69,6 @@ ADR 按历史编号保留，不按重要程度搬迁。理解当前系统先读 
 | 决策 | 当前设计 | 有效范围与修订关系 |
 |---|---|---|
 | [ADR 0037：动态工作方式与长期行动习惯](0037-adaptive-working-methods.md) | [prototypes](../design/prototypes.md) | 远期方向；动态上下文与流程自主调整尚未实施 |
-| [ADR 0038：以稳定行动习惯区分行为原型](0038-distinct-behavior-prototypes.md) | [prototypes](../design/prototypes.md) | 历史行为差异设计；预置清单已由当前三原型决策覆盖 |
 | [ADR 0010：Skill 能力——开放标准 SKILL.md，三层目录，DSL `(skills)` section，模型自读正文](0010-skills.md) | [skills](../design/skills.md) | Skill 发现与渐进加载选择；当前正文访问限制见 design |
 | [ADR 0011：DSL 语义演进锚定 SCI 兼容子集（为 JVM 迁移铺路）](0011-sci-compatible-subset.md) | [dsl](../design/dsl.md) | SCI 语义锚定方向；函数能力按 ADR 0021 扩展，不表示已迁移 JVM |
 | [ADR 0054：EDN 解析与 JSON 编码的有限规模契约](0054-tlosure-resource-limits.md) | [dsl](../design/dsl.md) | 保留整数键与共享引用，独立于 fuel 的规模硬上限 |
@@ -82,8 +79,7 @@ ADR 按历史编号保留，不按重要程度搬迁。理解当前系统先读 
 | 决策 | 当前设计 | 有效范围与修订关系 |
 |---|---|---|
 | [ADR 0012：引入 LiteLLM 作为 LLM 传输层 + provider 预设（方案 B）](0012-litellm-llm-provider.md) | [infrastructure](../design/infrastructure.md) | LiteLLM 传输层保留；进程级 LLM 配置由 ADR 0016 替代，成员字段见配置参考 |
-| [ADR 0033：本地单人 WebUI 身份与浏览器来源边界](0033-local-webui-identity.md) | [server-protocol](../design/server-protocol.md)、[webui](../design/webui.md) | 实例持久身份、同源 API、回环限定；替代 ADR 0013，关闭 #144 跨域入口 |
-| [ADR 0013：admin 端点共享 token 鉴权（TLON_ADMIN_TOKEN）](0013-admin-token-auth.md) | [server-protocol](../design/server-protocol.md) | 已废止，由 ADR 0033 的本地来源边界替代 |
+| [ADR 0033：本地单人 WebUI 身份与浏览器来源边界](0033-local-webui-identity.md) | [server-protocol](../design/server-protocol.md)、[webui](../design/webui.md) | 实例持久身份、同源 API、回环限定；替代旧共享 token 方案，关闭 #144 跨域入口 |
 | [ADR 0016：LLM 配置成员级化——删除进程级 LLM_* 设置](0016-member-level-llm-config.md) | [infrastructure](../design/infrastructure.md)、[webui](../design/webui.md) | 成员级模型配置与不自动创建标准团队 |
 | [ADR 0031：WebUI 邮箱同步、线程展示与人类已读管理](0031-webui-mail-consistency.md) | [webui](../design/webui.md)、[server-protocol](../design/server-protocol.md)、[mail](../design/mail.md) | 客户端同步及已读管理；保留当时的验收记录，便于查证 |
 
@@ -91,7 +87,9 @@ ADR 按历史编号保留，不按重要程度搬迁。理解当前系统先读 
 
 [ADR 0046：以模块函数统一成员工作程序](0046-programmable-workflows.md)：已实施；module、完整模型/工具交互、单一恢复权威与 stage 退役，见[目标设计](../design/programmable-workflows.md)。
 
-[ADR 0047：私人资料通过普通 workspace 文件访问](0047-workspace-contact-files.md)：CONTACTS.md 按需读取，三个等级均可直接操作自己的 workspace，删除联系人专用工具与系统提示全文注入。
+[ADR 0047：私人资料通过普通 workspace 文件访问](0047-workspace-contact-files.md)：CONTACTS.md 按需读取，所有成员均可直接操作自己的 workspace，删除联系人专用工具与系统提示全文注入。
+
+[ADR 0056：删除执行等级，改用 Docker 布尔开关](0056-docker-enabled-switch.md)：以默认启用的 `docker.enabled` 替代历史执行等级；启用即完整 Docker userland，禁用仍保留自己的 workspace 文件能力，旧字段不兼容。
 
 [ADR 0048：行动循环显式工具结束与独立模型预算](0048-action-loop-and-model-budgets.md)：发信与结束必须使用工具，内部文本不得触发隐式交付；移除原型 512 限制，单次输出上限与程序总预算分离。
 
@@ -102,5 +100,3 @@ ADR 按历史编号保留，不按重要程度搬迁。理解当前系统先读 
 [ADR 0051：按模型能力与执行资源决定单次输出](0051-model-output-capability.md)：删除统一单次输出配置，按模型能力、剩余上下文和 run 预算决定输出；成功按可靠实际用量结算。
 
 [ADR 0053：Windows 完全便携发行版](0053-portable-windows-distribution.md)：已接受，代码实施中；ZIP 解压启动，程序及全部 Tlon 数据位于同一目录，浏览器界面与托盘生命周期，保留数据的手动升级；发行包与实机验收另行记录。
-
-[旧客户端退役](legacy-client-retirement.md)：删除 Operator TUI、Python SDK 与 Telegram 及专属入口和依赖；当前客户端为 WebUI，真实邮件冒烟直接使用 HTTP。

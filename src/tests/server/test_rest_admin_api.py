@@ -440,13 +440,13 @@ class TestAdminPrototypeManagement:
         assert proto["trusted"] is False
         assert proto["author"] == "adam"
 
-    _L2_BEHAVIOR = "{:version 2 :execution {:level :L2} :handlers {:boot work/handle}}"
-    _L1_BEHAVIOR = "{:version 2 :execution {:level :L1} :handlers {:boot work/handle}}"
+    _ENABLED_BEHAVIOR = "{:version 2 :execution {:enabled true} :handlers {:boot work/handle}}"
+    _DISABLED_BEHAVIOR = "{:version 2 :execution {:enabled false} :handlers {:boot work/handle}}"
 
-    async def test_staging_l2_detail_raises_red_flag(self, tmp_path: Path):
+    async def test_staging_docker_detail_raises_red_flag(self, tmp_path: Path):
         handler, p = self._handler(tmp_path)
         staged_id = write_staging_prototype(
-            self._L2_BEHAVIOR,
+            self._ENABLED_BEHAVIOR,
             author_id="adam",
             tlon_paths=p,
             display_name="staged",
@@ -457,13 +457,31 @@ class TestAdminPrototypeManagement:
 
         assert resp.status == 200
         proto = json.loads(resp.text)["prototype"]
-        assert proto["execution_level"] == "L2"
-        assert proto["red_flags"] == ["execution-level-l2"]
+        assert proto["execution_enabled"] is True
+        assert proto["red_flags"] == ["docker-enabled"]
 
-    async def test_trusted_l2_detail_has_no_red_flag(self, tmp_path: Path):
+    async def test_staging_default_enables_docker_and_raises_red_flag(
+        self, tmp_path: Path
+    ) -> None:
+        handler, p = self._handler(tmp_path)
+        staged_id = write_staging_prototype(
+            self._BEHAVIOR,
+            author_id="adam",
+            tlon_paths=p,
+            display_name="staged",
+            modules=MINIMAL_MODULES,
+        ).name
+
+        resp = await handler.handle_get_staging_prototype(StubRequest(name=staged_id))
+
+        proto = json.loads(resp.text)["prototype"]
+        assert proto["execution_enabled"] is True
+        assert proto["red_flags"] == ["docker-enabled"]
+
+    async def test_trusted_docker_detail_has_no_red_flag(self, tmp_path: Path):
         handler, _p = self._handler(tmp_path)
         hand_id_response = await handler.handle_create_prototype(
-            StubRequest(body={"display_name": "hand", "behavior": self._L2_BEHAVIOR})
+            StubRequest(body={"display_name": "hand", "behavior": self._ENABLED_BEHAVIOR})
         )
         hand_id = json.loads(hand_id_response.text)["prototype"]["name"]
 
@@ -471,13 +489,13 @@ class TestAdminPrototypeManagement:
 
         assert resp.status == 200
         proto = json.loads(resp.text)["prototype"]
-        assert proto["execution_level"] == "L2"
+        assert proto["execution_enabled"] is True
         assert proto["red_flags"] == []
 
-    async def test_staging_l1_detail_has_no_red_flag(self, tmp_path: Path):
+    async def test_staging_disabled_detail_has_no_red_flag(self, tmp_path: Path):
         handler, p = self._handler(tmp_path)
         staged_id = write_staging_prototype(
-            self._L1_BEHAVIOR,
+            self._DISABLED_BEHAVIOR,
             author_id="adam",
             tlon_paths=p,
             display_name="staged",
@@ -488,7 +506,7 @@ class TestAdminPrototypeManagement:
 
         assert resp.status == 200
         proto = json.loads(resp.text)["prototype"]
-        assert proto["execution_level"] == "L1"
+        assert proto["execution_enabled"] is False
         assert proto["red_flags"] == []
 
     async def test_unparseable_behavior_detail_does_not_500(self, tmp_path: Path):
@@ -508,7 +526,7 @@ class TestAdminPrototypeManagement:
 
         assert resp.status == 200
         proto = json.loads(resp.text)["prototype"]
-        assert proto["execution_level"] is None
+        assert proto["execution_enabled"] is None
         assert proto["red_flags"] == []
 
     async def test_update_program_requires_new_derived_prototype(self, tmp_path: Path):

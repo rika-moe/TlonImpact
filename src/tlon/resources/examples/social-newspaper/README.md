@@ -1,6 +1,6 @@
 # 社会文摘：普通 Lisp 报社
 
-本目录是可复制的 L0 成员程序，不会在启动、安装或升级时创建成员，也没有自动订阅者。通过正常成员/原型创建流程安装 behavior.tlon、modules/ 和身份 Markdown 文件，为成员配置 llm.model_name 和对应的模型服务商凭证。无需设备沙箱。
+本目录是可复制的禁用 Docker 成员程序，不会在启动、安装或升级时创建成员，也没有自动订阅者。通过正常成员/原型创建流程安装 behavior.tlon、modules/ 和身份 Markdown 文件，为成员配置 llm.model_name 和对应的模型服务商凭证。无需设备沙箱。
 
 启用前，将 modules/social-newspaper/main.tlon 中的 operator@tlon.internal 改成实际编辑邮箱，保留 postmaster@tlon.internal 以接受通用 cron 的触发。报社根据该名单判断谁可以出版；普通订阅者不能出版，邮件正文无法改变名单。
 

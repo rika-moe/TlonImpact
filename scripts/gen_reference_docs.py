@@ -461,8 +461,8 @@ def render_tool_registry() -> str:
     domains = operation_domains()
     header = (
         f"满配成员注册 {count} 个工具（由共享 Operation 按域列出；"
-        f"L0/L1/L2 均注册 {len(domains['filesystem'])} 个文件操作，"
-        "自己的 workspace 无需装置；L2 再增加 "
+        f"所有成员均注册 {len(domains['filesystem'])} 个文件操作，"
+        "自己的 workspace 无需装置；启用 Docker 且装置可用时再增加 "
         f"{len(domains['shell'])} 个 Shell 操作；时间不依赖装置）：{GENERATED_NOTE}\n\n"
         "| # | 工具名 | 实现 | 域 |\n"
         "|---|---|---|---|"

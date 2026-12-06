@@ -12,7 +12,7 @@ logger = get_logger(__name__)
 
 _TOOL_NOT_FOUND_PREFIX = "Tool not found: "
 
-_DEVICE_REJECTED_MARKER = "无代码执行能力"
+_DEVICE_REJECTED_MARKER = "docker.enabled=false 时不能执行命令"
 
 _PATH_GUARD_MARKER = "outside the allowed paths"
 

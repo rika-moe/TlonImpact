@@ -62,7 +62,7 @@
 
 | 字段 | 类型 | 默认 | 说明 |
 |---|---|---|---|
-| `level` | `str` | "L1" |  |
+| `enabled` | `bool` | True |  |
 | `image` | `str` | "ubuntu:22.04" |  |
 | `working_dir` | `str` | "/workspace" |  |
 | `memory_limit` | `str` | "512m" |  |
@@ -70,9 +70,9 @@
 | `network_mode` | `str` | "gitea" |  |
 <!-- END GENERATED: agent-yaml-fields-docker -->
 
-`network_mode` 默认 `gitea`，L2 使用实例协作网络和预装 Node/Python/Git/tea 的托管开发镜像，每次执行注入本成员凭据。L0/L1 不获得执行权限；此模式的 `image` 仅用于离线文件柜。需要离线时可显式设置 `none`。见 [成员接入设计](../design/gitea-collaboration.md#当前实现成员与执行接入257)。
+`network_mode` 默认 `gitea`，启用 Docker 时使用实例协作网络和预装 Node/Python/Git/tea 的托管开发镜像，每次执行注入本成员凭据。此模式的 `image` 仅用于离线文件柜。需要离线时可显式设置 `none`。见 [成员接入设计](../design/gitea-collaboration.md#当前实现成员与执行接入257)。
 
-`level`（issue #26，L1 落地于 #40）是执行装置等级配置：`"L0"` = 无执行装置——不创建 DockerRuntime、不注册 Shell，但五个文件工具可读写自己的 workspace 和读取只读作者资料；`"L1"`（默认，issue #31 于 2026-10-05 决定更改默认值）= 文件层——archive-only，workspace 外文件访问可使用文件柜容器，但这个等级无法执行代码（容器从不启动、exec 单元从不存在，run() 由装置层直接拒绝）；`"L2"` = Docker 完整 userland。声明即数据，随原型提案一起评审。`docker.level` 也可由原型 spec 的顶层 `:execution` 段（见 [dsl-reference.md](./dsl-reference.md) 1.1 节）在创建成员时写入。此后运行时只根据本字段决定权限，成员自行修改 behavior.tlon 的 `:execution` 无法提升权限。
+`enabled` 是 Docker 执行开关，默认 `true`：启用时创建 DockerRuntime，提供 workspace 外的装置文件访问，并在 Docker 可用时注册 Shell；`false` 不创建 DockerRuntime、不注册 Shell，也不能通过装置访问 workspace 外文件。所有成员都可用五个文件工具读写自己的 workspace 和读取只读作者资料。旧 `level` 字段会被拒绝，不提供兼容或迁移。声明即数据，随原型提案一起评审。`docker.enabled` 也可由原型 spec 的顶层 `:execution {:enabled ...}` 段（见 [dsl-reference.md](./dsl-reference.md) 1.1 节）在创建成员时写入。此后运行时只根据本字段决定权限，成员自行修改 behavior.tlon 的 `:execution` 无法提升权限。
 
 ### `tool`
 
@@ -96,7 +96,7 @@ agent:
   llm:
     model_name: deepseek/deepseek-chat   # provider/model 形式（必填，ADR 0016）
   docker:
-    level: L2   # 执行装置层级（issue #26/#40）：L0 = 无执行装置；L1 = 文件层（仅文件工具，零代码执行）；默认 L1（issue #31），本例显式声明 L2
+    enabled: true   # Docker 执行开关，默认 true；false 时无 Docker 装置且不能执行 Shell
     image: ubuntu:22.04
     working_dir: /workspace
     memory_limit: 512m
