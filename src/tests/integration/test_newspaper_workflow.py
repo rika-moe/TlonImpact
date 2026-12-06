@@ -27,7 +27,7 @@ from tlon_prototypes.sources import read_module_sources
 from tlosure.edn import Keyword, dumps
 from tlosure.modules import ModulePackage
 
-EXAMPLE = Path(__file__).parents[2] / "tlon/resources/examples/newspaper/behavior.tlon"
+EXAMPLE = Path(__file__).parents[2] / "tlon_prototypes/resources/examples/newspaper/behavior.tlon"
 ADDRESS = "newspaper@tlon.internal"
 ADMIN = "operator@tlon.internal"
 

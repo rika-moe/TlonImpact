@@ -21,7 +21,6 @@ from tlon.arena.corpus import (
     write_corpus_file,
 )
 from tlon.arena.report import ArenaReport, generate_report
-from tlon.base.llm_client import LLMClient
 from tlon_foundation.events.event import Event
 from tlon_foundation.execution import bind_execution
 from tlon_foundation.logger import get_logger
@@ -31,6 +30,7 @@ from tlon_mail.mail import Mail, address_for_member
 from tlon_mail.mailbox import Mailbox
 from tlon_mail.store import MailStore, StoredPost
 from tlon_members.config import LLMConfig, yaml_load_file, yaml_save
+from tlon_members.model.client import LLMClient
 from tlon_members.run_journal import RunJournal
 from tlon_prototypes.info import BEHAVIOR_FILE, METADATA_FILE
 from tlon_prototypes.staging import list_staging_prototypes

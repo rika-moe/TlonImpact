@@ -59,11 +59,11 @@ check "tlon_foundation/resources/stdlib/context.tlon" "wheel 含连续上下文�
 check "tlon_foundation/resources/stdlib/agent.tlon" "wheel 含普通成员通信程序"
 check "tlon_foundation/resources/stdlib/workflows.tlon" "wheel 含标准工作方式模块"
 check "tlon_foundation/resources/stdlib/newspaper.tlon" "wheel 含普通报社刊期与分发模块"
-check "tlon/resources/examples/newspaper/modules/newspaper/main.tlon" "wheel 含来信报示例"
-check "tlon/resources/examples/social-newspaper/modules/social-newspaper/main.tlon" "wheel 含社会文摘报示例"
-check "tlon/resources/examples/standard-work/modules/work/methods.tlon" "wheel 含可组合标准工作示例"
-check "tlon/resources/examples/tool-reviewed-reply/modules/work/writing.tlon" "wheel 含工具核验回信示例"
-check "tlon/resources/examples/reviewed-reply/modules/work/writing.tlon" "wheel 含生成核验修订示例"
+check "tlon_prototypes/resources/examples/newspaper/modules/newspaper/main.tlon" "wheel 含来信报示例"
+check "tlon_prototypes/resources/examples/social-newspaper/modules/social-newspaper/main.tlon" "wheel 含社会文摘报示例"
+check "tlon_prototypes/resources/examples/standard-work/modules/work/methods.tlon" "wheel 含可组合标准工作示例"
+check "tlon_prototypes/resources/examples/tool-reviewed-reply/modules/work/writing.tlon" "wheel 含工具核验回信示例"
+check "tlon_prototypes/resources/examples/reviewed-reply/modules/work/writing.tlon" "wheel 含生成核验修订示例"
 if uv run python - "$wheel" <<'PYCODE'
 import json
 import sys

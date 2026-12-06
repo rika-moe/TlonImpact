@@ -171,7 +171,7 @@ stage 继续声明数据，外部效果由引擎执行；区别在于工具回�
   interval_seconds: 21600
 ```
 
-调度器不生成动态业务正文，不识别报社、文摘或订阅者；动态内容由收件成员显式查询工具并处理。社会文摘作为普通 Lisp 报社示例随包提供，启用和契约见下文“通用 cron 与普通报社的职责边界”及 [社会文摘报示例](../../src/tlon/resources/examples/social-newspaper/README.md)。
+调度器不生成动态业务正文，不识别报社、文摘或订阅者；动态内容由收件成员显式查询工具并处理。社会文摘作为普通 Lisp 报社示例随包提供，启用和契约见下文“通用 cron 与普通报社的职责边界”及 [社会文摘报示例](../../src/tlon_prototypes/resources/examples/social-newspaper/README.md)。
 
 周期任务同样调用统一邮局：周期信号不需要专用通道，tick 与正常通信同构——它先落盘（有投递幂等和未读语义保底）、可唤醒睡眠中的收件人、在 trace 树上可见。postmaster 没有自己的邮箱，系统发件不留 sent 副本，通道干净。
 

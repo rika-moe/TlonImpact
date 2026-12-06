@@ -7,7 +7,7 @@ from tlon.arena.corpus import (
     build_corpus,
     write_corpus_file,
 )
-from tlon.base.llm_client import LLMResponse
+from tlon_members.model.client import LLMResponse
 
 
 class _FakeLLM:

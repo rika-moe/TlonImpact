@@ -6,8 +6,6 @@ from typing import TYPE_CHECKING
 from tlon.agents.create_member import MemberServices
 from tlon.agents.program_package import check_program_sources
 from tlon.agents.prototype_admission import write_staging_prototype
-from tlon.base.llm_client import LLMClient
-from tlon.base.model_limits import resolve_model_limits
 from tlon.evolution.get_lineage import PrototypeLineage
 from tlon.evolution.list_prototypes import PrototypeCatalog
 from tlon.evolution.list_staging import StagingCatalog
@@ -35,6 +33,8 @@ from tlon_members.config import AgentConfig, LLMConfig
 from tlon_members.context_builder import ContextBuilder
 from tlon_members.health import orphan_mail_provider
 from tlon_members.mail_stats import mail_stats_provider
+from tlon_members.model.client import LLMClient
+from tlon_members.model.limits import resolve_model_limits
 from tlon_members.reputation import reputation_provider
 from tlon_members.run_journal import RunJournal
 from tlon_members.tasks.manager import TaskManager

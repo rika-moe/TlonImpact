@@ -4,10 +4,10 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from tlon.base.llm_client import LLMClient, LLMResponse
 from tlon.operations.model import make_model_operations
 from tlon_foundation.paths import TlonPaths
 from tlon_members.config import LLMConfig
+from tlon_members.model.client import LLMClient, LLMResponse
 from tlon_operations.adapters import OperationTool
 from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 from tlon_operations.dsl import DSLAdapter
@@ -108,7 +108,7 @@ async def test_model_lost_response_reports_unknown_call_identity() -> None:
 
 
 async def test_tool_only_response_preserves_structure_without_execution() -> None:
-    from tlon.base.llm_client import ToolCall
+    from tlon_members.model.client import ToolCall
 
     client = AsyncMock()
     client.chat.return_value = LLMResponse(
@@ -309,8 +309,8 @@ async def test_recorded_rejection_restores_missing_outer_receipt_without_dispatc
     import time
     from dataclasses import replace
 
-    from tlon.base.llm_client import ContextWindowExceededError
     from tlon_foundation.execution import ExecutionScope
+    from tlon_members.model.client import ContextWindowExceededError
     from tlon_members.program_store import ProgramStore
     from tlon_operations.schema import RejectedError
 

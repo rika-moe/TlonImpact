@@ -4,9 +4,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
 
-from tlon.base.llm_client import LLMResponse
 from tlon_foundation.logger import get_logger
 from tlon_mail.mail import is_mail_address
+from tlon_members.model.client import LLMResponse
 
 logger = get_logger(__name__)
 

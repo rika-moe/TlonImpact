@@ -6,7 +6,6 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from tlon.base.llm_client import ContextWindowExceededError, LLMClient, LLMResponse
 from tlon_foundation.execution import (
     BudgetExceededError,
     ExecutionDeadlineError,
@@ -16,6 +15,7 @@ from tlon_foundation.execution import (
     bind_execution,
 )
 from tlon_members.config import LLMConfig
+from tlon_members.model.client import ContextWindowExceededError, LLMClient, LLMResponse
 from tlon_members.program_store import ProgramStore
 from tlon_operations.schema import RecoveryMismatchError
 
@@ -252,7 +252,7 @@ async def test_scoped_provider_timeout_is_not_automatically_retried(
 
     monkeypatch.setenv("OPENAI_API_KEY", "test-only")
     provider = AsyncMock(side_effect=Timeout("lost", model="test", llm_provider="openai"))
-    monkeypatch.setattr("tlon.base.llm_client.litellm.acompletion", provider)
+    monkeypatch.setattr("tlon_members.model.client.litellm.acompletion", provider)
     client = LLMClient(
         LLMConfig(
             model_name="openai/test", max_output_tokens=5, context_window=128000, max_retries=3

@@ -132,3 +132,11 @@ IdleReaper 轮询空闲快照并发布事件。Registry 在成员锁内重新检
 静态质量门的 `dependency-cycles` 检查复用 import-linter 配置中的生产根包清单。
 它分别检查 Python 模块之间以及顶层包之间的静态导入环，覆盖函数内导入和
 `TYPE_CHECKING` 分支。失败时输出闭合的导入链，每一跳附一处导入语句的文件和行号。
+
+### 应用包迁移决策
+
+按依赖方向分阶段移除 Python 包 `tlon`。模型客户端和限制归 `tlon_members.model`，
+可分发的示例与内置原型分别存放在 `tlon_prototypes/resources/examples` 和
+`tlon_prototypes/builtin`。后续依次独立 Gitea 和 Arena，将应用接口和启动装配移入
+服务端，迁移成员操作、宿主绑定和首次启动资源，最后移除旧根包并验收安装产物。
+各包共同发行；CLI、DSL 命名空间、邮箱地址继续使用现有产品名称。

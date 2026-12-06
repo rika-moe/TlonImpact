@@ -249,7 +249,7 @@ async def test_member_explicit_review_uses_shared_contract_without_model(tmp_pat
         "reason": "材料完整",
     }
     with patch(
-        "tlon.base.llm_client.LLMClient.chat", side_effect=AssertionError("hidden model call")
+        "tlon_members.model.client.LLMClient.chat", side_effect=AssertionError("hidden model call")
     ):
         result = await OperationTool(executor, "prototype-review-submit").execute_context(args)
         assert result.success, result.error

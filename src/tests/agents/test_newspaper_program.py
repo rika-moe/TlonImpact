@@ -58,7 +58,7 @@ def test_publishing_is_explicitly_authorized_for_both_commands() -> None:
 
 @pytest.mark.parametrize("example", ["newspaper", "social-newspaper"])
 def test_shipped_program_links_shared_newspaper_module(example: str) -> None:
-    root = Path(__file__).parents[2] / "tlon/resources/examples" / example
+    root = Path(__file__).parents[2] / "tlon_prototypes/resources/examples" / example
     spec = validate_program_sources(
         (root / "behavior.tlon").read_text(), read_module_sources(root / "modules")
     )

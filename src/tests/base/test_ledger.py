@@ -7,7 +7,6 @@ from unittest.mock import AsyncMock
 import pytest
 
 from tests.prototype_helpers import builtin_id
-from tlon.base.llm_client import LLMClient
 from tlon_foundation.execution import ExecutionScope, bind_execution
 from tlon_foundation.paths import TlonPaths
 from tlon_members.config import AgentConfig, LLMConfig, yaml_save
@@ -17,6 +16,7 @@ from tlon_members.ledger import (
     collect_lineage_ledgers,
     read_ledger,
 )
+from tlon_members.model.client import LLMClient
 from tlon_members.program_store import ProgramStore
 
 

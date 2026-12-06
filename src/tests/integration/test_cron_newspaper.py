@@ -29,7 +29,7 @@ from tlon_prototypes.ports import PrototypeSummary
 from tlon_prototypes.sources import read_module_sources
 from tlosure.edn import Keyword
 
-EXAMPLE = Path(__file__).parents[2] / "tlon/resources/examples/social-newspaper/behavior.tlon"
+EXAMPLE = Path(__file__).parents[2] / "tlon_prototypes/resources/examples/social-newspaper/behavior.tlon"
 ADDRESS = "newspaper@tlon.internal"
 
 

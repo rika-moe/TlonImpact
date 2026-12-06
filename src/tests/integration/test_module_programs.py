@@ -114,7 +114,7 @@ async def test_module_generation_review_revision_share_root_model_budget(
     monkeypatch.setattr("litellm.acompletion", complete)
     base_url, home = inproc_server
     token = uuid.uuid4().hex
-    example = Path(__file__).parents[2] / "tlon/resources/examples/reviewed-reply"
+    example = Path(__file__).parents[2] / "tlon_prototypes/resources/examples/reviewed-reply"
     modules = {
         path.relative_to(example / "modules").as_posix(): path.read_text()
         for path in (example / "modules").rglob("*.tlon")

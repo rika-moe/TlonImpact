@@ -71,7 +71,7 @@ async def test_nested_tool_conversation_reviews_and_sends_after_local_return(
     monkeypatch.setenv("OPENAI_API_KEY", "fake")
     monkeypatch.setattr("litellm.acompletion", complete)
     base_url, home = inproc_server
-    example = Path(__file__).parents[2] / "tlon/resources/examples/tool-reviewed-reply"
+    example = Path(__file__).parents[2] / "tlon_prototypes/resources/examples/tool-reviewed-reply"
     modules = {
         path.relative_to(example / "modules").as_posix(): path.read_text()
         for path in (example / "modules").rglob("*.tlon")

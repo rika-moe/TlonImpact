@@ -191,7 +191,7 @@ name = "服务端只使用应用 API 和进程基础设施"
 type = "forbidden"
 source_modules = "tlon_server"
 forbidden_modules = [
-    "tlon.agents", "tlon.arena", "tlon.base", "tlon.evolution", "tlon.gitea",
+    "tlon.agents", "tlon.arena", "tlon.evolution", "tlon.gitea",
     "tlon.initial_society", "tlon.observability", "tlon.operations", "tlon.organization",
     "tlon_mail", "tlon_members", "tlon_operations", "tlon_prototypes", "tlon_sandbox",
     "tlosure", "tlon_launcher",

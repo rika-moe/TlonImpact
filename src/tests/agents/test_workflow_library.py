@@ -187,7 +187,7 @@ def test_standard_work_example_composes_methods_then_delivers_with_tools() -> No
     from tlon.agents.program_package import program_builtins
     from tlon_members.program_package import program_module_sources
 
-    example = files("tlon").joinpath("resources/examples/standard-work")
+    example = files("tlon_prototypes").joinpath("resources/examples/standard-work")
     responses = [
         {"content": "plan"},
         {"tool_calls": [{"id": "clock", "name": "time-now", "arguments": {}}]},

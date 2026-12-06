@@ -4,9 +4,9 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from tlon.base.llm_client import LLMClient, LLMResponse
 from tlon_foundation.execution import ExecutionScope, bind_execution
 from tlon_members.config import LLMConfig
+from tlon_members.model.client import LLMClient, LLMResponse
 from tlon_members.program_store import ProgramStore
 from tlon_operations.schema import InputError, RecoveryMismatchError
 
