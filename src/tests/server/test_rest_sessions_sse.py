@@ -21,7 +21,7 @@ from tlon_mail.post_office import PostOffice
 from tlon_mail.resolver import RecipientResolver
 from tlon_members.config import AgentConfig
 from tlon_members.lifecycle import StartRequest, StopRequest
-from tlon_server.api import rest as rest_module
+from tlon_server.api.rest import sessions
 from tlon_server.api.rest import RESTAPIHandler, RESTServer
 from tlon_server.core.client_gateway import ClientGateway
 from tlon_server.core.member_directory import MemberDirectory
@@ -394,7 +394,7 @@ class TestEventsStream:
     async def test_heartbeat_comment_lines(
         self, client: TestClient, monkeypatch: pytest.MonkeyPatch
     ):
-        monkeypatch.setattr(rest_module, "SSE_HEARTBEAT_SECONDS", 0.05)
+        monkeypatch.setattr(sessions, "SSE_HEARTBEAT_SECONDS", 0.05)
         session = await _create_session(client)
         async with client.get("/events", params={"session_id": session["session_id"]}) as resp:
             assert resp.status == 200
@@ -417,7 +417,7 @@ class TestEventsStream:
         manager: AdapterManager,
         monkeypatch: pytest.MonkeyPatch,
     ):
-        monkeypatch.setattr(rest_module, "SSE_HEARTBEAT_SECONDS", 0.05)
+        monkeypatch.setattr(sessions, "SSE_HEARTBEAT_SECONDS", 0.05)
         session = await _create_session(client)
         session_id = session["session_id"]
 

@@ -269,9 +269,7 @@ class SessionHandlers(RestHandlerBase):
             await self.client_gateway.disconnect_client(session.id)
             raise
 
-        import tlon_server.api.rest as rest_pkg
-
-        heartbeat = rest_pkg.SSE_HEARTBEAT_SECONDS
+        heartbeat = SSE_HEARTBEAT_SECONDS
         logger.info("sse_connected", session_id=session.id, username=username)
         try:
             while True:

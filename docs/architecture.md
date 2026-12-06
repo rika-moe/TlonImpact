@@ -118,3 +118,13 @@ Operation 是宿主操作的单一契约，DSLAdapter 与 OperationTool 共用�
 工作程序自行判断普通数据条件；读取时钟、模型、邮箱或状态是明确的宿主调用。模块初始化及社会策略只接受纯计算。
 
 工具展示在一次运行中保持稳定，宿主冻结运行所用的工具契约，并在发出新效果时按当前领域规则检查授权。
+
+### 模块装配与成员状态所有权
+
+REST 的 SSE 心跳由 sessions 模块定义和读取。ArenaRunner 由 build_runtime 装配，
+ArenaFacade 接收 runner，独立 arena runtime 在运行 arena 时创建。
+
+AgentRegistry 持有运行实例、成员锁和 profile 缓存，负责登记、接管、启动及休眠。
+SpawnManager 使用运行数量、已登记 ID 和父配置快照创建子成员，在配置重载成功后扣除
+对应父成员和 run 的配额。并发创建共享同一配额，启动失败仍保留已创建的成员。
+IdleReaper 轮询空闲快照并发布事件。Registry 在成员锁内重新检查当前实例和配置后执行休眠。
