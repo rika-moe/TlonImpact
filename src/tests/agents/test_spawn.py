@@ -1,3 +1,4 @@
+import asyncio
 import json
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
@@ -288,3 +289,32 @@ async def test_spawn_reloads_before_charging_and_reports_failed_start(tmp_path: 
     event = registry.event_bus.publish.await_args.args[0]
     assert event.payload["agent_id"] == child.id
     assert event.payload["started"] is False
+
+
+async def test_concurrent_spawns_share_last_run_slot(tmp_path: Path) -> None:
+    paths = TlonPaths(home=tmp_path)
+    _write_prototype(paths, "worker")
+    entered = asyncio.Event()
+    release = asyncio.Event()
+
+    class BlockingProvider(_FakeProvider):
+        async def reload_agent(self, agent_id: str) -> bool:
+            entered.set()
+            await release.wait()
+            return await super().reload_agent(agent_id)
+
+    provider = BlockingProvider()
+    registry = _registry(paths, provider, quota=1)
+    first = asyncio.create_task(registry.spawn_member("worker", "one", "boss", "run"))
+    await asyncio.wait_for(entered.wait(), timeout=2)
+    second = asyncio.create_task(registry.spawn_member("worker", "two", "boss", "run"))
+    await asyncio.sleep(0)
+    release.set()
+    child = await first
+    with pytest.raises(SpawnRejectedError) as failure:
+        await second
+    assert failure.value.reason == "run_quota"
+    assert provider.reloaded == [child.id]
+    assert json.loads(paths.spawn_quota_ledger_file().read_text())["quota"] == [
+        {"spawner": "boss", "run": "run", "count": 1}
+    ]

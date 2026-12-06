@@ -1,8 +1,10 @@
+import asyncio
 import json
 import os
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any, NoReturn
+from weakref import WeakValueDictionary
 
 from tlon_foundation.identifiers import new_member_id
 from tlon_foundation.logger import get_logger
@@ -36,6 +38,7 @@ class SpawnManager:
         self._max_spawn_depth = max_spawn_depth
         self._run_spawn_quota = run_spawn_quota
         self._ledger_path: Path = tlon_paths.spawn_quota_ledger_file()
+        self._run_locks: WeakValueDictionary[tuple[str, str], asyncio.Lock] = WeakValueDictionary()
         self._quota: dict[tuple[str, str], int] = self._load_ledger()
 
     def reset(self) -> None:
@@ -136,60 +139,63 @@ class SpawnManager:
             )
 
         quota_key = (spawner_id, run_id)
-        used = self._quota.get(quota_key, 0)
-        if used >= self._run_spawn_quota:
-            self._reject_spawn(
-                "run_quota",
-                spawner_id=spawner_id,
-                run_id=run_id,
-                prototype=prototype,
-                detail=f"quota {self._run_spawn_quota} per run exhausted",
+        # Concurrent requests for one run share a lock until its last waiter finishes.
+        lock = self._run_locks.setdefault(quota_key, asyncio.Lock())
+        async with lock:
+            used = self._quota.get(quota_key, 0)
+            if used >= self._run_spawn_quota:
+                self._reject_spawn(
+                    "run_quota",
+                    spawner_id=spawner_id,
+                    run_id=run_id,
+                    prototype=prototype,
+                    detail=f"quota {self._run_spawn_quota} per run exhausted",
+                )
+
+            occupied = {
+                value.removeprefix(HUMAN_ID_PREFIX).casefold()
+                for value in MailStore(tlon_paths.mail_database_file()).known_human_ids()
+            }
+            occupied.update(value.casefold() for value in known_ids)
+            while True:
+                agent_id = new_member_id()
+                if (
+                    agent_id.casefold() not in occupied
+                    and not tlon_paths.agent_config_dir(agent_id).exists()
+                ):
+                    break
+
+            parent_model = (
+                spawner_config.llm.model_name
+                if spawner_config is not None and spawner_config.llm is not None
+                else None
+            )
+            config = instantiate(
+                prototype,
+                agent_id,
+                name,
+                model=parent_model or "",
+                validate=self._validate,
+                params=params,
+                tlon_paths=tlon_paths,
             )
 
-        occupied = {
-            value.removeprefix(HUMAN_ID_PREFIX).casefold()
-            for value in MailStore(tlon_paths.mail_database_file()).known_human_ids()
-        }
-        occupied.update(value.casefold() for value in known_ids)
-        while True:
-            agent_id = new_member_id()
-            if (
-                agent_id.casefold() not in occupied
-                and not tlon_paths.agent_config_dir(agent_id).exists()
-            ):
-                break
+            config.spawned_by = spawner_id
+            config.spawn_depth = depth
+            yaml_save(config, tlon_paths.tlon_home())
 
-        parent_model = (
-            spawner_config.llm.model_name
-            if spawner_config is not None and spawner_config.llm is not None
-            else None
-        )
-        config = instantiate(
-            prototype,
-            agent_id,
-            name,
-            model=parent_model or "",
-            validate=self._validate,
-            params=params,
-            tlon_paths=tlon_paths,
-        )
+            if not await self._reload_agent(agent_id):
+                self._reject_spawn(
+                    "config_reload_failed",
+                    spawner_id=spawner_id,
+                    run_id=run_id,
+                    prototype=prototype,
+                    detail=f"provider could not load new config for '{agent_id}'",
+                )
 
-        config.spawned_by = spawner_id
-        config.spawn_depth = depth
-        yaml_save(config, tlon_paths.tlon_home())
-
-        if not await self._reload_agent(agent_id):
-            self._reject_spawn(
-                "config_reload_failed",
-                spawner_id=spawner_id,
-                run_id=run_id,
-                prototype=prototype,
-                detail=f"provider could not load new config for '{agent_id}'",
-            )
-
-        self._quota[quota_key] = used + 1
-        self._save_ledger()
-        return config
+            self._quota[quota_key] = used + 1
+            self._save_ledger()
+            return config
 
     def _reject_spawn(
         self,
