@@ -21,8 +21,7 @@ from tlon_mail.post_office import PostOffice
 from tlon_mail.resolver import RecipientResolver
 from tlon_members.config import AgentConfig
 from tlon_members.lifecycle import StartRequest, StopRequest
-from tlon_server.api.rest import sessions
-from tlon_server.api.rest import RESTAPIHandler, RESTServer
+from tlon_server.api.rest import RESTAPIHandler, RESTServer, sessions
 from tlon_server.core.client_gateway import ClientGateway
 from tlon_server.core.member_directory import MemberDirectory
 from tlon_server.core.notification_service import NotificationService
