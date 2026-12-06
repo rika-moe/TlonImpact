@@ -104,6 +104,6 @@ model-context 接受与 model-call 相同的 messages/tools/max_tokens 受控输
 
 run-read 接受原始 run_id。RunJournal 只读查询 ProgramStore 权威快照，返回的摘要带可追踪来源、模型/工具结果和程序返回值；查询不调用恢复入口。客户端连接 REST /sessions 的契约不变。
 
-当前历史边界以 [ADR 0049](../decisions/0049-retire-agent-session.md) 为准：agent session 已退役，run-read/run_id/source_run_ids 为唯一程序历史协议；不提供旧历史兼容或迁移，client session 保留。
+当前历史边界以 [运行历史边界](../design/runtime.md#上下文与历史) 为准：agent session 已退役，run-read/run_id/source_run_ids 为唯一程序历史协议；不提供旧历史兼容或迁移，client session 保留。
 
 `run-previous {}` 是成员所属 ProgramStore 的只读结果查询：返回当前 run_id/contract 与 previous（同入口、当前 run 开始前最近成功完成 run 的 run_id/contract/result，或 null）。契约指纹使用冻结 host+config，不包含构建或模块源码版本。Lisp 决定继承消息或在契约变化时另起上下文；没有会话状态、指针或迁移。

@@ -1,8 +1,6 @@
 # 主观身份与自组织社会（Subjective Identity）
 
-> 当前实施决策：[ADR 0047](../decisions/0047-workspace-contact-files.md)。CONTACTS.md 移入自己的 workspace，按需使用普通文件操作，不全文注入；所有成员自己的 workspace 文件访问均不依赖 Docker。旧 contacts 专用服务与操作删除，无兼容或迁移。
-
-> 本文定义人格、地址、主观社会身份和组织的边界。设计背景和备选方案见 [ADR 0024](../decisions/0024-subjective-identity.md)，成员行为的约束见 [统一成员模型](unified-member-model.md)。
+> 本文定义人格、地址、主观社会身份和组织的边界。设计背景和备选方案见 [原 ADR 0024](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0024-subjective-identity.md)，成员行为的约束见 [统一成员模型](unified-member-model.md)。
 
 ## 概念：身份的四个正交层
 
@@ -10,15 +8,15 @@
 
 | 层 | 记录方式 | 谁能改、怎么改 | 信任闸 |
 | --- | --- | --- | --- |
-| **骨架**（基因型） | `behavior.tlon`（MemberSpec） | 不可自改，更新走世代更替（ADR 0006 决策 4） | staging 评审 + 人类批准 |
+| **骨架**（基因型） | `behavior.tlon`（MemberSpec） | 不可自改，更新走世代更替 | staging 评审 + 人类批准 |
 | **叙事人格** | `IDENTITY.md` / `SOUL.md` | **成员自主**：自由自改、私有（不能读写他人的） | 用 ledger 事件记录变更，供追查，无需审批 |
 | **社会身份** | 朋友们的联系簿条目 | 分布式、主观、无需一致 | 邮件更正 + 通信检验 |
 | **社会归属** | 自己的联系簿 `CONTACTS.md` + 记忆 | 高度可变，随交往变化 | 无需闸（规模机制） |
 
 下面两条规则说明人格和行为文件分别由谁修改。
 
-- **人格文件不是 spec**。spec 是可执行的行为规则（结构化、声明行为与能力需求）；人格文件是叙事（影响倾向，不定义能力边界）。ADR 0006 决策 4 禁的是前者，不管后者——「换工作、改自我表达」不需要死一次重生。
-- **RULES.md 与 behavior.tlon 同侧**。RULES 是行为约束的自然语言版，内容接近 spec，仍由人类编辑，成员不能自行修改（ADR 0024 备选方案已否）。
+- **人格文件不是 spec**。spec 是可执行的行为规则（结构化、声明行为与能力需求）；人格文件是叙事（影响倾向，不定义能力边界）。成员可以调整自己的叙事与表现方式，行为程序的更新仍走原型与派生。
+- **RULES.md 与 behavior.tlon 同侧**。RULES 是行为约束的自然语言版，内容接近 spec，仍由人类编辑，成员不能自行修改。
 
 ## 客观层：只剩地址与事实
 
@@ -27,7 +25,7 @@
 1. **地址**：`agent_id@tlon.internal`，投递层签发、不可伪造。其他成员可以据此确认发件人——B 可以在联系簿里把 A 描述错，但「这封信确实来自 A」是机制事实。
 2. **事实**：ledger、邮件存档、谱系（`spawned_by` / `spawn_depth` / `prototype`）。这些事实单独保存，不能用来证明成员的人格自述。
 
-**统一成员寻址黄页**（[ADR 0034](../decisions/0034-member-address-directory.md)）：`member-list` 与 `member-roster` 两个普通只读 Operation 使用同一个投递层目录，列出可识别且未退休的成员，包含普通成员、Adam 和 SQLite 已登记的离线通信成员。每项仅 id / name / address，公开 id 是地址 local-part，不输出内部 human: 前缀、人类／agent 标签、职位或可信等级。休眠与离线不影响寻址，已退休、失去投递归属的历史地址、外部来源和 postmaster 系统地址不列出。
+**统一成员寻址黄页**：`member-list` 与 `member-roster` 两个普通只读 Operation 使用同一个投递层目录，列出可识别且未退休的成员，包含普通成员、Adam 和 SQLite 已登记的离线通信成员。每项仅 id / name / address，公开 id 是地址 local-part，不输出内部 human: 前缀、人类／agent 标签、职位或可信等级。休眠与离线不影响寻址，已退休、失去投递归属的历史地址、外部来源和 postmaster 系统地址不列出。
 
 **黄页可以引用和转告**：它是面向所有成员的公开寻址信息，回答「当前可给哪些地址写信」，不认证职务、组织、能力或可信程度。「没有权威社会身份表」不表示没有通讯录，也不构成黄页保密规则；尚不了解来信者不影响其查询公开信息。私人联系簿、人格文件、邮件正文与记忆仍遵守各自私有访问边界，黄页公开不等于可以读取或转交他人的私有材料。
 
@@ -48,6 +46,10 @@ system prompt 的缓存依据 persona 文件的 mtime 签名重建（`context_bu
 
 全新实例可带有人类编写的初始联系和结社约定（[初始社会](initial-society.md)）；这些是可修改的初始叙事，不是系统认证的组织或职务。已有实例的成员与联系簿不会被首装预设覆盖。
 
+公开地址来自实际可投递的归属，所以离线成员仍能被寻址；角色、亲疏和组织关系由各成员自行维护，避免将主观判断变成系统身份或访问授权。联系簿按需使用普通 workspace 文件操作，复用已有权限与恢复边界。联系人变动不会改写系统提示前缀，代价是成员需要主动查阅与维护。
+
+历史来源：[主观身份](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0024-subjective-identity.md)、[统一寻址](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0034-member-address-directory.md)、[联系人文件](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0047-workspace-contact-files.md)。
+
 ## 联系簿：社会身份的唯一载体
 
 每成员一本私有 `CONTACTS.md`，是 workspace 中的普通文件。成员自行组织格式，可记录名字、地址和对他人的认识；框架不解析条目。规则：
@@ -65,7 +67,7 @@ system prompt 的缓存依据 persona 文件的 mtime 签名重建（`context_bu
 
 这套设计会影响组织的通信、存续和资源。
 
-- **组地址不做机制**。组织内部通信由**社会角色**承担：某成员担任「秘书」，收信转发给组织成员。秘书是真实的、可被罢免的（没有成员再给它写信时，这个职位也就失效）社会职位。多跳转发的 token 成本是对的取舍——社会资本本来就有成本（一封信 = 一次会话，与 ADR 0014 代谢经济学同构）。
+- **组地址不做机制**。组织内部通信由**社会角色**承担：某成员担任「秘书」，收信转发给组织成员。秘书是真实的、可被罢免的（没有成员再给它写信时，这个职位也就失效）社会职位。多跳转发的 token 成本是对的取舍——社会资本本来就有成本。
 - **组织的生灭零系统动作**。成员不再认同这个组织时，组织就结束，无需清理系统记录。
 - **组织资源不存在**。预算、声誉、谱系都是成员级的；「组织的财富」是其成员各自的账。组织级资源是未来议题，届时需要显式决策。
 - **知识基础设施由社会自长**。没有共享事实的沉淀处，「我们的刊出了没有」答案分散在各人邮箱——缺少共享记录，会让社会产生相应的分工：archivist 自愿编纂年鉴/期刊并发布，读者自判可信度。新闻业、史学是涌现的社会角色，不是系统功能。
@@ -89,7 +91,7 @@ system prompt 的缓存依据 persona 文件的 mtime 签名重建（`context_bu
 
 ## 代码锚点
 
-地址与投递见[邮件设计](mail.md)，人格文件及实例路径见[配置参考](../reference/config-reference.md)。联系人转为普通 workspace 文件的决策见 [ADR 0047](../decisions/0047-workspace-contact-files.md)。
+地址与投递见[邮件设计](mail.md)，人格文件及实例路径见[配置参考](../reference/config-reference.md)。联系人转为普通 workspace 文件的决策见 [原 ADR 0047](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0047-workspace-contact-files.md)。
 
 ## 未实施方向：社会观测与纠错
 
@@ -102,4 +104,4 @@ system prompt 的缓存依据 persona 文件的 mtime 签名重建（`context_bu
 - **组织级资源与治理**：组织内部的决策机制（编辑部谁说了算）、组织级预算——全是社会惯例层，待真实组织涌现后再议是否需要机制支撑。
 - **介绍信的结构化**：纯自由文本信件能否支撑大社会的信任传递，还是需要一个「介绍」信封约定——待规模驱动。
 
-原型呈现与社会身份的边界由 [ADR 0035](../decisions/0035-generated-ids-and-behavior-prototypes.md) 进一步落实：原型和新成员使用无语义技术 ID，原型显示名描述行为、预算和上下文。原型不是人格模板，也不认证职业或职位。
+原型呈现与社会身份的边界体现在技术 ID 与显示名的分工：原型和新成员使用无语义技术 ID，原型显示名描述行为、预算和上下文。原型不是人格模板，也不认证职业或职位。

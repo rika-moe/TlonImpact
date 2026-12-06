@@ -1,6 +1,6 @@
 # WebUI 设计
 
-WebUI 是浏览器中的人类客户端，由 React + Vite + TypeScript 实现，使用 [REST + SSE 协议](./server-protocol.md)。本文负责页面状态、邮箱同步与交互；邮局事务及已读语义由 [mail.md](./mail.md) 定义，精确端点和字段见 [API reference](../reference/api-reference.md)。邮箱一致性的选择历史见 [ADR 0031](../decisions/0031-webui-mail-consistency.md)。
+WebUI 是浏览器中的人类客户端，由 React + Vite + TypeScript 实现，使用 [REST + SSE 协议](./server-protocol.md)。本文负责页面状态、邮箱同步与交互；邮局事务及已读语义由 [mail.md](./mail.md) 定义，精确端点和字段见 [API reference](../reference/api-reference.md)。邮箱一致性的选择历史见 [原 ADR 0031](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0031-webui-mail-consistency.md)。
 
 ## 领域约束
 
@@ -29,6 +29,8 @@ WebUI 是浏览器中的人类客户端，由 React + Vite + TypeScript 实现�
 TUI 与 WebUI 各自保有纯逻辑模块，没有跨 app 的共享 workspace 包；二者的传输与渲染环境不同，当前没有为小规模重复引入额外工程层。
 
 ## 邮箱同步
+
+实时通知负责提示变化，快照、按范围补查与显式已读负责恢复一致视图。这样重连和乱序通知也能收敛到邮箱实际状态，查看页面本身不会误改变成员的未读关系。
 
 ### 连接就绪后拉快照
 
@@ -87,7 +89,7 @@ TO 与 CC 使用“已选标签 + 独立搜索输入”，候选选择保存稳�
 
 开发使用 Vite dev proxy；生产构建写入 `apps/webui/dist/`，dream 同一 HTTP 端口托管于 `/ui/`，`/ui` 重定向。无构建产物时不注册静态路由，启动 banner 提供构建提示。运行操作见 [快速开始](../guides/quickstart.md)。
 
-WebUI 采用本地单人身份设置（[ADR 0033](../decisions/0033-local-webui-identity.md)）：启动先查询 `/identity`，未设置时填写 username，保存到实例 `{TLON_HOME}/webui-identity.json`；已设置时自动进入。身份不再来自 URL 或 localStorage，无密码、登录会话或 admin token。所有 API fetch 带 `X-Tlon-WebUI: 1`，原生 EventSource 由同源 Fetch Metadata 校验；生产 `/ui/` 与 API 同源，开发继续走 Vite 代理，拒绝跨域来源。固定地址是普通 member 地址，不向 agents 添加特殊身份信息。完整来源边界见 [server-protocol.md](./server-protocol.md)。
+WebUI 采用本地单人身份设置：启动先查询 `/identity`，未设置时填写 username，保存到实例 `{TLON_HOME}/webui-identity.json`；已设置时自动进入。身份不再来自 URL 或 localStorage，无密码、登录会话或 admin token。所有 API fetch 带 `X-Tlon-WebUI: 1`，原生 EventSource 由同源 Fetch Metadata 校验；生产 `/ui/` 与 API 同源，开发继续走 Vite 代理，拒绝跨域来源。固定地址是普通 member 地址，不向 agents 添加特殊身份信息。完整来源边界见 [server-protocol.md](./server-protocol.md)。
 
 ### 人格文件查看与编辑
 

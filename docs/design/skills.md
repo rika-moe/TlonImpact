@@ -1,6 +1,10 @@
 # Skill 能力设计
 
-> 决策见 [ADR 0010](../decisions/0010-skills.md)。本文定义技能发现与上下文机制，并明确当前正文访问边界。
+> 本文定义技能发现与上下文机制，并明确当前正文访问边界。
+
+采用开放的 `SKILL.md` 文件约定以复用已有技能资料。先索引描述再读取正文，可以让成员按任务选择内容，减少把整库预先注入上下文的成本。实际可读范围仍由文件入口和宿主权限决定。
+
+历史来源：[技能发现与渐进加载](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0010-skills.md)。
 
 ## 是什么
 
@@ -74,9 +78,9 @@ description: 从 PDF 提取文本与表格。当任务涉及 PDF 解析时使用
 
 **按需加载意图**：模型先从索引选择技能，再按需读取正文；引擎不注入正文，也没有 `use_skill` 工具。
 
-**当前实现缺口**：`agents/skills.py` 的 `render_skills_index` 提示使用 `file-read`，但给出的是不能直接交给容器工具的宿主路径。启用 Docker 的成员可在知道映射关系时用 `file-read` 读取 project/agent 层；全局层（包括内置 explain-decision 和 review-prototype）没有通用正文读取通道。禁用 Docker 的成员已可用普通文件工具读取自己 workspace 内的正文（ADR 0047），但不能因此读取 workspace 外的宿主路径。脚本需要启用 Docker 后的 `shell-run`，并且文件必须位于容器可见路径。
+**当前实现缺口**：`agents/skills.py` 的 `render_skills_index` 提示使用 `file-read`，但给出的是不能直接交给容器工具的宿主路径。启用 Docker 的成员可在知道映射关系时用 `file-read` 读取 project/agent 层；全局层（包括内置 explain-decision 和 review-prototype）没有通用正文读取通道。禁用 Docker 的成员已可用普通文件工具读取自己 workspace 内的正文，但不能因此读取 workspace 外的宿主路径。脚本需要启用 Docker 后的 `shell-run`，并且文件必须位于容器可见路径。
 
-因此三层发现与索引已经实现，不能把它描述为三层正文访问均已跑通。补齐路径映射、全局正文可见性和索引路径需要独立设计及实现，workspace 文件权限见 ADR 0047，不另增技能专用工具。
+因此三层发现与索引已经实现，不能把它描述为三层正文访问均已跑通。补齐路径映射、全局正文可见性和索引路径需要独立设计及实现，workspace 文件权限见[执行装置的文件通道](execution-device.md#挂载与文件通道)，不另增技能专用工具。
 
 ## 信任与安全
 
@@ -84,4 +88,4 @@ description: 从 PDF 提取文本与表格。当任务涉及 PDF 解析时使用
 
 ## 未实施方向
 
-技能市场/安装器、技能级工具白名单、触发命令和版本管理尚未实施；三层正文加载的具体缺口见上节。历史选择见 [ADR 0010](../decisions/0010-skills.md)。
+技能市场/安装器、技能级工具白名单、触发命令和版本管理尚未实施；三层正文加载的具体缺口见上节。历史选择见 [原 ADR 0010](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0010-skills.md)。

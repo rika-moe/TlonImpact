@@ -24,8 +24,16 @@ ContextBuilder 只提供成员资料读取及人格缓存，不解释工作流�
 
 RunJournal 仅从 ProgramStore 提供原始 run_id 的只读查询、摘要与导出；事件为 run/start、run/end，来源字段为 source_run_ids。run-read 只读查询历史，不恢复执行。Agent session 及旧 SQLite 历史查询已删除；客户端连接 SessionManager、REST `/sessions` 和 SSE 仍由 serving 层管理。
 
+## 运行边界的取舍
+
+一个 Program Run 负责冻结入口、源码、调用、额度与调度意图；turn 是该 run 内的局部控制流。统一身份使同一个效果在恢复、回读、派生额度和执行证据中都有同一来源，并保留 serving 层独立的客户端连接。标准行动循环要求显式交付和显式结束，是为了让持久投递、未执行草稿和模型的内部文字可分别核对。
+
+上下文裁剪与压缩只改变后续模型看到的视图，原始调用和运行证据仍可回读。尽量保持系统输入与工具声明稳定，以便利用服务商前缀缓存；缓存收益以实际用量和任务表现评估。报社等标准程序通过宿主回执决定下一步，外部结果须以实际调用返回为准。
+
+历史来源：[上下文压力](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0008-context-pressure.md)、[前缀缓存](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0015-prompt-caching.md)、[草稿与预算通知](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0040-unsent-drafts-and-budget-notices.md)、[报社的效果回执](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0043-newspaper-member-workflow.md)、[显式行动循环](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0048-action-loop-and-model-budgets.md)、[Program Run](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0049-retire-agent-session.md)。
+
 ## 旧记录处置
 
 旧 Agent Session 归档不进入运行历史查询，也不迁移。启动前仍只读检查旧工作及非入口 program 的未完成记录。发现旧 pending、未知数据库格式或读取失败时，停止启动该成员，并显示路径和身份；不重放、不迁移、不标记成功、不清库。ProgramStore 中的 run 历史可读取。操作员保留证据、确认原外部效果后选择处置；完整说明见 [P5 旧记录处置](../releases/p5.md#处置旧未完成或不可读的记录)。
 
-按 [ADR 0049](../decisions/0049-retire-agent-session.md)，程序总预算及派生额度归 run；is_busy 覆盖程序及其外部效果，排空时看程序及其外部效果是否结束。
+程序总预算及派生额度归 run；is_busy 覆盖程序及其外部效果，排空时看程序及其外部效果是否结束。

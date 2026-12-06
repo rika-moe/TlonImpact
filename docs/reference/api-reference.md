@@ -8,7 +8,7 @@
 |---|---|---|
 | Base URL | `http://127.0.0.1:8080`（默认；host/port 由 `RESTServer` 构造参数决定） | `rest/app.py` 的 `RESTServer` |
 | 协议版本 | `SESSION_PROTOCOL_VERSION = "2.0.0"`，`POST /sessions` 唯一接受的版本 | `rest/sessions.py` |
-| 身份与接入 | 本地单人、无账号认证；WebUI 首次设置实例 username，服务端决定邮件与会话身份；业务 API 统一检查浏览器来源 | [ADR 0033](../decisions/0033-local-webui-identity.md) |
+| 身份与接入 | 本地单人、无账号认证；WebUI 首次设置实例 username，服务端决定邮件与会话身份；业务 API 统一检查浏览器来源 | [本地身份与浏览器来源](../design/server-protocol.md#身份与安全边界) |
 | 响应格式 | 除 SSE 外全部是 JSON（`application/json`，`ensure_ascii=False`） | `rest/common.py` 的 `_json_response` |
 | 来源边界 | 仅回环监听，核对 Host/Origin/Fetch Metadata；业务 API 要求 `X-Tlon-WebUI: 1`（SSE 例外见下）；所有响应不输出 CORS 授权头，拒绝业务 API 预检 | `rest/browser_boundary.py` 与 `rest/app.py` |
 
@@ -54,7 +54,7 @@
 - 404 响应（`GET /agents/{id}`、`GET /traces/{id}`、`PATCH`/`GET /events` 的会话不存在等）只有 `{"error": ...}`，**没有 `reason` 字段**。
 - 503 响应（依赖未装配时）形状是 `{"status": "error", "message": ...}`，与 4xx 的 `{"error", "reason"}` 不同。
 
-### 本地实例身份与浏览器来源边界（ADR 0033）
+### 本地实例身份与浏览器来源边界
 
 没有密码、认证会话或 admin token。唯一 username 由 WebUI 首次设置并保存在实例的 `webui-identity.json`，换浏览器或重启不会改变。邮件发件人、自己的邮箱与 SSE session 身份均由服务端从该文件决定；旧 guest 的邮件与关系不关联、不迁移。
 
@@ -325,7 +325,7 @@ Query 接受 `limit` 与 `before`，分页及响应元数据与 `GET /inbox` 相
 
 ### GET /admin/llm/models
 
-模型元数据注册表（ADR 0016 §4），供 WebUI 创建/编辑成员表单的模型下拉使用。数据源是 litellm `model_cost` 注册表，只输出 `provider/model` 键形式且 `mode == "chat"` 的条目，按 provider、model 排序。200：`{"status": "success", "models": [...], "count": n}`；每条 `{model, provider, context_window, input_price, output_price, cache_read_price, supports_prompt_caching, supports_function_calling, deprecation_date}`——价格是每百万 token 美元（注册表的 per-token 值 × 1e6），注册表未收录的字段为 `null`。
+模型元数据注册表，供 WebUI 创建/编辑成员表单的模型下拉使用。数据源是 litellm `model_cost` 注册表，只输出 `provider/model` 键形式且 `mode == "chat"` 的条目，按 provider、model 排序。200：`{"status": "success", "models": [...], "count": n}`；每条 `{model, provider, context_window, input_price, output_price, cache_read_price, supports_prompt_caching, supports_function_calling, deprecation_date}`——价格是每百万 token 美元（注册表的 per-token 值 × 1e6），注册表未收录的字段为 `null`。
 
 ### 原型管理端点（WebUI PROTOTYPES 视图）
 
@@ -583,7 +583,7 @@ const source = new EventSource(`/events?session_id=${encodeURIComponent(sessionI
 
 SSE 连接断开后，应重新 POST `/sessions`、切换模式并打开新流，恢复时以 `/inbox` 持久快照补齐邮件；EventSource 重连不能复用已经销毁的会话。实现见 [WebUI REST 客户端](../../apps/webui/src/client/rest.ts) 与 [SSE 客户端](../../apps/webui/src/client/sse.ts)。
 
-### 系统分配的技术 ID（ADR 0035）
+### 系统分配的技术 ID
 
 POST /admin/config/agents 的请求为 `{prototype, name, model, params?, persona?}`，其中 prototype 是原型 ID、name 是成员显示名；agent_id 由系统生成 m-UUID，携带 agent_id（包括空值）返回 400 `managed_id`，不留下新成员。响应的 agent_id 用于收信、详情和管理。POST /admin/prototypes 不接受自报 name，返回的 prototype.name 是系统分配的 p-UUID。原型 display_name 创建必填、编辑不可清空；名字和描述应表达行为，不授予成员职业。已有用户文件不迁移或重编号，无旧职业名映射。
 

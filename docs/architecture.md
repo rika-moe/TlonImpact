@@ -1,7 +1,7 @@
 # Tlon 系统架构
 
 
-本文是当前系统的入口：先说明各领域共同遵守的规则，再介绍当前的系统结构和各部分如何协作。各领域自己的规则和机制详见相应的设计文档；历史选择见 [决策索引](decisions/README.md)，文档维护规则见 [documentation.md](documentation.md)。
+本文是当前系统的入口：先说明各领域共同遵守的规则，再介绍当前的系统结构和各部分如何协作。各领域自己的规则和机制详见相应的设计文档；历史选择见 [历史决策快照](https://github.com/rika-moe/TlonImpact/tree/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions)，文档维护规则见 [documentation.md](documentation.md)。
 
 ## 系统概念
 
@@ -31,6 +31,12 @@ Tlon 让一组成员通过邮件协作，人类也以成员身份收发邮件。
 8. **依赖显式，装配无环。** 实例依赖经构造器或明确的装配参数传入；业务组件不能依赖隐藏的 runtime 单例。runtime 和 serving 各自组装组件、清理资源。
 9. **业务状态按 runtime 隔离。** 路径、注册表、邮箱等实例状态由显式的 `TlonPaths` 和依赖对象限定。进程级观测设施是已知例外，不能据此宣称所有观测数据也完全隔离。
 10. **访问权限由宿主控制。** 对成员私有数据和执行能力的访问经过明确的工具、路径与授权边界；提案和评估结果不会自动授权生产执行。具体隔离保证及现有缺口见执行装置、能力和演武场 design。
+
+## 包边界的取舍
+
+语言核心可独立使用，宿主只负责成员、权限和领域效果。服务端经领域接口装配 runtime，将传输、浏览器会话和通知留在 serving 层；CLI 只负责启动与生命周期编排。这样调整 HTTP 或客户端时不会把协议状态引入成员执行，也可以独立验证运行时。路径和实例状态由入口注入，避免同进程多个实例共享隐含全局状态。
+
+历史来源：[语言核心拆分](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0018-dsl-extraction-tlosure.md)、[运行时与服务端拆分](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0019-runtime-server-client-split.md)。
 
 ## 当前实现：包与进程
 

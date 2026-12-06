@@ -21,7 +21,7 @@ uv sync
 # 配置环境（Tlon 读 ~/.tlon/.env，.env.example 是模板）
 cp .env.example ~/.tlon/.env
 # 编辑 ~/.tlon/.env，按所用 provider 填 API key（{PROVIDER}_API_KEY，如 DEEPSEEK_API_KEY）
-# 模型是成员级配置（ADR 0016）：创建成员时在 WebUI 选择，落 agent.yaml 的 llm.model_name
+# 模型是成员级配置：创建成员时在 WebUI 选择，落 agent.yaml 的 llm.model_name
 
 # 运行服务端与 WebUI
 uv run tlon dream     # 服务端，REST + SSE，默认 127.0.0.1:8080；启动 banner 显示 WebUI 地址
@@ -31,7 +31,7 @@ uv run tlon dream     # 服务端，REST + SSE，默认 127.0.0.1:8080；启动 
 uv run pytest
 ```
 
-## 包结构（ADR 0019）
+## 包结构
 
 | 包 | 职责 |
 | --- | --- |
@@ -57,7 +57,7 @@ uv run pytest
 ### 流程
 - 一切改动走分支 + PR；PR 合并（squash）后先 `checkout main && pull` 再拉新分支
 - git 操作（建分支 / commit / push / 创建 PR）等用户明确指令，不擅自执行
-- 涉及项目方向的改动先讨论，由用户决定。把决定写进 docs，再写代码
+- 涉及项目方向的改动先讨论，由用户决定。把决定和取舍写进[架构或对应领域设计](docs/documentation.md)，再写代码
 - 大任务拆阶段，每阶段独立提交或独立 PR；先完成保持现有行为的改动，再增加能力
 
 ### 执行

@@ -12,6 +12,10 @@ ExecutionScope 由宿主创建，包含额度根、确定的调用路径、取�
 
 成员事件入口默认创建独立执行根，不从当前 ContextVar 推断父执行域；需要嵌套执行时必须显式传入 execution_scope。创建成员的操作仍受调用者期限约束，但新成员的运行不继承创建者的期限或取消信号。成员程序循环、邮箱扫描、事件消费者和独立生命周期后台任务在创建时清除执行域绑定，保留其他上下文（如日志追踪）；同一操作内部的子任务仍继承所属执行域。隔离不重置既有运行冻结的期限、预算或 unknown 回执，不迁移历史失败记录。
 
+模型单次上限与 run 总预算分开。服务商对省略输出参数的解释有差异，宿主根据冻结的模型能力、完整请求剩余窗口和 run 额度计算，再应用调用方指定的更小上限。能力不可解析时显式失败。实际模型请求采用模型期限，避免短工具期限在请求已经派发后让结果落入 unknown；执行域剩余时长只限制实际等待，不进入持久请求身份。父期限始终有效，估算和历史读取仍采用普通操作策略。
+
+历史来源：[模型与工具的独立期限](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0050-model-operation-timeouts.md)、[输出能力与共享预算](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0051-model-output-capability.md)。
+
 ## 预留、响应与恢复
 
 每个底层模型请求使用作用域路径和本位置序号标识。ProgramStore 在事务中检查剩余额度、创建 allocation 和模型 invocation intent。allocation 只表示额度占用，完整响应只在原 invocations 中保存，不再另存一份用来恢复的结果。并发请求不能共同预留超过剩余额度；请求的输出上限不能超过剩余额度。

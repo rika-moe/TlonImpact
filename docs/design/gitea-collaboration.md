@@ -1,6 +1,10 @@
 # Gitea 软件协作设计
 
-> Tlon 托管 Gitea，并为成员提供独立身份、项目授权和邮件通知。macOS + Colima 已实测协作链路，Linux/Windows 回调尚未实测。选择理由见 [ADR 0055](../decisions/0055-managed-gitea-collaboration.md)。
+> Tlon 托管 Gitea，并为成员提供独立身份、项目授权和邮件通知。macOS + Colima 已实测协作链路，Linux/Windows 回调尚未实测。
+
+采用托管 Gitea 复用现成的仓库、issue、权限和评审机制。成员在一次性执行单元里使用 Git 和 tea；Tlon 负责本实例的账号、授权和通知桥接。个人 fork 把普通成员的写入限制在个人仓库，上游 reviewer 权限和分支保护继续由 Gitea 管理。测试证据随 PR 提供，成员提交的结果由有权限的人评审。
+
+历史来源：[Gitea 托管与项目治理](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0055-managed-gitea-collaboration.md)。
 
 ## 托管服务
 

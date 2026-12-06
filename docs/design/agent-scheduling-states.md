@@ -1,6 +1,10 @@
 # 成员四态调度与邮件解耦
 
-状态：已实现（2026-10-18），执行边界于 2026-10-24 按 [ADR 0049](../decisions/0049-retire-agent-session.md) 更新。决策见 [ADR 0039](../decisions/0039-four-state-scheduling.md) 和 [ADR 0041](../decisions/0041-admin-scheduling-controls.md)。
+运行和历史边界见[成员运行时](runtime.md)。
+
+四种公开状态描述成员是否可接新工作，邮件独立提供通信事实。把完成本次工作、定时睡眠和永久退出分成独立请求，管理员可以排空或提前唤醒定时睡眠，同时避免把已接受的工作取消或复活永久退出的成员。
+
+历史来源：[调度与邮件解耦](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0039-four-state-scheduling.md)、[管理员控制](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0041-admin-scheduling-controls.md)。
 
 ## 1. 状态定义
 
@@ -91,7 +95,6 @@ runtime 只由 ProgramStore 恢复未完成 program run，不从 RunJournal 的�
 
 ## 6. 当前执行与读侧边界
 
-ADR 0039/0041 的四态、持久睡眠与管理排空已实现；其中旧 session 引擎、scheduler 和 stage 路径由后续模块程序设计替代，ADR 0049 正式删除 agent session 实体及旧历史读取，不保留别名、兼容层或 migration。历史决策仍保留在对应 ADR 中。
 
 - `agents/member_runtime.py` 串行运行成员程序；`is_busy` 覆盖程序及其外部效果，排空等待全部活动结束；笔记整理仅作为普通程序的显式操作。
 - ProgramStore 保存 run 输入、预算、调用回执、完成与失败结果，拥有唯一执行恢复权威；RunJournal 只提供 run 历史读取、清单和导出。

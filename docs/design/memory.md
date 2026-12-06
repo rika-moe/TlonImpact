@@ -2,7 +2,9 @@
 
 长期记忆是成员自行维护的普通私有文件。成员通过现有文件工具决定是否查阅、记录、修改或整理笔记；运行时不自动提炼、检索或注入记忆，不调用模型替成员维护记忆。允许一个 run 完全不读取记忆，也允许完成工作后不更新记忆。
 
-旧 Claim、向量检索和自动蒸馏的设计见 [ADR 0017](../decisions/0017-claim-based-memory.md)，替换过程见 [#228](https://github.com/rika-moe/TlonImpact/pull/228)。旧归档仍由用户保管。
+旧 Claim、向量检索和自动蒸馏的设计见 [原 ADR 0017](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0017-claim-based-memory.md)，替换过程见 [#228](https://github.com/rika-moe/TlonImpact/pull/228)。旧归档仍由用户保管。
+
+显式私有笔记将长期知识的选择和整理交给成员的工作程序，避免每次运行额外启动自动提炼或检索。运行记录提供可核对的来源，笔记可随任务读取、纠正和组织。成员也可以在整个 run 中不用笔记。旧自动记忆的替换过程见 [#228](https://github.com/rika-moe/TlonImpact/pull/228)。
 
 ## 三种数据
 

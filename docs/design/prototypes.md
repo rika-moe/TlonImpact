@@ -2,7 +2,7 @@
 
 > 当前实现采用 [普通模块工作程序](runtime.md)：只接收完整 v2 behavior/modules 包；stage 引擎与 v1 运行路径已删除。
 
-> 本文定义原型目录、实例化、提案审批、spawn 预算和谱系。成员模型、工具边界与默认生命周期政策见 [unified-member-model.md](unified-member-model.md)。当前 stop 为永久退休，idle drain 为可唤醒休眠；二者均不隐式删除历史。历史来源：[ADR 0006](../decisions/0006-unified-member-model.md)、[ADR 0030](../decisions/0030-sqlite-post-office.md)。
+> 本文定义原型目录、实例化、提案审批、spawn 预算和谱系。成员模型、工具边界与默认生命周期政策见 [unified-member-model.md](unified-member-model.md)。当前 stop 为永久退休，idle drain 为可唤醒休眠；二者均不隐式删除历史。历史来源：[原 ADR 0006](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0006-unified-member-model.md)、[原 ADR 0030](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0030-sqlite-post-office.md)。
 
 Tlon 的新成员不从代码里长出来，而从**原型**里派生：原型是一份纯数据的行为模板，spawn 是把它拷贝成一个真实 agent 的动作。这套体系是「新成员由社会内部产生」的当前形态。本文解释它为什么长现在这样，以当前实现为准（原型库在 [src/tlon/agents/prototypes/](../../src/tlon/agents/prototypes) 包，内置原型在 [src/tlon/prototypes/](../../src/tlon/prototypes)，spawn 工具在 [src/tlon/lifecycle/](../../src/tlon/lifecycle)）。
 
@@ -16,7 +16,7 @@ Tlon 的新成员不从代码里长出来，而从**原型**里派生：原型�
 - `LESSONS.md`——**可选**：随包传递的教训文本——由成员主动整理并提交的经验（见 [memory.md](./memory.md)），经 `prototype-write` / `write_trusted_prototype` / `update_prototype` 的 `lessons` 参数（或 admin REST 的 `lessons` 字段）写入；详情端点（`get_prototype_detail`）把文本带回，评审提案时可见。
 - `REVIEW.md`——**可选**：staging 提案的同行评审记录，`prototype-review-submit` 显式提交意见（宿主时间、评审者、run、材料 digest、verdict、理由）；读取元数据或列出原型时都不用打开它，approve 的完整包发布把它带进 trusted 库；详情端点以 `reviews` 字段带回文本。
 
-统一成员模型（ADR 0006）：原型**不带人格文件**——原型是行为的基因型，创建成员时可以初始化人格文件，之后 IDENTITY.md / SOUL.md 可由成员自主修改，RULES.md 由人类维护，见 [identity.md](identity.md)；这些文件不是基因型的一部分。这也让进化的单位保持纯粹：进化单位是受限 DSL 入口与完整模块包，自由文本人格不进基因库。
+统一成员模型：原型**不带人格文件**——原型是行为的基因型，创建成员时可以初始化人格文件，之后 IDENTITY.md / SOUL.md 可由成员自主修改，RULES.md 由人类维护，见 [identity.md](identity.md)；这些文件不是基因型的一部分。这也让进化的单位保持纯粹：进化单位是受限 DSL 入口与完整模块包，自由文本人格不进基因库。
 
 两个「不声明」值得注意：
 
@@ -25,7 +25,7 @@ Tlon 的新成员不从代码里长出来，而从**原型**里派生：原型�
 
 原型列表对缺失元数据提供展示缺省值，但实例化必须读取有效的 `prototype.tlon`，确认 `trusted=true` 且 `program-digest` 与 behavior/modules 的精确内容一致。staging 写入显式标为不可信；人类批准后才允许从该包派生成员。
 
-[src/tlon/prototypes/](../../src/tlon/prototypes) 随包携带 3 个行为原型（[ADR 0035](../decisions/0035-generated-ids-and-behavior-prototypes.md)）。目录及元数据 `name` 使用一次生成并固定的 `p-<uuid4 hex>`，播种不会重新编号。显示名与描述说明实际行为，不赋予职业：
+[src/tlon/prototypes/](../../src/tlon/prototypes) 随包携带 3 个行为原型。目录及元数据 `name` 使用一次生成并固定的 `p-<uuid4 hex>`，播种不会重新编号。显示名与描述说明实际行为，不赋予职业：
 
 | 行为显示名 | Docker | 实际差异 |
 |---|---|---|
@@ -39,13 +39,17 @@ Tlon 的新成员不从代码里长出来，而从**原型**里派生：原型�
 
 条件路由的创建参数为 `sender`（精确发件地址）、`pattern`（正文正则）与 `to`（转发地址列表），仅在事件的 recipient 为自己时处理，不匹配则不执行转发；其他收件人的投递事件不会触发转发。路由本身不调用 LLM。它仍受普通邮件通信机制约束，不提供路由网络的全局去环保证。
 
-当前 prototype 是成员相对稳定的行动习惯：实例化后按自己的 spec 运行。程序已可按任务组合上下文与函数；自动更新长期习惯属于远期方向，见 [ADR 0037](../decisions/0037-adaptive-working-methods.md) 与 [Issue #173](https://github.com/rika-moe/TlonImpact/issues/173)，尚未实施。
+当前 prototype 是成员相对稳定的行动习惯：实例化后按自己的 spec 运行。程序已可按任务组合上下文与函数；自动更新长期习惯属于远期方向，见 [原 ADR 0037](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0037-adaptive-working-methods.md) 与 [Issue #173](https://github.com/rika-moe/TlonImpact/issues/173)，尚未实施。
 
 原型只回答「怎样行动」。系统不从原型名或显示名推导成员职业、组织、能力认证或人格。创建原型必须提供非空行为显示名；技术 ID 由写入函数生成，调用方不得指定。成员显示名和人格种子仍可自主表达社会身份。
 
 `:execution {:enabled ...}` 是 Docker 开关声明（见 [execution-device.md](./execution-device.md)），创建成员时写入 `agent.yaml` 的 `docker.enabled`；省略时默认启用。内置程序通过 `tlon.agent/respond` 组合上下文、模型请求、工具调用和跨 run 交接，方法与轮次参数在模块源码中可见；没有 Python stage 名称表。
 
 原型不带人格。创建成员时会写入 IDENTITY.md / SOUL.md / RULES.md 的初始内容；前两者可由成员自主修改，RULES 由人类维护。人格、模型部署与执行权限各自保留权威边界。
+
+系统生成的技术 ID 让原型可以改显示名，也允许独立发布内容相似的行为。原型展示描述实际工作方式，职业和社会角色由成员人格与相互关系决定。只有审批通过的完整源码包可以作为派生来源，审批摘要绑定实际可运行内容。
+
+历史来源：[技术 ID 与行为原型](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0035-generated-ids-and-behavior-prototypes.md)。
 
 ## 生命周期：播种 → 列出 → 实例化
 
@@ -63,7 +67,7 @@ Tlon 的新成员不从代码里长出来，而从**原型**里派生：原型�
 
 1. 读原型的 `behavior.tlon`；声明了 `:parameters` 则先用调用方给的 `params` 渲染（见下节），未声明则必须为空 params——参数门是双向的：该给的没给拒绝，不该给的给了也拒绝（`render_template` 对未知参数直接报错）。模板契约是精确的，没有「多给了就忽略」的宽松。
 2. 完整行为与渲染后的模块源码写入新 agent 的 `~/.tlon/{agent_id}/config/`——行为在创建时刻**冻结**，此后改原型不影响已派生的 agent。原型携带 `LESSONS.md` 时同样逐字拷贝到同一目录（与 behavior.tlon 为邻），普通程序可通过 `member-context` 读取这些教训后自行构造对话；原型没有该文件则成员侧也不产生。
-3. `agent.yaml` 走 `yaml_save` 标准路径写出，`prototype` 字段记录来源。`llm.model_name` 来自 `instantiate` 的必填 `model` 参数（ADR 0016——模型选择是部署策略，不是基因型；spec 语法已删除顶层 `:llm` 键，残留即加载报错）；没有进程级兜底，成员未声明模型时，装配直接报错。
+3. `agent.yaml` 走 `yaml_save` 标准路径写出，`prototype` 字段记录来源。`llm.model_name` 来自 `instantiate` 的必填 `model` 参数（[原 ADR 0016](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0016-member-level-llm-config.md)——模型选择是部署策略，不是基因型；spec 语法已删除顶层 `:llm` 键，残留即加载报错）；没有进程级兜底，成员未声明模型时，装配直接报错。
 4. 无需重启生效：调用方（ops 管理 API 或注册表 spawn）热收养（`POST /admin/config/agents/{id}/reload` → `AgentRegistry.adopt_agent`）。
 
 拷贝而非引用的理由是成员规则需要明确的权威副本：如果实例引用原型，改原型就会静默改变活着的 agent 的行为——成员行为会取决于后来变化的原型，无法审计或复现当时的行为。冻结拷贝让每个成员保存自己的可执行规则副本；人格、模型配置和装置权限仍由各自文件与执行机制决定。
@@ -135,7 +139,7 @@ agent 侧入口是 `LifecycleService`（[lifecycle/service.py](../../src/tlon/li
 
 `prototype-write` 的机器创作入口只接受完整 v2 behavior/modules，不写人格文件；普通 `tlon.authoring/draft` 根据传入任务/经验，用现有文件工具读取文档与标准源码，以 program-check 校验并修订候选；不再有专用一次性起草操作。发布复用完整包验证与 digest。人工和机器提案采用同一完整包验证；v1 原型与旧 rules 起草、执行路径均已删除。
 
-提案不检查作者的偿付资格或与既有原型的相似度；相似程序允许独立提交，其价值由人类审批判断。见 [ADR 0052](../decisions/0052-remove-reproduction-social-gates.md)。
+提案不检查作者的偿付资格或与既有原型的相似度；相似程序允许独立提交，其价值由人类审批判断。见 [成员资格与资源边界](unified-member-model.md#领域约束)。
 
 提案还支持**显式同行评审**。旧 `prototype-review` 及其 Python 专项模型调用退役，不保留别名。普通 Lisp 程序或成员的行动循环决定是否读取材料、怎样分析以及是否提交；可以完全不调用模型，也可以复用当前行动循环，不强制增加一次模型请求。
 
@@ -186,7 +190,7 @@ agent 侧入口是 `LifecycleService`（[lifecycle/service.py](../../src/tlon/li
 
 批准绑定作者源码 digest，实例化复制完整包；篡改批准内容拒绝新实例，已有实例和冻结运行保持原源码。标准工作库由宿主显式链接，实际使用的依赖在运行时冻结；现有实例的冻结源码保持原样。
 
-行动循环必须通过 `mail-send` / `mail-forward` 交付，通过独立且成功的 `finish-turn` 结束；纯文本不自动发信或结束。截断、空输出及无工具调用明确失败，不自动标读。内部规划和边界交接允许文本输出，但拒绝截断结果；标准循环不自动自评。见 [ADR 0048](../decisions/0048-action-loop-and-model-budgets.md)。
+行动循环必须通过 `mail-send` / `mail-forward` 交付，通过独立且成功的 `finish-turn` 结束；纯文本不自动发信或结束。截断、空输出及无工具调用明确失败，不自动标读。内部规划和边界交接允许文本输出，但拒绝截断结果；标准循环不自动自评。见 [显式行动循环](runtime.md#模型与工具)。
 
 ## Agent 作者入口
 

@@ -38,7 +38,7 @@ def instantiate(
     if not model or not model.strip():
         raise PrototypeError(
             "model is required (provider/model 形式，如 deepseek/deepseek-chat)——"
-            "成员级 LLM 配置没有进程级兜底（ADR 0016）"
+            "成员级 LLM 配置没有进程级兜底"
         )
     _validate_name(prototype_name)
     proto_dir = p.prototypes_dir() / prototype_name

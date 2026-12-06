@@ -1,6 +1,6 @@
 # Runtime 基础设施设计
 
-本文介绍组件如何装配、事件如何通知、路径和配置如何传入，以及进程如何记录运行情况。成员调度和会话循环见 [runtime](runtime.md)，服务端客户端会话见 [server-protocol](server-protocol.md)。系统边界在 [architecture](../architecture.md)，拆包的历史理由见 [ADR 0019](../decisions/0019-runtime-server-client-split.md)。
+本文介绍组件如何装配、事件如何通知、路径和配置如何传入，以及进程如何记录运行情况。成员调度和会话循环见 [runtime](runtime.md)，服务端客户端会话见 [server-protocol](server-protocol.md)。系统边界在 [architecture](../architecture.md)，拆包的历史理由见 [原 ADR 0019](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0019-runtime-server-client-split.md)。
 
 > Gitea 服务在核心 HTTP 就绪后由 dream 后台启动，退出时保留持久容器。项目治理、通知和平台验证边界见[协作设计](gitea-collaboration.md)。
 
@@ -10,6 +10,12 @@
 - 事件通知与显式调用并存。facade、查询和投信请求可经注入对象调用；EventBus 承担发布/订阅通知，不承诺持久投递。
 - `TlonPaths` 和 `Settings` 是显式实例依赖，业务状态不得由隐藏单例跨 runtime 共享。
 - runtime 的创建与关闭不接管整个进程的 OTel provider；观测 provider 由进程编排层管理。
+
+## 机制与部署配置
+
+注册表提供成员生命周期和状态机制；默认社会生命周期动作由 Adam 的普通程序组织。把策略放在明确的消费者中，可以观察和替换政策而无需把领域判断写进注册表。成员模型配置随成员装配，因为同一实例可以同时运行不同模型或服务商。LiteLLM 统一 provider 传输与元数据，宿主管理重试、预算和时限，避免适配器和运行器各重试一次。模型能力与配置字段见[执行作用域](execution-scope.md)和[配置参考](../reference/config-reference.md)。
+
+历史来源：[机制与策略](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0003-mechanism-vs-policy.md)、[LiteLLM 选型](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0012-litellm-llm-provider.md)、[成员级模型](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0016-member-level-llm-config.md)。
 
 ## 当前组件与装配
 

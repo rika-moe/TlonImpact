@@ -139,7 +139,7 @@ v2 运行的责任邮件、原错误与模型草稿都会保留。终止或不�
 
 内置 `tlon.agent/respond` 的 `max_rounds` 是工具循环上界，同时受入口共享 fuel 和模型额度约束。达到上限会明确失败，保留未读原邮件与执行回执，按宿主失败通知规则处理；不把用尽轮数当作成功完成。
 
-当前历史边界以 [ADR 0049](../decisions/0049-retire-agent-session.md) 为准：agent session 已退役，run-read/run_id/source_run_ids 为唯一程序历史协议；不提供旧历史兼容或迁移，client session 保留。
+当前历史边界以 [运行历史边界](../design/runtime.md#上下文与历史) 为准：agent session 已退役，run-read/run_id/source_run_ids 为唯一程序历史协议；不提供旧历史兼容或迁移，client session 保留。
 
 `run-previous {}` 返回当前 run_id、冻结模型输入 contract 和 previous（同入口、在本 run 开始前最近成功完成 run 的 run_id/contract/result；不存在为 nil）。标准 agent 由 Lisp 比较契约，并延续 messages 或显式 continuation；模型/系统/工具契约变更时建立新起点。动态检索、当前任务及资料更新追加到末尾，原始响应和真实工具回执不被改写。相同入口的失败或未知运行不会被继承为成功；读取回执仍由原 ProgramStore 提供，恢复以它为权威。
 
