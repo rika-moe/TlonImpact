@@ -11,7 +11,6 @@ from tlon.agents.program_driver import ProgramDriver
 from tlon.agents.program_package import (
     program_builtins,
     program_module_sources,
-    read_module_sources,
     validate_program_sources,
 )
 from tlon.agents.program_store import ProgramStore
@@ -27,6 +26,7 @@ from tlon_operations.core import CallContext, OperationExecutor, OperationRegist
 from tlon_operations.dsl import DSLAdapter
 from tlon_operations.invocation import Invocation, registry_identity
 from tlon_operations.schema import UnknownOutcomeError
+from tlon_prototypes.sources import read_module_sources
 from tlosure.edn import Keyword, dumps
 from tlosure.modules import ModulePackage
 

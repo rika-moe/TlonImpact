@@ -1,7 +1,7 @@
 import pytest
 
-from tlon.agents.member_spec import MemberSpec, MemberSpecValidationError
 from tlon.agents.program_package import validate_program_sources
+from tlon_prototypes.member_spec import MemberSpec, MemberSpecValidationError
 from tlosure.edn import loads
 
 

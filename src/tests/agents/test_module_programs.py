@@ -7,13 +7,14 @@ import pytest
 
 from tests.mail_helpers import make_office
 from tlon.agents.member_runtime import MemberRuntime
-from tlon.agents.member_spec import MemberSpecValidationError
-from tlon.agents.program_package import read_module_sources, validate_program_sources
+from tlon.agents.program_package import validate_program_sources
 from tlon_foundation.events.event import Event, EventType
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.paths import TlonPaths
 from tlon_mail.mail import Mail, address_for_member
 from tlon_mail.mailbox import Mailbox
+from tlon_prototypes.member_spec import MemberSpecValidationError
+from tlon_prototypes.sources import read_module_sources
 from tlosure.edn import loads
 
 BEHAVIOR = "{:version 2 :handlers {:mail-delivered work.reply/handle} :fuel 1000}"

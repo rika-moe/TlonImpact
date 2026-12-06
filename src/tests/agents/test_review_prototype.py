@@ -4,18 +4,15 @@ from typing import Any
 
 import pytest
 
-from tlon.agents.prototypes.reviews import (
+from tlon.agents.prototype_admission import approve_prototype, write_staging_prototype
+from tlon_foundation.paths import TlonPaths
+from tlon_prototypes.ports import PrototypeError
+from tlon_prototypes.reviews import (
     read_prototype,
     recover_prototype_review,
     submit_prototype_review,
 )
-from tlon.agents.prototypes.staging import (
-    approve_prototype,
-    reject_prototype,
-    write_staging_prototype,
-)
-from tlon.evolution.ports import PrototypeError
-from tlon_foundation.paths import TlonPaths
+from tlon_prototypes.staging import reject_prototype
 
 _SPEC = "{:version 2 :handlers {:mail-delivered work.reply/handle}}"
 _MODULES = {
@@ -217,7 +214,7 @@ def test_commit_before_operation_receipt_is_recoverable(
         raise OSError("operation receipt not yet committed")
 
     with monkeypatch.context() as patch:
-        patch.setattr("tlon.agents.prototypes.reviews.os.replace", replace_then_crash)
+        patch.setattr("tlon_prototypes.reviews.os.replace", replace_then_crash)
         with pytest.raises(OSError, match="not yet committed"):
             _submit(paths, name, digest=digest)
     recovered = recover_prototype_review(
@@ -242,7 +239,7 @@ def test_human_decision_waits_for_review_commit(
 ) -> None:
     from threading import Event
 
-    from tlon.agents.prototypes import reviews
+    from tlon_prototypes import reviews
 
     paths, name = _stage(tmp_path)
     digest = read_prototype(name, tlon_paths=paths)["digest"]
@@ -298,7 +295,7 @@ def test_material_operations_wait_for_complete_human_update(
     from concurrent.futures import TimeoutError as FutureTimeoutError
     from threading import Event
 
-    from tlon.agents.prototypes.management import update_prototype
+    from tlon.agents.prototype_admission import update_prototype
 
     paths, name = _stage(tmp_path)
     if not staging:
@@ -370,8 +367,8 @@ def test_human_update_waits_for_review_version_check_and_commit(
     from concurrent.futures import TimeoutError as FutureTimeoutError
     from threading import Event
 
-    from tlon.agents.prototypes import reviews
-    from tlon.agents.prototypes.management import update_prototype
+    from tlon.agents.prototype_admission import update_prototype
+    from tlon_prototypes import reviews
 
     paths, name = _stage(tmp_path)
     before = read_prototype(name, tlon_paths=paths)["digest"]

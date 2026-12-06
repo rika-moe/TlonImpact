@@ -8,17 +8,7 @@ from tlon.agents.health import orphan_mail_provider
 from tlon.agents.mail_stats import mail_stats_provider
 from tlon.agents.member_runtime import MemberServices
 from tlon.agents.program_package import check_program_sources
-from tlon.agents.prototypes.catalog import list_prototypes
-from tlon.agents.prototypes.lineage import get_prototype_lineage
-from tlon.agents.prototypes.reviews import (
-    read_prototype,
-    recover_prototype_review,
-    submit_prototype_review,
-)
-from tlon.agents.prototypes.staging import (
-    list_staging_prototypes,
-    write_staging_prototype,
-)
+from tlon.agents.prototype_admission import write_staging_prototype
 from tlon.agents.reputation import reputation_provider
 from tlon.agents.run_journal import RunJournal
 from tlon.agents.tool_executor import ToolExecutor
@@ -47,6 +37,14 @@ from tlon_foundation.tracing.trace_store import TraceStore
 from tlon_mail.mail import address_for_member
 from tlon_mail.mailbox import Mailbox
 from tlon_mail.store import MailStore
+from tlon_prototypes.catalog import list_prototypes
+from tlon_prototypes.lineage import get_prototype_lineage
+from tlon_prototypes.reviews import (
+    read_prototype,
+    recover_prototype_review,
+    submit_prototype_review,
+)
+from tlon_prototypes.staging import list_staging_prototypes
 from tlon_sandbox.device import AuditedExecutionDevice, ExecutionDevice
 from tlon_sandbox.docker_runtime import AGENT_HOME_CONTAINER_PATH, DockerRuntime
 from tlon_sandbox.filesystem import MemberFilesystemService

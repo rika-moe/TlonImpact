@@ -2,15 +2,15 @@ import difflib
 from pathlib import Path
 from typing import Any
 
-from tlon.agents.program_package import read_module_sources
-from tlon.agents.prototypes.info import (
+from tlon_foundation.paths import TlonPaths
+from tlon_prototypes.info import (
     BEHAVIOR_FILE,
     _find_prototype_dir,
     _read_metadata,
     _validate_name,
 )
-from tlon.evolution.ports import PrototypeError
-from tlon_foundation.paths import TlonPaths
+from tlon_prototypes.ports import PrototypeError
+from tlon_prototypes.sources import read_module_sources
 
 _MAX_LINEAGE_DEPTH = 32
 

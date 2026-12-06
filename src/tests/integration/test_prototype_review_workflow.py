@@ -8,12 +8,7 @@ import pytest
 from tlon.agents.program_driver import ProgramDriver
 from tlon.agents.program_package import program_builtins, program_module_sources
 from tlon.agents.program_store import ProgramStore
-from tlon.agents.prototypes.reviews import (
-    read_prototype,
-    recover_prototype_review,
-    submit_prototype_review,
-)
-from tlon.agents.prototypes.staging import approve_prototype, write_staging_prototype
+from tlon.agents.prototype_admission import approve_prototype, write_staging_prototype
 from tlon.agents.vocabulary import make_member_builtins
 from tlon.operations.evolution import make_evolution_operations
 from tlon.operations.model import make_model_operations
@@ -22,6 +17,11 @@ from tlon_operations.core import CallContext, OperationExecutor, OperationRegist
 from tlon_operations.dsl import DSLAdapter
 from tlon_operations.invocation import Invocation, InvocationOutcome, registry_identity
 from tlon_operations.schema import json_value
+from tlon_prototypes.reviews import (
+    read_prototype,
+    recover_prototype_review,
+    submit_prototype_review,
+)
 from tlosure.modules import ModulePackage
 
 RUN_ID = "mail:review-request:handler:mail-delivered"

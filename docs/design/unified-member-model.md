@@ -75,7 +75,7 @@ wake-on-mail 由注册表按 spec 直接计算，不经过 Adam。`MAIL_ORPHAN_S
 
 | 机制 | 位置 |
 |---|---|
-| spec 加载与校验 | [member_spec.py](../../src/tlon/agents/member_spec.py) |
+| spec 加载与校验 | [member_spec.py](../../src/tlon_prototypes/member_spec.py) |
 | 统一规则解释与动作执行 | [member_runtime.py](../../src/tlon/agents/member_runtime.py) |
 | 装配与工具子集 | [assembly.py](../../src/tlon/agents/assembly.py) |
 | 生命周期、退休、待停与唤醒 | [agent_registry.py](../../src/tlon/agents/agent_registry.py) |

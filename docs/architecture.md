@@ -79,6 +79,7 @@ Tlon 让一组成员通过邮件协作，人类也以成员身份收发邮件。
 
 | 包 | 职责与依赖边界 |
 |---|---|
+| `tlon_prototypes` | 原型源码、模板、内置资源、评审和渲染；由宿主装配程序校验器 |
 | `tlosure` | EDN、求值、校验、通用词汇；不依赖 tlon |
 | `tlon_foundation` | 路径、锁、执行作用域、事件和观测基础设施 |
 | `tlon.base` | 成员配置和模型客户端 |
@@ -88,7 +89,7 @@ Tlon 让一组成员通过邮件协作，人类也以成员身份收发邮件。
 | `tlon.operations` | 各项领域操作定义及服务绑定，不依赖 agents/server/launcher。见 [reference](reference/operations-reference.md) |
 | `tlon_operations` | 共享操作执行器、恢复协议、DSL 与工具适配 |
 | `tlon.agents` | 成员装配、调度、模块程序执行和策略接入；不依赖 server/launcher/prototypes |
-| `tlon.prototypes` | 随包携带的原型数据，启动时播种；不是原型管理服务 |
+| `tlon_prototypes.builtin` | 随包携带的原型数据，启动时播种；不是原型管理服务 |
 | `tlon.api` | 当前有 members/mail/prototypes/observability/configs/events/arena 七个 facade 与 runtime 装配；不依赖 server/launcher |
 | `tlon_server` | HTTP、客户端会话、通知、WebUI 托管；只能直接从 runtime 的 api/base 导入 |
 | `tlon_launcher` | dream 命令；通过 server 和 base 装配，不直接调用 runtime 或 api |

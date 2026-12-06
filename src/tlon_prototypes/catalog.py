@@ -3,7 +3,9 @@ from importlib import resources
 from importlib.resources.abc import Traversable
 from pathlib import Path
 
-from tlon.agents.prototypes.info import (
+from tlon_foundation.logger import get_logger
+from tlon_foundation.paths import TlonPaths
+from tlon_prototypes.info import (
     BEHAVIOR_FILE,
     LESSONS_FILE,
     PROTOTYPE_PACKAGE,
@@ -13,10 +15,8 @@ from tlon.agents.prototypes.info import (
     _read_metadata,
     _validate_name,
 )
-from tlon.evolution.ports import PrototypeError
-from tlon.evolution.publication import publish_directory
-from tlon_foundation.logger import get_logger
-from tlon_foundation.paths import TlonPaths
+from tlon_prototypes.ports import PrototypeError
+from tlon_prototypes.publication import publish_directory
 
 logger = get_logger(__name__)
 
@@ -93,7 +93,7 @@ def get_prototype_detail(
 def get_prototype_modules(
     name: str, *, staging: bool = False, tlon_paths: TlonPaths
 ) -> dict[str, str]:
-    from tlon.agents.program_package import read_module_sources
+    from tlon_prototypes.sources import read_module_sources
 
     _validate_name(name)
     get_prototype_detail(name, staging=staging, tlon_paths=tlon_paths)

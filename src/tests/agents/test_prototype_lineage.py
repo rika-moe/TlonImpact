@@ -1,15 +1,16 @@
 import pytest
 
 from tests.evolution_helpers import make_lineage_tool, make_write_tool
-from tlon.agents.prototypes.lineage import get_prototype_lineage
-from tlon.agents.prototypes.management import (
-    delete_prototype,
+from tlon.agents.prototype_admission import (
+    approve_prototype,
     update_prototype,
+    write_staging_prototype,
     write_trusted_prototype,
 )
-from tlon.agents.prototypes.staging import approve_prototype, write_staging_prototype
-from tlon.evolution.ports import PrototypeError
 from tlon_foundation.paths import TlonPaths
+from tlon_prototypes.lineage import get_prototype_lineage
+from tlon_prototypes.management import delete_prototype
+from tlon_prototypes.ports import PrototypeError
 
 _FIXTURE_MODULES = {
     "{:version 2 :handlers {:mail-delivered work.fixturec9a1e4ca/handle0}}\n": {

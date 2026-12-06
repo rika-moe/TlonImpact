@@ -1,14 +1,17 @@
 import shutil
+from collections.abc import Callable
 from typing import Any
 
-from tlon.agents.behavior_template import BehaviorTemplateError, analyze, render_module_templates
-from tlon.agents.program_package import (
-    program_digest,
-    read_module_sources,
-    validate_program_sources,
+from tlon_foundation.identifiers import new_prototype_id
+from tlon_foundation.logger import get_logger
+from tlon_foundation.paths import TlonPaths
+from tlon_prototypes.behavior_template import (
+    BehaviorTemplateError,
+    analyze,
+    render_module_templates,
 )
-from tlon.agents.prototypes.catalog import _list_from
-from tlon.agents.prototypes.info import (
+from tlon_prototypes.catalog import _list_from
+from tlon_prototypes.info import (
     BEHAVIOR_FILE,
     LESSONS_FILE,
     METADATA_FILE,
@@ -19,13 +22,13 @@ from tlon.agents.prototypes.info import (
     _validate_display_name,
     _validate_name,
 )
-from tlon.agents.prototypes.reviews import staging_lock
-from tlon.evolution.ports import PrototypeError
-from tlon.evolution.publication import publish_directory
-from tlon_foundation.identifiers import new_prototype_id
-from tlon_foundation.logger import get_logger
-from tlon_foundation.paths import TlonPaths
+from tlon_prototypes.ports import PrototypeError
+from tlon_prototypes.publication import publish_directory
+from tlon_prototypes.reviews import staging_lock
+from tlon_prototypes.sources import program_digest, read_module_sources
 from tlosure.edn import Keyword, dumps, loads
+
+ProgramValidator = Callable[[str, dict[str, str]], object]
 
 logger = get_logger(__name__)
 
@@ -33,12 +36,12 @@ logger = get_logger(__name__)
 
 
 def _validate_behavior(
-    behavior_edn: str, *, tlon_paths: TlonPaths, modules: dict[str, str] | None = None
+    behavior_edn: str, *, validate: ProgramValidator, modules: dict[str, str] | None = None
 ) -> str:
     spec_text = behavior_edn if behavior_edn.endswith("\n") else behavior_edn + "\n"
     try:
         template = analyze(spec_text, modules)
-        validate_program_sources(
+        validate(
             template.standin_text,
             render_module_templates(spec_text, modules or {}, {}, standins=True),
         )
@@ -50,6 +53,7 @@ def _validate_behavior(
 def write_staging_prototype(
     behavior_edn: str,
     *,
+    validate: ProgramValidator,
     display_name: str,
     description: str = "",
     author_id: str = "",
@@ -62,7 +66,7 @@ def write_staging_prototype(
     p = tlon_paths
     _validate_display_name(display_name)
     generation = _resolve_parent_generation(parent, p) if parent is not None else 1
-    spec_text = _validate_behavior(behavior_edn, tlon_paths=p, modules=modules)
+    spec_text = _validate_behavior(behavior_edn, validate=validate, modules=modules)
 
     name = new_prototype_id()
     if (p.prototypes_dir() / name).exists() or (p.prototypes_staging_dir() / name).exists():
@@ -102,12 +106,12 @@ def list_staging_prototypes(tlon_paths: TlonPaths) -> list[PrototypeInfo]:
     return _list_from((tlon_paths).prototypes_staging_dir())
 
 
-def approve_prototype(name: str, tlon_paths: TlonPaths) -> PrototypeInfo:
+def approve_prototype(name: str, tlon_paths: TlonPaths, *, validate: ProgramValidator) -> PrototypeInfo:
     with staging_lock(tlon_paths):
-        return _approve_prototype_locked(name, tlon_paths)
+        return _approve_prototype_locked(name, tlon_paths, validate)
 
 
-def _approve_prototype_locked(name: str, tlon_paths: TlonPaths) -> PrototypeInfo:
+def _approve_prototype_locked(name: str, tlon_paths: TlonPaths, validate: ProgramValidator) -> PrototypeInfo:
     p = tlon_paths
     _validate_name(name)
     staging_dir = p.prototypes_staging_dir() / name
@@ -122,7 +126,7 @@ def _approve_prototype_locked(name: str, tlon_paths: TlonPaths) -> PrototypeInfo
         modules = read_module_sources(staging_dir / "modules")
     except ValueError as e:
         raise PrototypeError(str(e)) from e
-    _validate_behavior(raw_text, tlon_paths=p, modules=modules)
+    _validate_behavior(raw_text, validate=validate, modules=modules)
     metadata_file = staging_dir / METADATA_FILE
     data: dict[Any, Any] = {}
     if metadata_file.is_symlink():

@@ -4,7 +4,7 @@ from typing import Any
 
 from tests.identity_helpers import make_identity
 from tests.program_helpers import MINIMAL_MODULES
-from tlon.agents.prototypes.staging import write_staging_prototype
+from tlon.agents.prototype_admission import write_staging_prototype
 from tlon.api.arena import ArenaError, ArenaFacade
 from tlon.api.prototypes import PrototypesFacade
 from tlon.arena.runner import ArenaRun, RunStatus

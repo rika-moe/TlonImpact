@@ -2,7 +2,6 @@ import asyncio
 from collections.abc import Awaitable, Callable
 from typing import Any
 
-from tlon.evolution.ports import PrototypeError
 from tlon.lifecycle.ports import (
     AgentLifecycle,
     MemberDirectory,
@@ -11,6 +10,7 @@ from tlon.lifecycle.ports import (
 )
 from tlon_operations.core import CallContext
 from tlon_operations.schema import InputError, OperationError, RejectedError
+from tlon_prototypes.ports import PrototypeError
 
 RequestPublisher = Callable[[str, str, str, CallContext], Awaitable[None]]
 

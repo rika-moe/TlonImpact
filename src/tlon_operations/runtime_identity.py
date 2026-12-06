@@ -30,7 +30,7 @@ def build_identity(
 @lru_cache(maxsize=1)
 def runtime_identity() -> str:
     source_root = Path(__file__).resolve().parent.parent
-    roots = [source_root / name for name in ("tlon", "tlon_foundation", "tlon_operations", "tlon_mail", "tlon_sandbox", "tlosure")]
+    roots = [source_root / name for name in ("tlon", "tlon_foundation", "tlon_operations", "tlon_mail", "tlon_prototypes", "tlon_sandbox", "tlosure")]
     installed = (
         (distribution.metadata["Name"].lower().replace("_", "-"), distribution.version)
         for distribution in metadata.distributions()

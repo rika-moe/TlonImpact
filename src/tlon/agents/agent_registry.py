@@ -12,7 +12,6 @@ from tlon.agents.health import PublicHealthMonitor
 from tlon.agents.lifecycle import StartRequest, StopRequest
 from tlon.agents.loader import has_frozen_work, load_member_spec, read_member_spec
 from tlon.agents.member_runtime import MemberRuntime
-from tlon.agents.member_spec import MemberSpec
 from tlon.agents.reaper import IdleReaper
 from tlon.agents.scheduling_store import SchedulingStore
 from tlon.agents.spawn import SpawnManager
@@ -32,6 +31,7 @@ from tlon_mail.mailbox import Mailbox
 from tlon_mail.post_office import PostOffice
 from tlon_mail.resolver import MemberAddress
 from tlon_mail.store import MailStore
+from tlon_prototypes.member_spec import MemberSpec
 from tlon_sandbox.gitea_access import GiteaAccessProvider
 from tlon_sandbox.gitea_image import GITEA_IMAGE_BUILD_TIMEOUT_SECONDS
 from tlosure.builtins import Builtin

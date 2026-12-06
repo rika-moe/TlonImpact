@@ -4,9 +4,9 @@ from typing import Any
 
 import pytest
 
-from tlon.agents.member_spec import MemberSpec
 from tlon.agents.program_package import program_builtins, program_module_sources
 from tlon_operations.schema import edn_value, json_value
+from tlon_prototypes.member_spec import MemberSpec
 from tlosure.builtins import Builtin
 from tlosure.edn import loads
 from tlosure.eval import DEFAULT_MAX_DEPTH, Evaluator
@@ -123,7 +123,7 @@ def execute(
     fuel = 10000
     entry = "test/handle"
     if packaged:
-        prototype = Path(__file__).parents[2] / "tlon/prototypes/p-dfb3a5ccdcf84d749c9d075182f12888"
+        prototype = Path(__file__).parents[2] / "tlon_prototypes/builtin/p-dfb3a5ccdcf84d749c9d075182f12888"
         sources = program_module_sources(
             {
                 str(path.relative_to(prototype / "modules")): path.read_text()

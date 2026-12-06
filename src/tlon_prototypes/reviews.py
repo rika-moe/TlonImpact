@@ -8,7 +8,9 @@ from pathlib import Path, PurePosixPath
 from tempfile import NamedTemporaryFile
 from typing import Any
 
-from tlon.agents.prototypes.info import (
+from tlon_foundation.directory_lock import directory_lock
+from tlon_foundation.paths import TlonPaths
+from tlon_prototypes.info import (
     BEHAVIOR_FILE,
     LESSONS_FILE,
     METADATA_FILE,
@@ -16,9 +18,7 @@ from tlon.agents.prototypes.info import (
     _read_metadata,
     _validate_name,
 )
-from tlon.evolution.ports import PrototypeError
-from tlon_foundation.directory_lock import directory_lock
-from tlon_foundation.paths import TlonPaths
+from tlon_prototypes.ports import PrototypeError
 
 _RECEIPT_PREFIX = "<!-- tlon-review-receipt "
 _VERDICTS = {"通过", "不通过", "弃权"}

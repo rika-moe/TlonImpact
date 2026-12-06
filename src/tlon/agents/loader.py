@@ -2,10 +2,11 @@ import hashlib
 import sqlite3
 from dataclasses import replace
 
-from tlon.agents.member_spec import MemberSpec
-from tlon.agents.program_package import read_module_sources, validate_program_sources
+from tlon.agents.program_package import validate_program_sources
 from tlon.agents.recovery import RecoveryBlockedError
 from tlon_foundation.paths import TlonPaths
+from tlon_prototypes.member_spec import MemberSpec
+from tlon_prototypes.sources import read_module_sources
 from tlosure.builtins import Builtin
 from tlosure.edn import loads
 

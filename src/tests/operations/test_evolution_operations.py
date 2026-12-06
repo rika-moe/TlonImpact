@@ -3,9 +3,8 @@ from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
 
-from tlon.agents.prototypes.staging import list_staging_prototypes, write_staging_prototype
+from tlon.agents.prototype_admission import write_staging_prototype
 from tlon.evolution.list_staging import StagingCatalog
-from tlon.evolution.publication import publish_directory
 from tlon.evolution.write_prototype import PrototypeWriter
 from tlon.operations.evolution import make_evolution_operations
 from tlon_foundation.paths import TlonPaths
@@ -13,6 +12,8 @@ from tlon_operations.adapters import OperationTool
 from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 from tlon_operations.dsl import DSLAdapter
 from tlon_operations.schema import OperationError, UnknownOutcomeError, json_value
+from tlon_prototypes.publication import publish_directory
+from tlon_prototypes.staging import list_staging_prototypes
 from tlosure.builtins import BuiltinCall
 from tlosure.edn import Keyword
 
@@ -103,7 +104,7 @@ async def test_member_can_propose_through_tool_and_dsl() -> None:
 def test_staging_fsync_failure_leaves_no_partial_package(tmp_path: Path) -> None:
     paths = TlonPaths(home=tmp_path)
     with (
-        patch("tlon.evolution.publication.os.fsync", side_effect=OSError("disk failure")),
+        patch("tlon_prototypes.publication.os.fsync", side_effect=OSError("disk failure")),
         pytest.raises(OSError, match="disk failure"),
     ):
         write_staging_prototype(_SPEC, modules=_MODULES, display_name="x", tlon_paths=paths)
@@ -124,7 +125,7 @@ def test_publication_rejects_existing_even_empty_target(tmp_path: Path) -> None:
 async def test_write_io_failure_is_unknown_with_host_call_id(tmp_path: Path) -> None:
     executor = _bound(TlonPaths(home=tmp_path))
     with (
-        patch("tlon.evolution.publication.os.fsync", side_effect=OSError("disk failure")),
+        patch("tlon_prototypes.publication.os.fsync", side_effect=OSError("disk failure")),
         pytest.raises(UnknownOutcomeError) as failure,
     ):
         await OperationTool(executor, "prototype-write").execute_context(
@@ -193,15 +194,15 @@ def test_concurrent_same_name_publication_never_overwrites(tmp_path: Path) -> No
 async def test_member_explicit_review_uses_shared_contract_without_model(tmp_path: Path) -> None:
     from functools import partial
 
-    from tlon.agents.prototypes.catalog import list_prototypes
-    from tlon.agents.prototypes.lineage import get_prototype_lineage
-    from tlon.agents.prototypes.reviews import (
+    from tlon.evolution.get_lineage import PrototypeLineage
+    from tlon.evolution.list_prototypes import PrototypeCatalog
+    from tlon_prototypes.catalog import list_prototypes
+    from tlon_prototypes.lineage import get_prototype_lineage
+    from tlon_prototypes.reviews import (
         read_prototype,
         recover_prototype_review,
         submit_prototype_review,
     )
-    from tlon.evolution.get_lineage import PrototypeLineage
-    from tlon.evolution.list_prototypes import PrototypeCatalog
 
     paths = TlonPaths(home=tmp_path)
     proposal = write_staging_prototype(

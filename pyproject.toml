@@ -46,7 +46,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/tlon", "src/tlon_foundation", "src/tlon_operations", "src/tlon_mail", "src/tlon_sandbox", "src/tlosure", "src/tlon_server", "src/tlon_launcher"]
+packages = ["src/tlon", "src/tlon_foundation", "src/tlon_operations", "src/tlon_mail", "src/tlon_sandbox", "src/tlon_prototypes", "src/tlosure", "src/tlon_server", "src/tlon_launcher"]
 artifacts = ["src/tlon_server/webui_dist/**"]
 
 [tool.hatch.build.targets.wheel.force-include]
@@ -105,7 +105,7 @@ filterwarnings = [
 ]
 
 [tool.coverage.run]
-source = ["tlon_foundation", "tlon_operations", "tlon_mail", "tlon_sandbox", "tlon", "tlosure", "tlon_server", "tlon_launcher"]
+source = ["tlon_foundation", "tlon_operations", "tlon_mail", "tlon_sandbox", "tlon_prototypes", "tlon", "tlosure", "tlon_server", "tlon_launcher"]
 omit = ["*/tests/*", "*/test_*"]
 
 [tool.coverage.report]
@@ -137,7 +137,7 @@ dev = [
 ]
 
 [tool.importlinter]
-root_packages = ["tlon_foundation", "tlon_operations", "tlon_mail", "tlon_sandbox", "tlon", "tlosure", "tlon_server", "tlon_launcher"]
+root_packages = ["tlon_foundation", "tlon_operations", "tlon_mail", "tlon_sandbox", "tlon_prototypes", "tlon", "tlosure", "tlon_server", "tlon_launcher"]
 
 [[tool.importlinter.contracts]]
 name = "base 不依赖任何上层域"
@@ -149,7 +149,7 @@ forbidden_modules = [
     "tlon.organization",
     "tlon_server",
     "tlon_launcher",
-    "tlon.prototypes",
+    "tlon_prototypes.builtin",
 ]
 
 [[tool.importlinter.contracts]]
@@ -162,7 +162,7 @@ forbidden_modules = [
     "tlon_server",
     "tlon_launcher",
     "tlon_sandbox",
-    "tlon.prototypes",
+    "tlon_prototypes.builtin",
 ]
 
 [[tool.importlinter.contracts]]
@@ -175,7 +175,7 @@ forbidden_modules = [
     "tlon.organization",
     "tlon_server",
     "tlon_launcher",
-    "tlon.prototypes",
+    "tlon_prototypes.builtin",
 ]
 
 [[tool.importlinter.contracts]]
@@ -185,7 +185,7 @@ source_modules = "tlon.agents"
 forbidden_modules = [
     "tlon_server",
     "tlon_launcher",
-    "tlon.prototypes",
+    "tlon_prototypes.builtin",
 ]
 
 [[tool.importlinter.contracts]]
@@ -197,7 +197,7 @@ forbidden_modules = [
     "tlon.agents",
     "tlon.organization",
     "tlon_sandbox",
-    "tlon.prototypes",
+    "tlon_prototypes.builtin",
 ]
 allow_indirect_imports = true
 
@@ -210,7 +210,7 @@ forbidden_modules = [
     "tlon.agents",
     "tlon.organization",
     "tlon_sandbox",
-    "tlon.prototypes",
+    "tlon_prototypes.builtin",
     "tlon.api",
 ]
 allow_indirect_imports = true
@@ -267,3 +267,9 @@ forbidden_modules = ["tlon", "tlon_operations", "tlosure", "tlon_server", "tlon_
 name = "邮件与沙箱互相独立"
 type = "independence"
 modules = ["tlon_mail", "tlon_sandbox"]
+
+[[tool.importlinter.contracts]]
+name = "原型管理仅依赖公共基础设施与语言核心"
+type = "forbidden"
+source_modules = "tlon_prototypes"
+forbidden_modules = ["tlon", "tlon_operations", "tlon_mail", "tlon_sandbox", "tlon_server", "tlon_launcher"]

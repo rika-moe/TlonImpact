@@ -4,8 +4,8 @@ from pathlib import Path
 import pytest
 
 from tlon.agents.loader import has_frozen_work, load_member_spec
-from tlon.agents.member_spec import MemberSpecValidationError
 from tlon_foundation.paths import TlonPaths
+from tlon_prototypes.member_spec import MemberSpecValidationError
 from tlosure.edn import EDNParseError
 
 BEHAVIOR = "{:version 2 :handlers {:mail-delivered work.main/handle}}\n"

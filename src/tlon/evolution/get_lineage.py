@@ -1,8 +1,8 @@
 from collections.abc import Callable
 from typing import Any
 
-from tlon.evolution.ports import PrototypeError
 from tlon_operations.schema import RejectedError
+from tlon_prototypes.ports import PrototypeError
 
 
 class PrototypeLineage:

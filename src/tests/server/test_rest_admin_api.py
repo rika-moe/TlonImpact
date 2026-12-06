@@ -7,21 +7,19 @@ import pytest
 from tests.identity_helpers import make_identity
 from tests.program_helpers import MINIMAL_MODULES, fixture_modules
 from tests.prototype_helpers import builtin_id
-from tlon.agents.prototypes.catalog import (
-    get_prototype_detail,
-    get_prototype_info,
-    seed_prototypes,
-)
-from tlon.agents.prototypes.reviews import read_prototype, submit_prototype_review
-from tlon.agents.prototypes.staging import (
-    write_staging_prototype,
-)
+from tlon.agents.prototype_admission import write_staging_prototype
 from tlon.api.config import ConfigFacade
 from tlon.api.members import MembersFacade
 from tlon.api.prototypes import PrototypesFacade
 from tlon.base.config import yaml_load_all
 from tlon.lifecycle.ports import StopRejectedError
 from tlon_foundation.paths import TlonPaths
+from tlon_prototypes.catalog import (
+    get_prototype_detail,
+    get_prototype_info,
+    seed_prototypes,
+)
+from tlon_prototypes.reviews import read_prototype, submit_prototype_review
 from tlon_server.api.rest import RESTAPIHandler
 
 
@@ -195,7 +193,7 @@ class TestAdminUpdateAgent:
     async def test_offline_identity_collision_rejected_before_writes_or_adopt(
         self, tmp_path: Path, agent_id: str, body: dict[str, object]
     ) -> None:
-        from tlon.agents.prototypes.instantiate import instantiate
+        from tlon.agents.instantiate import instantiate
 
         handler, registry, paths = _handler(tmp_path)
         instantiate(
@@ -225,7 +223,7 @@ class TestAdminUpdateAgent:
 
     async def test_update_persona_and_llm(self, tmp_path: Path):
         handler, reg, p = _handler(tmp_path)
-        from tlon.agents.prototypes.instantiate import instantiate
+        from tlon.agents.instantiate import instantiate
 
         instantiate(
             builtin_id("标准智能体"), "dev-1", "新工程师", model="openai/gpt-5", tlon_paths=p

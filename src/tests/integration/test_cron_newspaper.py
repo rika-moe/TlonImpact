@@ -11,10 +11,9 @@ from tests.mail_helpers import TestMembers as MemberDirectory
 from tests.mail_helpers import make_office
 from tlon.agents.cron import CronScheduler
 from tlon.agents.member_runtime import MemberRuntime
-from tlon.agents.program_package import read_module_sources, validate_program_sources
+from tlon.agents.program_package import validate_program_sources
 from tlon.agents.vocabulary import make_member_builtins
 from tlon.evolution.list_staging import StagingCatalog
-from tlon.evolution.ports import PrototypeSummary
 from tlon.operations.evolution import make_evolution_operations
 from tlon.operations.model import make_model_operations
 from tlon.operations.observability import make_observability_operations
@@ -25,6 +24,8 @@ from tlon_mail.mailbox import Mailbox
 from tlon_mail.store import StoredPost
 from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 from tlon_operations.dsl import DSLAdapter
+from tlon_prototypes.ports import PrototypeSummary
+from tlon_prototypes.sources import read_module_sources
 from tlosure.edn import Keyword
 
 EXAMPLE = Path(__file__).parents[2] / "tlon/resources/examples/social-newspaper/behavior.tlon"

@@ -3,8 +3,8 @@ from contextlib import closing
 from pathlib import Path
 from typing import Any
 
-from tlon.agents.member_spec import MemberSpec
 from tlon.agents.program_package import validate_program_sources
+from tlon_prototypes.member_spec import MemberSpec
 
 MINIMAL_BEHAVIOR = "{:version 2 :handlers {:boot work/handle}}"
 MINIMAL_MODULES = {

@@ -5,7 +5,7 @@ from PyInstaller.utils.hooks import collect_data_files, collect_submodules, copy
 
 root = Path(SPECPATH).resolve().parents[1]
 sys.setrecursionlimit(max(sys.getrecursionlimit(), 10000))
-packages = ("tlon_foundation", "tlon_operations", "tlon_mail", "tlon_sandbox", "tlon", "tlosure", "tlon_server", "tlon_launcher")
+packages = ("tlon_foundation", "tlon_operations", "tlon_mail", "tlon_sandbox", "tlon_prototypes", "tlon", "tlosure", "tlon_server", "tlon_launcher")
 data = []
 hidden = []
 for package in packages:

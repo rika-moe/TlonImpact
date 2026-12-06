@@ -2,15 +2,15 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from tlon.agents.behavior_template import ParameterSpec, analyze
-from tlon.evolution.ports import PrototypeError
 from tlon_foundation.logger import get_logger
 from tlon_foundation.paths import TlonPaths
+from tlon_prototypes.behavior_template import ParameterSpec, analyze
+from tlon_prototypes.ports import PrototypeError
 from tlosure.edn import loads
 
 logger = get_logger(__name__)
 
-PROTOTYPE_PACKAGE = "tlon.prototypes"
+PROTOTYPE_PACKAGE = "tlon_prototypes.builtin"
 METADATA_FILE = "prototype.tlon"
 BEHAVIOR_FILE = "behavior.tlon"
 LESSONS_FILE = "LESSONS.md"
@@ -74,7 +74,7 @@ def _read_parameters(proto_dir: Any) -> tuple[ParameterSpec, ...]:
     if not behavior_file.exists():
         return ()
     try:
-        from tlon.agents.program_package import read_module_sources
+        from tlon_prototypes.sources import read_module_sources
 
         return analyze(
             behavior_file.read_text(encoding="utf-8"), read_module_sources(proto_dir / "modules")

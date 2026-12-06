@@ -4,12 +4,12 @@ from uuid import UUID
 
 import pytest
 
-from tlon.agents.prototypes.management import write_trusted_prototype
+from tlon.agents.prototype_admission import write_trusted_prototype
 from tlon.agents.spawn import SpawnManager
 from tlon.base.config import AgentConfig, LLMConfig, yaml_load_file
-from tlon.evolution.ports import PrototypeError
 from tlon.lifecycle.ports import SpawnRejectedError
 from tlon_foundation.paths import TlonPaths
+from tlon_prototypes.ports import PrototypeError
 
 _FIXTURE_MODULES = {
     "{:version 2 :handlers {:mail-delivered work.fixture6bdb126e/handle0}}\n": {

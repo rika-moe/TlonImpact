@@ -234,9 +234,9 @@ async def test_real_assembly_evolution_writes_use_injected_paths(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
 
-    from tlon.agents.prototypes.staging import list_staging_prototypes
     from tlon_operations.adapters import OperationTool
     from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
+    from tlon_prototypes.staging import list_staging_prototypes
 
     paths = TlonPaths(home=tmp_path / "member-home")
     other_paths = TlonPaths(home=tmp_path / "other-home")

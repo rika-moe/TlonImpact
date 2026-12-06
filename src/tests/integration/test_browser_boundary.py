@@ -83,7 +83,7 @@ async def test_new_browser_uses_instance_identity_and_cannot_select_sender(
 async def test_patch_cannot_adopt_offline_member_at_operator_address(
     inproc_server: tuple[str, Path],
 ) -> None:
-    from tlon.agents.prototypes.instantiate import instantiate
+    from tlon.agents.instantiate import instantiate
     from tlon_foundation.paths import TlonPaths
 
     from .conftest import _read_inbox, _send_mail

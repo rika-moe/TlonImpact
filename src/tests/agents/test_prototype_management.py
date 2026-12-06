@@ -3,22 +3,20 @@ from pathlib import Path
 
 import pytest
 
-from tlon.agents.prototypes.catalog import get_prototype_detail
-from tlon.agents.prototypes.info import PrototypeInfo
-from tlon.agents.prototypes.instantiate import instantiate
-from tlon.agents.prototypes.management import (
-    delete_prototype,
+from tlon.agents.instantiate import instantiate
+from tlon.agents.prototype_admission import (
+    approve_prototype,
     update_prototype,
+    write_staging_prototype,
     write_trusted_prototype,
 )
-from tlon.agents.prototypes.reviews import read_prototype, submit_prototype_review
-from tlon.agents.prototypes.staging import (
-    approve_prototype,
-    write_staging_prototype,
-)
 from tlon.base.config import yaml_load_file
-from tlon.evolution.ports import PrototypeError
 from tlon_foundation.paths import TlonPaths
+from tlon_prototypes.catalog import get_prototype_detail
+from tlon_prototypes.info import PrototypeInfo
+from tlon_prototypes.management import delete_prototype
+from tlon_prototypes.ports import PrototypeError
+from tlon_prototypes.reviews import read_prototype, submit_prototype_review
 
 _FIXTURE_MODULES = {
     "{:version 2 :handlers {:mail-delivered work.fixturee7336d73/handle0}}\n": {
@@ -85,7 +83,7 @@ class TestWriteTrustedPrototype:
             modules=_FIXTURE_MODULES.get(VALID_BEHAVIOR),
         )
         monkeypatch.setattr(
-            "tlon.agents.prototypes.management.new_prototype_id", lambda: created_1.name
+            "tlon_prototypes.management.new_prototype_id", lambda: created_1.name
         )
         with pytest.raises(PrototypeError, match="already exists"):
             write_trusted_prototype(
@@ -105,7 +103,7 @@ class TestWriteTrustedPrototype:
             modules=_FIXTURE_MODULES.get(VALID_BEHAVIOR),
         )
         monkeypatch.setattr(
-            "tlon.agents.prototypes.management.new_prototype_id", lambda: created_1.name
+            "tlon_prototypes.management.new_prototype_id", lambda: created_1.name
         )
         with pytest.raises(PrototypeError, match="already exists"):
             write_trusted_prototype(
@@ -663,17 +661,18 @@ def test_writer_rejects_caller_supplied_id(
 
 
 @pytest.mark.parametrize("label", ["", " ", "\n\t"])
-@pytest.mark.parametrize("writer", [write_trusted_prototype, write_staging_prototype])
+@pytest.mark.parametrize(("writer", "domain"), [(write_trusted_prototype, "management"), (write_staging_prototype, "staging")])
 def test_empty_label_fails_before_id_allocation(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     writer: Callable[..., PrototypeInfo],
+    domain: str,
     label: str,
 ) -> None:
     from unittest.mock import Mock
 
     allocator = Mock(side_effect=AssertionError("must validate before assigning ID"))
-    monkeypatch.setattr(f"{writer.__module__}.new_prototype_id", allocator)
+    monkeypatch.setattr(f"tlon_prototypes.{domain}.new_prototype_id", allocator)
     p = TlonPaths(home=tmp_path)
     with pytest.raises(PrototypeError, match="display_name"):
         writer(

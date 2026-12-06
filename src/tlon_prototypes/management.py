@@ -1,11 +1,10 @@
 import shutil
 from typing import Any
 
-from tlon.agents.program_package import (
-    program_digest,
-    read_module_sources,
-)
-from tlon.agents.prototypes.info import (
+from tlon_foundation.identifiers import new_prototype_id
+from tlon_foundation.logger import get_logger
+from tlon_foundation.paths import TlonPaths
+from tlon_prototypes.info import (
     BEHAVIOR_FILE,
     LESSONS_FILE,
     METADATA_FILE,
@@ -16,13 +15,11 @@ from tlon.agents.prototypes.info import (
     _validate_display_name,
     _validate_name,
 )
-from tlon.agents.prototypes.reviews import staging_lock
-from tlon.agents.prototypes.staging import _validate_behavior
-from tlon.evolution.ports import PrototypeError
-from tlon.evolution.publication import publish_directory
-from tlon_foundation.identifiers import new_prototype_id
-from tlon_foundation.logger import get_logger
-from tlon_foundation.paths import TlonPaths
+from tlon_prototypes.ports import PrototypeError
+from tlon_prototypes.publication import publish_directory
+from tlon_prototypes.reviews import staging_lock
+from tlon_prototypes.sources import program_digest, read_module_sources
+from tlon_prototypes.staging import ProgramValidator, _validate_behavior
 from tlosure.edn import Keyword, dumps, loads
 
 logger = get_logger(__name__)
@@ -31,6 +28,7 @@ logger = get_logger(__name__)
 def write_trusted_prototype(
     behavior_edn: str,
     *,
+    validate: ProgramValidator,
     display_name: str,
     description: str = "",
     parent: str | None = None,
@@ -42,7 +40,7 @@ def write_trusted_prototype(
     p = tlon_paths
     _validate_display_name(display_name)
     generation = _resolve_parent_generation(parent, p) if parent is not None else 1
-    spec_text = _validate_behavior(behavior_edn, tlon_paths=p, modules=modules)
+    spec_text = _validate_behavior(behavior_edn, validate=validate, modules=modules)
 
     name = new_prototype_id()
     if (p.prototypes_dir() / name).exists() or (p.prototypes_staging_dir() / name).exists():
@@ -73,6 +71,7 @@ def write_trusted_prototype(
 def update_prototype(
     name: str,
     *,
+    validate: ProgramValidator,
     display_name: str | None = None,
     description: str | None = None,
     behavior_edn: str | None = None,
@@ -120,7 +119,7 @@ def update_prototype(
         old_behavior = (proto_dir / BEHAVIOR_FILE).read_text(encoding="utf-8")
         _validate_behavior(
             old_behavior if behavior_edn is None else behavior_edn,
-            tlon_paths=p,
+            validate=validate,
             modules=package_modules,
         )
         if behavior_edn is not None or modules is not None:

@@ -12,10 +12,6 @@ from structlog.contextvars import bound_contextvars
 
 from tlon.agents.lifecycle import StartRequest, StopRequest
 from tlon.agents.loader import has_frozen_work, legacy_work_error
-from tlon.agents.member_spec import (
-    MemberHandler,
-    MemberSpec,
-)
 from tlon.agents.program_driver import ProgramDriver
 from tlon.agents.program_package import (
     program_builtins,
@@ -62,6 +58,10 @@ from tlon_operations.dsl import DSLAdapter
 from tlon_operations.invocation import registry_identity
 from tlon_operations.schema import RecoveryMismatchError, UnknownOutcomeError, json_value
 from tlon_operations.tool_dispatch import ToolDispatch
+from tlon_prototypes.member_spec import (
+    MemberHandler,
+    MemberSpec,
+)
 from tlon_sandbox.shell import MemberShellService
 from tlosure.builtins import Builtin, EvalError
 from tlosure.edn import Keyword, dumps, loads

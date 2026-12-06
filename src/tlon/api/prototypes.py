@@ -1,24 +1,21 @@
 from typing import Any
 
-from tlon.agents.behavior_template import BehaviorTemplateError, analyze
-from tlon.agents.member_spec import MemberSpec, MemberSpecValidationError
-from tlon.agents.program_package import read_module_sources
-from tlon.agents.prototypes.catalog import get_prototype_detail, list_prototypes
-from tlon.agents.prototypes.info import PrototypeInfo, _validate_name
-from tlon.agents.prototypes.lineage import get_prototype_lineage
-from tlon.agents.prototypes.management import (
-    delete_prototype,
+from tlon.agents.prototype_admission import (
+    approve_prototype,
     update_prototype,
+    write_staging_prototype,
     write_trusted_prototype,
 )
-from tlon.agents.prototypes.staging import (
-    approve_prototype,
-    list_staging_prototypes,
-    reject_prototype,
-    write_staging_prototype,
-)
-from tlon.evolution.ports import PrototypeError
 from tlon_foundation.paths import TlonPaths
+from tlon_prototypes.behavior_template import BehaviorTemplateError, analyze
+from tlon_prototypes.catalog import get_prototype_detail, list_prototypes
+from tlon_prototypes.info import PrototypeInfo, _validate_name
+from tlon_prototypes.lineage import get_prototype_lineage
+from tlon_prototypes.management import delete_prototype
+from tlon_prototypes.member_spec import MemberSpec, MemberSpecValidationError
+from tlon_prototypes.ports import PrototypeError
+from tlon_prototypes.sources import read_module_sources
+from tlon_prototypes.staging import list_staging_prototypes, reject_prototype
 from tlosure.edn import EDNParseError, loads
 
 __all__ = ["PrototypeError", "PrototypeInfo", "PrototypesFacade", "parse_execution_enabled"]

@@ -1,12 +1,10 @@
-import hashlib
-import json
 from dataclasses import replace
 from importlib.resources import files
-from pathlib import Path
 from typing import Any
 
-from tlon.agents.member_spec import MemberSpec, MemberSpecValidationError
 from tlon.agents.vocabulary import make_member_builtins
+from tlon_prototypes.member_spec import MemberSpec, MemberSpecValidationError
+from tlon_prototypes.sources import program_digest
 from tlosure.builtins import Builtin
 from tlosure.edn import EDNParseError, Keyword, Symbol, loads, loads_all
 from tlosure.modules import ModuleError, ModulePackage
@@ -68,30 +66,6 @@ def validate_program_sources(
         return replace(spec, module_sources=dict(modules))
     except (ModuleError, EDNParseError) as error:
         raise MemberSpecValidationError(str(error)) from error
-
-
-def read_module_sources(directory: Path) -> dict[str, str]:
-    if directory.is_symlink():
-        raise MemberSpecValidationError("module directory must not be a symlink")
-    if not directory.exists():
-        return {}
-    if not directory.is_dir():
-        raise MemberSpecValidationError("modules must be a directory")
-    sources: dict[str, str] = {}
-    for path in sorted(directory.rglob("*")):
-        if path.is_symlink():
-            raise MemberSpecValidationError("module package cannot contain symlinks")
-        if path.is_dir():
-            continue
-        if not path.is_file() or path.suffix != ".tlon":
-            raise MemberSpecValidationError(f"unexpected module file: {path.name}")
-        sources[path.relative_to(directory).as_posix()] = path.read_text(encoding="utf-8")
-    return sources
-
-
-def program_digest(behavior: str, modules: dict[str, str]) -> str:
-    encoded = json.dumps([behavior, modules], sort_keys=True, ensure_ascii=False)
-    return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
 
 
 def check_program_sources(behavior: str, modules: dict[str, Any]) -> dict[str, Any]:

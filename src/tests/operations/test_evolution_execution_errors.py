@@ -5,18 +5,18 @@ from unittest.mock import Mock, patch
 import pytest
 
 from tlon.agents.program_store import ProgramStore
-from tlon.agents.prototypes.reviews import (
-    read_prototype,
-    recover_prototype_review,
-    submit_prototype_review,
-)
-from tlon.agents.prototypes.staging import approve_prototype, write_staging_prototype
+from tlon.agents.prototype_admission import approve_prototype, write_staging_prototype
 from tlon.operations.evolution import make_evolution_operations
 from tlon_foundation.execution import ExecutionDeadlineError, ExecutionScope, bind_execution
 from tlon_foundation.paths import TlonPaths
 from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 from tlon_operations.invocation import InvocationOutcome
 from tlon_operations.schema import RejectedError, UnknownOutcomeError
+from tlon_prototypes.reviews import (
+    read_prototype,
+    recover_prototype_review,
+    submit_prototype_review,
+)
 
 _SPEC = "{:version 2 :handlers {:boot work/handle}}"
 _MODULES = {"work.tlon": "(ns work (:export handle)) (defn handle [event] {})"}
@@ -100,7 +100,7 @@ async def test_review_write_io_failure_is_unknown_and_does_not_retry(tmp_path: P
     args = _proposal(paths)
     executor = OperationExecutor(_registry(paths), CallContext("alice", "root", "call"))
     with (
-        patch("tlon.agents.prototypes.reviews.os.replace", side_effect=OSError("disk failure")),
+        patch("tlon_prototypes.reviews.os.replace", side_effect=OSError("disk failure")),
         pytest.raises(UnknownOutcomeError) as failure,
     ):
         await executor.call("prototype-review-submit", args)
