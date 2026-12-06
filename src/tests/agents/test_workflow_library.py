@@ -44,7 +44,7 @@ def run(
             "mail-forward": Builtin(lambda env, options: options, pure=False),
         }
     )
-    library = files("tlon").joinpath("resources", "stdlib")
+    library = files("tlon_foundation").joinpath("resources", "stdlib")
     sources = {
         f"tlon/{name}.tlon": library.joinpath(f"{name}.tlon").read_text()
         for name in ["messages", "context", "conversation", "workflows"]

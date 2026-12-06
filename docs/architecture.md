@@ -38,13 +38,13 @@ Tlon 让一组成员通过邮件协作，人类也以成员身份收发邮件。
 
 历史来源：[语言核心拆分](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0018-dsl-extraction-tlosure.md)、[运行时与服务端拆分](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0019-runtime-server-client-split.md)。
 
-### 已采纳的运行时拆包边界
+### 运行时包边界
 
-运行时继续由一个 `tlon-impact` wheel 分发。下表是分阶段实施的目标，当前可导入的包见下一节。
+运行时继续由一个 `tlon-impact` wheel 分发。下表列出 wheel 内的七个运行时包及其允许的依赖。
 
-| 目标包 | 状态或行为的归属 | 允许的项目内依赖 |
+| 包 | 状态或行为的归属 | 允许的项目内依赖 |
 |---|---|---|
-| `tlon_foundation` | 路径、锁、事件总线、执行作用域、日志与追踪 | 无 |
+| `tlon_foundation` | 路径、锁、事件总线、执行作用域、日志、追踪以及成员配置和沙箱共享的 Docker 配置模型 | 无 |
 | `tlon_operations` | 操作定义、执行、调用记录、恢复及通用 DSL 与工具适配 | foundation、tlosure |
 | `tlon_mail` | 地址、邮箱、持久化、投递与收件人解析 | foundation |
 | `tlon_sandbox` | 工作区、容器、shell 和执行结果 | foundation |
@@ -54,46 +54,15 @@ Tlon 让一组成员通过邮件协作，人类也以成员身份收发邮件。
 
 领域服务报告实际发生的结果。以文件写入为例，沙箱判断写入成功、拒绝或结果未知；操作绑定将其转换为执行协议，在结果未知时附上本次调用标识并禁止自动重试。操作执行器负责记录。成员装配决定提供哪些操作，运行循环消费注册表。
 
-原型渲染和校验产出内容，成员创建负责写入成员状态。服务端通过 `tlon.api` 访问应用，启动所需的基础设施可直接引用。随各包迁移同步加入导入约束、wheel 和便携包验证。
+原型渲染和校验产出内容，成员创建负责写入成员状态。服务端通过 `tlon.api` 访问应用，启动所需的基础设施可直接引用。导入约束由 import-linter 检查，wheel 和 Windows 便携包均携带相同的运行时源码与资源。
 
 ## 当前实现：包与进程
 
 当前常规部署是一个 asyncio 服务端进程（`tlon dream`），以 aiohttp 提供单端口 REST + SSE，并在 `/ui/` 托管 WebUI。当前维护的客户端是 WebUI。dream 在核心 HTTP 启动后，在后台确保实例专属的 Gitea 持久服务可用，退出时保留该服务；成员身份、授权执行和成果通知见 [Gitea 软件协作](design/gitea-collaboration.md)。默认监听 `127.0.0.1:8080`。这些都是当前的选择，改变仍需设计评估。
 
-```text
-               WebUI
-                 │ REST + SSE
-            tlon_server
-                 │ domain facades
-              tlon.api
-                 │
-   agents ── operations / organization / sandbox
-                 │
-       tlon_operations / tlon_foundation
+`tlon_launcher` 启动 `tlon_server`，服务器通过 `tlon.api` 访问应用。启动入口可以直接使用基础包的路径、日志和追踪。语言核心 `tlosure` 独立提供 EDN、求值、校验和通用词汇。完整导入约束见 [pyproject.toml](../pyproject.toml)。
 
-   tlon ──使用──> tlosure（宿主无关语言核心）
-   tlon_launcher 装配进程入口与客户端命令
-```
-
-包依赖的具体规则见 [pyproject.toml](../pyproject.toml) 的 import-linter 配置中；上图是职责概览，不替代完整依赖表。
-
-| 包 | 职责与依赖边界 |
-|---|---|
-| `tlon_prototypes` | 原型源码、模板、内置资源、评审和渲染；由宿主装配程序校验器 |
-| `tlosure` | EDN、求值、校验、通用词汇；不依赖 tlon |
-| `tlon_foundation` | 路径、锁、执行作用域、事件和观测基础设施 |
-| `tlon.base` | 成员配置和模型客户端 |
-| `tlon_mail` | 邮局、邮箱、地址解析与投递状态 |
-| `tlon.organization.messaging` | 人类与外部消息适配 |
-| `tlon_sandbox` | 执行装置与资源监控；不依赖 agents/organization/tools |
-| `tlon.operations` | 各项领域操作定义及服务绑定，不依赖 agents/server/launcher。见 [reference](reference/operations-reference.md) |
-| `tlon_operations` | 共享操作执行器、恢复协议、DSL 与工具适配 |
-| `tlon_members` | 成员程序执行、恢复、运行记录、调度存储与成员任务 |
-| `tlon.agents` | 成员装配、注册与宿主操作绑定 |
-| `tlon_prototypes.builtin` | 随包携带的原型数据，启动时播种；不是原型管理服务 |
-| `tlon.api` | 当前有 members/mail/prototypes/observability/configs/events/arena 七个 facade 与 runtime 装配；不依赖 server/launcher |
-| `tlon_server` | HTTP、客户端会话、通知、WebUI 托管；只能直接从 runtime 的 api/base 导入 |
-| `tlon_launcher` | dream 命令；通过 server 和 base 装配，不直接调用 runtime 或 api |
+应用使用成员注册表管理运行中的实例，通过装配工厂为每个成员提供操作执行器、已启用的服务和模型上下文。Gitea 集成负责准备开发镜像和逐次获取执行凭据，沙箱负责按装配好的配置创建容器。成员编译器和只读沙箱挂载使用同一份随包标准库与作者文档。
 
 ## 当前实现：装配与生命周期
 

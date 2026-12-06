@@ -16,7 +16,7 @@ def author_root(working_dir: str) -> str:
 
 
 def author_mounts(working_dir: str) -> dict[str, Path]:
-    package = Path(__file__).resolve().parent.parent / "tlon"
+    package = Path(__file__).resolve().parent.parent / "tlon_foundation"
     docs = package / "resources" / "docs"
     if not docs.is_dir():
         docs = package.parents[1] / "docs"

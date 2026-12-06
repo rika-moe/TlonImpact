@@ -50,7 +50,7 @@ packages = ["src/tlon", "src/tlon_foundation", "src/tlon_operations", "src/tlon_
 artifacts = ["src/tlon_server/webui_dist/**"]
 
 [tool.hatch.build.targets.wheel.force-include]
-"docs" = "tlon/resources/docs"
+"docs" = "tlon_foundation/resources/docs"
 
 [tool.hatch.build.targets.sdist]
 only-include = ["src", "scripts", "docs", "README.md", "LICENSE", "pyproject.toml", "uv.lock", ".python-version"]
@@ -140,142 +140,72 @@ dev = [
 root_packages = ["tlon_foundation", "tlon_operations", "tlon_mail", "tlon_sandbox", "tlon_prototypes", "tlon_members", "tlon", "tlosure", "tlon_server", "tlon_launcher"]
 
 [[tool.importlinter.contracts]]
-name = "base 不依赖任何上层域"
+name = "语言核心与基础设施独立于运行时"
 type = "forbidden"
-source_modules = "tlon.base"
-forbidden_modules = [
-    "tlon.gitea",
-    "tlon.agents",
-    "tlon.organization",
-    "tlon_server",
-    "tlon_launcher",
-    "tlon_prototypes.builtin",
-]
+source_modules = ["tlosure", "tlon_foundation"]
+forbidden_modules = ["tlon_operations", "tlon_mail", "tlon_sandbox", "tlon_prototypes", "tlon_members", "tlon", "tlon_server", "tlon_launcher"]
 
 [[tool.importlinter.contracts]]
-name = "organization 不依赖 agents/server/launcher/tools/sandbox/prototypes"
-type = "forbidden"
-source_modules = "tlon.organization"
-forbidden_modules = [
-    "tlon.gitea",
-    "tlon.agents",
-    "tlon_server",
-    "tlon_launcher",
-    "tlon_sandbox",
-    "tlon_prototypes.builtin",
-]
+name = "tlosure 与 tlon_foundation 不互相导入"
+type = "independence"
+modules = ["tlosure", "tlon_foundation"]
 
 [[tool.importlinter.contracts]]
-name = "sandbox 不依赖 agents/organization/server/launcher/tools/prototypes"
+name = "操作核心只使用语言核心与基础设施"
 type = "forbidden"
-source_modules = "tlon_sandbox"
-forbidden_modules = [
-    "tlon.gitea",
-    "tlon.agents",
-    "tlon.organization",
-    "tlon_server",
-    "tlon_launcher",
-    "tlon_prototypes.builtin",
-]
+source_modules = ["tlon_operations"]
+forbidden_modules = ["tlon_mail", "tlon_sandbox", "tlon_prototypes", "tlon_members", "tlon", "tlon_server", "tlon_launcher"]
 
 [[tool.importlinter.contracts]]
-name = "agents 不依赖 server/launcher/prototypes"
+name = "邮局和沙箱只使用基础设施"
 type = "forbidden"
-source_modules = "tlon.agents"
-forbidden_modules = [
-    "tlon_server",
-    "tlon_launcher",
-    "tlon_prototypes.builtin",
-]
+source_modules = ["tlon_mail", "tlon_sandbox"]
+forbidden_modules = ["tlosure", "tlon_operations", "tlon_prototypes", "tlon_members", "tlon", "tlon_server", "tlon_launcher"]
 
 [[tool.importlinter.contracts]]
-name = "server 只依赖 tlon.api + tlon.base"
-type = "forbidden"
-source_modules = "tlon_server"
-forbidden_modules = [
-    "tlon.gitea",
-    "tlon.agents",
-    "tlon.organization",
-    "tlon_sandbox",
-    "tlon_prototypes.builtin",
-]
-allow_indirect_imports = true
+name = "tlon_mail 与 tlon_sandbox 不互相导入"
+type = "independence"
+modules = ["tlon_mail", "tlon_sandbox"]
 
 [[tool.importlinter.contracts]]
-name = "launcher 不直摸 runtime"
+name = "原型管理只使用语言核心与基础设施"
 type = "forbidden"
-source_modules = "tlon_launcher"
-forbidden_modules = [
-    "tlon.gitea",
-    "tlon.agents",
-    "tlon.organization",
-    "tlon_sandbox",
-    "tlon_prototypes.builtin",
-    "tlon.api",
-]
-allow_indirect_imports = true
+source_modules = ["tlon_prototypes"]
+forbidden_modules = ["tlon_operations", "tlon_mail", "tlon_sandbox", "tlon_members", "tlon", "tlon_server", "tlon_launcher"]
 
 [[tool.importlinter.contracts]]
-name = "api 不依赖 server/launcher"
+name = "成员通过执行器使用设备"
 type = "forbidden"
-source_modules = "tlon.api"
+source_modules = ["tlon_members"]
+forbidden_modules = ["tlon_sandbox", "tlon", "tlon_server", "tlon_launcher"]
+
+[[tool.importlinter.contracts]]
+name = "应用装配独立于 serving 和 CLI"
+type = "forbidden"
+source_modules = ["tlon"]
 forbidden_modules = ["tlon_server", "tlon_launcher"]
 
 [[tool.importlinter.contracts]]
-name = "tlosure 独立于 tlon"
+name = "服务端只使用应用 API 和进程基础设施"
 type = "forbidden"
-source_modules = "tlosure"
-forbidden_modules = ["tlon", "tlon_foundation", "tlon_operations", "tlon_server", "tlon_launcher"]
+source_modules = "tlon_server"
+forbidden_modules = [
+    "tlon.agents", "tlon.arena", "tlon.base", "tlon.evolution", "tlon.gitea",
+    "tlon.initial_society", "tlon.observability", "tlon.operations", "tlon.organization",
+    "tlon_mail", "tlon_members", "tlon_operations", "tlon_prototypes", "tlon_sandbox",
+    "tlosure", "tlon_launcher",
+]
+allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
-name = "operations 不依赖 agents/server/launcher"
+name = "CLI 通过服务端启动应用"
 type = "forbidden"
-source_modules = "tlon.operations"
-forbidden_modules = ["tlon.agents", "tlon_server", "tlon_launcher"]
+source_modules = "tlon_launcher"
+forbidden_modules = ["tlon", "tlon_mail", "tlon_members", "tlon_operations", "tlon_prototypes", "tlon_sandbox", "tlosure"]
+allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
 name = "gitea 不依赖业务与装配层"
 type = "forbidden"
 source_modules = "tlon.gitea"
 forbidden_modules = ["tlon.agents", "tlon.organization", "tlon.api", "tlon_server", "tlon_launcher"]
-
-[[tool.importlinter.contracts]]
-name = "沙箱文件服务独立于操作协议"
-type = "forbidden"
-source_modules = "tlon_sandbox.filesystem"
-forbidden_modules = ["tlon.operations"]
-
-[[tool.importlinter.contracts]]
-name = "基础设施独立于运行时与语言核心"
-type = "forbidden"
-source_modules = "tlon_foundation"
-forbidden_modules = ["tlon_mail", "tlon_sandbox", "tlon", "tlon_operations", "tlosure", "tlon_server", "tlon_launcher"]
-
-[[tool.importlinter.contracts]]
-name = "操作核心独立于应用与领域实现"
-type = "forbidden"
-source_modules = "tlon_operations"
-forbidden_modules = ["tlon_mail", "tlon_sandbox", "tlon", "tlon_server", "tlon_launcher"]
-
-[[tool.importlinter.contracts]]
-name = "邮件与沙箱仅依赖公共基础设施"
-type = "forbidden"
-source_modules = ["tlon_mail", "tlon_sandbox"]
-forbidden_modules = ["tlon", "tlon_operations", "tlosure", "tlon_server", "tlon_launcher"]
-
-[[tool.importlinter.contracts]]
-name = "邮件与沙箱互相独立"
-type = "independence"
-modules = ["tlon_mail", "tlon_sandbox"]
-
-[[tool.importlinter.contracts]]
-name = "原型管理仅依赖公共基础设施与语言核心"
-type = "forbidden"
-source_modules = "tlon_prototypes"
-forbidden_modules = ["tlon", "tlon_operations", "tlon_mail", "tlon_sandbox", "tlon_server", "tlon_launcher"]
-
-[[tool.importlinter.contracts]]
-name = "成员执行独立于应用装配、沙箱和进程入口"
-type = "forbidden"
-source_modules = "tlon_members"
-forbidden_modules = ["tlon", "tlon_sandbox", "tlon_server", "tlon_launcher"]

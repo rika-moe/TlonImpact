@@ -3,14 +3,13 @@ import io
 import posixpath
 import stat as stat_module
 import tarfile
-import threading
 import time
 import uuid
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager, suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, TypeVar
+from typing import Any, Protocol, TypeVar
 
 import docker
 from docker.errors import APIError, ImageNotFound, NotFound
@@ -23,8 +22,6 @@ from tlon_foundation.paths import TlonPaths
 from tlon_sandbox.author_files import author_mounts, author_root, is_author_path
 from tlon_sandbox.device import ExecutionResult
 from tlon_sandbox.docker_client import create_docker_client
-from tlon_sandbox.gitea_access import GiteaAccessProvider
-from tlon_sandbox.gitea_image import ensure_gitea_image, execution_environment
 
 logger = get_logger(__name__)
 
@@ -37,6 +34,18 @@ TMPFS_MOUNTS: dict[str, str] = {"/tmp": "rw,nosuid,nodev,size=64m"}
 CPU_PERIOD = 100000
 
 EXEC_NAME_MARKER = "-exec-"
+
+
+@dataclass(frozen=True)
+class ExecutionSettings:
+    image: str
+    network: str
+    environment: dict[str, str] = field(repr=False)
+
+
+class ExecutionProfile(Protocol):
+    async def prepare(self, client: docker.DockerClient) -> None: ...
+    async def resolve(self, member_id: str) -> ExecutionSettings: ...
 
 
 @dataclass(frozen=True)
@@ -87,17 +96,16 @@ class DockerRuntime:
         agent_id: str,
         tlon_paths: TlonPaths,
         *,
-        gitea_access: GiteaAccessProvider | None = None,
+        profile: ExecutionProfile | None = None,
     ) -> None:
         self.config = config
-        self._gitea_access = gitea_access
+        self._profile = profile
         self.agent_id = agent_id
         self._paths = tlon_paths
         self.container_name = f"tlon-agent-{agent_id}"
         self.client = self._create_client()
         self.container: Container | None = None
         self._closed = False
-        self._execution_image: str | None = None
 
     def _create_client(self) -> docker.DockerClient:
         return create_docker_client()
@@ -109,26 +117,10 @@ class DockerRuntime:
         self.client.close()
 
     async def prepare(self) -> None:
-        if (
-            not self.config.enabled
-            or self.config.network_mode != "gitea"
-            or self._execution_image is not None
-        ):
-            return
-        stop = threading.Event()
-        building = asyncio.create_task(
-            asyncio.to_thread(ensure_gitea_image, self.client, stop=stop)
-        )
-        try:
-            self._execution_image = await asyncio.shield(building)
-        except asyncio.CancelledError:
-            stop.set()
-            while not building.done():
-                with suppress(Exception, asyncio.CancelledError):
-                    await asyncio.shield(building)
-            with suppress(Exception):
-                building.result()
-            raise
+        if self.config.enabled and self.config.network_mode == "gitea":
+            if self._profile is None:
+                raise RuntimeError("Gitea execution profile is unavailable")
+            await self._profile.prepare(self.client)
 
     async def ensure_running(self) -> None:
         await self.prepare()
@@ -268,16 +260,10 @@ class DockerRuntime:
                 working_dir=workdir or self.config.working_dir,
             )
             if self.config.network_mode == "gitea":
-                if self._gitea_access is None:
-                    raise RuntimeError("Gitea member access is unavailable")
-                if self._execution_image is None:
-                    raise RuntimeError("Gitea development image has not been prepared")
-                kwargs["image"] = self._execution_image
-                access = await self._gitea_access(self.agent_id)
-                kwargs["network_mode"] = access.network
-                kwargs["environment"] = execution_environment(
-                    access.url, access.username, access.token
-                )
+                if self._profile is None:
+                    raise RuntimeError("Gitea execution profile is unavailable")
+                launch = await self._profile.resolve(self.agent_id)
+                kwargs.update(image=launch.image, network_mode=launch.network, environment=launch.environment)
             with self._execution_phase("create", exec_name):
                 creation = asyncio.create_task(
                     asyncio.to_thread(self.client.containers.create, **kwargs)

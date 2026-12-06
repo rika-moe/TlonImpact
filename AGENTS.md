@@ -36,11 +36,17 @@ uv run pytest
 | 包 | 职责 |
 | --- | --- |
 | `tlosure` | DSL 语言核心（EDN 解析、燃料计费求值、静态校验、通用词汇），不依赖任何 tlon 包 |
-| `tlon` | runtime：EventBus、注册表、成员装配、邮件组织、记忆、工具、沙箱；通过 `tlon.api` 提供领域接口与 `build_runtime()` |
+| `tlon_foundation` | 路径、执行作用域、事件、共享配置与观测基础设施 |
+| `tlon_operations` | 操作定义、注册、执行、调用记录和恢复 |
+| `tlon_mail` | 邮件、投递、地址解析和持久邮箱 |
+| `tlon_sandbox` | 工作区、文件、shell 和容器执行 |
+| `tlon_prototypes` | 原型内容、模板、评审、发布与渲染 |
+| `tlon_members` | 成员配置、实例化、注册、调度、程序运行与恢复 |
+| `tlon` | 应用装配、领域操作绑定、跨域集成和 `tlon.api` |
 | `tlon_server` | serving 进程：REST/SSE、session/notification、WebUI 托管；只通过 `tlon.api` 的领域接口访问 runtime |
 | `tlon_launcher` | `tlon` CLI 入口（dream 子命令），装配上面各包 |
 
-依赖方向：`tlosure ← tlon ← tlon_server ← tlon_launcher`（单向，由 import-linter 检查）。文件系统路径无全局单例：`TlonPaths` 在进程入口构造一次，作为参数传给各层。
+上述十个包共同组成一个发行包。具体依赖方向见[运行时包边界](docs/architecture.md#运行时包边界)，由 import-linter 检查。文件系统路径无全局单例：`TlonPaths` 在进程入口构造一次，作为参数传给各层。
 
 -- 
 ## 开发规范

@@ -12,6 +12,8 @@ from tlon.evolution.get_lineage import PrototypeLineage
 from tlon.evolution.list_prototypes import PrototypeCatalog
 from tlon.evolution.list_staging import StagingCatalog
 from tlon.evolution.write_prototype import PrototypeWriter
+from tlon.gitea.execution_access import GiteaAccessProvider
+from tlon.gitea.execution_profile import GiteaExecutionProfile
 from tlon.operations.context import member_context_operation
 from tlon.operations.evolution import make_evolution_operations
 from tlon.operations.filesystem import make_filesystem_operations
@@ -48,7 +50,6 @@ from tlon_prototypes.staging import list_staging_prototypes
 from tlon_sandbox.device import AuditedExecutionDevice, ExecutionDevice
 from tlon_sandbox.docker_runtime import AGENT_HOME_CONTAINER_PATH, DockerRuntime
 from tlon_sandbox.filesystem import MemberFilesystemService
-from tlon_sandbox.gitea_access import GiteaAccessProvider
 from tlon_sandbox.shell import MemberShellService
 
 if TYPE_CHECKING:
@@ -67,7 +68,8 @@ async def _create_docker_runtime(
 
     def construct() -> None:
         nonlocal runtime
-        created = DockerRuntime(config.docker, config.id, paths, gitea_access=gitea_access)
+        profile = GiteaExecutionProfile(gitea_access) if config.docker.network_mode == "gitea" else None
+        created = DockerRuntime(config.docker, config.id, paths, profile=profile)
         with ownership:
             if not abandoned:
                 runtime = created

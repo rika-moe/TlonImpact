@@ -19,7 +19,7 @@ _ASSETS = ("Dockerfile", "git-credential-tlon")
 
 
 def _build_assets() -> dict[str, bytes]:
-    root = files("tlon_sandbox").joinpath("gitea_assets")
+    root = files("tlon.gitea").joinpath("execution_assets")
     return {name: root.joinpath(name).read_bytes() for name in _ASSETS}
 
 

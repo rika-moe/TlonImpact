@@ -10,7 +10,7 @@ from tlosure.modules import ModuleError, ModulePackage
 def program_module_sources(sources: dict[str, str]) -> dict[str, str]:
     if any(path == "tlon.tlon" or path.startswith("tlon/") for path in sources):
         raise MemberSpecValidationError("module namespace tlon is reserved for host libraries")
-    library = files("tlon").joinpath("resources", "stdlib")
+    library = files("tlon_foundation").joinpath("resources", "stdlib")
     names = {"messages"}
     pending = list(sources.values())
     while pending:

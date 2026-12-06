@@ -23,7 +23,7 @@ Skill 是"按需加载的技能包"：一个文件夹 + 一个 `SKILL.md`，教 
 |---|---|---|---|
 | 项目级 | `~/.tlon/{agent_id}/workspace/.agents/skills/` | `/workspace/.agents/skills/` | 工作区仓库自带的工作流 |
 | agent 级 | `~/.tlon/{agent_id}/skills/` | `/tlon-home/skills/`（只读） | 该 agent 的私人技能 |
-| 全局级 | `~/.tlon_members/skill_library/` | —（容器不可见） | 跨 agent 共享 |
+| 全局级 | `~/.tlon/skills/` | —（容器不可见） | 跨 agent 共享 |
 
 项目级目录经 workspace bind-mount 进容器，引擎在宿主机直读，不进容器扫描。同名 skill 冲突时 **项目 > agent > 全局**，后出现的被跳过并记日志。
 
@@ -60,7 +60,7 @@ description: 从 PDF 提取文本与表格。当任务涉及 PDF 解析时使用
 [可用技能]
 
 - pdf-extract (project): 从 PDF 提取文本与表格。当任务涉及 PDF 解析时使用。 — /Users/x/.tlon/dev-001/workspace/.agents/skills/pdf-extract/SKILL.md
-- review-checklist (global): 代码评审清单。评审 PR 时使用。 — /Users/x/.tlon_members/skill_library/review-checklist/SKILL.md
+- review-checklist (global): 代码评审清单。评审 PR 时使用。 — /Users/x/.tlon/skills/review-checklist/SKILL.md
 
 需要某个技能时，用 file-read 读取其 SKILL.md 获取完整指令。
 ```

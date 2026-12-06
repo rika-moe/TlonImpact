@@ -55,7 +55,7 @@ Tlon 的新成员不从代码里长出来，而从**原型**里派生：原型�
 
 ### 播种：幂等，永不覆盖
 
-`seed_prototypes`（[agents/prototypes/catalog.py](../../src/tlon_prototypes/catalog.py)）由 runtime 的 `agents/bootstrap.py` 在装配早期运行（须在任何 agent 启动前——spawn 路径假设库已就位），把包内原型经 `importlib.resources` 拷贝到 `~/.tlon_prototypes/builtin/`。关键语义是**已存在的文件一律跳过**：用户在播种目录里的修改和新加的原型在重启后原样保留。播种是一次性「初始化资产」，不是同步——安装包更新后，用户的改动仍然保留。这也解释了为什么 `list_prototypes` 读的是 `~/.tlon_prototypes/builtin/` 而不是包内目录：agent 看到的库就是用户手里的库，单一事实源。
+`seed_prototypes`（[agents/prototypes/catalog.py](../../src/tlon_prototypes/catalog.py)）由 runtime 的 `agents/bootstrap.py` 在装配早期运行（须在任何 agent 启动前——spawn 路径假设库已就位），把包内原型经 `importlib.resources` 拷贝到 `~/.tlon/prototypes/`。关键语义是**已存在的文件一律跳过**：用户在播种目录里的修改和新加的原型在重启后原样保留。播种是一次性「初始化资产」，不是同步——安装包更新后，用户的改动仍然保留。这也解释了为什么 `list_prototypes` 读的是 `~/.tlon/prototypes/` 而不是包内目录：agent 看到的库就是用户手里的库，单一事实源。
 
 ### 为什么原型是目录而不是单文件
 
@@ -128,8 +128,8 @@ agent 侧入口是 `LifecycleService`（[lifecycle/service.py](../../src/tlon_me
 
 「agent 创造 agent」的安全闸是两区制：
 
-- **trusted 区**（`~/.tlon_prototypes/builtin/`）——包内播种的与人类手写的原型，`:trusted true`，可直接 spawn。手写即可信：能写文件进这个目录的人本来就有系统的完全控制权。
-- **staging 区**（`~/.tlon_prototypes/builtin-staging/`）——LLM 经 `prototype-write`（[evolution/write_prototype.py](../../src/tlon/evolution/write_prototype.py) 的 `PrototypeWriter`）创作的原型落在这里，元数据强制 `:trusted false`、`:author` 记录作者 agent id（审计）。`member-spawn` 拒绝 spawn 不可信原型。
+- **trusted 区**（`~/.tlon/prototypes/`）——包内播种的与人类手写的原型，`:trusted true`，可直接 spawn。手写即可信：能写文件进这个目录的人本来就有系统的完全控制权。
+- **staging 区**（`~/.tlon/prototypes-staging/`）——LLM 经 `prototype-write`（[evolution/write_prototype.py](../../src/tlon/evolution/write_prototype.py) 的 `PrototypeWriter`）创作的原型落在这里，元数据强制 `:trusted false`、`:author` 记录作者 agent id（审计）。`member-spawn` 拒绝 spawn 不可信原型。
 
 `write_staging_prototype`（[agents/prototypes/staging.py](../../src/tlon_prototypes/staging.py)）必须**先校验，再写入磁盘**：格式与模板校验 → EDN 解析 → `validate_program_sources` 完整入口及模块校验（用无 host 谓词的默认注册表——host 谓词是 Adam 的词汇表，不许过闸），任何一步失败则什么都不写，错误原文返回给 LLM 让它改了重试。名称做字符集检查（字母数字加 `-`/`_`），且在两个区里都须唯一；`reject_prototype` 删除时还有路径穿越防护（resolve 后必须严格落在 staging 根下）。`prototype-write` 可带可选的 `parent`/`proposal_note` 参数记录谱系（见下节）：给了 `parent` 时校验父原型存在（trusted 或 staging 皆可——staging 提案可以继续派生提案），`:generation` 由服务端推导为父代 + 1，客户端无权指定。`lessons` 参数（可选）把随包提交的经验写入 `LESSONS.md`——后续从该原型创建成员时，这些经验也随包提供。
 

@@ -3,8 +3,9 @@ from typing import TYPE_CHECKING
 from tlon.agents.assembly import assemble_member_services
 from tlon.agents.create_member import create_member
 from tlon.agents.vocabulary import make_member_builtins
+from tlon.gitea.execution_access import GiteaAccessProvider
+from tlon.gitea.execution_image import GITEA_IMAGE_BUILD_TIMEOUT_SECONDS
 from tlon_foundation.events.event_bus import EventBus
-from tlon_foundation.logger import get_logger
 from tlon_foundation.metrics import MetricsService
 from tlon_foundation.paths import TlonPaths
 from tlon_foundation.tracing.trace_store import TraceStore
@@ -14,14 +15,9 @@ from tlon_members.agent_registry import AgentRegistry
 from tlon_members.config import AgentConfig
 from tlon_members.runtime import MemberRuntime
 from tlon_prototypes.member_spec import MemberSpec
-from tlon_sandbox.gitea_access import GiteaAccessProvider
-from tlon_sandbox.gitea_image import GITEA_IMAGE_BUILD_TIMEOUT_SECONDS
 
 if TYPE_CHECKING:
     from tlon_members.config import AgentInfoProvider
-
-logger = get_logger(__name__)
-
 
 def create_registry(
     event_bus: EventBus,
