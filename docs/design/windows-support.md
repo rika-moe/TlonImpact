@@ -6,7 +6,7 @@
 2. **进程生命周期**：调整服务信号处理及测试子进程管理，验证启动、邮件和正常退出。
 3. **workspace 文件边界**：保持现有接口与安全约束，验证 Windows 句柄、reparse point、硬链接和替换竞争，再实现 Windows 文件访问。
 
-## 第一阶段：跨平台目录锁
+## 跨平台目录锁
 
 - 支持范围是提供操作系统原生文件锁的本地管理目录；不保证不支持原生锁的网络文件系统。
 - 将现有间接依赖 `filelock` 声明为直接依赖，使用其平台原生 `FileLock`。
@@ -17,11 +17,10 @@
 - 当前调用不存在同一目录锁的递归获取；审批持有 staging 锁后获取 trusted catalog 锁，顺序保持不变，不增加重入或锁注册表。
 - 目录锁仅用于 Tlon 管理目录，不是面向不可信路径的文件访问接口，也不能代替 workspace 安全隔离。
 
-验证覆盖跨进程竞争、异常终止后的锁释放、评审与发布共享锁身份、重复发布及既有评审竞争测试。评审回执在所有平台 flush + 文件 fsync 后 replace；POSIX 额外 fsync 目录，Windows 不执行其不支持的目录 fd 操作。Windows replace 的断电持久性不作同等保证。第一阶段不代表已支持 Windows：服务生命周期和 workspace 的平台差异仍需后续处理。
 
 Windows CI 使用 `bash scripts/check_all.sh --windows-locks`，实际执行跨进程锁、原型评审、staging 和发布操作测试；测试选择只在质量门脚本维护。
 
-## 第二阶段：服务生命周期
+## 服务生命周期
 
 - Ctrl+C 由 `asyncio.run()` Runner 取消主任务；Unix SIGTERM、Windows SIGBREAK 请求一次取消，统一由 `run_server` 的 finally 关闭组件。重复停止信号不打断清理，退出恢复原信号处理器。Windows terminate 是强杀，不承诺执行清理。
 - 集成测试直接使用当前 Python 运行 launcher 模块。POSIX 继续回收整个 session 进程组；Windows 使用 Job Object（KILL_ON_JOB_CLOSE），先通过 stdin gate 阻塞执行，加入 job 后才运行目标，避免产生未受管后代。Job handle 仅测试控制进程持有。
@@ -30,7 +29,7 @@ Windows CI 使用 `bash scripts/check_all.sh --windows-locks`，实际执行跨�
 
 Windows 进程树实现依据 [Microsoft Job Objects](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects) 的子进程继承和最后句柄关闭语义；pywin32 的限制字典结构依据其 [win32job 源码](https://github.com/mhammond/pywin32/blob/main/win32/src/win32job.i)。launcher 进程入口将真实 stdout/stderr 文本流配置为 UTF-8，使重定向的中文和 emoji 输出不依赖 Windows 代码页；StringIO 等嵌入流不变。测试不注入 UTF-8 启动选项，并设置 PYTHONIOENCODING=ascii 验证真实 CLI 能启动、输出完整 banner 并正常退出。
 
-## 第三阶段：workspace 文件边界
+## Workspace 文件边界
 
 保留 WorkspaceFiles 的 read/write/archive 接口，POSIX 实现独立保留，Windows 使用 pywin32 和小型 NT 文件接口 ABI 封装。每个用户路径组件先校验，再相对已打开父句柄访问；拒绝 reparse point、非磁盘普通文件及硬链接。目录句柄链在操作期间全部保留并禁止共享写入/删除，避免目录被移动或修改为 reparse point。根目录及其宿主祖先来自可信本地管理配置，根自身仍拒绝 reparse point；首版不支持 UNC/network workspace。
 
@@ -40,7 +39,6 @@ Windows 特殊组件校验共享给 author 逻辑路径映射，必须在转换�
 
 验证须包含 Windows 原生无 Docker 文件工具、分页枚举、链接/junction/硬链接、ADS/设备路径、目标替换和父目录移动竞争。托管 Windows Server CI 不等同于 Windows 10 实机验证；验证结果另行记录。
 
-原生实现依据 [Microsoft NtCreateFile](https://learn.microsoft.com/en-us/windows/win32/api/winternl/nf-winternl-ntcreatefile) 的 RootDirectory 相对打开语义、[FILE_RENAME_INFORMATION](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntifs/ns-ntifs-_file_rename_information) 的源句柄同目录重命名语义，以及 [Go Windows openat 实现](https://go.dev/src/internal/syscall/windows/at_windows.go)。常规读写、目录枚举和句柄操作使用 pywin32，仅相对打开与重命名所需 NT ABI 使用 ctypes。Windows 原生 CI 在 Python 3.11 / 3.13 上调用 `scripts/check_all.sh --windows-workspace`，包含 Windows 平台类型检查、共享文件工具、路径/链接/竞态测试和显式 WebUI 标头的 HTTP 邮件冒烟。
 
 第三阶段 Windows CI 首次暴露 Win32 `SetFileInformationByHandle(FileRenameInfo)` 对非空 RootDirectory 返回错误 87；改用 NT 相对父目录重命名后又发现系统重新以写权限打开目标目录，与保留的禁止共享写入句柄冲突（错误 32）。最终使用 `NtSetInformationFile(FileRenameInformation)` 的文档化同目录形式：源临时文件句柄保持打开，RootDirectory 为空，目标仅为一个经过校验的文件名。源所在父目录及祖先句柄仍禁止共享写入/删除，因此不能被迁移或重定向；不使用绝对路径，也不放宽共享约束。此语义见 [Microsoft FILE_RENAME_INFORMATION](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntifs/ns-ntifs-_file_rename_information)。修正后的原生验证结果以 CI 为准。
 
@@ -49,3 +47,15 @@ Windows 特殊组件校验共享给 author 逻辑路径映射，必须在转换�
 Windows 检查与便携打包自动由 `v*` tag 的 Release 工作流调用，也支持手动选择分支执行 `Windows` 工作流以验证发布修复（仅测试与上传 CI artifact，不发布版本）；PR 与 main 推送只运行 Linux 静态、单元与集成质量门。保留 Windows 锁、Python 3.11/3.13 workspace、启动冒烟及冻结 EXE 验收，测试清单仍由 `scripts/check_all.sh` 维护。Windows 全部成功后才运行发布 job；Linux 全量质量门和版本检查也必须通过，才能上传 PyPI 并创建 GitHub Release。Windows ZIP 使用独立下载目录，避免混入 PyPI 的 `dist/`，最终附在同一个 GitHub Release。这个取舍会把 Windows 专属问题的发现时间延迟到发布阶段。
 
 发布准备必须将 `pyproject.toml` 版本、`uv.lock` 和生成的 `src/tlon/base/_locked_dependencies.py` 一起提交。版本使用规范拼写（例如 `0.0.5a1`），tag 为 `v0.0.5a1`，与发布检查一致；修改后执行 `uv lock`、`uv run python scripts/gen_runtime_identity.py` 和 `scripts/check_all.sh`。即使只改变项目自身版本，锁文件内容也会变化，必须更新指纹；CI 继续拒绝过期指纹，不在打包时自动修补。失败 tag 重跑仍读取原提交，修复合并后应由维护者决定新 tag，不能靠重跑让旧 tag 包含新代码。
+
+阶段实现见 [目录锁 #236](https://github.com/rika-moe/TlonImpact/pull/236)、[生命周期 #237](https://github.com/rika-moe/TlonImpact/pull/237)和 [workspace #238](https://github.com/rika-moe/TlonImpact/pull/238)。构建与验收由 [便携构建脚本](../../scripts/build_windows_portable.py) 和 [Windows 工作流](../../.github/workflows/windows.yml) 维护。
+
+在 Windows x64 与 Python 3.13 环境本地验证便携包：
+
+```bash
+npm --prefix apps/webui ci
+npm --prefix apps/webui run build
+bash scripts/check_all.sh --windows-portable
+```
+
+冻结 EXE 验收使用本机模拟模型服务。外部服务商与 Windows 10/11 干净实机验收各自记录。

@@ -9,3 +9,7 @@
 普通用例需要验证重启后保留的成员时，应明确创建对应成员，不能把原有非空断言改成空集合断言；例如成员目录用例创建一位保留成员和一位随后退休的成员。
 
 验证入口仍为 `scripts/check_all.sh --integration`，完整检查使用 `scripts/check_all.sh`。比较耗时时使用相同环境，并同时核对通过用例数与完整社会用例的结果。
+
+## CLI 子进程清理
+
+真实 CLI 用例退出时应回收完整子进程树，并验证服务端口不再监听。只观察 launcher 的返回码无法验证后代退出。Linux 进程组与 Windows Job Object 的平台边界见 [Windows 适配](../design/windows-support.md)及 [#216](https://github.com/rika-moe/TlonImpact/pull/216)。

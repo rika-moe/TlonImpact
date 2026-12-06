@@ -2,7 +2,7 @@
 
 本文介绍 Tlon 服务端对外提供的全部 API。实现位于 [src/tlon_server/api/rest/](../../src/tlon_server/api/rest) 包的 `RESTServer` / `RESTAPIHandler`（`rest/app.py`；路由域按模块拆分）。设计理由见 [docs/design/server-protocol.md](../design/server-protocol.md)，本文只描述当前实现。
 
-## 总述
+## 请求与认证
 
 | 项 | 值 | 出处 |
 |---|---|---|
@@ -280,7 +280,7 @@ Query 接受 `limit` 与 `before`，分页及响应元数据与 `GET /inbox` 相
 
 ### POST /admin/agents/{agent_id}/wake、wait、sleep、terminate
 
-管理员调度控制，独立于邮件 API 与成员工具。按钮名称与状态转换见 [四态设计](../design/agent-scheduling-states.md#9-管理员状态操作)。
+管理员调度控制，独立于邮件 API 与成员工具。按钮名称与状态转换见 [四态设计](../design/agent-scheduling-states.md#7-管理员状态操作)。
 
 | 操作 | 请求 | 效果 |
 |---|---|---|

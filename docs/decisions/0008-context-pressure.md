@@ -1,5 +1,7 @@
 # ADR 0008：上下文压力管理——存储不动，视图分级减压
 
+> 下述 anchor 和触发消息是历史设计。当前程序如何构建消息与读取历史见 [Runtime](../design/runtime.md#上下文与历史)。
+
 > P5 状态：本文的 stage/recipe/旧规则机制已退役；历史决策保留，当前实现由 [ADR 0046](0046-programmable-workflows.md) 替代。
 
 > P4b 当前说明：程序 output 根保持获准输出预留不退款；session total 根统一覆盖 stage、压缩及工具内模型调用，用可靠的 usage 数据结算。用量未知时，保留已预留的额度。ProgramStore 保存模型回执与额度事实，journal 只提供派生记录。预算和 UTC deadline 一经确定，恢复时也沿用。取消进程不会永久撤销执行。本文保留历史，现行契约见 [执行作用域](../design/execution-scope.md)。

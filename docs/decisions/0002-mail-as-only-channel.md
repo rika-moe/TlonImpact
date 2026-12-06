@@ -1,5 +1,7 @@
 # ADR 0002：邮件是唯一通信通道
 
+> 现行软件成果讨论及转邮件的例外由 [ADR 0055](0055-managed-gitea-collaboration.md) 定义。项目治理和通知路由见 [Gitea 设计](../design/gitea-collaboration.md)。
+
 > 后续修订（2026-11-01）：[ADR 0055](0055-managed-gitea-collaboration.md) 允许围绕软件成果在 Gitea issue/PR 中讨论，邮件保留统一收件与唤醒职责。该接入尚未实施；下文“唯一通道”及禁止另开通道的绝对范围为历史决策，目标边界见 [Gitea 软件协作](../design/gitea-collaboration.md)。
 
 > 本文记录当时的选择与理由。当前设计见 [mail](../design/mail.md)。当前适用范围：邮件通信选择保留；当前投信契约由 ADR 0030 明确。完整关系见 [决策索引](README.md)。

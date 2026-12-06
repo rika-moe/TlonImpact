@@ -98,7 +98,8 @@ uv tool upgrade --prerelease allow tlon-impact
 
 ![Tlon 成员界面：查看预设人物及其运行状态](docs/images/webui-agents.png)
 
-上图为历史版本截图；当前全新实例创建上述五位成员。
+该截图来自 2026-10-30 的旧版本，展示当时的预设成员列表。当前全新实例创建五位人物。复拍时使用隔离实例与演示数据。
+
 
 *运行中的源码版 WebUI 截图；用于展示成员界面，已发布版本可能有所不同。*
 

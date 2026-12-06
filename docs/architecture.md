@@ -1,7 +1,5 @@
 # Tlon 系统架构
 
-> 当前工作流程已统一为 v2 模块程序；见 [ADR 0046](decisions/0046-programmable-workflows.md)、[Runtime](design/runtime.md) 与 [实施计划](design/programmable-workflows-plan.md)。
-
 
 本文是当前系统的入口：先说明各领域共同遵守的规则，再介绍当前的系统结构和各部分如何协作。各领域自己的规则和机制详见相应的设计文档；历史选择见 [决策索引](decisions/README.md)，文档维护规则见 [documentation.md](documentation.md)。
 
@@ -17,17 +15,17 @@ Tlon 让一组成员通过邮件协作，人类也以成员身份收发邮件。
 | 邮件与邮箱 | 成员间通信及每个收件人的持久收件记录 | [邮件](design/mail.md) |
 | Program run / turn | run 是一次有持久记录的执行，程序入口在开始时固定；turn 是普通对话函数的局部行动循环，client session 仅属于客户端连接 | [运行时](design/runtime.md) |
 | 长期笔记 | 成员通过普通文件工具按需维护的私有文件；不自动读取、提炼或注入 | [记忆](design/memory.md) |
-| 工作上下文 | Lisp 程序组装的模型消息，run 内只追加，run 结束时的摘要可供后续 run 使用 | [工作流程](design/programmable-workflows.md) |
+| 工作上下文 | Lisp 程序组装的模型消息，run 内只追加，run 结束时的摘要可供后续 run 使用 | [工作流程](design/runtime.md) |
 
 ## 系统约束
 
 以下规则约束跨领域协作。变更这些规则须先讨论并同步相关领域设计；实现类名、默认值和技术选型在下一节描述，不自动成为永久规则。
 
 1. **依赖单向、公开边界明确。** tlosure 不依赖 tlon；runtime 不依赖 server/launcher；serving 通过 runtime 的公开 facade 调用领域功能。工具通过注入端口使用上层能力，不反向 import 调用方。具体包边界见下表。
-2. **邮件承担成员收件与唤醒。** 已接受的 [Gitea 软件协作](design/gitea-collaboration.md) 允许围绕成果在 issue/PR 中讨论，并把事件转成邮件；成员可直接通过 Git/tea 参与成果讨论，事件转邮件尚未实施。邮件与进程内事件是不同通道：EventBus 通知内部事实和生命周期意图，不能替代成员投信。显式注入的服务、facade 和查询端口可以直接调用，不存在「所有方法调用都必须改成事件」的要求。
+2. **邮件承担成员收件与唤醒。** 成员可在 Gitea issue/PR 讨论成果，符合路由规则的事件由[通知桥接](design/gitea-collaboration.md)转成邮件。邮件与进程内事件是不同通道：EventBus 通知内部事实和生命周期意图，不能替代成员投信。显式注入的服务、facade 和查询端口可以直接调用，不存在「所有方法调用都必须改成事件」的要求。
 3. **机制与策略分离。** 宿主掌握 IO、调度、预算执行和准入检查；策略通过行为 spec、社会政策等明确入口使用机制，不能绕过宿主的执行边界。每个策略入口都有自己的使用规则和权限，不能任意修改。
 4. **规则权威与派生状态分开。** 成员规则由 spec 定义。唤醒资格等属性由规则推导，不能另存一份供单独修改。模型、执行授权、人格与记忆各有自己的归属，不能从「spec 权威」推出成员可自行改写这些配置。
-5. **外部效果由宿主执行。** DSL 在操作调用处把操作经异步边界交给共享的 OperationExecutor。操作返回结果后，DSL 继续求值。纯条件只能执行纯计算，不能读取外部服务。四个 DSL 宿主查询和受限终止通知仍是明确例外，见 [旧机制审计](design/operations-audit.md)。具体契约见 [共享操作](reference/operations-reference.md)。
+5. **外部效果由宿主执行。** DSL 在操作调用处把操作经异步边界交给共享的 OperationExecutor。操作返回结果后，DSL 继续求值。纯条件只能执行纯计算，不能读取外部服务。注册表读取也是普通只读 Operation，其采样结果进入调用回执。具体契约见 [共享操作](reference/operations-reference.md)。
 6. **持久事实先于通知。** 投信必须经过邮局；成功提交后发布通知，即使通知失败，已提交的邮件仍然保留。邮箱是待处理邮件的持久依据，唤醒信号不是第二份队列；漏掉通知后的恢复回到持久邮箱。
 7. **成员模型统一，行为演化经过准入。** 所有规则统一执行普通程序，会话只是一种可组合的效果。成员不能直接修改自身或他人的行为规则；行为提案通过原型审批后，才能用来创建新成员。休眠、退休、删除是不同操作，自动排空或停止不会隐式删除档案，人类的显式治理删除另有入口。
 8. **依赖显式，装配无环。** 实例依赖经构造器或明确的装配参数传入；业务组件不能依赖隐藏的 runtime 单例。runtime 和 serving 各自组装组件、清理资源。
@@ -36,7 +34,7 @@ Tlon 让一组成员通过邮件协作，人类也以成员身份收发邮件。
 
 ## 当前实现：包与进程
 
-当前常规部署是一个 asyncio 服务端进程（`tlon dream`），以 aiohttp 提供单端口 REST + SSE，并在 `/ui/` 托管 WebUI。当前维护的客户端是 WebUI。dream 在核心 HTTP 启动后，在后台确保实例专属的 Gitea 持久服务可用，退出时保留该服务；成员身份及授权执行接入已实现，成果通知接入尚未实现，见 [Gitea 软件协作](design/gitea-collaboration.md)。默认监听 `127.0.0.1:8080`。这些都是当前的选择，改变仍需设计评估。
+当前常规部署是一个 asyncio 服务端进程（`tlon dream`），以 aiohttp 提供单端口 REST + SSE，并在 `/ui/` 托管 WebUI。当前维护的客户端是 WebUI。dream 在核心 HTTP 启动后，在后台确保实例专属的 Gitea 持久服务可用，退出时保留该服务；成员身份、授权执行和成果通知见 [Gitea 软件协作](design/gitea-collaboration.md)。默认监听 `127.0.0.1:8080`。这些都是当前的选择，改变仍需设计评估。
 
 ```text
                WebUI
@@ -116,19 +114,10 @@ serving 侧在 facade 上装配客户端会话、通知服务、通讯录和 HTT
 
 统一质量门为 `scripts/check_all.sh`。禁止 re-export 属于开发规范，由脚本检查；ruff、类型检查和测试也也由同一个脚本运行。自动检查覆盖不到的设计边界仍需评审，不能将「检查全绿」等同于所有架构声明均已被机器证明。
 
-## 已落地的共享操作边界
-
-邮件、文件、Shell、时间的 Operation 各自保存唯一的输入/输出 schema，分别通过 DSLAdapter 和 OperationTool 提供给 DSL 和模型调用。成员作用域服务负责领域行为；邮件规则和 Shell 任务表只由领域服务维护。Docker 开关在领域执行时检查；在装置与时间域，所有成员均可读时间和读写自己的 workspace 文件（无需 Docker），启用 Docker 且装置可用时再加 Shell；workspace 外文件访问仍受开关及装置可用性约束，邮件及其他非装置操作沿各自的既有约束装配。P4a 将两入口的叶子操作 intent 与回执统一到 ProgramStore；RunJournal 从 ProgramStore 以只读方式提供运行历史，结果不明时保留 unknown。
-
-EPIC A、P5 #193 和 P6 #194 已合并。当前调用契约见 [Operation reference](reference/operations-reference.md)，阶段状态见[实施计划](design/operations-plan.md)，旧机制审计见[操作机制审计](design/operations-audit.md)。
-
-
-历史阶段 P3b/P4 已将领域操作接入统一契约，当前已移除专用记忆操作与 AgentSession。`run-read` 只读回查成员自己的执行记录；笔记与联系簿使用普通文件工具，任务由 `tlon.tasks` 管理。所有写入及 state-put 沿用 ProgramStore 回执与领域持久化边界。普通模型调用、压缩和显式提案/评审共用所属 run 的预算和截止时间；没有自动记忆维护根。历史阶段验收记录见实施计划，不作为现行接口说明。
-
 ## 定义、流程与执行实例
 
 Operation 是宿主操作的单一契约，DSLAdapter 与 OperationTool 共用执行器。Capability 与复合 Operation 已删除；Behavior、Prototype 和 Agent 的现有职责保持不变。
 
 工作程序自行判断普通数据条件；读取时钟、模型、邮箱或状态是明确的宿主调用。模块初始化及社会策略只接受纯计算。
 
-模型 tools 尽量保持固定，以减少请求前缀变化。不同成员仍可因实际服务、执行装置、信任状态和批准依赖得到不同的稳定目录；同一会话根会冻结操作定义，阶段或轮次不会主动裁剪 tools。P7 的统一授权名单、请求级动态视图与运行中撤权机制已暂停，当前没有这些保证。固定 tools 不表示权限永久不变；未来授权需求应独立设计，也不能以工具可见性代替宿主检查。本次文档整理没有增加缓存实现或测量缓存命中率。
+工具展示在一次运行中保持稳定，宿主冻结运行所用的工具契约，并在发出新效果时按当前领域规则检查授权。

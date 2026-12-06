@@ -89,16 +89,7 @@ system prompt 的缓存依据 persona 文件的 mtime 签名重建（`context_bu
 
 ## 代码锚点
 
-| 机制 | 位置 |
-| --- | --- |
-| 人格自编辑工具 `persona-update`（自写 IDENTITY/SOUL，私有） | [src/tlon/identity/persona.py](../../src/tlon/identity/persona.py) |
-| 人格变更留痕（ledger 事件） | [src/tlon/base/ledger.py](../../src/tlon/base/ledger.py)（`persona_update` 记录）+ [src/tlon/identity/persona.py](../../src/tlon/identity/persona.py) 写侧 |
-| 联系簿一等文件 `CONTACTS.md` 路径与缺省 | [src/tlon/base/paths.py](../../src/tlon/base/paths.py) `agent_workspace_dir`（联系簿为其下的普通 `CONTACTS.md`，不存在时按需创建） |
-| 联系簿普通文件读写 | [src/tlon/sandbox/filesystem.py](../../src/tlon/sandbox/filesystem.py)（复用五个文件 Operation，无联系人专用服务和格式维护） |
-| 固定联系簿说明 | [src/tlon/agents/prompt_builder.py](../../src/tlon/agents/prompt_builder.py)（正文不注入，不参与 prompt 变更签名；公开地址由 member-list 查询） |
-| all@ 展开删除、无效地址拒绝 | [src/tlon/organization/mail/post_office.py](../../src/tlon/organization/mail/post_office.py)（无效地址整封拒绝） |
-| 统一成员寻址工具 `member-list` | [src/tlon/lifecycle/service.py](../../src/tlon/lifecycle/service.py)（与 DSL 共用邮局目录，只输出公开 id / name / address） |
-| 名册黄页化：`member-roster {}` 普通只读操作 | [src/tlon/operations/registry.py](../../src/tlon/operations/registry.py)（从同一邮局目录渲染 `名字（公开 id） — 地址`，由共享 invocation 记录采样值） |
+地址与投递见[邮件设计](mail.md)，人格文件及实例路径见[配置参考](../reference/config-reference.md)。联系人转为普通 workspace 文件的决策见 [ADR 0047](../decisions/0047-workspace-contact-files.md)。
 
 ## 未实施方向：社会观测与纠错
 

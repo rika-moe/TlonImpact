@@ -1,6 +1,6 @@
 # ADR 0003：机制与策略分离——注册表纯机制，策略集中于 Adam
 
-> 当前覆盖：普通模块程序已替代旧 stage/v1 执行链；注册表查询现为具名输入的普通 Operation，旧宿主谓词不保留。本文保留历史决策背景，当前接口和历史读取边界见 [退役代码清理](../design/workflow-retirement-cleanup.md)。
+> 当前覆盖：普通模块程序已替代旧 stage/v1 执行链；注册表查询现为具名输入的普通 Operation，旧宿主谓词不保留。本文保留历史决策背景，当前接口和历史读取边界见 [退役代码清理](https://github.com/rika-moe/TlonImpact/blob/a905785a/docs/design/workflow-retirement-cleanup.md)。
 
 > 更新（2026-10-20，P3b）：本文保留决策时的术语；记忆、联系人等旧 Tool 已切换为共享 Operation，当前契约见 [operations-reference](../reference/operations-reference.md)。
 
@@ -49,4 +49,4 @@
 - **2026-10**：欢迎信不再内嵌名册——「认识同伴」改为指引新成员自查（`listAgents` 寻址黄页 + 自己的联系簿），`member-roster` 宿主词保留可用、Adam 不再使用。配套确立「人设 vs 骨架」两轴口径：成员的身份/职位/社会关系以人设自述为准，`prototype` 仅表示行为程序的技术来源。这套口径落在 `SystemPromptBuilder` 的框架话、`_PROTOCOL`「人格文件来源」段的裁决规则、listAgents 工具描述与内置原型 description 的行为语言改写（ADR 0006「原型=行为基因型，无人格」的提示词侧落地）。
 - **2026-10**：`ADAM_SPEC_EDN` 增至五条规则——新增 `:on :agent-noisy` 的熔断：PublicHealthMonitor 的噪声事实转成 `AGENT_STOP_REQUEST{reason="noisy-circuit-breaker"}`，刷屏成员排空为睡眠（监控器自带的每 sender 冷却防重复）。另：上一条补注所述的指引形态已随 ADR 0024 定稿为联系簿——新成员用 `updateContact` 把对同伴的认识记进自己的 `CONTACTS.md`（注入系统提示词），`listAgents` 只是寻址黄页。
 
-P6 修订：以上旧邮件谓词与宿主条件准入记录保留为历史。当前 when/until/stage-if 共用纯函数准入和显式数据；addressed-to-me?/cc-ed? 已删除，收件人检查使用 mail-field 与 self.address。外部宿主查询移到 actions，采样记录后再计算。见 [实施计划](../design/operations-plan.md)。
+此阶段的条件和查询实现记录见 [#194](https://github.com/rika-moe/TlonImpact/pull/194)。现行查询经[宿主操作](../design/operations.md)统一执行。

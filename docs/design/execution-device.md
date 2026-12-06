@@ -2,7 +2,7 @@
 
 > 当前实施决策：[ADR 0056](../decisions/0056-docker-enabled-switch.md) 与 [ADR 0047](../decisions/0047-workspace-contact-files.md)。执行权限只保留 `docker.enabled` 布尔开关；CONTACTS.md 移入自己的 workspace，按需使用普通文件操作，不全文注入。旧 contacts 专用服务与操作删除，无兼容或迁移。
 
-执行装置隔离成员的文件访问和代码执行。自己的 workspace 文件访问独立于装置；每个成员通过布尔开关决定是否授权 Docker，启用后同时具备装置文件访问和 Linux 命令执行能力。Capability 已删除，见 [ADR 0045](../decisions/0045-remove-capabilities.md)；行为评估见 [arena](arena.md)。
+执行装置隔离成员的文件访问和代码执行。自己的 workspace 文件访问独立于装置；每个成员通过布尔开关决定是否授权 Docker，启用后同时具备装置文件访问和 Linux 命令执行能力。行为评估见 [arena](arena.md)。
 
 ## 领域约束
 
@@ -87,12 +87,12 @@ workspace 下的 `tlon/docs` 与 `tlon/stdlib` 是 runtime 文档和标准库源
 
 社会级 `TLON_CONTAINER_MEMORY_BUDGET` 目前只报警，不拒绝激活。每日 CPU 秒、磁盘总量和社会级强制预算尚不存在，不能把它们当作已有安全保证。
 
-## Gitea 接入目标（未实施）
+## Gitea 接入
 
-[ADR 0055](../decisions/0055-managed-gitea-collaboration.md) 接受在执行镜像预装 Git/tea，并为每次一次性执行注入成员凭据和明确授予的网络连通性。2026-11-01 决策改为所有成员默认接入 Gitea，账号创建不改变 `docker.enabled`；workspace 保留仓库，临时登录状态不作为跨命令依赖。身份、权限、服务和通知的完整契约见 [Gitea 软件协作](gitea-collaboration.md)。
+[ADR 0055](../decisions/0055-managed-gitea-collaboration.md) 选择在执行镜像预装 Git/tea，并为每次一次性执行注入成员凭据和明确授予的网络连通性。2026-11-01 决策改为所有成员默认接入 Gitea，账号创建不改变 `docker.enabled`；workspace 保留仓库，临时登录状态不作为跨命令依赖。身份、权限、服务和通知的完整契约见 [Gitea 软件协作](gitea-collaboration.md)。
 
 ## 历史与未实施方向
 
 此领域的建设经过接口化、只读 rootfs、默认断网、资源监控、一次性执行单元和文件层等步骤；ADR 0056 删除执行等级，当前规则以上述布尔开关为准。行为与执行授权的关系参见 [DSL 设计](dsl.md)。
 
-尚未实施：workspace 自动 Git 提交与 diff 审计、通用资源计量结果、社会级强制资源闸、替代隔离运行时、egress 代理。它们是后续方向，不是执行装置已承诺的接口或能力。突变直接起草为 tlosure artifact，已由能力 staging 通道实现，不再以 workspace 程序为起点。
+尚未实施：workspace 自动 Git 提交与 diff 审计、通用资源计量结果、社会级强制资源闸、替代隔离运行时、egress 代理。它们是后续方向，不是执行装置已承诺的接口或能力。

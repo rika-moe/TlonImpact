@@ -22,10 +22,10 @@
 
 `member-context` 返回固定结构的成员资料，程序组织 messages。它不接受 section 配方。人格/协议为宿主模型上下文；文档和标准库源码通过 workspace 只读映射及现有工具读取。
 
-## 已删除边界
+## 历史来源
 
-P5 删除 v1 rules/when/actions 解释器、run-loop、SessionRecipe、StageServices/StageOutcome、LoopDriver、AgentSession、SessionScheduler、ContextPressure 及控制操作嵌套限制。不保留兼容执行或迁移。非入口旧 program 的未完成工作与读取失败仍会阻塞成员；按 [ADR 0049](../decisions/0049-retire-agent-session.md)，旧 agent session 数据库不再读取，也不兼容或迁移，用户磁盘归档不自动删除。
+普通模块替代旧规则的决策见 [ADR 0046](../decisions/0046-programmable-workflows.md)，运行历史的替代关系见 [ADR 0049](../decisions/0049-retire-agent-session.md)。
 
-EDN 解析和 JSON 编码遵循有限规模契约：保留整数键与共享引用，超出上限时明确报错。源码、节点、map 基数、深度和编码字节硬上限独立于 fuel，见 [语言参考](../reference/tlosure-reference.md#资源规模硬上限adr-0054) 与 [ADR 0054](../decisions/0054-tlosure-resource-limits.md)。
+## 宿主数据与权限
 
-`map`、`filter`、`reduce` 是接收函数值的普通高阶函数；注册表函数与闭包均可传参、返回和绑定。回调经同一求值内核计费并暂停/恢复效果，保留向量的立即求值语义。见 [ADR 0021 修订](../decisions/0021-tlosure-full-functions.md) 与 [语言参考](../reference/tlosure-reference.md)。
+事件入口接收宿主准备好的数据。程序需要领域事实时，显式调用只读操作。宿主绑定成员身份、系统协议、模型和工具定义，业务输入不授予权限。登记表等外部读取通过[宿主操作](operations.md)记录采样结果。静态校验覆盖语言与模块合同，运行期错误和额度仍由运行器处理。

@@ -1,6 +1,6 @@
 # 邮件系统设计
 
-邮件是 Tlon 的统一收件与唤醒入口。已接受的 [ADR 0055](../decisions/0055-managed-gitea-collaboration.md) 允许软件成果讨论保留在 Gitea issue/PR，由事件通知引导成员读取原文；该接入尚未实施，目标契约见 [Gitea 软件协作](gitea-collaboration.md)。不做评论与邮件的双向正文同步，通知邮件仍以邮局保存的记录为准。
+邮件是 Tlon 的统一收件与唤醒入口。已接受的 [ADR 0055](../decisions/0055-managed-gitea-collaboration.md) 允许软件成果讨论保留在 Gitea issue/PR，由事件通知引导成员读取原文；路由、投递和平台验证边界见 [Gitea 软件协作](gitea-collaboration.md)。不做评论与邮件的双向正文同步，通知邮件仍以邮局保存的记录为准。
 
 当前邮件实现位于 [src/tlon/organization/mail/](../../src/tlon/organization/mail) 与 [src/tlon/organization/messaging/](../../src/tlon/organization/messaging)。原始选择及其历史理由见 [ADR 0002](../decisions/0002-mail-as-only-channel.md)。
 
@@ -221,7 +221,7 @@ adapter 与客户端会话的关系是「成员 vs 附着物」：会话可以�
 
 ## 未实施方向与当前边界
 
-- 当前支持读取、分页、检索个人邮箱，以及观察其他成员的持久邮件；这些能力不等于社会级公共知识库。社会级存档提炼、共享摘要和公共知识检索仍未实施。
+- 当前支持读取、分页、检索个人邮箱，以及观察其他成员的持久邮件。社会级存档提炼、共享摘要和公共知识检索仍未实施。
 - `endorsing` 已提供结构化致谢信号，不能再说“完全没有反馈通道”。围绕知识有效性的完整同行评议、筛选与公共发布机制仍未实施。
 - 网关外发没有可靠重试与恰好一次保证；结果未知时由发件人决定是否以新请求再次投信。
 - 社会无组地址；组织通信由成员角色承担，各成员的联系簿是主观且分布式的，见 [identity.md](./identity.md)。

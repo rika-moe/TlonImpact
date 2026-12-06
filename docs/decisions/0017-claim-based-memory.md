@@ -1,5 +1,7 @@
 # ADR 0017：记忆系统重设计——claim 模型 + 向量检索 + JIT 注入，整体替换旧 episodic 记忆
 
+> 本设计曾实施，自动 Claim 蒸馏和向量检索后来由[显式私有笔记](../design/memory.md)替代。见 [#228](https://github.com/rika-moe/TlonImpact/pull/228)。
+
 > 当前长期记忆机制已由 [普通私有笔记设计](../design/memory.md) 取代：无自动 claims 蒸馏、向量注入或后台反思。本文保留历史决策。
 
 > 更新（2026-10-20，P3b）：本文保留决策时的术语；记忆、联系人等旧 Tool 已切换为共享 Operation，当前契约见 [operations-reference](../reference/operations-reference.md)。

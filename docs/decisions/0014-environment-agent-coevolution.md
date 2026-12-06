@@ -1,5 +1,7 @@
 # ADR 0014：环境-Agent 协同演化——代谢经济学与演化分层
 
+> 近亲拒绝、血脉配额倾斜和偿付门槛已由 [ADR 0052](0052-remove-reproduction-social-gates.md) 删除。谱系与用量仍可用于观测和审计。
+
 > 阅读定位：本文保留历史决策与施工记录。[ADR 0052](0052-remove-reproduction-social-gates.md) 已删除近亲拒绝、生育经济门槛、见习资格与自动导师抄送，并完全删除 旧社会政策系统的政策 hook；机制与策略分离、用量审计及 Adam 生命周期程序保留。当前设计见 [prototypes](../design/prototypes.md)、[unified-member-model](../design/unified-member-model.md)。
 
 状态：已接受（2026-09-13，讨论后确定）；~~未实施——代谢账本依赖资源记账，~~**2026-09-17 更新：近期序列已大部落地**——代谢账本（base/ledger.py，按成员/血脉记账）、预算倾斜、偿付门槛、近亲拒绝均已实施；遗传闭环子项由后续 EPIC 跟踪；未实施项只剩「可演化面白名单」等远期内容
