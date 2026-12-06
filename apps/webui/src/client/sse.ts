@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { WEBUI_HEADERS } from "./rest";
 import type { ConnectionStatus, ServerEvent } from "../types";
 
@@ -139,7 +140,7 @@ export class SseClient extends Emitter {
       if (this.disposed || generation !== this.generation) return;
       const changed = await this.setMode("event");
       if (this.disposed || generation !== this.generation) return;
-      if (!changed) throw new Error("Could not subscribe to event mode");
+      if (!changed) throw new Error(t("couldNotSubscribeToEventMode"));
       this.openStream();
     } catch (err) {
       if (this.disposed || generation !== this.generation) return;
@@ -171,11 +172,11 @@ export class SseClient extends Emitter {
       }),
     });
     if (!response.ok) {
-      throw new Error(`POST /sessions returned ${String(response.status)}`);
+      throw new Error(t("postSessionsReturned", { status: String(response.status) }));
     }
     const data = (await response.json()) as Record<string, unknown>;
     if (typeof data["session_id"] !== "string") {
-      throw new Error("POST /sessions: response missing session_id");
+      throw new Error(t("postSessionsResponseMissingSessionId"));
     }
     if (this.disposed || generation !== this.generation) {
       void fetch(`${this.baseUrl}/sessions/${encodeURIComponent(data["session_id"])}`, {
@@ -214,7 +215,7 @@ export class SseClient extends Emitter {
       this.running = false;
       this.sessionId = null;
       if (!this.disposed) {
-        this.status = { ...this.status, lastError: "event stream lost" };
+        this.status = { ...this.status, lastError: t("eventStreamLost") };
         this.scheduleReconnect();
       }
     };

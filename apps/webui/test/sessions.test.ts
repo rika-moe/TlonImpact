@@ -21,7 +21,7 @@ test("formatConnectedAt shows time only for sessions connected today", () => {
 
 test("formatConnectedAt prefixes the date for older sessions", () => {
   const now = new Date("2026-08-23T12:00:00");
-  assert.equal(formatConnectedAt("2026-08-21T09:01:02", now), "08-21 09:01:02");
+  assert.equal(formatConnectedAt("2026-08-21T09:01:02", now), "08/21, 09:01:02");
 });
 
 test("formatConnectedAt echoes unparseable input", () => {

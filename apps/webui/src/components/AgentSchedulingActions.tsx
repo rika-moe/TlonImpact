@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import type { ReactElement } from "react";
 import { schedulingActions, schedulingDraining } from "../lib/agentScheduling";
 import type { SchedulingAction, SchedulingStatus } from "../lib/agentScheduling";
@@ -11,7 +12,7 @@ export function AgentSchedulingActions({ status, busy = false, onAction }: {
     key={action}
     type="button"
     className={`btn ${action === "terminate" ? "btn--danger" : "btn--secondary"}`}
-    title={action === "wait" ? "当前工作自然结束后进入等待；未处理邮件可能使成员立即再次活跃。" : action === "wake" ? "提前结束睡眠；有待处理邮件则开始工作，否则进入等待。" : undefined}
+    title={action === "wait" ? t("waitActionHint") : action === "wake" ? t("wakeActionHint") : undefined}
     disabled={busy || schedulingDraining(status)}
     onClick={(event) => { event.stopPropagation(); onAction(action); }}
   >{label}</button>)}</>;

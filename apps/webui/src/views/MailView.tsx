@@ -1,9 +1,11 @@
+import { valueLabel, i18n, t, message, formatMessage, errorFeedback, type Feedback } from "../i18n";
+import { LanguageSelect } from "../components/LanguageSelect";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { KeyboardEvent, ReactElement } from "react";
 import { MailSendError } from "../client/rest";
 import type { RestClient } from "../client/rest";
 import { groupByThread, localPart, threadMatchesFilter } from "../lib/threads";
-import { MailboxController } from "../lib/mailbox";
+import { MailboxController, deliveryNotice } from "../lib/mailbox";
 import { memberAddress, selfMemberId } from "../lib/members";
 import { RecipientInput } from "../components/RecipientInput";
 import { commitRecipients } from "../lib/recipients";
@@ -18,7 +20,7 @@ import "../styles/mail.css";
 
 function formatTime(timestamp: string): string {
   try {
-    return new Date(timestamp).toLocaleString("en-GB", { hour12: false });
+    return new Date(timestamp).toLocaleString(i18n.language, { hour12: false });
   } catch {
     return "??:??:??";
   }
@@ -46,7 +48,7 @@ export function MailView({ rest, sse, username }: ViewProps): ReactElement {
   const [observedId, setObservedId] = useState<string>(selfId);
   const [participants, setParticipants] = useState<ParticipantInfo[]>([]);
   const [participantsLoading, setParticipantsLoading] = useState(false);
-  const [participantsError, setParticipantsError] = useState<string | null>(null);
+  const [participantsError, setParticipantsError] = useState<Feedback | null>(null);
   const participantsRequest = useRef(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [filter, setFilter] = useState("");
@@ -76,7 +78,7 @@ export function MailView({ rest, sse, username }: ViewProps): ReactElement {
       if (generation === participantsRequest.current) setParticipants(list);
     } catch (error) {
       if (generation === participantsRequest.current) {
-        setParticipantsError(`Address book unavailable: ${error instanceof Error ? error.message : String(error)}`);
+        setParticipantsError(message("addressBookUnavailable", { detail: errorFeedback(error) }));
       }
     } finally {
       if (generation === participantsRequest.current) setParticipantsLoading(false);
@@ -94,7 +96,7 @@ export function MailView({ rest, sse, username }: ViewProps): ReactElement {
 
   const threads = useMemo(
     () => groupByThread(mails, observedAddress),
-    [mails, observedAddress],
+    [mails, observedAddress, i18n.language],
   );
 
   const displayName = (id: string): string =>
@@ -131,15 +133,15 @@ export function MailView({ rest, sse, username }: ViewProps): ReactElement {
   const activeMailbox = useRef(mailbox);
   activeMailbox.current = mailbox;
 
-  const onSent = (mail: MailItem, message: string): void => {
-    mailbox.addLocal(mail, message);
+  const onSent = (mail: MailItem, notice: Feedback): void => {
+    mailbox.addLocal(mail, notice);
     if (mailbox === activeMailbox.current) setCompose(null);
   };
 
   return (
     <div className="mail-view">
       <div className="mail-toolbar">
-        <h2 className="tech-label mail-title">MAIL</h2>
+        <h2 className="tech-label mail-title">{t("mail")}</h2>
         <ObserverPicker
           username={username}
           participants={participants}
@@ -147,18 +149,18 @@ export function MailView({ rest, sse, username }: ViewProps): ReactElement {
           onChange={setObservedId}
         />
         <span className="tech-label">{observedAddress}</span>
-        <span className="tech-label">{visibleThreads.length} THREADS</span>
+        <span className="tech-label">{t("mailCount", { count: visibleThreads.length })}</span>
         <span className="mail-spacer" />
-        {notice ? <span className="mail-notice">{notice}</span> : null}
+        {notice ? <span className="mail-notice">{formatMessage(notice)}</span> : null}
         <button type="button" className="btn btn--secondary" disabled={syncing}
-          onClick={() => { void mailbox.refresh(); void loadParticipants(); }}>{syncing ? "SYNCING…" : "REFRESH MAIL"}</button>
+          onClick={() => { void mailbox.refresh(); void loadParticipants(); }}>{syncing ? t("syncing") : t("refreshMail")}</button>
         {readOnly ? null : (
           <button
             type="button"
             className="btn btn--primary"
             onClick={() => setCompose({ kind: "compose", to: "", subject: "" })}
           >
-            ✉ COMPOSE
+            {t("compose")}
           </button>
         )}
       </div>
@@ -169,15 +171,15 @@ export function MailView({ rest, sse, username }: ViewProps): ReactElement {
           <section className="panel mail-threads-panel">
             <input
               className="input mail-filter"
-              placeholder="FILTER // participants / subject / content"
+              placeholder={t("threadFilterPlaceholder")}
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
             />
             <div className="mail-thread-list">
               {loading ? (
-                <p className="mail-empty">LOADING…</p>
+                <p className="mail-empty">{t("loading")}</p>
               ) : visibleThreads.length === 0 ? (
-                <p className="mail-empty">NO MAIL</p>
+                <p className="mail-empty">{t("noMail")}</p>
               ) : (
                 visibleThreads.map((thread) => (
                   <ThreadItem
@@ -194,9 +196,9 @@ export function MailView({ rest, sse, username }: ViewProps): ReactElement {
               )}
             </div>
             {hasMore ? <div className="mail-history-notice">
-              <span>Earlier mail is available.</span>
+              <span>{t("earlierMailIsAvailable")}</span>
               <button type="button" className="btn btn--secondary" disabled={loadingMore}
-                onClick={() => void mailbox.loadMore()}>{loadingMore ? "LOADING…" : "LOAD EARLIER MAIL"}</button>
+                onClick={() => void mailbox.loadMore()}>{loadingMore ? t("loading") : t("loadEarlierMail")}</button>
             </div> : null}
           </section>
           <section className="panel mail-conversation-panel">
@@ -232,15 +234,15 @@ export function MailView({ rest, sse, username }: ViewProps): ReactElement {
 
 function AddressBookStatus({ loading, error, onRetry }: {
   loading: boolean;
-  error: string | null;
+  error: Feedback | null;
   onRetry: () => void;
 }): ReactElement | null {
-  if (loading) return <p className="mail-addressbook-status" role="status">Loading address book…</p>;
+  if (loading) return <p className="mail-addressbook-status" role="status">{t("loadingAddressBook")}</p>;
   if (!error) return null;
   return (
     <div className="mail-addressbook-status">
-      <span role="alert">{error} You can still enter complete addresses.</span>
-      <button type="button" className="btn btn--secondary" onClick={onRetry}>RETRY ADDRESS BOOK</button>
+      <span role="alert">{formatMessage(error)} {t("manualAddressHint")}</span>
+      <button type="button" className="btn btn--secondary" onClick={onRetry}>{t("retryAddressBook")}</button>
     </div>
   );
 }
@@ -265,10 +267,10 @@ function ObserverPicker({
   const current = candidates.find((c) => c.id === value) ?? (candidates[0] as ParticipantInfo);
 
   const labelOf = (c: ParticipantInfo): string =>
-    c.id === selfId ? `${c.name ?? c.id} · ME` : (c.name ?? c.id);
+    c.id === selfId ? t("me", { name: c.name ?? c.id }) : (c.name ?? c.id);
   const badgeOf = (c: ParticipantInfo): ReactElement => (
     <span className={`tech-label mail-suggest-type mail-suggest-type--${c.type ?? "agent"}`}>
-      {(c.type ?? "agent").toUpperCase()}
+      {valueLabel(c.type ?? "agent")}
     </span>
   );
 
@@ -299,7 +301,7 @@ function ObserverPicker({
               <span className="mail-suggest-label">{labelOf(c)}</span>
               <span className="mail-suggest-badges">
                 {isOnlineHuman(c) ? (
-                  <span className="tech-label mail-online">● ONLINE</span>
+                  <span className="tech-label mail-online">{t("online")}</span>
                 ) : null}
                 {badgeOf(c)}
               </span>
@@ -324,7 +326,7 @@ function ThreadItem({
   showUnread: boolean;
   onSelect: () => void;
 }): ReactElement {
-  const who = thread.participants.map((address) => `${displayName(localPart(address))} <${address}>`).join(", ") || "(me)";
+  const who = thread.participants.map((address) => `${displayName(localPart(address))} <${address}>`).join(", ") || t("meLabel");
   const unread = showUnread && thread.unread;
   return (
     <div
@@ -342,9 +344,9 @@ function ThreadItem({
         </span>
       </div>
       <div className="mail-thread-participants">{who}</div>
-      <div className="mail-thread-meta">#{thread.threadId.slice(0, 8)} · {thread.count} {thread.count === 1 ? "message" : "messages"}
-        {showUnread ? ` · ${thread.unreadCount} unread` : ""}
-        {!thread.rootLoaded ? " · root message not loaded" : ""}</div>
+      <div className="mail-thread-meta">#{thread.threadId.slice(0, 8)} · {t("threadMessages", { count: thread.count })}
+        {showUnread ? t("unread", { count: thread.unreadCount }) : ""}
+        {!thread.rootLoaded ? t("rootMessageNotLoaded") : ""}</div>
     </div>
   );
 }
@@ -396,26 +398,26 @@ function Conversation({
   }, [threadId, thread?.mails]);
 
   if (!thread) {
-    return <p className="mail-empty">(no thread selected)</p>;
+    return <p className="mail-empty">{t("noThreadSelected")}</p>;
   }
   return (
     <div className="mail-conversation-layout">
       <div className="mail-conversation-head">
         <h3>{thread.title}</h3>
-        <span className="tech-label">THREAD {thread.threadId}</span>
-        {!thread.rootLoaded ? <p className="mail-history-notice">The root message is not loaded or is outside this mailbox. Showing loaded messages.</p> : null}
+        <span className="tech-label">{t("thread")} {thread.threadId}</span>
+        {!thread.rootLoaded ? <p className="mail-history-notice">{t("missingRootHint")}</p> : null}
         {!readOnly && thread.mails.some((mail) => mail.to.includes(myAddress) || mail.cc.includes(myAddress)) ?
           <div className="mail-thread-actions">
             <button type="button" className="btn btn--secondary" disabled={marking}
-              onClick={() => onRead(true, { thread_id: thread.threadId })}>MARK THREAD AS READ</button>
+              onClick={() => onRead(true, { thread_id: thread.threadId })}>{t("markThreadAsRead")}</button>
             <button type="button" className="btn btn--secondary" disabled={marking}
-              onClick={() => onRead(false, { thread_id: thread.threadId })}>MARK THREAD AS UNREAD</button>
+              onClick={() => onRead(false, { thread_id: thread.threadId })}>{t("markThreadAsUnread")}</button>
           </div> : null}
       </div>
       <div className="mail-conversation" ref={scrollRef} onScroll={savePosition}>
       {thread.mails.map((mail) => {
         const own = mail.from_address === myAddress;
-        const to = [...mail.to, ...mail.cc.map((addr) => `(cc) ${addr}`)].join(", ");
+        const to = [...mail.to, ...mail.cc.map((addr) => t("carbonCopyAddresses", { addresses: addr }))].join(", ");
         const parent = mail.in_reply_to ? byId.get(mail.in_reply_to) : undefined;
         const forwardSource = mail.forward_of ? byId.get(mail.forward_of) : undefined;
         const unread = !readOnly && mail.read === false;
@@ -426,7 +428,7 @@ function Conversation({
           >
             <div className="mail-card-head">
               {unread ? (
-                <span className="tech-label mail-card-unread">● UNREAD</span>
+                <span className="tech-label mail-card-unread">{t("unreadLabel")}</span>
               ) : null}
               <span className="tech-label mail-card-from">
                 {mail.from_address}
@@ -436,13 +438,13 @@ function Conversation({
             </div>
             {parent ? (
               <div className="mail-card-ref">
-                ↩ RE {displayName(localPart(parent.from_address))} ·{" "}
+                {t("re")} {displayName(localPart(parent.from_address))} ·{" "}
                 {parent.subject ?? parent.content.slice(0, 24)} · {formatTime(parent.timestamp)}
               </div>
-            ) : mail.in_reply_to ? <div className="mail-card-ref">↩ RE #{mail.in_reply_to.slice(0, 8)} · parent message not loaded or outside this mailbox</div> : null}
+            ) : mail.in_reply_to ? <div className="mail-card-ref">{t("reLabel")}{mail.in_reply_to.slice(0, 8)} {t("missingParentHint")}</div> : null}
             {mail.forward_of ? (
               <div className="mail-card-ref">
-                ⤳ FWD OF{" "}
+                {t("fwdOf")}{" "}
                 {forwardSource
                   ? `${displayName(localPart(forwardSource.from_address))} · ${forwardSource.subject ?? forwardSource.content.slice(0, 24)}`
                   : `#${mail.forward_of.slice(0, 8)}`}
@@ -455,7 +457,7 @@ function Conversation({
                 {mail.to.includes(myAddress) || mail.cc.includes(myAddress) ?
                   <button type="button" className="btn btn--secondary" disabled={marking}
                     onClick={() => onRead(mail.read !== true, { mail_id: mail.id })}>
-                    {mail.read === true ? "MARK AS UNREAD" : "MARK AS READ"}
+                    {mail.read === true ? t("markAsUnread") : t("markAsRead")}
                   </button> : null}
                 {!own ?
                 <button
@@ -463,7 +465,7 @@ function Conversation({
                   className="btn btn--secondary"
                   onClick={() => onReply(mail)}
                 >
-                  REPLY
+                  {t("reply")}
                 </button> : null}
               </div>
             ) : null}
@@ -491,16 +493,16 @@ function ComposeModal({
   myAddress: string;
   participants: ParticipantInfo[];
   participantsLoading: boolean;
-  participantsError: string | null;
+  participantsError: Feedback | null;
   onRetryParticipants: () => void;
-  onSent: (mail: MailItem, message: string) => void;
+  onSent: (mail: MailItem, notice: Feedback) => void;
   onClose: () => void;
 }): ReactElement {
   const [to, setTo] = useState<RecipientField>(() => commitRecipients({ recipients: [], draft: request.to }, participants).field);
   const [cc, setCc] = useState<RecipientField>({ recipients: [], draft: "" });
   const [subject, setSubject] = useState(request.subject);
   const [content, setContent] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Feedback | null>(null);
   const [sending, setSending] = useState(false);
   const [requestId] = useState(() => crypto.randomUUID());
 
@@ -512,18 +514,18 @@ function ComposeModal({
     setTo(resolvedTo.field);
     setCc(resolvedCc.field);
     if (resolvedTo.error || resolvedCc.error) {
-      setError(`${resolvedTo.error ? "TO" : "CC"}: ${resolvedTo.error ?? resolvedCc.error}`);
+      setError(message("reasonDetail", { reason: message(resolvedTo.error ? "toField" : "ccField"), detail: resolvedTo.error ?? resolvedCc.error ?? "" }));
       return;
     }
     const toList = resolvedTo.field.recipients.map((recipient) => recipient.address);
     const ccList = resolvedCc.field.recipients.map((recipient) => recipient.address);
     if (toList.length === 0) {
-      setError("TO is required. Add at least one recipient.");
+      setError(message("recipientRequired"));
       return;
     }
     const body = content.trim();
     if (!body) {
-      setError("CONTENT is required.");
+      setError(message("contentIsRequired"));
       return;
     }
     const subjectTrimmed = subject.trim() || undefined;
@@ -555,12 +557,12 @@ function ComposeModal({
         timestamp: new Date().toISOString(),
         read: true,
       };
-      onSent(sent, receipt.message);
+      onSent(sent, deliveryNotice(receipt));
     } catch (err) {
       if (err instanceof MailSendError) {
-        setError(`${err.reason === "submission_unknown" ? "RESULT UNKNOWN" : "SEND REJECTED"} // ${err.reason ?? "error"} — ${err.message}`);
+        setError(message("sendErrorDetail", { status: message(err.reason === "submission_unknown" ? "resultUnknown" : "sendRejected"), reason: err.reason ?? "error", detail: err.feedback }));
       } else {
-        setError(err instanceof Error ? err.message : String(err));
+        setError(errorFeedback(err));
       }
       submitting.current = false;
       setSending(false);
@@ -587,31 +589,34 @@ function ComposeModal({
         onKeyDown={onKeyDown}
       >
         <div className="mail-modal-body">
+          <LanguageSelect />
           <h3 className="tech-label mail-modal-title">
-            {request.kind === "compose" ? "✉ COMPOSE" : "✉ REPLY"}
+            {request.kind === "compose" ? t("compose") : t("replyLabel")}
           </h3>
           <AddressBookStatus loading={participantsLoading} error={participantsError} onRetry={onRetryParticipants} />
           <RecipientInput
-            label="TO"
+            label={t("toField")}
             value={to}
             onChange={setTo}
             participants={participants}
             autoFocus={request.kind === "compose"}
             disabled={sending}
           />
-          <RecipientInput label="CC" value={cc} onChange={setCc} participants={participants} disabled={sending} />
+          <RecipientInput label={t("ccField")} value={cc} onChange={setCc} participants={participants} disabled={sending} />
           <div className="mail-form-row">
-            <span className="tech-label">SUBJECT</span>
+            <span className="tech-label">{t("subject")}</span>
             <input
               className="input"
+              aria-label={t("subject")}
               value={subject}
               disabled={sending}
               onChange={(e) => setSubject(e.target.value)}
             />
           </div>
           <div className="mail-form-row">
-            <span className="tech-label">CONTENT</span>
+            <span className="tech-label">{t("content")}</span>
             <textarea
+              aria-label={t("content")}
               className="input mail-content"
               value={content}
               disabled={sending}
@@ -619,9 +624,9 @@ function ComposeModal({
               autoFocus={request.kind === "reply"}
             />
           </div>
-          {error ? <div className="mail-error-bar">{error}</div> : null}
+          {error ? <div className="mail-error-bar">{formatMessage(error)}</div> : null}
           <div className="mail-modal-actions">
-            <span className="tech-label">CTRL+ENTER SEND</span>
+            <span className="tech-label">{t("ctrlEnterSend")}</span>
             <span className="mail-spacer" />
             <button
               type="button"
@@ -629,7 +634,7 @@ function ComposeModal({
               onClick={onClose}
               disabled={sending}
             >
-              CANCEL
+              {t("cancel")}
             </button>
             <button
               type="button"
@@ -637,7 +642,7 @@ function ComposeModal({
               onClick={() => void submit()}
               disabled={sending}
             >
-              {sending ? "SENDING…" : "SEND"}
+              {sending ? t("sending") : t("send")}
             </button>
           </div>
         </div>

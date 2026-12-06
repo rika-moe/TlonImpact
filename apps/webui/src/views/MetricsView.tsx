@@ -1,3 +1,4 @@
+import { valueLabel, i18n, t, formatMessage, errorFeedback, type Feedback } from "../i18n";
 import { useCallback, useEffect, useState } from "react";
 import type { ReactElement } from "react";
 import { groupMetrics, summarizeLlmUsage } from "../lib/snapshot";
@@ -15,22 +16,22 @@ function LlmUsageLine({ row, total }: { row: LlmUsageRow; total?: boolean }): Re
   return (
     <div className={total ? "llm-usage-row llm-usage-total" : "llm-usage-row"}>
       <span className="llm-usage-id">
-        {total ? "TOTAL" : `${row.agentId} · ${row.model}`}
+        {total ? t("total") : `${row.agentId} · ${row.model}`}
       </span>
       <span className="llm-usage-stat">
-        PROMPT <b>{row.promptTokens.toLocaleString()}</b>
+        {t("prompt")} <b>{row.promptTokens.toLocaleString(i18n.language)}</b>
       </span>
       <span className="llm-usage-stat">
-        COMPLETION <b>{row.completionTokens.toLocaleString()}</b>
+        {t("completion")} <b>{row.completionTokens.toLocaleString(i18n.language)}</b>
       </span>
       <span className="llm-usage-stat">
-        CACHED <b>{row.cachedTokens.toLocaleString()}</b>
+        {t("cached")} <b>{row.cachedTokens.toLocaleString(i18n.language)}</b>
       </span>
       <span className="llm-usage-stat">
-        CACHE WRITE <b>{row.cacheWriteTokens.toLocaleString()}</b>
+        {t("cacheWrite")} <b>{row.cacheWriteTokens.toLocaleString(i18n.language)}</b>
       </span>
       <span className="llm-usage-stat llm-usage-hit-rate">
-        HIT RATE <b>{formatHitRate(row.cacheHitRate)}</b>
+        {t("hitRate")} <b>{formatHitRate(row.cacheHitRate)}</b>
       </span>
     </div>
   );
@@ -38,14 +39,14 @@ function LlmUsageLine({ row, total }: { row: LlmUsageRow; total?: boolean }): Re
 
 export function MetricsView({ rest }: ViewProps): ReactElement {
   const [snapshot, setSnapshot] = useState<MetricsSnapshot | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Feedback | null>(null);
 
   const load = useCallback(async () => {
     try {
       setSnapshot(await rest.getMetrics());
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(errorFeedback(err));
     }
   }, [rest]);
 
@@ -61,13 +62,13 @@ export function MetricsView({ rest }: ViewProps): ReactElement {
   return (
     <section className="metrics-view">
       <div className="metrics-toolbar">
-        <h2 className="tech-label metrics-title">METRICS</h2>
-        <span className="tech-label">AUTO {POLL_INTERVAL_MS / 1000}S</span>
-        {error ? <span className="tech-label metrics-error">{error}</span> : null}
+        <h2 className="tech-label metrics-title">{t("metrics")}</h2>
+        <span className="tech-label">{t("auto")} {POLL_INTERVAL_MS / 1000}{t("s")}</span>
+        {error ? <span className="tech-label metrics-error">{formatMessage(error)}</span> : null}
       </div>
       {llmUsage.rows.length > 0 ? (
         <div className="panel llm-usage-panel">
-          <h3 className="tech-label metric-group-title">LLM USAGE</h3>
+          <h3 className="tech-label metric-group-title">{t("llmUsage")}</h3>
           <LlmUsageLine row={llmUsage.total} total />
           {llmUsage.rows.map((row) => (
             <LlmUsageLine row={row} key={`${row.agentId}:${row.model}`} />
@@ -76,10 +77,10 @@ export function MetricsView({ rest }: ViewProps): ReactElement {
       ) : null}
       <div className="metrics-grid">
         {groups.map((group) => (
-          <div className="panel metric-group" key={group.name}>
-            <h3 className="tech-label metric-group-title">{group.name}</h3>
+          <div className="panel metric-group" key={valueLabel(group.name)}>
+            <h3 className="tech-label metric-group-title">{valueLabel(group.name)}</h3>
             {group.rows.length === 0 ? (
-              <div className="tech-label metric-empty">NO DATA</div>
+              <div className="tech-label metric-empty">{t("noData")}</div>
             ) : (
               group.rows.map((row, index) => (
                 <div className="metric-row" key={`${row.metric}:${row.attributes}:${index}`}>

@@ -1,3 +1,4 @@
+import { valueLabel, t, formatMessage, type Feedback } from "../i18n";
 import { useEffect, useId, useRef, useState } from "react";
 import type { KeyboardEvent, ReactElement } from "react";
 import {
@@ -33,7 +34,7 @@ export function RecipientInput({
   latest.current = { value, participants, onChange, disabled };
   const [open, setOpen] = useState(false);
   const [highlight, setHighlight] = useState(0);
-  const [error, setError] = useState<string>();
+  const [error, setError] = useState<Feedback>();
   const candidates = searchRecipients(participants, value.draft, value.recipients);
   const directory = searchRecipients(participants, "", []);
   const activeIndex = Math.min(highlight, Math.max(0, candidates.length - 1));
@@ -194,8 +195,8 @@ export function RecipientInput({
               className="recipient-remove"
               type="button"
               disabled={disabled}
-              aria-label={`Remove ${recipient.label === recipient.address
-                ? recipient.label : `${recipient.label} <${recipient.address}>`} from ${label}`}
+              aria-label={t("removeFrom", { recipient: recipient.label === recipient.address
+                ? recipient.label : `${recipient.label} <${recipient.address}>`, field: label })}
               onClick={() => {
                 onChange({ ...value, recipients: value.recipients.filter((item) => item.address !== recipient.address) });
                 setError(undefined);
@@ -217,7 +218,7 @@ export function RecipientInput({
           aria-activedescendant={showOptions && candidates.length > 0 ? `${id}-option-${activeIndex}` : undefined}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? errorId : undefined}
-          placeholder="Search name, ID, or address"
+          placeholder={t("searchNameIdOrAddress")}
           value={value.draft}
           autoFocus={autoFocus}
           disabled={disabled}
@@ -249,7 +250,7 @@ export function RecipientInput({
         />
       </div>
       {showOptions ? (
-        <div className="recipient-options" id={listId} ref={optionsRef} role="listbox" aria-label={`${label} suggestions`}>
+        <div className="recipient-options" id={listId} ref={optionsRef} role="listbox" aria-label={t("suggestions", { field: label })}>
           {candidates.map((candidate, index) => (
             <button
               type="button"
@@ -266,15 +267,15 @@ export function RecipientInput({
               <span className="recipient-option-address">{candidate.address}</span>
               <span className="recipient-option-type">
                 {candidate.type === "human" && Number(participants.find((person) => person.id === candidate.id)?.metadata?.session_count ?? 0) > 0
-                  ? <span className="mail-online">● ONLINE </span> : null}
-                {candidate.type.toUpperCase()}
+                  ? <span className="mail-online">{t("online")} </span> : null}
+                {valueLabel(candidate.type)}
               </span>
             </button>
           ))}
-          {candidates.length === 0 ? <div className="recipient-empty">No matching participants. Enter a full address to add a recipient.</div> : null}
+          {candidates.length === 0 ? <div className="recipient-empty">{t("noRecipientMatches")}</div> : null}
         </div>
       ) : null}
-      {error ? <div className="recipient-error" id={errorId} role="alert">{error}</div> : null}
+      {error ? <div className="recipient-error" id={errorId} role="alert">{formatMessage(error)}</div> : null}
     </div>
   );
 }

@@ -94,6 +94,13 @@ body {
   cursor: pointer;
 }
 
+.language-select {
+  color: var(--neon-cyan);
+  background: var(--bg-2);
+  border: var(--border-neon);
+  letter-spacing: normal;
+}
+
 .btn--primary {
   background: var(--neon-cyan);
   color: ;

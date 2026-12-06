@@ -1,3 +1,4 @@
+import { message, type Feedback } from "../i18n";
 import type { ParticipantInfo } from "../types";
 import { memberAddress } from "./members";
 
@@ -90,7 +91,7 @@ export function searchRecipients(
 export function commitRecipients(
   field: RecipientField,
   participants: readonly ParticipantInfo[],
-): { field: RecipientField; error?: string } {
+): { field: RecipientField; error?: Feedback } {
   if (!field.draft.trim()) return { field };
   const tokens = field.draft.split(/[,;，；\r\n]+/).map((token: string): string => token.trim()).filter(Boolean);
   const additions: Recipient[] = [];
@@ -100,7 +101,7 @@ export function commitRecipients(
   for (const token of tokens) {
     const matches = exactMatches(token, participants);
     if (matches.length > 1) {
-      return { field, error: `Multiple recipients match "${token}". Choose a recipient from the list.` };
+      return { field, error: message("ambiguousRecipient", { token: token }) };
     }
     let entry: Recipient;
     if (matches.length === 1) {
@@ -108,7 +109,7 @@ export function commitRecipients(
     } else if (/^[^\s@,;，；]+@[^\s@,;，；]+$/.test(token)) {
       entry = { address: token, label: token };
     } else {
-      return { field, error: `Cannot add "${token}". Choose a recipient or enter a complete address.` };
+      return { field, error: message("invalidRecipient", { token: token }) };
     }
     const key = entry.address;
     if (selectedAddresses.has(key)) continue;

@@ -1,3 +1,4 @@
+import { t, formatMessage, errorFeedback, type Feedback } from "../i18n";
 import { useCallback, useEffect, useState } from "react";
 import type { ReactElement } from "react";
 import type { ServerEvent, ViewProps } from "../types";
@@ -28,7 +29,7 @@ function formatAgentConfig(agent: Record<string, unknown>): string {
 export function SettingsView({ rest, sse }: ViewProps): ReactElement {
   const [config, setConfig] = useState<Record<string, unknown> | null>(null);
   const [agentConfigs, setAgentConfigs] = useState<Record<string, unknown>[]>([]);
-  const [configError, setConfigError] = useState<string | null>(null);
+  const [configError, setConfigError] = useState<Feedback | null>(null);
 
   const loadConfig = useCallback(async () => {
     try {
@@ -37,7 +38,7 @@ export function SettingsView({ rest, sse }: ViewProps): ReactElement {
       setAgentConfigs(agents);
       setConfigError(null);
     } catch (err) {
-      setConfigError(err instanceof Error ? err.message : String(err));
+      setConfigError(errorFeedback(err));
     }
   }, [rest]);
 
@@ -58,7 +59,7 @@ export function SettingsView({ rest, sse }: ViewProps): ReactElement {
   return (
     <section className="settings-view">
       <div className="settings-toolbar">
-        <h2 className="tech-label settings-title">SETTINGS</h2>
+        <h2 className="tech-label settings-title">{t("settings")}</h2>
         <span className="settings-spacer" />
         <button
           type="button"
@@ -67,7 +68,7 @@ export function SettingsView({ rest, sse }: ViewProps): ReactElement {
             void loadConfig();
           }}
         >
-          REFRESH
+          {t("refresh")}
         </button>
       </div>
 
@@ -75,11 +76,11 @@ export function SettingsView({ rest, sse }: ViewProps): ReactElement {
       <GiteaProjects rest={rest} />
       <div className="settings-grid">
         <div className="panel">
-          <h3 className="tech-label settings-section-title">SERVER CONFIG · GET /config</h3>
+          <h3 className="tech-label settings-section-title">{t("serverConfigGetConfig")}</h3>
           {configError ? (
-            <div className="tech-label settings-error">{configError}</div>
+            <div className="tech-label settings-error">{formatMessage(configError)}</div>
           ) : config === null ? (
-            <div className="tech-label settings-dim">LOADING…</div>
+            <div className="tech-label settings-dim">{t("loading")}</div>
           ) : (
             flatten(config).map(([key, value]) => (
               <div className="kv-row" key={key}>
@@ -91,10 +92,10 @@ export function SettingsView({ rest, sse }: ViewProps): ReactElement {
         </div>
         <div className="panel">
           <h3 className="tech-label settings-section-title">
-            MEMBER CONFIGS · GET /admin/config/agents
+            {t("memberConfigHeading")}
           </h3>
           {agentConfigs.length === 0 ? (
-            <div className="tech-label settings-dim">NO MEMBERS</div>
+            <div className="tech-label settings-dim">{t("noMembers")}</div>
           ) : (
             agentConfigs.map((agent, index) => (
               <div className="kv-row" key={String(agent["id"] ?? index)}>

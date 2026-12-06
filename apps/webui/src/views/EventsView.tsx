@@ -1,3 +1,4 @@
+import { i18n, t } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import type { ReactElement, UIEvent } from "react";
 import { toActivity } from "../lib/activity";
@@ -9,7 +10,7 @@ const FOLLOW_THRESHOLD_PX = 24;
 
 function formatTime(ev: ServerEvent): string {
   try {
-    return new Date(ev.receivedAt).toLocaleTimeString("en-GB", { hour12: false });
+    return new Date(ev.receivedAt).toLocaleTimeString(i18n.language, { hour12: false });
   } catch {
     return "??:??:??";
   }
@@ -72,11 +73,11 @@ export function EventsView({ sse }: ViewProps): ReactElement {
   return (
     <section className="panel view-panel events-view">
       <div className="events-toolbar">
-        <h2 className="view-title tech-label">EVENTS</h2>
-        <span className="tech-label">{events.length} EVENTS</span>
-        {paused ? <span className="tech-label events-flag">PAUSED</span> : null}
+        <h2 className="view-title tech-label">{t("events")}</h2>
+        <span className="tech-label">{t("eventsCount", { count: events.length })}</span>
+        {paused ? <span className="tech-label events-flag">{t("paused")}</span> : null}
         {!follow && !paused ? (
-          <span className="tech-label events-flag">FOLLOW OFF</span>
+          <span className="tech-label events-flag">{t("followOff")}</span>
         ) : null}
         <span className="events-spacer" />
         <button
@@ -84,15 +85,15 @@ export function EventsView({ sse }: ViewProps): ReactElement {
           className="btn btn--secondary"
           onClick={() => setPaused((prev) => !prev)}
         >
-          {paused ? "RESUME" : "PAUSE"}
+          {paused ? t("resume") : t("pause")}
         </button>
         <button type="button" className="btn btn--danger" onClick={clear}>
-          CLEAR
+          {t("clear")}
         </button>
       </div>
       <div className="terminal events-terminal" ref={termRef} onScroll={onScroll}>
         {events.length === 0 ? (
-          <div className="terminal-line events-empty">waiting for events…</div>
+          <div className="terminal-line events-empty">{t("waitingForEvents")}</div>
         ) : null}
         {events.map((ev, index) => {
           const item = toActivity(ev);
@@ -109,7 +110,7 @@ export function EventsView({ sse }: ViewProps): ReactElement {
                   <span className="event-dim"> {item.detail}</span>
                 ) : null}
                 {ev.traceId ? (
-                  <span className="event-dim"> trace:{ev.traceId.slice(0, 8)}</span>
+                  <span className="event-dim"> {t("trace")}{ev.traceId.slice(0, 8)}</span>
                 ) : null}
               </div>
               {expanded === ev ? <pre className="event-json">{eventJson(ev)}</pre> : null}

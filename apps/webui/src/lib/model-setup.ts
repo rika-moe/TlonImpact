@@ -1,7 +1,8 @@
+import { message, errorFeedback, InterfaceError, type Feedback } from "../i18n";
 import type { ModelSetupRequest, ModelSetupStatus, RestClient } from "../client/rest";
 
 type SetupRest = Pick<RestClient, "modelSetupStatus" | "configureModels">;
-type SetupState = { status: ModelSetupStatus | null; busy: boolean; error: string | null; saved: boolean };
+type SetupState = { status: ModelSetupStatus | null; busy: boolean; error: Feedback | null; saved: boolean };
 
 export class ModelSetupController {
   private state: SetupState = { status: null, busy: false, error: null, saved: false };
@@ -24,7 +25,7 @@ export class ModelSetupController {
       const status = await this.rest.modelSetupStatus();
       if (generation === this.generation) this.update({ status });
     } catch {
-      if (generation === this.generation) this.update({ error: "无法读取模型配置，请重试。" });
+      if (generation === this.generation) this.update({ error: message("modelSetupLoadFailed") });
     } finally {
       if (generation === this.generation) this.update({ busy: false });
     }
@@ -35,11 +36,11 @@ export class ModelSetupController {
     this.update({ busy: true, error: null, saved: false });
     try {
       const status = await this.rest.configureModels(body);
-      if (status.required) throw new Error("配置尚未完成，请重试。");
+      if (status.required) throw new InterfaceError(message("modelSetupIncomplete"));
       this.update({ status, saved: true });
       return true;
     } catch (error) {
-      this.update({ error: error instanceof Error ? error.message : "配置失败，请重试。" });
+      this.update({ error: error instanceof Error ? errorFeedback(error) : message("modelSetupFailed") });
       return false;
     } finally {
       this.update({ busy: false });

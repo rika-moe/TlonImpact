@@ -1,3 +1,6 @@
+import { t, formatMessage } from "./i18n";
+import { useTranslation } from "react-i18next";
+import { LanguageSelect } from "./components/LanguageSelect";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactElement } from "react";
 import { IdentityController } from "./lib/identity";
@@ -6,7 +9,7 @@ import { ServerHealthBadge } from "./components/ServerHealthBadge";
 import type { HealthState } from "./components/ServerHealthBadge";
 import { SseClient } from "./client/sse";
 import type { ConnectionStatus, ViewName } from "./types";
-import { VIEWS, VIEW_TITLES } from "./types";
+import { VIEWS } from "./types";
 import { MailView } from "./views/MailView";
 import { AgentsView } from "./views/AgentsView";
 import { PrototypesView } from "./views/PrototypesView";
@@ -25,12 +28,6 @@ function badgeKind(status: ConnectionStatus): BadgeKind {
   if (status.state === "disconnected") return "down";
   return "reconnecting";
 }
-
-const BADGE_TEXT: Record<BadgeKind, string> = {
-  connected: "CONNECTED",
-  reconnecting: "RECONNECTING",
-  down: "DOWN",
-};
 
 const HEALTH_POLL_INTERVAL_MS = 30_000;
 
@@ -115,10 +112,11 @@ function Operator({ rest, username }: { rest: RestClient; username: string }): R
         <span className="tech-label">{window.location.host}</span>
         <ServerHealthBadge state={health} />
         <span className="spacer" />
-        <span className="tech-label">USER: {username}</span>
-        <span className={`badge badge--${kind}`}>{BADGE_TEXT[kind]}</span>
+        <LanguageSelect />
+        <span className="tech-label">{t("user")} {username}</span>
+        <span className={`badge badge--${kind}`}>{t(kind)}</span>
       </header>
-      <nav className="sidenav" ref={navRef} aria-label="Main navigation">
+      <nav className="sidenav" ref={navRef} aria-label={t("mainNavigation")}>
         {VIEWS.map((name) => (
           <button
             key={name}
@@ -128,7 +126,7 @@ function Operator({ rest, username }: { rest: RestClient; username: string }): R
             className={`nav-item${name === view ? " nav-item--active" : ""}`}
             onClick={() => setView(name)}
           >
-            {VIEW_TITLES[name]}
+            {t(name)}
           </button>
         ))}
       </nav>
@@ -140,6 +138,8 @@ function Operator({ rest, username }: { rest: RestClient; username: string }): R
 }
 
 export default function App(): ReactElement {
+  // Subscribe the application tree without remounting the current view.
+  useTranslation();
   const rest = useMemo(() => new RestClient(), []);
   const identity = useMemo(() => new IdentityController(rest), [rest]);
   const state = useSyncExternalStore(identity.subscribe, identity.getSnapshot);
@@ -151,27 +151,28 @@ export default function App(): ReactElement {
   return (
     <main className="identity-screen">
       <section className="panel identity-panel">
+        <LanguageSelect />
         <h1 className="glow-title">TLON</h1>
         {state.identity === null ? (
           <>
-            <p>{state.busy ? "Loading your identity…" : "Unable to load your Tlon identity"}</p>
-            {state.error && <p role="alert">{state.error}</p>}
-            {!state.busy && <button className="btn btn--primary" onClick={() => void identity.load()}>RETRY</button>}
+            <p>{state.busy ? t("identityLoading") : t("identityUnavailable")}</p>
+            {state.error && <p role="alert">{formatMessage(state.error)}</p>}
+            {!state.busy && <button className="btn btn--primary" onClick={() => void identity.load()}>{t("retry")}</button>}
           </>
         ) : (
           <form onSubmit={(event) => { event.preventDefault(); void identity.initialize(username); }}>
-            <h2>What should Tlon call you?</h2>
-            <p>Set your username once to enter automatically next time. Your identity is stored in this local Tlon instance.</p>
-            <label htmlFor="identity-username">Username</label>
+            <h2>{t("identityPrompt")}</h2>
+            <p>{t("identityIntro")}</p>
+            <label htmlFor="identity-username">{t("username")}</label>
             <input id="identity-username" className="input" value={username}
               onChange={(event) => setUsername(event.target.value)} required maxLength={64}
               pattern={"[A-Za-z0-9][A-Za-z0-9._\\-]*"} autoComplete="off" spellCheck={false}
               disabled={state.busy} />
-            <p>Address: {username.trim() || "username"}@tlon.internal</p>
-            <p>Use letters, numbers, dots, underscores, or hyphens, starting with a letter or number. Your address cannot be changed after setup.</p>
-            {state.error && <p role="alert">{state.error}</p>}
+            <p>{t("address")} {username.trim() || "username"}@tlon.internal</p>
+            <p>{t("usernameRules")}</p>
+            {state.error && <p role="alert">{formatMessage(state.error)}</p>}
             <button className="btn btn--primary" type="submit" disabled={state.busy || !username.trim()}>
-              {state.busy ? "SETTING UP…" : "SET IDENTITY AND ENTER"}
+              {state.busy ? t("settingUp") : t("setIdentityAndEnter")}
             </button>
           </form>
         )}
