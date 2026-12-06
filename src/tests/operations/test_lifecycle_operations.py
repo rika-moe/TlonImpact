@@ -120,12 +120,10 @@ async def test_lifecycle_lost_commit_receipt_keeps_unknown_identity() -> None:
 async def test_real_spawn_quota_uses_frozen_root_for_normal_and_recovered_calls(
     tmp_path: Path, origin: Literal["tool", "program", "direct"]
 ) -> None:
-    from types import SimpleNamespace
 
-    from tests.agents.test_spawn import _FakeRegistry, _write_prototype
+    from tests.agents.test_spawn import _registry, _write_prototype
     from tlon_foundation.paths import TlonPaths
     from tlon_members.program_store import ProgramStore
-    from tlon_members.spawn import SpawnManager
     from tlon_operations.adapters import OperationTool
     from tlon_operations.dsl import DSLAdapter
     from tlosure.builtins import BuiltinCall
@@ -133,13 +131,13 @@ async def test_real_spawn_quota_uses_frozen_root_for_normal_and_recovered_calls(
 
     paths = TlonPaths(home=tmp_path)
     _write_prototype(paths, "worker")
-    manager = SpawnManager(_FakeRegistry(paths), 8, 3, 2)
+    registry = _registry(paths)
     store = ProgramStore(tmp_path / "program.sqlite")
     executor = OperationExecutor(
         OperationRegistry(
             make_lifecycle_operations(
                 LifecycleService(
-                    "agent1", registry=SimpleNamespace(spawn_member=manager.spawn_member)
+                    "agent1", registry=registry
                 )
             )
         ),
@@ -154,7 +152,7 @@ async def test_real_spawn_quota_uses_frozen_root_for_normal_and_recovered_calls(
                 {"prototype": "worker", "name": f"Child {index}"}, context
             )
         assert result.success
-    assert manager._quota == {("agent1", "frozen-root"): 2}
+    assert registry._spawn._quota == {("agent1", "frozen-root"): 2}
     args = {"prototype": "worker", "name": "Must be rejected"}
     if origin == "tool":
         context = CallContext("agent1", "frozen-root", "tool-third", origin="tool")
@@ -179,4 +177,4 @@ async def test_real_spawn_quota_uses_frozen_root_for_normal_and_recovered_calls(
             await executor.call(
                 "member-spawn", args, CallContext("agent1", "frozen-root", "direct-third")
             )
-    assert manager._quota == {("agent1", "frozen-root"): 2}
+    assert registry._spawn._quota == {("agent1", "frozen-root"): 2}

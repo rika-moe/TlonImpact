@@ -1,22 +1,19 @@
 import json
 import os
-from functools import partial
+from collections.abc import Awaitable, Callable
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, NoReturn
+from typing import Any, NoReturn
 
-from tlon_foundation.events.event import Event, EventType
 from tlon_foundation.identifiers import new_member_id
 from tlon_foundation.logger import get_logger
+from tlon_foundation.paths import TlonPaths
 from tlon_mail.mail import HUMAN_ID_PREFIX
 from tlon_mail.store import MailStore
 from tlon_members.config import AgentConfig, yaml_save
 from tlon_members.instantiate import instantiate
 from tlon_members.lifecycle_service.ports import SpawnRejectedError
-from tlon_members.program_package import compile_program
 from tlon_prototypes.catalog import get_prototype_info
-
-if TYPE_CHECKING:
-    from tlon_members.agent_registry import AgentRegistry
+from tlon_prototypes.staging import ProgramValidator
 
 logger = get_logger(__name__)
 
@@ -25,16 +22,20 @@ class SpawnManager:
 
     def __init__(
         self,
-        registry: "AgentRegistry",
+        tlon_paths: TlonPaths,
+        validate: ProgramValidator,
+        reload_agent: Callable[[str], Awaitable[bool]],
         max_activations: int,
         max_spawn_depth: int,
         run_spawn_quota: int,
     ) -> None:
-        self._registry = registry
+        self._paths = tlon_paths
+        self._validate = validate
+        self._reload_agent = reload_agent
         self._max_activations = max_activations
         self._max_spawn_depth = max_spawn_depth
         self._run_spawn_quota = run_spawn_quota
-        self._ledger_path: Path = registry._paths.spawn_quota_ledger_file()
+        self._ledger_path: Path = tlon_paths.spawn_quota_ledger_file()
         self._quota: dict[tuple[str, str], int] = self._load_ledger()
 
     def reset(self) -> None:
@@ -82,13 +83,17 @@ class SpawnManager:
                 "spawn_quota_ledger_save_failed", file_path=str(self._ledger_path), error=str(e)
             )
 
-    async def spawn_member(
+    async def create_member(
         self,
         prototype: str,
         name: str,
         spawner_id: str,
         run_id: str,
-        params: dict[str, Any] | None = None,
+        params: dict[str, Any] | None,
+        *,
+        running_count: int,
+        known_ids: list[str],
+        spawner_config: AgentConfig | None,
     ) -> AgentConfig:
         if not isinstance(run_id, str) or not run_id.strip():
             self._reject_spawn(
@@ -98,8 +103,7 @@ class SpawnManager:
                 prototype=prototype,
                 detail="member spawn requires a nonempty program run identifier",
             )
-        registry = self._registry
-        tlon_paths = registry._paths
+        tlon_paths = self._paths
 
         info = get_prototype_info(prototype, tlon_paths)
         if info is not None and not info.trusted:
@@ -111,16 +115,15 @@ class SpawnManager:
                 detail=f"prototype '{prototype}' is untrusted (staged, awaiting approval)",
             )
 
-        if len(registry._agents) >= self._max_activations:
+        if running_count >= self._max_activations:
             self._reject_spawn(
                 "max_activations",
                 spawner_id=spawner_id,
                 run_id=run_id,
                 prototype=prototype,
-                detail=f"running agents {len(registry._agents)} >= cap {self._max_activations}",
+                detail=f"running agents {running_count} >= cap {self._max_activations}",
             )
 
-        spawner_config = registry._agent_info.get_config(spawner_id)
         spawner_depth = spawner_config.spawn_depth if spawner_config else 0
         depth = spawner_depth + 1
         if depth > self._max_spawn_depth:
@@ -147,7 +150,7 @@ class SpawnManager:
             value.removeprefix(HUMAN_ID_PREFIX).casefold()
             for value in MailStore(tlon_paths.mail_database_file()).known_human_ids()
         }
-        occupied.update(value.casefold() for value in registry.get_all_ids())
+        occupied.update(value.casefold() for value in known_ids)
         while True:
             agent_id = new_member_id()
             if (
@@ -166,7 +169,7 @@ class SpawnManager:
             agent_id,
             name,
             model=parent_model or "",
-            validate=partial(compile_program, builtins=registry._host_builtins),
+            validate=self._validate,
             params=params,
             tlon_paths=tlon_paths,
         )
@@ -175,7 +178,7 @@ class SpawnManager:
         config.spawn_depth = depth
         yaml_save(config, tlon_paths.tlon_home())
 
-        if not await registry._agent_info.reload_agent(agent_id):
+        if not await self._reload_agent(agent_id):
             self._reject_spawn(
                 "config_reload_failed",
                 spawner_id=spawner_id,
@@ -186,32 +189,6 @@ class SpawnManager:
 
         self._quota[quota_key] = used + 1
         self._save_ledger()
-        registry.register(agent_id)
-        agent = await registry._start_agent(agent_id)
-
-        logger.info(
-            "agent_spawned",
-            agent_id=agent_id,
-            agent_name=name,
-            prototype=prototype,
-            spawner_id=spawner_id,
-            spawn_depth=depth,
-            started=agent is not None,
-        )
-        await registry.event_bus.publish(
-            Event(
-                type=EventType.AGENT_SPAWNED,
-                payload={
-                    "agent_id": agent_id,
-                    "name": name,
-                    "prototype": prototype,
-                    "spawner_id": spawner_id,
-                    "spawn_depth": depth,
-                    "started": agent is not None,
-                },
-                source="agent_registry",
-            )
-        )
         return config
 
     def _reject_spawn(
@@ -232,24 +209,3 @@ class SpawnManager:
             detail=detail,
         )
         raise SpawnRejectedError(reason, f"spawn rejected ({reason}): {detail}")
-
-    async def adopt_agent(self, agent_id: str) -> str:
-        registry = self._registry
-        if agent_id in registry._agents or agent_id in registry._registered_ids:
-            await registry._agent_info.reload_agent(agent_id)
-            registry._profiles.pop(agent_id, None)
-            result = "already-known"
-        elif not await registry._agent_info.reload_agent(agent_id):
-            result = "config-not-found"
-        else:
-            registry.register(agent_id)
-            registry._profiles.pop(agent_id, None)
-            config = registry._agent_info.get_config(agent_id)
-            if config is not None and registry.is_lazy(agent_id):
-                result = "registered-lazy"
-            else:
-                agent = await registry._start_agent(agent_id)
-                result = "started" if agent is not None else "start-failed"
-
-        logger.info("agent_adopted", agent_id=agent_id, result=result)
-        return result

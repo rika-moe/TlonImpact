@@ -1,15 +1,17 @@
 import json
 from pathlib import Path
+from unittest.mock import AsyncMock, MagicMock
 from uuid import UUID
 
 import pytest
 
+from tlon.agents.create_registry import create_registry
 from tlon.agents.prototype_admission import write_trusted_prototype
-from tlon.agents.vocabulary import make_member_builtins
+from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.paths import TlonPaths
-from tlon_members.config import AgentConfig, LLMConfig, yaml_load_file
+from tlon_members.agent_registry import AgentRegistry
+from tlon_members.config import AgentConfig, AgentInfoProvider, LLMConfig, yaml_load_file
 from tlon_members.lifecycle_service.ports import SpawnRejectedError
-from tlon_members.spawn import SpawnManager
 from tlon_prototypes.ports import PrototypeError
 
 _FIXTURE_MODULES = {
@@ -24,7 +26,7 @@ ECHO_EDN = "{:version 2 :handlers {:mail-delivered work.fixture6bdb126e/handle0}
 _SPAWNER_MODEL = "test/spawner-model"
 
 
-class _FakeProvider:
+class _FakeProvider(AgentInfoProvider):
 
     def __init__(self, model: str | None = _SPAWNER_MODEL):
         self._model = model
@@ -34,37 +36,24 @@ class _FakeProvider:
         llm = LLMConfig(model_name=self._model) if self._model is not None else None
         return AgentConfig(id=agent_id, name=agent_id, llm=llm)
 
+    def get_all_ids(self) -> set[str]:
+        return set(self.reloaded)
+
     async def reload_agent(self, agent_id: str) -> bool:
         self.reloaded.append(agent_id)
         return True
 
 
-class _FakeBus:
-    async def publish(self, event: object) -> None:
-        pass
-
-
-
-
-class _FakeRegistry:
-    _host_builtins = make_member_builtins()
-
-    def __init__(self, paths: TlonPaths, provider: _FakeProvider | None = None):
-        self._paths: TlonPaths | None = paths
-        self._agents: dict[str, object] = {}
-        self._registered_ids: set[str] = set()
-        self._profiles: dict[str, object] = {}
-        self._agent_info = provider or _FakeProvider()
-        self.event_bus = _FakeBus()
-
-    def get_all_ids(self) -> list[str]:
-        return list(self._registered_ids)
-
-    def register(self, agent_id: str) -> None:
-        pass
-
-    async def _start_agent(self, agent_id: str) -> None:
-        return None
+def _registry(
+    paths: TlonPaths, provider: _FakeProvider | None = None, *,
+    max_activations: int = 8, max_depth: int = 3, quota: int = 2,
+) -> AgentRegistry:
+    registry = create_registry(
+        EventBus(), provider or _FakeProvider(), paths, max_activations, max_depth, quota,
+    )
+    registry._start_agent = AsyncMock(return_value=None)
+    registry.event_bus.publish = AsyncMock()
+    return registry
 
 
 def _write_prototype(p: TlonPaths, name: str) -> None:
@@ -78,7 +67,7 @@ class TestQuotaPersistence:
     @pytest.mark.parametrize("run_id", ["", "   "])
     async def test_spawn_requires_nonempty_run(self, tmp_path, run_id: str) -> None:
         p = TlonPaths(home=tmp_path)
-        manager = SpawnManager(_FakeRegistry(p), 8, 3, 2)  # type: ignore[arg-type]
+        manager = _registry(p)
         with pytest.raises(SpawnRejectedError) as failure:
             await manager.spawn_member("worker", "甲", "boss-1", run_id)
         assert failure.value.reason == "invalid_run"
@@ -87,7 +76,7 @@ class TestQuotaPersistence:
     async def test_quota_survives_restart(self, tmp_path):
         p = TlonPaths(home=tmp_path)
         _write_prototype(p, "worker")
-        manager = SpawnManager(_FakeRegistry(p), 8, 3, 2)  # type: ignore[arg-type]
+        manager = _registry(p)
         await manager.spawn_member("worker", "甲", "boss-1", "run-1")
         await manager.spawn_member("worker", "乙", "boss-1", "run-1")
         with pytest.raises(SpawnRejectedError) as exc:
@@ -95,7 +84,7 @@ class TestQuotaPersistence:
         assert exc.value.reason == "run_quota"
         assert p.spawn_quota_ledger_file().exists()
 
-        restarted = SpawnManager(_FakeRegistry(p), 8, 3, 2)  # type: ignore[arg-type]
+        restarted = _registry(p)
         with pytest.raises(SpawnRejectedError) as exc:
             await restarted.spawn_member("worker", "丙", "boss-1", "run-1")
         assert exc.value.reason == "run_quota"
@@ -104,10 +93,10 @@ class TestQuotaPersistence:
     async def test_quota_counts_accumulate_across_restart(self, tmp_path):
         p = TlonPaths(home=tmp_path)
         _write_prototype(p, "worker")
-        manager = SpawnManager(_FakeRegistry(p), 8, 3, 2)  # type: ignore[arg-type]
+        manager = _registry(p)
         await manager.spawn_member("worker", "甲", "boss-1", "run-1")
 
-        restarted = SpawnManager(_FakeRegistry(p), 8, 3, 2)  # type: ignore[arg-type]
+        restarted = _registry(p)
         await restarted.spawn_member("worker", "乙", "boss-1", "run-1")
         with pytest.raises(SpawnRejectedError) as exc:
             await restarted.spawn_member("worker", "丙", "boss-1", "run-1")
@@ -124,7 +113,7 @@ class TestQuotaPersistence:
             ),
             encoding="utf-8",
         )
-        manager = SpawnManager(_FakeRegistry(p), 8, 3, 2)  # type: ignore[arg-type]
+        manager = _registry(p)
         await manager.spawn_member("worker", "甲", "boss-1", "run-1")
         entries = json.loads(ledger.read_text(encoding="utf-8"))["quota"]
         assert entries == [{"spawner": "boss-1", "run": "run-1", "count": 1}]
@@ -136,7 +125,7 @@ class TestQuotaPersistence:
         ledger.parent.mkdir(parents=True, exist_ok=True)
         ledger.write_text("not json {{{", encoding="utf-8")
 
-        manager = SpawnManager(_FakeRegistry(p), 8, 3, 2)  # type: ignore[arg-type]
+        manager = _registry(p)
         await manager.spawn_member("worker", "甲", "boss-1", "run-1")
         json.loads(p.spawn_quota_ledger_file().read_text(encoding="utf-8"))
 
@@ -147,7 +136,7 @@ class TestQuotaPersistence:
         ledger.parent.mkdir(parents=True, exist_ok=True)
         ledger.write_text('{"quota": {"not": "a list"}}', encoding="utf-8")
 
-        manager = SpawnManager(_FakeRegistry(p), 8, 3, 2)  # type: ignore[arg-type]
+        manager = _registry(p)
         await manager.spawn_member("worker", "甲", "boss-1", "run-1")
 
     async def test_malformed_entries_skipped_valid_kept(self, tmp_path):
@@ -168,7 +157,7 @@ class TestQuotaPersistence:
             encoding="utf-8",
         )
 
-        manager = SpawnManager(_FakeRegistry(p), 8, 3, 2)  # type: ignore[arg-type]
+        manager = _registry(p)
         with pytest.raises(SpawnRejectedError) as exc:
             await manager.spawn_member("worker", "丙", "boss-1", "run-1")
         assert exc.value.reason == "run_quota"
@@ -193,7 +182,7 @@ class TestResourceLimits:
                     llm=LLMConfig(model_name=_SPAWNER_MODEL),
                 )
 
-        manager = SpawnManager(_FakeRegistry(p, Provider()), 8, 3, 2)  # type: ignore[arg-type]
+        manager = _registry(p, Provider())
         for name in ["first", "second"]:
             child = await manager.spawn_member("worker", name, "boss-1", "run-1")
             assert child.spawned_by == "boss-1"
@@ -210,7 +199,7 @@ class TestResourceLimits:
             metadata.read_text(encoding="utf-8").replace(":trusted true", ":trusted false"),
             encoding="utf-8",
         )
-        manager = SpawnManager(_FakeRegistry(p), 8, 3, 2)  # type: ignore[arg-type]
+        manager = _registry(p)
         with pytest.raises(SpawnRejectedError) as failure:
             await manager.spawn_member("worker", "child", "boss-1", "run-1")
         assert failure.value.reason == "untrusted_prototype"
@@ -219,9 +208,8 @@ class TestResourceLimits:
     async def test_global_activation_limit(self, tmp_path: Path) -> None:
         p = TlonPaths(home=tmp_path)
         _write_prototype(p, "worker")
-        registry = _FakeRegistry(p)
-        registry._agents["active"] = object()
-        manager = SpawnManager(registry, 1, 3, 2)  # type: ignore[arg-type]
+        manager = _registry(p, max_activations=1)
+        manager._agents["active"] = MagicMock()
         with pytest.raises(SpawnRejectedError) as failure:
             await manager.spawn_member("worker", "child", "boss-1", "run-1")
         assert failure.value.reason == "max_activations"
@@ -230,7 +218,7 @@ class TestResourceLimits:
     async def test_depth_limit(self, tmp_path: Path) -> None:
         p = TlonPaths(home=tmp_path)
         _write_prototype(p, "worker")
-        manager = SpawnManager(_FakeRegistry(p), 8, 0, 2)  # type: ignore[arg-type]
+        manager = _registry(p, max_depth=0)
         with pytest.raises(SpawnRejectedError) as failure:
             await manager.spawn_member("worker", "child", "boss-1", "run-1")
         assert failure.value.reason == "max_spawn_depth"
@@ -242,7 +230,7 @@ class TestModelInheritance:
     async def test_child_inherits_spawner_model(self, tmp_path):
         p = TlonPaths(home=tmp_path)
         _write_prototype(p, "worker")
-        manager = SpawnManager(_FakeRegistry(p), 8, 3, 2)  # type: ignore[arg-type]
+        manager = _registry(p)
 
         config = await manager.spawn_member("worker", "甲", "boss-1", "run-1")
 
@@ -260,9 +248,7 @@ class TestModelInheritance:
     async def test_spawner_without_model_fails(self, tmp_path):
         p = TlonPaths(home=tmp_path)
         _write_prototype(p, "worker")
-        manager = SpawnManager(  # type: ignore[arg-type]
-            _FakeRegistry(p, _FakeProvider(model=None)), 8, 3, 2
-        )
+        manager = _registry(p, _FakeProvider(model=None))
 
         with pytest.raises(PrototypeError, match="model"):
             await manager.spawn_member("worker", "甲", "boss-1", "run-1")
@@ -273,13 +259,32 @@ class TestAdoptAgent:
     async def test_known_agent_config_reloaded_not_restarted(self, tmp_path):
         p = TlonPaths(home=tmp_path)
         provider = _FakeProvider()
-        registry = _FakeRegistry(p, provider)
-        registry._registered_ids.add("m-1")
+        registry = _registry(p, provider)
+        registry.register("m-1")
         registry._profiles["m-1"] = object()
-        manager = SpawnManager(registry, 8, 3, 2)  # type: ignore[arg-type]
 
-        result = await manager.adopt_agent("m-1")
+        result = await registry.adopt_agent("m-1")
 
         assert result == "already-known"
         assert provider.reloaded == ["m-1"]
         assert "m-1" not in registry._profiles
+
+
+async def test_spawn_reloads_before_charging_and_reports_failed_start(tmp_path: Path) -> None:
+    paths = TlonPaths(home=tmp_path)
+    _write_prototype(paths, "worker")
+    provider = _FakeProvider()
+    provider.reload_agent = AsyncMock(side_effect=[False, True])
+    registry = _registry(paths, provider, quota=1)
+
+    with pytest.raises(SpawnRejectedError) as rejected:
+        await registry.spawn_member("worker", "first", "boss", "run")
+    assert rejected.value.reason == "config_reload_failed"
+    assert not paths.spawn_quota_ledger_file().exists()
+    registry.event_bus.publish.assert_not_awaited()
+
+    child = await registry.spawn_member("worker", "second", "boss", "run")
+    assert child.id in registry._registered_ids
+    event = registry.event_bus.publish.await_args.args[0]
+    assert event.payload["agent_id"] == child.id
+    assert event.payload["started"] is False

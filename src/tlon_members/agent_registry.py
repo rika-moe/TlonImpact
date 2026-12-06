@@ -3,6 +3,7 @@ import time
 from collections.abc import Awaitable, Callable, Coroutine
 from contextlib import suppress
 from datetime import UTC, datetime
+from functools import partial
 from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
@@ -23,6 +24,7 @@ from tlon_members.health import PublicHealthMonitor
 from tlon_members.lifecycle import StartRequest, StopRequest
 from tlon_members.lifecycle_service.ports import StopRejectedError
 from tlon_members.loader import load_member_spec, read_member_spec
+from tlon_members.program_package import compile_program
 from tlon_members.reaper import IdleReaper
 from tlon_members.runtime import MemberRuntime
 from tlon_members.scheduling_store import SchedulingStore
@@ -74,7 +76,9 @@ class AgentRegistry(Component):
         self._shutting_down = False
 
         self._spawn = SpawnManager(
-            self,
+            tlon_paths,
+            partial(compile_program, builtins=host_builtins),
+            agent_info_provider.reload_agent,
             max_activations,
             max_spawn_depth,
             run_spawn_quota,
@@ -536,7 +540,24 @@ class AgentRegistry(Component):
 
 
     async def adopt_agent(self, agent_id: str) -> str:
-        return await self._spawn.adopt_agent(agent_id)
+        if agent_id in self._agents or agent_id in self._registered_ids:
+            await self._agent_info.reload_agent(agent_id)
+            self._profiles.pop(agent_id, None)
+            result = "already-known"
+        elif not await self._agent_info.reload_agent(agent_id):
+            result = "config-not-found"
+        else:
+            self.register(agent_id)
+            self._profiles.pop(agent_id, None)
+            config = self._agent_info.get_config(agent_id)
+            if config is not None and self.is_lazy(agent_id):
+                result = "registered-lazy"
+            else:
+                agent = await self._start_agent(agent_id)
+                result = "started" if agent is not None else "start-failed"
+
+        logger.info("agent_adopted", agent_id=agent_id, result=result)
+        return result
 
     async def spawn_member(
         self,
@@ -546,7 +567,40 @@ class AgentRegistry(Component):
         run_id: str,
         params: dict[str, Any] | None = None,
     ) -> AgentConfig:
-        return await self._spawn.spawn_member(prototype, name, spawner_id, run_id, params)
+        config = await self._spawn.create_member(
+            prototype, name, spawner_id, run_id, params,
+            running_count=len(self._agents),
+            known_ids=self.get_all_ids(),
+            spawner_config=self._agent_info.get_config(spawner_id),
+        )
+        agent_id = config.id
+        self.register(agent_id)
+        agent = await self._start_agent(agent_id)
+
+        logger.info(
+            "agent_spawned",
+            agent_id=agent_id,
+            agent_name=name,
+            prototype=prototype,
+            spawner_id=spawner_id,
+            spawn_depth=config.spawn_depth,
+            started=agent is not None,
+        )
+        await self.event_bus.publish(
+            Event(
+                type=EventType.AGENT_SPAWNED,
+                payload={
+                    "agent_id": agent_id,
+                    "name": name,
+                    "prototype": prototype,
+                    "spawner_id": spawner_id,
+                    "spawn_depth": config.spawn_depth,
+                    "started": agent is not None,
+                },
+                source="agent_registry",
+            )
+        )
+        return config
 
     async def stop_member(self, agent_id: str, stopped_by: str, when_idle: bool = False) -> bool:
         config = self._agent_info.get_config(agent_id)
