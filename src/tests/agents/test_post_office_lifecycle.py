@@ -63,7 +63,7 @@ async def test_idle_drain_sleeps_without_retiring(tmp_path: Path) -> None:
     registry = registry_at(tmp_path)
     member = member_with_sessions(0)
     registry._agents["worker"] = member
-    await registry._reaper.drain("worker", "idle")
+    await registry._drain_agent("worker", "idle")
     assert "worker" not in registry._agents
     assert not MailStore(registry._paths.mail_database_file()).is_retired("worker")
     member.shutdown.assert_awaited_once()
@@ -77,7 +77,7 @@ async def test_pending_stop_retires_after_idle_drain_wins(tmp_path: Path) -> Non
     assert not await registry.stop_member("worker", "operator", when_idle=True)
     watcher = registry._pending_stop_tasks["worker"]
     member.is_busy = 0
-    await registry._reaper.drain("worker", "idle")
+    await registry._drain_agent("worker", "idle")
     await asyncio.wait_for(watcher, 1)
     assert MailStore(registry._paths.mail_database_file()).is_retired("worker")
 
@@ -157,7 +157,7 @@ async def test_shelved_unread_rescue_respects_member_cadence(tmp_path: Path, mon
     )
     await Mailbox(registry._paths.mail_database_file(), "worker").append_inbox(mail)
     registry._agents["worker"] = member_with_sessions(0)
-    await registry._reaper.drain("worker", "idle")
+    await registry._drain_agent("worker", "idle")
     registry.event_bus.publish.reset_mock()
 
     for now in (101.0, 130.0, 160.0, 219.0):
@@ -176,7 +176,7 @@ async def test_shelved_unread_rescue_respects_member_cadence(tmp_path: Path, mon
 async def test_new_delivery_bypasses_shelved_mail_cooldown(tmp_path: Path) -> None:
     registry = registry_at(tmp_path)
     registry._agents["worker"] = member_with_sessions(0)
-    await registry._reaper.drain("worker", "idle")
+    await registry._drain_agent("worker", "idle")
     registry.event_bus.publish.reset_mock()
     await registry._on_mail_delivered(
         Event(type=EventType.MAIL_DELIVERED, payload={"recipient": "worker"}, source="post_office")

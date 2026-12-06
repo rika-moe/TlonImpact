@@ -83,7 +83,7 @@ class AgentRegistry(Component):
             max_spawn_depth,
             run_spawn_quota,
         )
-        self._reaper = IdleReaper(self)
+        self._reaper = IdleReaper(self._idle_members, event_bus)
         self._health = PublicHealthMonitor(
             event_bus=event_bus,
             agent_info_provider=agent_info_provider,
@@ -536,7 +536,7 @@ class AgentRegistry(Component):
         if not isinstance(request, StopRequest):
             return
         if not self._shutting_down:
-            self._launch_lifecycle(self._reaper.drain(request.agent_id, request.reason))
+            self._launch_lifecycle(self._drain_agent(request.agent_id, request.reason))
 
 
     async def adopt_agent(self, agent_id: str) -> str:
@@ -744,9 +744,55 @@ class AgentRegistry(Component):
         return True
 
 
-    async def _drain_agent(self, agent_id: str, reason: str) -> None:
-        await self._reaper.drain(agent_id, reason)
+    def _idle_agent(self, agent_id: str) -> MemberRuntime | None:
+        config = self._agent_info.get_config(agent_id)
+        agent = self._agents.get(agent_id)
+        if config is None or agent is None or not self.is_lazy(agent_id):
+            return None
+        if agent.is_busy or agent.idle_seconds < config.idle_timeout_seconds:
+            return None
+        return agent
 
+    def _idle_members(self) -> list[tuple[str, int]]:
+        idle_members: list[tuple[str, int]] = []
+        for agent_id in self._agents:
+            try:
+                agent = self._idle_agent(agent_id)
+                if agent is not None:
+                    idle_members.append((agent_id, int(agent.idle_seconds)))
+            except Exception as e:
+                logger.error("agent_idle_check_failed", agent_id=agent_id, error=str(e))
+        return idle_members
+
+    async def _drain_agent(self, agent_id: str, reason: str) -> None:
+        if agent_id not in self._agents:
+            return
+        lock = self._wake_locks.setdefault(agent_id, asyncio.Lock())
+        async with lock:
+            agent = self._idle_agent(agent_id)
+            if agent is None:
+                return
+
+            self._agents.pop(agent_id)
+            self.defer_mail_rescue(agent_id)
+            idle = int(agent.idle_seconds)
+            try:
+                await agent.shutdown()
+            except asyncio.CancelledError:
+                self._agents[agent_id] = agent
+                raise
+            except Exception as e:
+                logger.error("agent_sleep_failed", agent_id=agent_id, error=str(e))
+                return
+
+            logger.info("agent_waiting", agent_id=agent_id, idle_seconds=idle, reason=reason)
+            await self.event_bus.publish(
+                Event(
+                    type=EventType.AGENT_WAITING,
+                    payload={"agent_id": agent_id, "state": "waiting"},
+                    source="agent_registry",
+                )
+            )
 
     def get_agent(self, agent_id: str) -> MemberRuntime | None:
         return self._agents.get(agent_id)
