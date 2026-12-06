@@ -1,5 +1,5 @@
-from tlon.base.execution import UnknownModelOutcomeError
-from tlon.operations.schema import RecoveryMismatchError, ReplayConflictError, UnknownOutcomeError
+from tlon_foundation.execution import UnknownModelOutcomeError
+from tlon_operations.schema import RecoveryMismatchError, ReplayConflictError, UnknownOutcomeError
 
 
 class RecoveryBlockedError(RecoveryMismatchError):

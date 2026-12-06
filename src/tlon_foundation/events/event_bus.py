@@ -2,10 +2,10 @@ import asyncio
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 
-from tlon.base.component import Component
-from tlon.base.events.event import Event, EventType
-from tlon.base.execution import bind_execution
-from tlon.base.logger import get_logger
+from tlon_foundation.component import Component
+from tlon_foundation.events.event import Event, EventType
+from tlon_foundation.execution import bind_execution
+from tlon_foundation.logger import get_logger
 
 logger = get_logger(__name__)
 

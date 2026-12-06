@@ -15,12 +15,6 @@ from tlon.api.members import MembersFacade
 from tlon.api.observability import ObservabilityFacade
 from tlon.api.prototypes import PrototypesFacade
 from tlon.base.config import ConfigService
-from tlon.base.events.event_bus import EventBus
-from tlon.base.logger import get_logger
-from tlon.base.metrics import MetricsService
-from tlon.base.paths import TlonPaths
-from tlon.base.settings import Settings
-from tlon.base.tracing.trace_store import FileTraceStore
 from tlon.organization.mail.gateways import ExternalGatewayRegistry
 from tlon.organization.mail.guardian_provider import GuardianAgentInfoProvider
 from tlon.organization.mail.post_office import PostOffice
@@ -28,6 +22,12 @@ from tlon.organization.mail.resolver import RecipientResolver
 from tlon.organization.messaging.github_adapter import GitHubAdapter
 from tlon.organization.messaging.human_adapter import AdapterManager
 from tlon.sandbox.resource_monitor import ContainerResourceMonitor
+from tlon_foundation.events.event_bus import EventBus
+from tlon_foundation.logger import get_logger
+from tlon_foundation.metrics import MetricsService
+from tlon_foundation.paths import TlonPaths
+from tlon_foundation.settings import Settings
+from tlon_foundation.tracing.trace_store import FileTraceStore
 
 logger = get_logger(__name__)
 

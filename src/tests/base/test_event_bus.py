@@ -3,9 +3,9 @@ from collections.abc import AsyncGenerator, Callable
 
 import pytest
 
-from tlon.base.events import event_bus as event_bus_module
-from tlon.base.events.event import Event, EventType
-from tlon.base.events.event_bus import EventBus
+from tlon_foundation.events import event_bus as event_bus_module
+from tlon_foundation.events.event import Event, EventType
+from tlon_foundation.events.event_bus import EventBus
 
 
 @pytest.fixture
@@ -235,7 +235,7 @@ async def test_consumer_detaches_execution_but_preserves_other_context(bus: Even
     from contextvars import ContextVar
 
     from tlon.agents.program_store import ProgramStore
-    from tlon.base.execution import ExecutionScope, bind_execution, current_execution
+    from tlon_foundation.execution import ExecutionScope, bind_execution, current_execution
 
     marker: ContextVar[str] = ContextVar("subscription_marker", default="missing")
     parent = ExecutionScope(ProgramStore(None), "subscriber", 1, "output")

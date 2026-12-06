@@ -354,7 +354,7 @@ Query 接受 `limit` 与 `before`，分页及响应元数据与 `GET /inbox` 相
 | `limit` | int | 100（上限 1000） | 非整数回落默认值 |
 | `source` | string | — | 按来源组件过滤 |
 
-200：`{"traces": [<Trace.to_dict()>], "count": n}`；Trace 字段：`trace_id`、`root_span_id`、`name`、`start_time`、`source`、`spans`、可选 `end_time`/`duration_ms`/`metadata`（[base/tracing/trace_store.py](../../src/tlon/base/tracing/trace_store.py)）。
+200：`{"traces": [<Trace.to_dict()>], "count": n}`；Trace 字段：`trace_id`、`root_span_id`、`name`、`start_time`、`source`、`spans`、可选 `end_time`/`duration_ms`/`metadata`（[base/tracing/trace_store.py](../../src/tlon_foundation/tracing/trace_store.py)）。
 
 ### GET /traces/{trace_id}（条件注册）
 
@@ -362,7 +362,7 @@ Query 接受 `limit` 与 `before`，分页及响应元数据与 `GET /inbox` 相
 
 ### GET /metrics
 
-200：`MetricsService.snapshot()`（[base/metrics.py](../../src/tlon/base/metrics.py)），形状 `{"metrics": {name: {"type": "counter"|"histogram"|"gauge", "description", "unit", "points": [...]}}}`；counter/gauge 的 point 为 `{"attributes", "value"}`，histogram 的 point 为 `{"attributes", "count", "sum", "min", "max"}`。503：未装配 metrics 服务。
+200：`MetricsService.snapshot()`（[base/metrics.py](../../src/tlon_foundation/metrics.py)），形状 `{"metrics": {name: {"type": "counter"|"histogram"|"gauge", "description", "unit", "points": [...]}}}`；counter/gauge 的 point 为 `{"attributes", "value"}`，histogram 的 point 为 `{"attributes", "count", "sum", "min", "max"}`。503：未装配 metrics 服务。
 
 容器资源账本指标（issue #24，仅当装配了 `ContainerResourceMonitor` 时存在；observable gauge，collection 时从 monitor 的最新快照拉取）：
 
@@ -441,7 +441,7 @@ Query 接受 `limit` 与 `before`，分页及响应元数据与 `GET /inbox` 相
 1. **chat 会话的 `mail.delivered`**：经 [organization/messaging/human_adapter.py](../../src/tlon/organization/messaging/human_adapter.py) 的 `HumanAdapter`——它订阅 `MAIL_DELIVERED`，把 `payload.recipient == 自己 member_id` 的副本分别发给已接入的会话（成员视角：你的邮箱到了一封信）。
 2. **其余事件**：经 [tlon_server/core/notification_service.py](../../src/tlon_server/core/notification_service.py) 的 `NotificationService`，订阅全部 `EventType`，按会话 mode + filters 逐个过滤后推送（观察者视角）。
 
-事件类型枚举在 [base/events/event.py](../../src/tlon/base/events/event.py) 的 `EventType`：
+事件类型枚举在 [base/events/event.py](../../src/tlon_foundation/events/event.py) 的 `EventType`：
 
 <!-- BEGIN GENERATED: event-types -->
 枚举全集（31 个，生成自源码）：（本区块由 `scripts/gen_reference_docs.py` 生成，勿手改；改了会被 `--check` 打回）

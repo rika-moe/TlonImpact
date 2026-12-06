@@ -25,16 +25,16 @@ from tlon.arena.corpus import (
 )
 from tlon.arena.report import ArenaReport, generate_report
 from tlon.base.config import LLMConfig, yaml_load_file, yaml_save
-from tlon.base.events.event import Event
-from tlon.base.execution import bind_execution
 from tlon.base.llm_client import LLMClient
-from tlon.base.logger import get_logger
-from tlon.base.paths import TlonPaths
-from tlon.base.settings import Settings
 from tlon.organization.mail.mail import Mail, address_for_member
 from tlon.organization.mail.mailbox import Mailbox
 from tlon.organization.mail.store import MailStore, StoredPost
 from tlon.sandbox.docker_client import create_docker_client
+from tlon_foundation.events.event import Event
+from tlon_foundation.execution import bind_execution
+from tlon_foundation.logger import get_logger
+from tlon_foundation.paths import TlonPaths
+from tlon_foundation.settings import Settings
 from tlosure.edn import Keyword, dumps, loads
 
 logger = get_logger(__name__)

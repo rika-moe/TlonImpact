@@ -2,7 +2,7 @@ import json
 from typing import Any
 
 from tlon.agents.program_store import ProgramRun
-from tlon.operations.schema import json_value
+from tlon_operations.schema import json_value
 from tlosure.edn import loads
 
 

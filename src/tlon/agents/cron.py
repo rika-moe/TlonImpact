@@ -7,16 +7,16 @@ from typing import TYPE_CHECKING
 import yaml
 from croniter import croniter
 
-from tlon.base.execution import bind_execution
-from tlon.base.logger import get_logger
-from tlon.base.paths import TlonPaths
 from tlon.organization.mail.mail import POSTMASTER_ADDRESS, Mail, address_for_member
 from tlon.organization.mail.post_office import PostOffice
 from tlon.organization.mail.store import MailStore
+from tlon_foundation.execution import bind_execution
+from tlon_foundation.logger import get_logger
+from tlon_foundation.paths import TlonPaths
 
 if TYPE_CHECKING:
     from tlon.base.config import AgentInfoProvider
-    from tlon.base.events.event_bus import EventBus
+    from tlon_foundation.events.event_bus import EventBus
 
 logger = get_logger(__name__)
 

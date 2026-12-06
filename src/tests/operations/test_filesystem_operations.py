@@ -6,14 +6,14 @@ import pytest
 from docker.errors import NotFound
 
 from tlon.base.config import DockerRuntimeConfig
-from tlon.operations.adapters import OperationTool
-from tlon.operations.core import CallContext, OperationExecutor, OperationRegistry
-from tlon.operations.dsl import DSLAdapter
 from tlon.operations.filesystem import make_filesystem_operations
-from tlon.operations.schema import UnknownOutcomeError
 from tlon.sandbox.archive import DirectoryArchive
 from tlon.sandbox.docker_runtime import DockerRuntime
 from tlon.sandbox.filesystem import MemberFilesystemService
+from tlon_operations.adapters import OperationTool
+from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
+from tlon_operations.dsl import DSLAdapter
+from tlon_operations.schema import UnknownOutcomeError
 from tlosure.builtins import BuiltinCall
 from tlosure.edn import Keyword
 
@@ -213,7 +213,7 @@ async def test_directory_sorting_precedes_truncation():
 
 
 async def test_invalid_archive_is_domain_error():
-    from tlon.operations.schema import OperationError
+    from tlon_operations.schema import OperationError
 
     device, executor = bound()
     device.fetch_archive = AsyncMock(return_value=archive_member("workspace/../../etc/passwd"))
@@ -257,7 +257,7 @@ async def test_path_metadata_infrastructure_failure_propagates() -> None:
 
 
 async def test_invalid_archive_propagates_through_tool_projection() -> None:
-    from tlon.operations.schema import OperationError
+    from tlon_operations.schema import OperationError
 
     device, executor = bound()
     device.fetch_archive = AsyncMock(return_value=b"broken archive")

@@ -5,14 +5,14 @@ from unittest.mock import AsyncMock
 import pytest
 
 from tests.unit.test_post_office import office_at
-from tlon.operations.adapters import OperationTool
-from tlon.operations.core import CallContext, OperationExecutor, OperationRegistry
-from tlon.operations.dsl import DSLAdapter
 from tlon.operations.mail import make_mail_operations
-from tlon.operations.schema import RejectedError, UnknownOutcomeError
 from tlon.organization.mail.mail import Mail
 from tlon.organization.mail.mailbox import Mailbox
 from tlon.organization.mail.member_mail import MailDraft, MemberMailService
+from tlon_operations.adapters import OperationTool
+from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
+from tlon_operations.dsl import DSLAdapter
+from tlon_operations.schema import RejectedError, UnknownOutcomeError
 from tlosure.edn import Keyword
 
 
@@ -154,7 +154,7 @@ async def test_post_commit_failure_retries_same_request_without_duplicate(
 
 async def test_limits_and_strict_inputs_apply_to_both_entry_points(tmp_path: Path) -> None:
     _, _, _, executor = bound(tmp_path)
-    from tlon.operations.schema import InputError
+    from tlon_operations.schema import InputError
 
     with pytest.raises(InputError):
         await executor.call("mail-check-inbox", {"limit": 51})

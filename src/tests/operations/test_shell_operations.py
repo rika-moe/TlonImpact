@@ -7,14 +7,14 @@ import pytest
 from tlon.agents.program_driver import ProgramDriver
 from tlon.agents.program_store import ProgramStore
 from tlon.base.config import DockerRuntimeConfig
-from tlon.operations.adapters import OperationTool
-from tlon.operations.core import CallContext, OperationExecutor, OperationRegistry
-from tlon.operations.dsl import DSLAdapter
-from tlon.operations.schema import InputError, OperationError, UnknownOutcomeError
 from tlon.operations.shell import make_shell_operations
 from tlon.operations.time import time_operation_definitions
 from tlon.sandbox.device import ExecutionResult
 from tlon.sandbox.shell import MemberShellService, ShellExecutionError
+from tlon_operations.adapters import OperationTool
+from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
+from tlon_operations.dsl import DSLAdapter
+from tlon_operations.schema import InputError, OperationError, UnknownOutcomeError
 from tlosure.builtins import Closure
 from tlosure.edn import Keyword, loads
 from tlosure.eval import Evaluator

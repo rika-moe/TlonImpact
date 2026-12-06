@@ -11,9 +11,9 @@ from contextlib import nullcontext, suppress
 from dataclasses import dataclass, replace
 from typing import Any, ClassVar, Literal, cast
 
-from tlon.base.events.event import Event, EventType
-from tlon.base.events.event_bus import EventBus
-from tlon.base.execution import (
+from tlon_foundation.events.event import Event, EventType
+from tlon_foundation.events.event_bus import EventBus
+from tlon_foundation.execution import (
     BudgetExceededError,
     ExecutionDeadlineError,
     ExecutionScope,
@@ -21,9 +21,9 @@ from tlon.base.execution import (
     bind_execution,
     current_execution,
 )
-from tlon.base.logger import get_logger
-from tlon.operations.invocation import Invocation, InvocationOutcome, InvocationStore
-from tlon.operations.schema import (
+from tlon_foundation.logger import get_logger
+from tlon_operations.invocation import Invocation, InvocationOutcome, InvocationStore
+from tlon_operations.schema import (
     DefinitionError,
     InputError,
     OperationError,

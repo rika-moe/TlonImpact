@@ -6,10 +6,10 @@ import sys
 from io import TextIOWrapper
 from typing import TYPE_CHECKING
 
-from tlon.base.logger import configure_logging
-from tlon.base.paths import TlonPaths
-from tlon.base.settings import Settings, load_process_env
-from tlon.base.version import VERSION
+from tlon_foundation.logger import configure_logging
+from tlon_foundation.paths import TlonPaths
+from tlon_foundation.settings import Settings, load_process_env
+from tlon_foundation.version import VERSION
 from tlon_launcher.commands.dream import run_dream
 
 if TYPE_CHECKING:

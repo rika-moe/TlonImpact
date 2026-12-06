@@ -4,15 +4,15 @@ from unittest.mock import AsyncMock, Mock, patch
 import pytest
 
 from tlon.agents.prototypes.staging import list_staging_prototypes, write_staging_prototype
-from tlon.base.paths import TlonPaths
 from tlon.evolution.list_staging import StagingCatalog
 from tlon.evolution.publication import publish_directory
 from tlon.evolution.write_prototype import PrototypeWriter
-from tlon.operations.adapters import OperationTool
-from tlon.operations.core import CallContext, OperationExecutor, OperationRegistry
-from tlon.operations.dsl import DSLAdapter
 from tlon.operations.evolution import make_evolution_operations
-from tlon.operations.schema import OperationError, UnknownOutcomeError, json_value
+from tlon_foundation.paths import TlonPaths
+from tlon_operations.adapters import OperationTool
+from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
+from tlon_operations.dsl import DSLAdapter
+from tlon_operations.schema import OperationError, UnknownOutcomeError, json_value
 from tlosure.builtins import BuiltinCall
 from tlosure.edn import Keyword
 

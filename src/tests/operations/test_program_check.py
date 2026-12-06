@@ -1,6 +1,6 @@
 from tlon.agents.program_package import check_program_sources
-from tlon.operations.core import CallContext
 from tlon.operations.program import program_check_operation
+from tlon_operations.core import CallContext
 
 
 async def test_program_check_reports_invalid_then_accepts_single_module() -> None:

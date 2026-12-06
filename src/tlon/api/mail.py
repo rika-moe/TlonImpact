@@ -2,7 +2,6 @@ import asyncio
 from typing import Any
 
 from tlon.agents.agent_registry import AgentRegistry
-from tlon.base.paths import TlonPaths
 from tlon.organization.mail.post_office import PostRejected
 from tlon.organization.mail.store import IdempotencyConflict, MailPage, MailStore
 from tlon.organization.messaging.human_adapter import (
@@ -10,6 +9,7 @@ from tlon.organization.messaging.human_adapter import (
     HUMAN_ID_PREFIX,
     AdapterManager,
 )
+from tlon_foundation.paths import TlonPaths
 
 __all__ = ["DEFAULT_USERNAME", "MailFacade", "MailSubmissionError"]
 

@@ -5,10 +5,10 @@ from unittest.mock import ANY, MagicMock
 import pytest
 
 from tlon.api.gitea_members import GiteaMembersCoordinator
-from tlon.base.paths import TlonPaths
 from tlon.gitea.members import MemberCredentials
 from tlon.gitea.storage import GiteaError
 from tlon.organization.mail.store import MailStore
+from tlon_foundation.paths import TlonPaths
 
 
 def make_coordinator(

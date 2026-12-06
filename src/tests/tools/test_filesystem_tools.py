@@ -8,12 +8,12 @@ import pytest
 from pydantic import ValidationError
 
 from tlon.base.config import DockerRuntimeConfig, ToolConfig
-from tlon.operations.adapters import OperationTool
-from tlon.operations.core import CallContext, OperationExecutor, OperationRegistry
 from tlon.operations.filesystem import make_filesystem_operations
-from tlon.operations.schema import OperationError
 from tlon.sandbox.filesystem import MemberFilesystemService
 from tlon.sandbox.path_guard import normalize_container_path, resolve_container_path
+from tlon_operations.adapters import OperationTool
+from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
+from tlon_operations.schema import OperationError
 
 
 class _Projection:

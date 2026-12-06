@@ -1,16 +1,16 @@
 import pytest
 
-from tlon.base.execution import (
+from tlon_foundation.execution import (
     BudgetExceededError,
     ModelRequestRejectedError,
     UnknownModelOutcomeError,
 )
-from tlon.base.maintenance import MaintenanceRetry
+from tlon_foundation.maintenance import MaintenanceRetry
 
 
 def test_transient_retries_back_off_and_reset(monkeypatch: pytest.MonkeyPatch) -> None:
     clock = 0.0
-    monkeypatch.setattr("tlon.base.maintenance.monotonic", lambda: clock)
+    monkeypatch.setattr("tlon_foundation.maintenance.monotonic", lambda: clock)
     retry = MaintenanceRetry()
     for delay in (30, 60, 120, 240, 300, 300):
         assert retry.ready()
@@ -37,7 +37,7 @@ def test_transient_retries_back_off_and_reset(monkeypatch: pytest.MonkeyPatch) -
 )
 def test_terminal_receipts_do_not_retry(error: Exception, monkeypatch: pytest.MonkeyPatch) -> None:
     clock = 0.0
-    monkeypatch.setattr("tlon.base.maintenance.monotonic", lambda: clock)
+    monkeypatch.setattr("tlon_foundation.maintenance.monotonic", lambda: clock)
     retry = MaintenanceRetry()
     retry.failed(error)
     clock += 10_000

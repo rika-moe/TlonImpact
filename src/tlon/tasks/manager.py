@@ -3,7 +3,7 @@ import os
 import tempfile
 from copy import deepcopy
 
-from tlon.base.paths import TlonPaths
+from tlon_foundation.paths import TlonPaths
 
 from .models import Task, TaskStatus
 

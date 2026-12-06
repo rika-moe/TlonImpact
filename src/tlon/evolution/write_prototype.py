@@ -2,7 +2,7 @@ from collections.abc import Callable
 from typing import Any
 
 from tlon.evolution.ports import PrototypeError, PrototypeSummary
-from tlon.operations.schema import RejectedError
+from tlon_operations.schema import RejectedError
 
 _BEHAVIOR_HINT = (
     "Read tlon/docs/guides/writing-a-prototype.md and use program-check before prototype-write."

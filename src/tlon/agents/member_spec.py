@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 from typing import Any
 
-from tlon.base.events.event import EventType
+from tlon_foundation.events.event import EventType
 from tlosure.builtins import Builtin
 from tlosure.edn import Form, Keyword, Symbol, dumps
 from tlosure.eval import DEFAULT_FUEL, MAX_FUEL

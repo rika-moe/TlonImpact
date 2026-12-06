@@ -5,11 +5,12 @@ import pytest
 from tlon.agents.program_driver import ProgramDriver
 from tlon.agents.program_store import ProgramStore
 from tlon.agents.tool_executor import ToolExecutor
-from tlon.operations.adapters import OperationTool
-from tlon.operations.core import CallContext, Operation, OperationExecutor, OperationRegistry
-from tlon.operations.dsl import DSLAdapter
-from tlon.operations.invocation import Invocation
-from tlon.operations.schema import (
+from tlon.operations.state import make_state_operations
+from tlon_operations.adapters import OperationTool
+from tlon_operations.core import CallContext, Operation, OperationExecutor, OperationRegistry
+from tlon_operations.dsl import DSLAdapter
+from tlon_operations.invocation import Invocation
+from tlon_operations.schema import (
     DefinitionError,
     InputError,
     OperationError,
@@ -19,7 +20,6 @@ from tlon.operations.schema import (
     edn_value,
     json_value,
 )
-from tlon.operations.state import make_state_operations
 from tlosure.builtins import Closure
 from tlosure.edn import Keyword, dumps, loads
 from tlosure.modules import ModulePackage
@@ -188,7 +188,7 @@ async def test_invalid_program_input_does_not_claim_intent() -> None:
 
 
 async def test_false_schema_rejects_even_json_values() -> None:
-    from tlon.operations.schema import OutputError
+    from tlon_operations.schema import OutputError
 
     operation = Operation(
         "deny",

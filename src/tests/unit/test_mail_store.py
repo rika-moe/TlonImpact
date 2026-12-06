@@ -4,10 +4,10 @@ from pathlib import Path
 
 import pytest
 
-from tlon.base.paths import TlonPaths
 from tlon.organization.mail.mail import Mail
 from tlon.organization.mail.mailbox import Mailbox
 from tlon.organization.mail.store import IdempotencyConflict, MailStore, RetiredRecipients
+from tlon_foundation.paths import TlonPaths
 
 
 def mail() -> Mail:

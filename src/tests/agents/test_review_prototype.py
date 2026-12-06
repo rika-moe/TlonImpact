@@ -14,8 +14,8 @@ from tlon.agents.prototypes.staging import (
     reject_prototype,
     write_staging_prototype,
 )
-from tlon.base.paths import TlonPaths
 from tlon.evolution.ports import PrototypeError
+from tlon_foundation.paths import TlonPaths
 
 _SPEC = "{:version 2 :handlers {:mail-delivered work.reply/handle}}"
 _MODULES = {

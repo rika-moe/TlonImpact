@@ -8,10 +8,10 @@ from tests.mail_helpers import make_office
 from tests.program_helpers import make_program
 from tlon.agents.member_runtime import MemberRuntime
 from tlon.agents.vocabulary import make_member_builtins
-from tlon.base.events.event_bus import EventBus
-from tlon.base.paths import TlonPaths
-from tlon.operations.schema import UnknownOutcomeError
 from tlon.organization.mail.mailbox import Mailbox
+from tlon_foundation.events.event_bus import EventBus
+from tlon_foundation.paths import TlonPaths
+from tlon_operations.schema import UnknownOutcomeError
 
 
 def runtime_at(tmp_path: Path, recipient: str = "missing@tlon.internal") -> MemberRuntime:

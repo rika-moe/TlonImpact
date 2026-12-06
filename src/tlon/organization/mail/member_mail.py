@@ -2,12 +2,12 @@ import uuid
 from dataclasses import dataclass
 from typing import Any
 
-from tlon.base.tracing.trace_context import start_span
-from tlon.operations.schema import RejectedError, UnknownOutcomeError
 from tlon.organization.mail.mail import Mail, address_for_member, is_external_address
 from tlon.organization.mail.mailbox import Mailbox
 from tlon.organization.mail.post_office import PostOffice, PostRejected
 from tlon.organization.mail.store import IdempotencyConflict, StoredPost
+from tlon_foundation.tracing.trace_context import start_span
+from tlon_operations.schema import RejectedError, UnknownOutcomeError
 
 CHECK_INBOX_DEFAULT_LIMIT = 20
 CHECK_INBOX_MAX_LIMIT = 50

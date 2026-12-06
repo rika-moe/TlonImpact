@@ -1,6 +1,5 @@
 from typing import Any
 
-from tlon.base.tracing.trace_store import TraceRecord, TraceStore
 from tlon.observability.metrics import _member_snapshot
 from tlon.observability.ports import (
     MailStatsProvider,
@@ -8,8 +7,9 @@ from tlon.observability.ports import (
     OrphanMailProvider,
     ReputationProvider,
 )
-from tlon.operations.core import CallContext, Operation
-from tlon.operations.schema import InputError, OperationError
+from tlon_foundation.tracing.trace_store import TraceRecord, TraceStore
+from tlon_operations.core import CallContext, Operation
+from tlon_operations.schema import InputError, OperationError
 
 LIST_TRACES_MAX_LIMIT = 100
 

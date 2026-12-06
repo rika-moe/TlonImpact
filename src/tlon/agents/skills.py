@@ -5,8 +5,8 @@ from typing import Literal
 
 import yaml
 
-from tlon.base.logger import get_logger
-from tlon.base.paths import TlonPaths
+from tlon_foundation.logger import get_logger
+from tlon_foundation.paths import TlonPaths
 
 logger = get_logger(__name__)
 

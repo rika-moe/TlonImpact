@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 from dotenv import load_dotenv
 
-from tlon.base.paths import TlonPaths
+from tlon_foundation.paths import TlonPaths
 
 
 def load_process_env(paths: TlonPaths) -> None:

@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from tlon.base.version import VERSION
+from tlon_foundation.version import VERSION
 from tlon_launcher import main as main_module
 from tlon_launcher.main import create_parser, main, main_async
 

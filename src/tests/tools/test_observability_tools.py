@@ -7,13 +7,13 @@ import pytest
 from tlon.agents.health import orphan_mail_provider
 from tlon.agents.mail_stats import collect_mail_stats, mail_stats_provider
 from tlon.base.config import AgentConfig, AgentInfoProvider
-from tlon.base.paths import TlonPaths
-from tlon.base.tracing.trace_store import SpanRecord, TraceRecord, TraceStore
-from tlon.operations.adapters import OperationTool
-from tlon.operations.core import CallContext, OperationExecutor, OperationRegistry
 from tlon.operations.observability import LIST_TRACES_MAX_LIMIT, make_observability_operations
 from tlon.organization.mail.mail import Mail
 from tlon.organization.mail.mailbox import Mailbox
+from tlon_foundation.paths import TlonPaths
+from tlon_foundation.tracing.trace_store import SpanRecord, TraceRecord, TraceStore
+from tlon_operations.adapters import OperationTool
+from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 
 
 def _tool(name: str, **kwargs: Any) -> OperationTool:

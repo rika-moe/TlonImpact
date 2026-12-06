@@ -4,10 +4,10 @@ from typing import Any
 import pytest
 
 from tlon.agents.tool_executor import ToolExecutor
-from tlon.operations.adapters import OperationTool
-from tlon.operations.core import CallContext, Operation, OperationExecutor, OperationRegistry
-from tlon.operations.dsl import DSLAdapter
-from tlon.operations.schema import (
+from tlon_operations.adapters import OperationTool
+from tlon_operations.core import CallContext, Operation, OperationExecutor, OperationRegistry
+from tlon_operations.dsl import DSLAdapter
+from tlon_operations.schema import (
     DefinitionError,
     InputError,
     OperationError,

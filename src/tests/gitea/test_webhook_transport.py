@@ -71,9 +71,9 @@ def test_linux_uses_owned_bridge_gateway(monkeypatch: pytest.MonkeyPatch) -> Non
 
 
 def test_transport_rejects_environment_override_before_mutation(tmp_path: Path) -> None:
-    from tlon.base.paths import TlonPaths
     from tlon.gitea.control import StartupControl
     from tlon.gitea.webhook_transport import prepare_transport
+    from tlon_foundation.paths import TlonPaths
 
     container = MagicMock()
     container.attrs = {"Config": {"Env": ["GITEA__security__ALLOWED_HOST_LIST=private"]}}
@@ -94,9 +94,9 @@ def test_transport_rejects_environment_override_before_mutation(tmp_path: Path) 
 def test_transport_restarts_once_and_retains_secret(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from tlon.base.paths import TlonPaths
     from tlon.gitea.control import StartupControl
     from tlon.gitea.webhook_transport import prepare_transport
+    from tlon_foundation.paths import TlonPaths
 
     paths = TlonPaths(tmp_path)
     paths.gitea_config_dir().mkdir(parents=True)
@@ -144,9 +144,9 @@ def test_probe_signs_exact_body_and_requires_ack() -> None:
 def test_failed_restart_is_retried_even_when_disk_setting_matches(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from tlon.base.paths import TlonPaths
     from tlon.gitea.control import StartupControl
     from tlon.gitea.webhook_transport import prepare_transport
+    from tlon_foundation.paths import TlonPaths
 
     paths = TlonPaths(tmp_path)
     paths.gitea_config_dir().mkdir(parents=True)

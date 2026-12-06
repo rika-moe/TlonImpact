@@ -4,8 +4,8 @@ import json
 import pytest
 
 from tlon.base.ledger import LedgerWriter, collect_agent_ledger, read_ledger
-from tlon.base.paths import TlonPaths
 from tlon.operations.identity import make_identity_operations
+from tlon_foundation.paths import TlonPaths
 
 AGENT_ID = "a-001"
 
@@ -155,8 +155,8 @@ class TestPersonaLedgerAudit:
 
 
 def _tool(paths, name):
-    from tlon.operations.adapters import OperationTool
-    from tlon.operations.core import CallContext, OperationExecutor, OperationRegistry
+    from tlon_operations.adapters import OperationTool
+    from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 
     return OperationTool(
         OperationExecutor(

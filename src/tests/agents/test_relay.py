@@ -4,8 +4,8 @@ from tests.prototype_helpers import builtin_id
 from tlon.agents.program_package import read_module_sources, validate_program_sources
 from tlon.agents.prototypes.catalog import get_prototype_info, seed_prototypes
 from tlon.agents.prototypes.instantiate import instantiate
-from tlon.base.paths import TlonPaths
 from tlon.evolution.ports import PrototypeError
+from tlon_foundation.paths import TlonPaths
 
 
 def _paths(tmp_path) -> TlonPaths:

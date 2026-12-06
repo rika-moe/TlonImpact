@@ -3,9 +3,9 @@ from pathlib import Path
 from tlon.agents.context_builder import _render_thread_recap
 from tlon.agents.program_store import ProgramStore
 from tlon.agents.run_journal import RunJournal
-from tlon.base.paths import TlonPaths
-from tlon.operations.core import CallContext
 from tlon.operations.runs import make_run_read_operations
+from tlon_foundation.paths import TlonPaths
+from tlon_operations.core import CallContext
 from tlosure.edn import dumps
 
 

@@ -17,9 +17,9 @@ from tlon.agents.prototypes.info import (
 )
 from tlon.agents.prototypes.staging import _validate_behavior
 from tlon.base.config import AgentConfig, DockerRuntimeConfig, LLMConfig, yaml_exists, yaml_save
-from tlon.base.logger import get_logger
-from tlon.base.paths import TlonPaths
 from tlon.evolution.ports import PrototypeError
+from tlon_foundation.logger import get_logger
+from tlon_foundation.paths import TlonPaths
 from tlosure.edn import EDNParseError, loads
 
 logger = get_logger(__name__)

@@ -11,12 +11,12 @@ from tlon.agents.prototypes.reviews import (
     submit_prototype_review,
 )
 from tlon.agents.prototypes.staging import approve_prototype, write_staging_prototype
-from tlon.base.execution import ExecutionDeadlineError, ExecutionScope, bind_execution
-from tlon.base.paths import TlonPaths
-from tlon.operations.core import CallContext, OperationExecutor, OperationRegistry
 from tlon.operations.evolution import make_evolution_operations
-from tlon.operations.invocation import InvocationOutcome
-from tlon.operations.schema import RejectedError, UnknownOutcomeError
+from tlon_foundation.execution import ExecutionDeadlineError, ExecutionScope, bind_execution
+from tlon_foundation.paths import TlonPaths
+from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
+from tlon_operations.invocation import InvocationOutcome
+from tlon_operations.schema import RejectedError, UnknownOutcomeError
 
 _SPEC = "{:version 2 :handlers {:boot work/handle}}"
 _MODULES = {"work.tlon": "(ns work (:export handle)) (defn handle [event] {})"}

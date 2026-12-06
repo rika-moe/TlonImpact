@@ -4,14 +4,14 @@ from collections.abc import Callable
 from typing import Any
 
 from tlon.agents.program_store import ProgramStore
-from tlon.base.execution import (
+from tlon_foundation.execution import (
     BudgetExceededError,
     ExecutionDeadlineError,
     ExecutionScope,
     bind_execution,
 )
-from tlon.operations.core import CallContext
-from tlon.operations.dsl import DSLAdapter
+from tlon_operations.core import CallContext
+from tlon_operations.dsl import DSLAdapter
 from tlosure.builtins import Builtin, BuiltinCall, Closure, EvalError
 from tlosure.edn import Form, Symbol
 from tlosure.eval import DEFAULT_MAX_DEPTH, Evaluator

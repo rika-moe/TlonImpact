@@ -2,9 +2,9 @@ from pathlib import Path
 
 from tlon.agents.program_store import ProgramStore
 from tlon.base.config import DockerRuntimeConfig
-from tlon.operations.core import CallContext, OperationExecutor, OperationRegistry
 from tlon.operations.filesystem import make_filesystem_operations
 from tlon.sandbox.filesystem import MemberFilesystemService
+from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 
 
 def executor(workspace: Path, database: Path) -> OperationExecutor:

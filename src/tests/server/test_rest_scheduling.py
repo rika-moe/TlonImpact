@@ -11,9 +11,9 @@ from tlon.agents.agent_registry import AgentRegistry
 from tlon.agents.member_runtime import MemberRuntime
 from tlon.api.members import MembersFacade
 from tlon.base.config import AgentConfig, AgentInfoProvider, LLMConfig
-from tlon.base.events.event_bus import EventBus
-from tlon.base.paths import TlonPaths
 from tlon.organization.mail.store import MailStore
+from tlon_foundation.events.event_bus import EventBus
+from tlon_foundation.paths import TlonPaths
 from tlon_server.api.rest import RESTAPIHandler
 
 

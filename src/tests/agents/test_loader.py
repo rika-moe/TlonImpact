@@ -5,7 +5,7 @@ import pytest
 
 from tlon.agents.loader import has_frozen_work, load_member_spec
 from tlon.agents.member_spec import MemberSpecValidationError
-from tlon.base.paths import TlonPaths
+from tlon_foundation.paths import TlonPaths
 from tlosure.edn import EDNParseError
 
 BEHAVIOR = "{:version 2 :handlers {:mail-delivered work.main/handle}}\n"

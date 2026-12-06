@@ -5,9 +5,9 @@ from pathlib import Path
 import pytest
 
 from tlon.agents.prototypes.reviews import staging_lock
-from tlon.base.directory_lock import directory_lock
-from tlon.base.paths import TlonPaths
 from tlon.evolution.publication import publish_directory
+from tlon_foundation.directory_lock import directory_lock
+from tlon_foundation.paths import TlonPaths
 
 _PUBLISH = """
 import sys
@@ -56,7 +56,7 @@ def test_abrupt_process_exit_releases_directory_lock(tmp_path: Path) -> None:
             sys.executable,
             "-c",
             "import os, sys; from pathlib import Path; "
-            "from tlon.base.directory_lock import directory_lock; "
+            "from tlon_foundation.directory_lock import directory_lock; "
             "lock = directory_lock(Path(sys.argv[1])); lock.__enter__(); os._exit(7)",
             str(directory),
         ],

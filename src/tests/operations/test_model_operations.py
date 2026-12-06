@@ -6,12 +6,12 @@ import pytest
 
 from tlon.base.config import LLMConfig
 from tlon.base.llm_client import LLMClient, LLMResponse
-from tlon.base.paths import TlonPaths
-from tlon.operations.adapters import OperationTool
-from tlon.operations.core import CallContext, OperationExecutor, OperationRegistry
-from tlon.operations.dsl import DSLAdapter
 from tlon.operations.model import make_model_operations
-from tlon.operations.schema import UnknownOutcomeError
+from tlon_foundation.paths import TlonPaths
+from tlon_operations.adapters import OperationTool
+from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
+from tlon_operations.dsl import DSLAdapter
+from tlon_operations.schema import UnknownOutcomeError
 from tlosure.edn import loads
 from tlosure.eval import Evaluator
 
@@ -153,7 +153,7 @@ async def test_committed_model_restores_missing_outer_receipt_before_cancel_or_d
     from dataclasses import replace
 
     from tlon.agents.program_store import ProgramStore
-    from tlon.base.execution import ExecutionScope
+    from tlon_foundation.execution import ExecutionScope
 
     store = ProgramStore(tmp_path / "run.sqlite", build_id="test")
     client = LLMClient(
@@ -197,7 +197,7 @@ async def test_committed_model_restores_missing_outer_receipt_before_cancel_or_d
 
 async def test_unknown_provider_outcome_is_not_resubmitted(tmp_path: Path) -> None:
     from tlon.agents.program_store import ProgramStore
-    from tlon.base.execution import ExecutionScope
+    from tlon_foundation.execution import ExecutionScope
 
     store = ProgramStore(tmp_path / "run.sqlite", build_id="test")
     client = LLMClient(
@@ -219,7 +219,7 @@ async def test_unknown_provider_outcome_is_not_resubmitted(tmp_path: Path) -> No
 
 
 async def test_unknown_tool_is_rejected_before_model_dispatch() -> None:
-    from tlon.operations.schema import InputError
+    from tlon_operations.schema import InputError
 
     client = AsyncMock()
     executor = OperationExecutor(
@@ -240,8 +240,8 @@ async def test_unknown_tool_is_rejected_before_model_dispatch() -> None:
 
 async def test_frozen_system_and_catalog_replay_before_current_providers(tmp_path: Path) -> None:
     from tlon.agents.program_store import ProgramStore
-    from tlon.base.execution import ExecutionScope, bind_execution
     from tlon.operations.model_service import ModelService
+    from tlon_foundation.execution import ExecutionScope, bind_execution
 
     store = ProgramStore(None, build_id="test")
     client = LLMClient(
@@ -276,9 +276,9 @@ async def test_same_scope_next_request_checks_revoked_tools(tmp_path: Path) -> N
     from unittest.mock import Mock
 
     from tlon.agents.program_store import ProgramStore
-    from tlon.base.execution import ExecutionScope, bind_execution
     from tlon.operations.model_service import ModelService
-    from tlon.operations.schema import InputError
+    from tlon_foundation.execution import ExecutionScope, bind_execution
+    from tlon_operations.schema import InputError
 
     store = ProgramStore(None, build_id="test")
     client = LLMClient(
@@ -310,9 +310,9 @@ async def test_recorded_rejection_restores_missing_outer_receipt_without_dispatc
     from dataclasses import replace
 
     from tlon.agents.program_store import ProgramStore
-    from tlon.base.execution import ExecutionScope
     from tlon.base.llm_client import ContextWindowExceededError
-    from tlon.operations.schema import RejectedError
+    from tlon_foundation.execution import ExecutionScope
+    from tlon_operations.schema import RejectedError
 
     store = ProgramStore(tmp_path / "rejected.sqlite", build_id="test")
     client = LLMClient(
@@ -360,7 +360,7 @@ async def test_optional_output_cap_uses_frozen_member_limit_and_shared_program_b
     tmp_path: Path, output_cap: int | None, expected: int
 ) -> None:
     from tlon.agents.program_store import ProgramStore
-    from tlon.base.execution import ExecutionScope
+    from tlon_foundation.execution import ExecutionScope
 
     store = ProgramStore(tmp_path / "budget.sqlite", build_id="test")
     client = LLMClient(

@@ -104,9 +104,9 @@ class PortableRuntime:
             await web.TCPSite(runner, "127.0.0.1", 0).start()
             self.lease.publish(runner.addresses[0][1])
 
-            from tlon.base.logger import configure_logging
-            from tlon.base.paths import TlonPaths
-            from tlon.base.settings import Settings
+            from tlon_foundation.logger import configure_logging
+            from tlon_foundation.paths import TlonPaths
+            from tlon_foundation.settings import Settings
             from tlon_server.api.rest import WEBUI_DIST_DIR
             from tlon_server.serverapp import ServerApp
 

@@ -6,9 +6,6 @@ import pytest
 
 from tests.history_helpers import append_history
 from tlon.agents.run_journal import RunJournal
-from tlon.base.paths import TlonPaths
-from tlon.operations.adapters import OperationTool
-from tlon.operations.core import CallContext, OperationExecutor, OperationRegistry
 from tlon.operations.run_digest import (
     _RESPONSE_MAX,
     _RESPONSES_LIMIT,
@@ -16,7 +13,10 @@ from tlon.operations.run_digest import (
     render_run_digest,
 )
 from tlon.operations.runs import make_run_read_operations
-from tlon.operations.schema import OperationError
+from tlon_foundation.paths import TlonPaths
+from tlon_operations.adapters import OperationTool
+from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
+from tlon_operations.schema import OperationError
 
 
 def _tool(tmp_path: Path) -> tuple[OperationTool, RunJournal]:

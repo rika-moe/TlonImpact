@@ -1,10 +1,10 @@
 # Tlon 配置参考
 
-**每位 agent 的行为文件**保存在 `~/.tlon/{agent_id}/config/`（`agent.yaml` + 人格 `.md` + `behavior.tlon`），**进程级基础设施配置和密钥**通过环境变量提供（[base/settings.py](../../src/tlon/base/settings.py) 的 `Settings`）；长期笔记是 workspace 中的普通文件，没有专用配置。本文只描述当前实现，配置项以代码中的字段/默认值为准。
+**每位 agent 的行为文件**保存在 `~/.tlon/{agent_id}/config/`（`agent.yaml` + 人格 `.md` + `behavior.tlon`），**进程级基础设施配置和密钥**通过环境变量提供（[base/settings.py](../../src/tlon_foundation/settings.py) 的 `Settings`）；长期笔记是 workspace 中的普通文件，没有专用配置。本文只描述当前实现，配置项以代码中的字段/默认值为准。
 
 ## 1. agent.yaml（每 agent 配置）
 
-位置：`~/.tlon/{agent_id}/config/agent.yaml`（路径由 [base/paths.py](../../src/tlon/base/paths.py) 的 `agent_config_file` 给出）。YAML 顶层是一个 `agent:` 键，其值用 [base/config.py](../../src/tlon/base/config.py) 的 `AgentConfig`（Pydantic v2 `BaseModel`）`model_validate` 校验。未知字段被忽略（旧字段如 `proactive`、`memory`、[原 ADR 0028](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0028-inbox-driven-single-session.md) 退役的 `message_queue_size` / `max_concurrent_sessions` 不生效、可清理；没有自动记忆服务）。
+位置：`~/.tlon/{agent_id}/config/agent.yaml`（路径由 [base/paths.py](../../src/tlon_foundation/paths.py) 的 `agent_config_file` 给出）。YAML 顶层是一个 `agent:` 键，其值用 [base/config.py](../../src/tlon/base/config.py) 的 `AgentConfig`（Pydantic v2 `BaseModel`）`model_validate` 校验。未知字段被忽略（旧字段如 `proactive`、`memory`、[原 ADR 0028](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0028-inbox-driven-single-session.md) 退役的 `message_queue_size` / `max_concurrent_sessions` 不生效、可清理；没有自动记忆服务）。
 
 ### 顶层字段
 
@@ -85,7 +85,7 @@
 | `allowed_paths` | `list[str]` | ['/workspace'] |  |
 <!-- END GENERATED: agent-yaml-fields-tool -->
 
-`per_timeout` 是成员宿主操作的共享默认超时（DSL 与 Tool 相同），见 [OperationExecutor](../../src/tlon/operations/core.py)；操作默认值、已声明的显式 timeout 和根期限可以覆盖或收紧它；`allowed_paths` 是 workspace 之外装置访问的**容器内绝对路径**白名单（写/edit 仅限该白名单）；自己的 workspace 由宿主独立绑定，不依赖此白名单或 Docker；白名单条目非空且必须以 `/` 开头（校验器强制）。file-read/file-list/file-search 在此之上额外放行 `/tlon-home`（agent 自己家目录的只读挂载，见 tools-reference.md filesystem 一节），该路径不进 `allowed_paths` 配置。
+`per_timeout` 是成员宿主操作的共享默认超时（DSL 与 Tool 相同），见 [OperationExecutor](../../src/tlon_operations/core.py)；操作默认值、已声明的显式 timeout 和根期限可以覆盖或收紧它；`allowed_paths` 是 workspace 之外装置访问的**容器内绝对路径**白名单（写/edit 仅限该白名单）；自己的 workspace 由宿主独立绑定，不依赖此白名单或 Docker；白名单条目非空且必须以 `/` 开头（校验器强制）。file-read/file-list/file-search 在此之上额外放行 `/tlon-home`（agent 自己家目录的只读挂载，见 tools-reference.md filesystem 一节），该路径不进 `allowed_paths` 配置。
 
 ### 完整示例
 
@@ -110,7 +110,7 @@ agent:
 
 ## 2. 人格文件与行为规约
 
-`~/.tlon/{agent_id}/config/` 目录下除 `agent.yaml` 外还有四个文件（路径见 [base/paths.py](../../src/tlon/base/paths.py) 的 `agent_identity_file` 等）：
+`~/.tlon/{agent_id}/config/` 目录下除 `agent.yaml` 外还有四个文件（路径见 [base/paths.py](../../src/tlon_foundation/paths.py) 的 `agent_identity_file` 等）：
 
 | 文件 | 内容 |
 |---|---|
@@ -125,7 +125,7 @@ agent:
 
 ## 4. 环境变量
 
-读取方是 [base/settings.py](../../src/tlon/base/settings.py) 的 `Settings`（负责进程级基础设施与密钥，业务配置在 `AgentConfig`）与 [base/tracing/otel.py](../../src/tlon/base/tracing/otel.py)。`.env` 在 **`{TLON_HOME}/.env`**（默认 `~/.tlon/.env`，配置与数据同目录）加载，且不覆盖已设置的真实环境变量（`load_process_env`，`override=False`）；`TLON_HOME` 本身只认真实环境变量，不来自 `.env`。
+读取方是 [base/settings.py](../../src/tlon_foundation/settings.py) 的 `Settings`（负责进程级基础设施与密钥，业务配置在 `AgentConfig`）与 [base/tracing/otel.py](../../src/tlon_foundation/tracing/otel.py)。`.env` 在 **`{TLON_HOME}/.env`**（默认 `~/.tlon/.env`，配置与数据同目录）加载，且不覆盖已设置的真实环境变量（`load_process_env`，`override=False`）；`TLON_HOME` 本身只认真实环境变量，不来自 `.env`。
 
 <!-- BEGIN GENERATED: env-vars -->
 `Settings` 读取的环境变量（12 个，按源码顺序）：（本区块由 `scripts/gen_reference_docs.py` 生成，勿手改；改了会被 `--check` 打回）
@@ -150,8 +150,8 @@ agent:
 
 | 变量 | 默认 | 说明 |
 |---|---|---|
-| `TLON_HOME` | `~/.tlon` | 数据根目录；显式设置但指向不存在/非目录时**报错拒绝启动**（fail-fast，绝不静默回落真实数据根）；缺省 `~/.tlon` 不存在时自动创建（见 [base/paths.py](../../src/tlon/base/paths.py) 的 `_resolve_tlon_home`） |
-| `TLON_TRACE_SAMPLE_RATIO` | 恒采样 | 采样率 `[0, 1]`；非法值拒绝（[base/tracing/otel.py](../../src/tlon/base/tracing/otel.py) 的 `SAMPLE_RATIO_ENV`） |
+| `TLON_HOME` | `~/.tlon` | 数据根目录；显式设置但指向不存在/非目录时**报错拒绝启动**（fail-fast，绝不静默回落真实数据根）；缺省 `~/.tlon` 不存在时自动创建（见 [base/paths.py](../../src/tlon_foundation/paths.py) 的 `_resolve_tlon_home`） |
+| `TLON_TRACE_SAMPLE_RATIO` | 恒采样 | 采样率 `[0, 1]`；非法值拒绝（[base/tracing/otel.py](../../src/tlon_foundation/tracing/otel.py) 的 `SAMPLE_RATIO_ENV`） |
 
 LLM 的 API key 不走 `Settings`（[原 ADR 0016](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0016-member-level-llm-config.md)——进程级 `LLM_*` 变量已全部删除）：成员模型为 `provider/model` 形式，litellm 原生按 provider 前缀读取 `{PROVIDER}_API_KEY`（provider 段大写、`-` 换 `_`，如 `DEEPSEEK_API_KEY` / `ANTHROPIC_API_KEY` / `MOONSHOT_API_KEY` / `OPENAI_API_KEY`）；发请求前 LLMClient 有 preflight，缺 key 即报出指明变量名的错误。模型选择是成员级配置（agent.yaml `llm.model_name`），私有部署 / 代理用成员级 `llm.api_base` 覆盖端点。`TLON_LOG_RETENTION_DAYS` 管每日服务端日志文件保留（`~/.tlon/shared/logs/server-{date}.jsonl`）；`DEBUG` 为 `"true"` 时生效。
 
@@ -159,7 +159,7 @@ LLM 的 API key 不走 `Settings`（[原 ADR 0016](https://github.com/rika-moe/T
 
 ## 5. 实例数据目录
 
-[base/paths.py](../../src/tlon/base/paths.py) 的 `TlonPaths` 是**唯一**的路径构造入口——无模块级单例，实例在进程入口只创建一次，然后作为参数传给各层。`TlonPaths` 是**纯路径解析器**：所有访问器只计算路径，各写入方在实际写入时自行创建父目录；唯一例外是进程引导的 `_resolve_tlon_home`（默认 `~/.tlon` 根）。布局（按用途列示，具体路径以 TlonPaths 为准）：
+[base/paths.py](../../src/tlon_foundation/paths.py) 的 `TlonPaths` 是**唯一**的路径构造入口——无模块级单例，实例在进程入口只创建一次，然后作为参数传给各层。`TlonPaths` 是**纯路径解析器**：所有访问器只计算路径，各写入方在实际写入时自行创建父目录；唯一例外是进程引导的 `_resolve_tlon_home`（默认 `~/.tlon` 根）。布局（按用途列示，具体路径以 TlonPaths 为准）：
 
 ```
 ~/.tlon/
@@ -206,7 +206,7 @@ LLM 的 API key 不走 `Settings`（[原 ADR 0016](https://github.com/rika-moe/T
 
 - **增/删 agent**：[base/config.py](../../src/tlon/base/config.py) 的 `yaml_save` / `yaml_delete`（删除即 `rm -rf ~/.tlon/{agent_id}/`）；运行中重新加载配置时调用 REST `POST /admin/config/agents/{agent_id}/reload`（条件注册，见 `reference/api-reference.md`）。
 - **交互式管理**：ops 的 Agents 视图——创建成员（`c`，需选模型）/ 编辑人格与模型（`e`）/ 删除（`d`）/ 原型审批（`s`）；全新实例首启创建 5 位预设成员（[初始社会](../design/initial-society.md)）；已有实例不会补建这些成员。
-- **agent 目录结构假设**：任何新路径需求必须加进 `TlonPaths`，不许在其他模块硬编码目录结构；路径解析统一由 [base/paths.py](../../src/tlon/base/paths.py) 提供。
+- **agent 目录结构假设**：任何新路径需求必须加进 `TlonPaths`，不许在其他模块硬编码目录结构；路径解析统一由 [base/paths.py](../../src/tlon_foundation/paths.py) 提供。
 
 模型请求和普通工具分别限时：model-call 使用模型 request_timeout（当前为运行时默认 300 秒），普通工具使用 tool.per_timeout（默认 30 秒），两者均受当前执行域更早的截止时间约束。嵌套模型调用不能扩大父工具期限。派发后未知请求不会自动重发，详见 [模型与工具期限](../design/execution-scope.md#成员写入与取消)。
 

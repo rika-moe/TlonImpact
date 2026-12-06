@@ -1,9 +1,9 @@
 import shutil
 import tempfile
 
-from tlon.base.paths import TlonPaths
 from tlon.tasks.manager import TaskManager
 from tlon.tasks.models import TaskStatus
+from tlon_foundation.paths import TlonPaths
 
 
 class TestTaskManager:

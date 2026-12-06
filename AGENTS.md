@@ -86,7 +86,7 @@ uv run pytest
 
 发布细节见 [Windows 发布阶段验证](docs/design/windows-support.md#发布阶段验证)；自动发布步骤以 [Release 工作流](.github/workflows/release.yml) 为准。
 
-1. **准备版本 PR**：`pyproject.toml` 使用规范版本号（如 `0.0.5a1`），执行 `uv lock` 和 `uv run python scripts/gen_runtime_identity.py`，将版本、`uv.lock`、`src/tlon/base/_locked_dependencies.py` 一起提交。只改项目版本也会改变锁文件指纹，不得漏更新。
+1. **准备版本 PR**：`pyproject.toml` 使用规范版本号（如 `0.0.5a1`），执行 `uv lock` 和 `uv run python scripts/gen_runtime_identity.py`，将版本、`uv.lock`、`src/tlon_operations/_locked_dependencies.py` 一起提交。只改项目版本也会改变锁文件指纹，不得漏更新。
 2. **发布前验证**：运行 `scripts/check_all.sh` 和上述隔离 `TLON_HOME` 真实冒烟；推送候选分支后执行 `gh workflow run windows.yml --ref <分支名>`，等待 Windows 全部任务通过，包括实际 ZIP/冻结 EXE 验收。普通 PR CI 不包含 Windows 检查；手动 Windows 工作流只上传 CI artifact，不发布版本。
 3. **合并与标签**：PR CI 和 Windows 验收全绿后合并，执行 `git checkout main && git pull --ff-only`，核对发布提交，再创建并推送与版本对应的 `v<版本号>` 标签。自行合并仍须用户明确授权，打标签与发布须在用户授权范围内。
 4. **跟踪自动发布**：标签触发 Release，依次完成 Windows 验收、Linux 全量质量门、标签与包版本一致性检查、Python 包构建、PyPI Trusted Publishing 和 GitHub Release 创建。Windows ZIP 与 Python 包附在同一 Release；当前工作流标记为预发布。

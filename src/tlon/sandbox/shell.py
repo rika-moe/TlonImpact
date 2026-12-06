@@ -3,8 +3,8 @@ import uuid
 from typing import Any
 
 from tlon.base.config import DockerRuntimeConfig
-from tlon.operations.schema import OperationError, RejectedError, UnknownOutcomeError
 from tlon.sandbox.device import ExecutionDevice, ExecutionResult
+from tlon_operations.schema import OperationError, RejectedError, UnknownOutcomeError
 
 DEFAULT_TIMEOUT = 60
 

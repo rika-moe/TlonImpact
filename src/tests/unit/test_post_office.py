@@ -4,13 +4,13 @@ from unittest.mock import AsyncMock
 import pytest
 
 from tlon.base.config import AgentConfig, AgentInfoProvider
-from tlon.base.events.event import EventType
-from tlon.base.events.event_bus import EventBus
-from tlon.base.paths import TlonPaths
 from tlon.organization.mail.mailbox import Mailbox
 from tlon.organization.mail.post_office import PostOffice, PostRejected
 from tlon.organization.mail.resolver import RecipientResolver
 from tlon.organization.mail.store import IdempotencyConflict
+from tlon_foundation.events.event import EventType
+from tlon_foundation.events.event_bus import EventBus
+from tlon_foundation.paths import TlonPaths
 
 
 class Provider(AgentInfoProvider):
@@ -164,7 +164,7 @@ async def test_retirement_during_accept_becomes_structured_rejection(
 
 
 async def test_notifications_continue_current_trace(tmp_path: Path) -> None:
-    from tlon.base.tracing.trace_context import continue_trace
+    from tlon_foundation.tracing.trace_context import continue_trace
 
     office = office_at(tmp_path)
     trace_id = "12345678901234567890123456789012"

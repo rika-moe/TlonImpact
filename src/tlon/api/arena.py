@@ -4,9 +4,9 @@ from pathlib import Path
 from typing import Any
 
 from tlon.arena.runner import ArenaError, ArenaRun, ArenaRunner, RunStatus
-from tlon.base.logger import get_logger
-from tlon.base.paths import TlonPaths
-from tlon.base.settings import Settings
+from tlon_foundation.logger import get_logger
+from tlon_foundation.paths import TlonPaths
+from tlon_foundation.settings import Settings
 
 __all__ = ["ArenaError", "ArenaFacade", "ArenaRun", "RunStatus"]
 

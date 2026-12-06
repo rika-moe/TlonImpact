@@ -39,7 +39,7 @@ def registry_identity(builtins: dict[str, "Builtin"]) -> str:
     import hashlib
     import json
 
-    from tlon.base.runtime_identity import runtime_identity
+    from tlon_operations.runtime_identity import runtime_identity
     from tlosure.edn import dumps
 
     definitions = {

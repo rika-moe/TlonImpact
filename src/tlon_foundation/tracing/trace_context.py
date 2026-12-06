@@ -7,8 +7,8 @@ from typing import Any
 from opentelemetry import context, trace
 from opentelemetry.trace import NonRecordingSpan, SpanContext, TraceFlags
 
-from tlon.base.logger import get_logger
-from tlon.base.tracing.jsonl_exporter import SOURCE_ATTRIBUTE, format_span_id, format_trace_id
+from tlon_foundation.logger import get_logger
+from tlon_foundation.tracing.jsonl_exporter import SOURCE_ATTRIBUTE, format_span_id, format_trace_id
 
 logger = get_logger(__name__)
 

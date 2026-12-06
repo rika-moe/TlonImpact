@@ -8,8 +8,8 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from tlon.base.paths import TlonPaths
-from tlon.base.settings import Settings
+from tlon_foundation.paths import TlonPaths
+from tlon_foundation.settings import Settings
 from tlon_server import serverapp
 
 

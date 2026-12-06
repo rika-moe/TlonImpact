@@ -113,15 +113,15 @@ async def test_draft_recovers_model_receipt_and_keeps_repair_budget(
     from tlon.agents.program_store import ProgramStore
     from tlon.base.config import LLMConfig
     from tlon.base.llm_client import LLMClient, LLMResponse, ToolCall
-    from tlon.base.paths import TlonPaths
-    from tlon.operations.adapters import OperationTool
-    from tlon.operations.core import CallContext, OperationExecutor, OperationRegistry
-    from tlon.operations.dsl import DSLAdapter
-    from tlon.operations.invocation import Invocation, InvocationOutcome
     from tlon.operations.model import make_model_operations
     from tlon.operations.program import program_check_operation
-    from tlon.operations.schema import json_value
-    from tlon.operations.tool_dispatch import ToolDispatch
+    from tlon_foundation.paths import TlonPaths
+    from tlon_operations.adapters import OperationTool
+    from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
+    from tlon_operations.dsl import DSLAdapter
+    from tlon_operations.invocation import Invocation, InvocationOutcome
+    from tlon_operations.schema import json_value
+    from tlon_operations.tool_dispatch import ToolDispatch
 
     store = ProgramStore(tmp_path / "authoring.sqlite", build_id="test")
     client = LLMClient(

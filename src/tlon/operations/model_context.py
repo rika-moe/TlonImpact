@@ -2,11 +2,11 @@ import asyncio
 from typing import Any
 
 from tlon.base.config import LLMConfig
-from tlon.base.execution import current_execution
 from tlon.base.model_limits import estimate_model_input, model_output_limit
-from tlon.operations.core import CallContext, Operation
 from tlon.operations.model_service import ModelService
-from tlon.operations.schema import OperationError, RecoveryMismatchError
+from tlon_foundation.execution import current_execution
+from tlon_operations.core import CallContext, Operation
+from tlon_operations.schema import OperationError, RecoveryMismatchError
 
 
 def context_operation(service: ModelService | None, input_schema: dict[str, Any]) -> Operation:

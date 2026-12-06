@@ -9,7 +9,6 @@ import pytest
 from docker.errors import APIError, NotFound
 
 from tlon.base.config import DockerRuntimeConfig
-from tlon.base.paths import TlonPaths
 from tlon.sandbox.docker_runtime import (
     AGENT_HOME_CONTAINER_PATH,
     TMPFS_MOUNTS,
@@ -18,6 +17,7 @@ from tlon.sandbox.docker_runtime import (
     _container_mismatches,
     _ContainerSpec,
 )
+from tlon_foundation.paths import TlonPaths
 
 
 def _make_runtime(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> DockerRuntime:

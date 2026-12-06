@@ -1,8 +1,8 @@
 from typing import Any
 
-from tlon.operations.core import CallContext, Operation
-from tlon.operations.schema import UnknownOutcomeError
 from tlon.sandbox.shell import DEFAULT_TIMEOUT, MemberShellService
+from tlon_operations.core import CallContext, Operation
+from tlon_operations.schema import UnknownOutcomeError
 
 _OUTPUT = {
     "type": "object",

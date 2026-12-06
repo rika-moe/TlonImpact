@@ -1,8 +1,8 @@
 import pytest
 
 from tlon.api.events import EventsFacade
-from tlon.base.events.event import Event, EventType
-from tlon.base.events.event_bus import EventBus
+from tlon_foundation.events.event import Event, EventType
+from tlon_foundation.events.event_bus import EventBus
 from tlon_server.core.notification_service import NotificationService
 from tlon_server.core.session_manager import ClientSession, SessionManager
 

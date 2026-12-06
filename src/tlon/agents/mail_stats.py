@@ -1,10 +1,10 @@
 from datetime import UTC, datetime
 from typing import Any
 
-from tlon.base.paths import TlonPaths
 from tlon.observability.ports import MailStatsProvider
 from tlon.organization.mail.mail import address_for_member
 from tlon.organization.mail.mailbox import Mailbox
+from tlon_foundation.paths import TlonPaths
 
 NEVER_REPLIED_CAP = 20
 

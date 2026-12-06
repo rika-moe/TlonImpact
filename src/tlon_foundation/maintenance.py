@@ -1,6 +1,6 @@
 from time import monotonic
 
-from tlon.base.execution import (
+from tlon_foundation.execution import (
     BudgetExceededError,
     ExecutionDeadlineError,
     ModelRequestRejectedError,

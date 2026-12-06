@@ -7,7 +7,7 @@ from urllib.parse import quote
 
 from tlon.agents.program_history import program_events
 from tlon.agents.program_store import ProgramStore
-from tlon.base.paths import TlonPaths
+from tlon_foundation.paths import TlonPaths
 
 
 def _completion_time(timestamp: str | None) -> float:

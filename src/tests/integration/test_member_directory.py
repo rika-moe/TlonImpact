@@ -7,9 +7,9 @@ from tests.prototype_helpers import builtin_id
 from tlon.agents.registry_queries import RegistryQueries
 from tlon.lifecycle.ports import MemberDirectory
 from tlon.lifecycle.service import LifecycleService
-from tlon.operations.adapters import OperationTool
-from tlon.operations.core import CallContext, OperationExecutor, OperationRegistry
 from tlon.operations.lifecycle import make_lifecycle_operations
+from tlon_operations.adapters import OperationTool
+from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 
 from .conftest import WEBUI_HEADERS, _read_inbox, _send_mail
 from .test_post_office import _server

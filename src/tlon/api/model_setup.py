@@ -11,9 +11,9 @@ from tlon.agents.initial_society import _read_state
 from tlon.api.config import ConfigFacade
 from tlon.api.members import MembersFacade
 from tlon.base.config import LLMConfig
-from tlon.base.logger import get_logger
 from tlon.base.model_limits import resolve_model_limits
-from tlon.base.paths import TlonPaths
+from tlon_foundation.logger import get_logger
+from tlon_foundation.paths import TlonPaths
 
 PROVIDERS = ("deepseek", "openai", "anthropic", "gemini")
 logger = get_logger(__name__)

@@ -2,17 +2,17 @@ import os
 from datetime import UTC, datetime
 from pathlib import Path
 
-from tlon.base.component import Component
 from tlon.base.config import yaml_load_file
-from tlon.base.device import Device
-from tlon.base.events.event import Event, EventType
-from tlon.base.events.event_bus import EventBus
-from tlon.base.logger import get_logger
-from tlon.base.paths import TlonPaths
 from tlon.organization.mail.mail import Mail, address_for_member
 from tlon.organization.mail.mailbox import Mailbox
 from tlon.tasks.manager import TaskManager
 from tlon.tasks.models import TaskStatus
+from tlon_foundation.component import Component
+from tlon_foundation.device import Device
+from tlon_foundation.events.event import Event, EventType
+from tlon_foundation.events.event_bus import EventBus
+from tlon_foundation.logger import get_logger
+from tlon_foundation.paths import TlonPaths
 
 logger = get_logger(__name__)
 

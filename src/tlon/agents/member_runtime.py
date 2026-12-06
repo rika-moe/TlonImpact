@@ -30,31 +30,17 @@ from tlon.agents.registry_queries import RegistryQueries
 from tlon.agents.run_journal import RunJournal
 from tlon.agents.tool_executor import ToolExecutor
 from tlon.agents.vocabulary import entry_env
-from tlon.base.component import Component
 from tlon.base.config import AgentConfig
-from tlon.base.device import Device
-from tlon.base.events.event import Event, EventType
-from tlon.base.events.event_bus import EventBus
-from tlon.base.execution import ExecutionScope, MemberWriteGate, bind_execution
 from tlon.base.llm_client import LLMClient
-from tlon.base.logger import get_logger
-from tlon.base.maintenance import MaintenanceRetry
-from tlon.base.paths import TlonPaths
 from tlon.lifecycle.service import LifecycleService
-from tlon.operations.adapters import OperationTool
-from tlon.operations.core import CallContext, Operation, OperationExecutor, OperationRegistry
 from tlon.operations.definitions import host_operation_definitions
-from tlon.operations.dsl import DSLAdapter
-from tlon.operations.invocation import registry_identity
 from tlon.operations.lifecycle import make_lifecycle_operations
 from tlon.operations.mail import make_mail_operations
 from tlon.operations.model import make_model_operations
 from tlon.operations.registry import make_registry_query_operations
 from tlon.operations.runs import make_run_operations
-from tlon.operations.schema import RecoveryMismatchError, UnknownOutcomeError, json_value
 from tlon.operations.state import make_state_operations
 from tlon.operations.time import time_operation_definitions
-from tlon.operations.tool_dispatch import ToolDispatch
 from tlon.organization.mail.mail import Mail, address_for_member
 from tlon.organization.mail.mailbox import Mailbox
 from tlon.organization.mail.member_mail import MemberMailService
@@ -63,6 +49,20 @@ from tlon.organization.mail.store import MailStore
 from tlon.organization.messaging.member import Member
 from tlon.sandbox.shell import MemberShellService
 from tlon.tasks.manager import TaskManager
+from tlon_foundation.component import Component
+from tlon_foundation.device import Device
+from tlon_foundation.events.event import Event, EventType
+from tlon_foundation.events.event_bus import EventBus
+from tlon_foundation.execution import ExecutionScope, MemberWriteGate, bind_execution
+from tlon_foundation.logger import get_logger
+from tlon_foundation.maintenance import MaintenanceRetry
+from tlon_foundation.paths import TlonPaths
+from tlon_operations.adapters import OperationTool
+from tlon_operations.core import CallContext, Operation, OperationExecutor, OperationRegistry
+from tlon_operations.dsl import DSLAdapter
+from tlon_operations.invocation import registry_identity
+from tlon_operations.schema import RecoveryMismatchError, UnknownOutcomeError, json_value
+from tlon_operations.tool_dispatch import ToolDispatch
 from tlosure.builtins import Builtin, EvalError
 from tlosure.edn import Keyword, dumps, loads
 from tlosure.modules import ModuleError, ModulePackage

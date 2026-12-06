@@ -8,9 +8,9 @@ from structlog.contextvars import bound_contextvars
 from tlon.base.config import AgentConfig
 from tlon.lifecycle.ports import SpawnRejectedError
 from tlon.lifecycle.service import LifecycleService
-from tlon.operations.core import CallContext, OperationExecutor, OperationRegistry
 from tlon.operations.lifecycle import make_lifecycle_operations
-from tlon.operations.schema import InputError, OperationError, RejectedError
+from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
+from tlon_operations.schema import InputError, OperationError, RejectedError
 
 
 def _executor(service: LifecycleService) -> OperationExecutor:
@@ -99,7 +99,7 @@ async def test_finish_is_local_pure_data_without_lifecycle_requests() -> None:
 async def test_lifecycle_lost_commit_receipt_keeps_unknown_identity() -> None:
     from unittest.mock import AsyncMock
 
-    from tlon.operations.schema import UnknownOutcomeError
+    from tlon_operations.schema import UnknownOutcomeError
 
     publish = AsyncMock(side_effect=OSError("accepted then response lost"))
     service = LifecycleService("a", publish_request=publish)
@@ -125,9 +125,9 @@ async def test_real_spawn_quota_uses_frozen_root_for_normal_and_recovered_calls(
     from tests.agents.test_spawn import _FakeRegistry, _write_prototype
     from tlon.agents.program_store import ProgramStore
     from tlon.agents.spawn import SpawnManager
-    from tlon.base.paths import TlonPaths
-    from tlon.operations.adapters import OperationTool
-    from tlon.operations.dsl import DSLAdapter
+    from tlon_foundation.paths import TlonPaths
+    from tlon_operations.adapters import OperationTool
+    from tlon_operations.dsl import DSLAdapter
     from tlosure.builtins import BuiltinCall
     from tlosure.edn import Keyword
 

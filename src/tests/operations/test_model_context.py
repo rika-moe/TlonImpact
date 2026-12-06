@@ -6,10 +6,10 @@ from unittest.mock import AsyncMock, Mock
 import pytest
 
 from tlon.agents.program_store import ProgramStore
-from tlon.base.execution import ExecutionScope, bind_execution
-from tlon.operations.core import CallContext, OperationExecutor, OperationRegistry
 from tlon.operations.model import make_model_operations
-from tlon.operations.schema import RecoveryMismatchError
+from tlon_foundation.execution import ExecutionScope, bind_execution
+from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
+from tlon_operations.schema import RecoveryMismatchError
 
 
 @pytest.mark.parametrize("input_tokens", [40, 81, 100, 110])
@@ -123,7 +123,7 @@ async def test_context_inspection_clips_output_to_shared_run_resources(
 async def test_context_inspection_reports_exhausted_budget_without_sampling(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from tlon.base.execution import BudgetExceededError
+    from tlon_foundation.execution import BudgetExceededError
 
     store = ProgramStore(None, build_id="test")
     store.freeze_model_context(

@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from tlon.base.paths import TlonPaths
+from tlon_foundation.paths import TlonPaths
 
 
 def _call_every_accessor(paths: TlonPaths, agent_id: str = "dev-001") -> None:

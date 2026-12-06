@@ -6,7 +6,7 @@ import pytest
 
 from tlon.agents.member_spec import MemberSpec
 from tlon.agents.program_package import program_builtins, program_module_sources
-from tlon.operations.schema import edn_value, json_value
+from tlon_operations.schema import edn_value, json_value
 from tlosure.builtins import Builtin
 from tlosure.edn import loads
 from tlosure.eval import DEFAULT_MAX_DEPTH, Evaluator

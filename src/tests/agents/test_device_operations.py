@@ -9,16 +9,16 @@ from tlon.agents.member_runtime import MemberRuntime, MemberServices
 from tlon.agents.tool_executor import ToolExecutor
 from tlon.agents.vocabulary import make_member_builtins
 from tlon.base.config import AgentConfig, DockerRuntimeConfig, LLMConfig
-from tlon.base.events.event_bus import EventBus
-from tlon.base.execution import MemberWriteGate
-from tlon.base.paths import TlonPaths
-from tlon.operations.core import CallContext
 from tlon.operations.filesystem import make_filesystem_operations
 from tlon.operations.shell import make_shell_operations
 from tlon.operations.time import time_operation_definitions
 from tlon.sandbox.device import ExecutionDevice, ExecutionResult
 from tlon.sandbox.filesystem import MemberFilesystemService
 from tlon.sandbox.shell import MemberShellService
+from tlon_foundation.events.event_bus import EventBus
+from tlon_foundation.execution import MemberWriteGate
+from tlon_foundation.paths import TlonPaths
+from tlon_operations.core import CallContext
 
 
 def member_at(

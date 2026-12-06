@@ -6,9 +6,9 @@ from typing import Any
 import pytest
 
 from tlon.agents.program_store import ProgramStore
-from tlon.operations.adapters import OperationTool
-from tlon.operations.core import CallContext, Operation, OperationExecutor, OperationRegistry
-from tlon.operations.schema import (
+from tlon_operations.adapters import OperationTool
+from tlon_operations.core import CallContext, Operation, OperationExecutor, OperationRegistry
+from tlon_operations.schema import (
     OutputError,
     RecoveryMismatchError,
     RejectedError,
@@ -279,7 +279,7 @@ async def test_store_wait_does_not_block_event_loop(
 
 
 async def test_domain_error_subclass_normalizes_identically_on_replay(store: ProgramStore) -> None:
-    from tlon.operations.schema import RejectedError
+    from tlon_operations.schema import RejectedError
 
     class DomainError(RejectedError):
         def __init__(self) -> None:
@@ -305,7 +305,7 @@ async def test_domain_error_subclass_normalizes_identically_on_replay(store: Pro
 async def test_explicit_gate_is_shared_by_later_executor_for_same_store(
     store: ProgramStore,
 ) -> None:
-    from tlon.base.execution import MemberWriteGate
+    from tlon_foundation.execution import MemberWriteGate
 
     first_entered, second_entered, release = asyncio.Event(), asyncio.Event(), asyncio.Event()
     writes: list[str] = []
@@ -346,8 +346,8 @@ async def test_explicit_gate_is_shared_by_later_executor_for_same_store(
 
 
 def test_store_cannot_silently_split_across_different_explicit_gates(store: ProgramStore) -> None:
-    from tlon.base.execution import MemberWriteGate
-    from tlon.operations.schema import DefinitionError
+    from tlon_foundation.execution import MemberWriteGate
+    from tlon_operations.schema import DefinitionError
 
     registry = OperationRegistry([])
     gate = MemberWriteGate()

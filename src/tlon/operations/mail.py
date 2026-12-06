@@ -1,8 +1,8 @@
 from typing import Any, Protocol
 
-from tlon.operations.core import CallContext, Operation
-from tlon.operations.schema import OperationError
 from tlon.organization.mail.member_mail import CHECK_INBOX_MAX_LIMIT, SEARCH_MAILS_MAX_LIMIT
+from tlon_operations.core import CallContext, Operation
+from tlon_operations.schema import OperationError
 
 
 class MailPort(Protocol):

@@ -8,8 +8,8 @@ from tlon.agents.prototypes.staging import write_staging_prototype
 from tlon.api.arena import ArenaError, ArenaFacade
 from tlon.api.prototypes import PrototypesFacade
 from tlon.arena.runner import ArenaRun, RunStatus
-from tlon.base.paths import TlonPaths
-from tlon.base.settings import Settings
+from tlon_foundation.paths import TlonPaths
+from tlon_foundation.settings import Settings
 from tlon_server.api.rest import RESTAPIHandler
 
 _BEHAVIOR = "{:version 2 :execution {:enabled false} :handlers {:boot work/handle}}"

@@ -13,18 +13,18 @@ from tlon.agents.cron import CronScheduler
 from tlon.agents.member_runtime import MemberRuntime
 from tlon.agents.program_package import read_module_sources, validate_program_sources
 from tlon.agents.vocabulary import make_member_builtins
-from tlon.base.events.event_bus import EventBus
-from tlon.base.paths import TlonPaths
 from tlon.evolution.list_staging import StagingCatalog
 from tlon.evolution.ports import PrototypeSummary
-from tlon.operations.core import CallContext, OperationExecutor, OperationRegistry
-from tlon.operations.dsl import DSLAdapter
 from tlon.operations.evolution import make_evolution_operations
 from tlon.operations.model import make_model_operations
 from tlon.operations.observability import make_observability_operations
 from tlon.organization.mail.mail import POSTMASTER_ADDRESS, Mail
 from tlon.organization.mail.mailbox import Mailbox
 from tlon.organization.mail.store import StoredPost
+from tlon_foundation.events.event_bus import EventBus
+from tlon_foundation.paths import TlonPaths
+from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
+from tlon_operations.dsl import DSLAdapter
 from tlosure.edn import Keyword
 
 EXAMPLE = Path(__file__).parents[2] / "tlon/resources/examples/social-newspaper/behavior.tlon"

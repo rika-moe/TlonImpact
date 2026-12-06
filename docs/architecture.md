@@ -67,9 +67,9 @@ Tlon 让一组成员通过邮件协作，人类也以成员身份收发邮件。
                  │ domain facades
               tlon.api
                  │
-   agents ── operations / organization / tools / sandbox
+   agents ── operations / organization / sandbox
                  │
-              tlon.base
+       tlon_operations / tlon_foundation
 
    tlon ──使用──> tlosure（宿主无关语言核心）
    tlon_launcher 装配进程入口与客户端命令
@@ -80,11 +80,12 @@ Tlon 让一组成员通过邮件协作，人类也以成员身份收发邮件。
 | 包 | 职责与依赖边界 |
 |---|---|
 | `tlosure` | EDN、求值、校验、通用词汇；不依赖 tlon |
-| `tlon.base` | 配置、路径、事件与观测基础设施；不依赖上层领域 |
+| `tlon_foundation` | 路径、锁、执行作用域、事件和观测基础设施 |
+| `tlon.base` | 成员配置和模型客户端 |
 | `tlon.organization` | 邮局、邮箱、地址解析与人类/外部适配；不依赖其他业务域 |
 | `tlon.sandbox` | 执行装置与资源监控；不依赖 agents/organization/tools |
-| `tlon.operations` | 共享操作契约、成员作用域调用与 DSL 和 Tool 的调用入口，生产宿主操作已统一装配，不依赖 agents/server/launcher。见 [reference](reference/operations-reference.md) |
-| `tlon.tools` | 模型工具协议、结果与溢出文件适配；业务定义和执行位于 `tlon.operations`，不得反向依赖 agents/server/launcher/prototypes |
+| `tlon.operations` | 各项领域操作定义及服务绑定，不依赖 agents/server/launcher。见 [reference](reference/operations-reference.md) |
+| `tlon_operations` | 共享操作执行器、恢复协议、DSL 与工具适配 |
 | `tlon.agents` | 成员装配、调度、模块程序执行和策略接入；不依赖 server/launcher/prototypes |
 | `tlon.prototypes` | 随包携带的原型数据，启动时播种；不是原型管理服务 |
 | `tlon.api` | 当前有 members/mail/prototypes/observability/configs/events/arena 七个 facade 与 runtime 装配；不依赖 server/launcher |
@@ -112,7 +113,7 @@ serving 侧在 facade 上装配客户端会话、通知服务、通讯录和 HTT
 
 ## 数据所有权
 
-下表说明各项数据以哪里为准，以及哪些记录由它生成。实际路径统一由 [TlonPaths](../src/tlon/base/paths.py) 构造，目录树与环境变量见 [配置参考](reference/config-reference.md)。
+下表说明各项数据以哪里为准，以及哪些记录由它生成。实际路径统一由 [TlonPaths](../src/tlon_foundation/paths.py) 构造，目录树与环境变量见 [配置参考](reference/config-reference.md)。
 
 | 数据 | 当前归属 | 派生关系与边界 |
 |---|---|---|

@@ -9,8 +9,8 @@ from tests.history_helpers import append_history
 from tlon.agents.program_store import ProgramStore
 from tlon.agents.run_journal import RunJournal
 from tlon.agents.run_projection import build_run_projection
-from tlon.base.paths import TlonPaths
-from tlon.operations.invocation import Invocation, InvocationOutcome
+from tlon_foundation.paths import TlonPaths
+from tlon_operations.invocation import Invocation, InvocationOutcome
 
 
 def _entry(store: ProgramStore, run_id: str) -> None:

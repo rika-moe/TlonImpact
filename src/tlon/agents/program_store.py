@@ -9,9 +9,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, cast
 
-from tlon.base.execution import BudgetExceededError
-from tlon.operations.invocation import Invocation, InvocationOutcome
-from tlon.operations.schema import RecoveryMismatchError, edn_value, json_value
+from tlon_foundation.execution import BudgetExceededError
+from tlon_operations.invocation import Invocation, InvocationOutcome
+from tlon_operations.schema import RecoveryMismatchError, edn_value, json_value
 from tlosure.edn import dumps, loads
 
 
@@ -32,7 +32,7 @@ class ProgramStore:
 
     def __init__(self, database: Path | None, *, build_id: str | None = None) -> None:
         if build_id is None:
-            from tlon.base.runtime_identity import runtime_identity
+            from tlon_operations.runtime_identity import runtime_identity
 
             build_id = runtime_identity()
         self.build_id = build_id

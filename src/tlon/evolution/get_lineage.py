@@ -2,7 +2,7 @@ from collections.abc import Callable
 from typing import Any
 
 from tlon.evolution.ports import PrototypeError
-from tlon.operations.schema import RejectedError
+from tlon_operations.schema import RejectedError
 
 
 class PrototypeLineage:

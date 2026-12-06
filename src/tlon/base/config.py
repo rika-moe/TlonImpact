@@ -4,12 +4,12 @@ from pathlib import Path
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from tlon.base.component import Component
-from tlon.base.device import Device
-from tlon.base.events.event import EventType
-from tlon.base.events.event_bus import EventBus
-from tlon.base.logger import get_logger
-from tlon.base.paths import TlonPaths
+from tlon_foundation.component import Component
+from tlon_foundation.device import Device
+from tlon_foundation.events.event import EventType
+from tlon_foundation.events.event_bus import EventBus
+from tlon_foundation.logger import get_logger
+from tlon_foundation.paths import TlonPaths
 
 logger = get_logger(__name__)
 

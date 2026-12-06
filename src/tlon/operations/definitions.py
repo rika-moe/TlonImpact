@@ -1,7 +1,6 @@
 from functools import cache
 
 from tlon.operations.context import member_context_operation
-from tlon.operations.core import Operation
 from tlon.operations.evolution import evolution_operation_definitions
 from tlon.operations.filesystem import filesystem_operation_definitions
 from tlon.operations.identity import identity_operation_definitions
@@ -15,6 +14,7 @@ from tlon.operations.shell import shell_operation_definitions
 from tlon.operations.state import state_operation_definitions
 from tlon.operations.tasks import task_operation_definitions
 from tlon.operations.time import time_operation_definitions
+from tlon_operations.core import Operation
 
 
 @cache

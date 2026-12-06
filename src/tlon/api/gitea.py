@@ -3,11 +3,11 @@ from collections.abc import Callable, Mapping
 from tlon.api.gitea_members import GiteaMembersCoordinator
 from tlon.api.gitea_projects import GiteaProjectsCoordinator
 from tlon.api.gitea_webhooks import GiteaWebhookCoordinator
-from tlon.base.paths import TlonPaths
 from tlon.gitea.service import GiteaService
 from tlon.gitea.storage import GiteaError
 from tlon.organization.mail.post_office import PostOffice
 from tlon.sandbox.gitea_access import GiteaExecutionAccess
+from tlon_foundation.paths import TlonPaths
 
 
 class GiteaFacade:

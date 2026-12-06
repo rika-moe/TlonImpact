@@ -4,10 +4,10 @@ from collections.abc import Callable
 from dataclasses import replace
 from typing import Any
 
-from tlon.base.execution import current_execution
-from tlon.operations.core import CallContext, OperationExecutor
-from tlon.operations.invocation import Invocation
-from tlon.operations.schema import InputError, RecoveryMismatchError, RejectedError, validate
+from tlon_foundation.execution import current_execution
+from tlon_operations.core import CallContext, OperationExecutor
+from tlon_operations.invocation import Invocation
+from tlon_operations.schema import InputError, RecoveryMismatchError, RejectedError, validate
 
 TOOL_EXECUTE = "tool-execute"
 TOOL_EXECUTE_SCHEMA: dict[str, Any] = {

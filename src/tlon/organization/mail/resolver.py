@@ -1,8 +1,6 @@
 from collections.abc import Callable
 from typing import TYPE_CHECKING, TypedDict
 
-from tlon.base.logger import get_logger
-from tlon.base.paths import TlonPaths
 from tlon.organization.mail.mail import (
     HUMAN_ID_PREFIX,
     POSTMASTER_ADDRESS,
@@ -11,6 +9,8 @@ from tlon.organization.mail.mail import (
     member_id_for_address,
 )
 from tlon.organization.mail.store import MailStore
+from tlon_foundation.logger import get_logger
+from tlon_foundation.paths import TlonPaths
 
 if TYPE_CHECKING:
     from tlon.base.config import AgentInfoProvider

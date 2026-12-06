@@ -96,7 +96,7 @@ def program_digest(behavior: str, modules: dict[str, str]) -> str:
 
 def check_program_sources(behavior: str, modules: dict[str, Any]) -> dict[str, Any]:
     from tlon.evolution.write_prototype import require_bundle
-    from tlon.operations.schema import RejectedError
+    from tlon_operations.schema import RejectedError
 
     digest = program_digest(behavior, modules)
     try:

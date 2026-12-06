@@ -16,17 +16,17 @@ from tlon.agents.program_package import (
 )
 from tlon.agents.program_store import ProgramStore
 from tlon.agents.vocabulary import make_member_builtins
-from tlon.base.events.event_bus import EventBus
-from tlon.operations.core import CallContext, OperationExecutor, OperationRegistry
-from tlon.operations.dsl import DSLAdapter
-from tlon.operations.invocation import Invocation, registry_identity
 from tlon.operations.mail import make_mail_operations
 from tlon.operations.model import make_model_operations
-from tlon.operations.schema import UnknownOutcomeError
 from tlon.operations.state import make_state_operations
 from tlon.organization.mail.mail import Mail
 from tlon.organization.mail.mailbox import Mailbox
 from tlon.organization.mail.member_mail import MemberMailService
+from tlon_foundation.events.event_bus import EventBus
+from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
+from tlon_operations.dsl import DSLAdapter
+from tlon_operations.invocation import Invocation, registry_identity
+from tlon_operations.schema import UnknownOutcomeError
 from tlosure.edn import Keyword, dumps
 from tlosure.modules import ModulePackage
 
@@ -241,7 +241,7 @@ async def test_member_runtime_recovers_a_read_publication_before_program_complet
     import asyncio
 
     from tlon.agents.member_runtime import MemberRuntime
-    from tlon.base.paths import TlonPaths
+    from tlon_foundation.paths import TlonPaths
 
     paper = NewspaperHarness(tmp_path)
     bus = EventBus()
@@ -357,8 +357,8 @@ async def test_runtime_recovers_later_program_effect_after_first_effect_interrup
     import asyncio
 
     from tlon.agents.member_runtime import MemberRuntime
-    from tlon.base.events.event import Event, EventType
-    from tlon.base.paths import TlonPaths
+    from tlon_foundation.events.event import Event, EventType
+    from tlon_foundation.paths import TlonPaths
 
     on = "mail-delivered" if mail_event else "agent-idle"
     mark_read = "(mail-mark-read {:mail_ids [(get (get event :mail) :id)]})" if mail_event else ""
@@ -438,7 +438,7 @@ async def test_terminal_expression_error_preserves_effects_and_does_not_block_ne
     import asyncio
 
     from tlon.agents.member_runtime import MemberRuntime
-    from tlon.base.paths import TlonPaths
+    from tlon_foundation.paths import TlonPaths
 
     spec = validate_program_sources(
         "{:version 2 :handlers {:mail-delivered work.main/handle}}",

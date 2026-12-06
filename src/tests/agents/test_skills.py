@@ -8,7 +8,7 @@ from tlon.agents.skills import (
     scan_skills,
     seed_skills,
 )
-from tlon.base.paths import TlonPaths
+from tlon_foundation.paths import TlonPaths
 
 AGENT = "agent1"
 

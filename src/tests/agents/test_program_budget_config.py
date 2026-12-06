@@ -10,8 +10,8 @@ from tests.program_helpers import make_program
 from tlon.agents.member_runtime import MemberRuntime
 from tlon.agents.vocabulary import make_member_builtins
 from tlon.base.config import AgentConfig, LLMConfig
-from tlon.base.events.event_bus import EventBus
-from tlon.base.paths import TlonPaths
+from tlon_foundation.events.event_bus import EventBus
+from tlon_foundation.paths import TlonPaths
 from tlosure.edn import loads
 
 

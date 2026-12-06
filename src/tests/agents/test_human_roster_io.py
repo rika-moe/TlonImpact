@@ -8,8 +8,8 @@ import pytest
 from tlon.agents.health import orphan_mail_provider
 from tlon.agents.reputation import reputation_provider
 from tlon.base.config import AgentInfoProvider
-from tlon.base.paths import TlonPaths
 from tlon.organization.mail.store import MailStore
+from tlon_foundation.paths import TlonPaths
 
 
 @pytest.mark.parametrize("kind", ["reputation", "orphans"])

@@ -4,7 +4,7 @@ from typing import Any, Literal
 import litellm
 
 from tlon.base.config import DEFAULT_CONTEXT_WINDOW, LLMConfig
-from tlon.base.execution import BudgetExceededError
+from tlon_foundation.execution import BudgetExceededError
 
 
 def resolve_model_limits(config: LLMConfig) -> LLMConfig:

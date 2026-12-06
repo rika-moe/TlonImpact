@@ -4,11 +4,11 @@ from typing import Any
 
 import pytest
 
-from tlon.base.paths import TlonPaths
-from tlon.operations.core import CallContext, OperationExecutor, OperationRegistry
-from tlon.operations.schema import UnknownOutcomeError
 from tlon.operations.tasks import make_task_operations
 from tlon.tasks.manager import TaskManager
+from tlon_foundation.paths import TlonPaths
+from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
+from tlon_operations.schema import UnknownOutcomeError
 
 
 @pytest.mark.parametrize("failure", ["write", "replace", "after_commit"])

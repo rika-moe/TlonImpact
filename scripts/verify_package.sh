@@ -43,8 +43,8 @@ check() {
 for pkg in tlon tlosure tlon_server tlon_launcher; do
     check "$pkg/__init__.py" "wheel 含 $pkg 包"
 done
-check "tlon/base/_locked_dependencies.py" "wheel 含锁定依赖指纹"
-check "tlon/base/runtime_identity.py" "wheel 含恢复构建身份实现"
+check "tlon_operations/_locked_dependencies.py" "wheel 含锁定依赖指纹"
+check "tlon_operations/runtime_identity.py" "wheel 含恢复构建身份实现"
 check "tlon/sandbox/gitea_assets/Dockerfile" "wheel 含 Gitea 执行镜像配方"
 check "tlon/sandbox/gitea_assets/git-credential-tlon" "wheel 含 Git 凭据适配器"
 check "behavior.tlon" "wheel 含原型 DSL 数据文件"

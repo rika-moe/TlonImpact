@@ -18,13 +18,13 @@ from docker.models.containers import Container
 from docker.utils import parse_bytes
 
 from tlon.base.config import DockerRuntimeConfig
-from tlon.base.logger import get_logger
-from tlon.base.paths import TlonPaths
 from tlon.sandbox.author_files import author_mounts, author_root, is_author_path
 from tlon.sandbox.device import ExecutionResult
 from tlon.sandbox.docker_client import create_docker_client
 from tlon.sandbox.gitea_access import GiteaAccessProvider
 from tlon.sandbox.gitea_image import ensure_gitea_image, execution_environment
+from tlon_foundation.logger import get_logger
+from tlon_foundation.paths import TlonPaths
 
 logger = get_logger(__name__)
 

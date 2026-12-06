@@ -1,8 +1,8 @@
 import asyncio
 from typing import TYPE_CHECKING
 
-from tlon.base.events.event import Event, EventType
-from tlon.base.logger import get_logger
+from tlon_foundation.events.event import Event, EventType
+from tlon_foundation.logger import get_logger
 
 if TYPE_CHECKING:
     from tlon.agents.agent_registry import AgentRegistry

@@ -84,7 +84,7 @@ async def test_patch_cannot_adopt_offline_member_at_operator_address(
     inproc_server: tuple[str, Path],
 ) -> None:
     from tlon.agents.prototypes.instantiate import instantiate
-    from tlon.base.paths import TlonPaths
+    from tlon_foundation.paths import TlonPaths
 
     from .conftest import _read_inbox, _send_mail
 

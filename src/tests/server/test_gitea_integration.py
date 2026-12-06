@@ -8,7 +8,7 @@ from aiohttp.test_utils import TestClient, TestServer
 
 from tlon.api.bootstrap import Runtime
 from tlon.api.gitea import GiteaFacade
-from tlon.base.paths import TlonPaths
+from tlon_foundation.paths import TlonPaths
 from tlon_server.api.rest import RESTAPIHandler
 from tlon_server.core.local_identity import LocalIdentity
 from tlon_server.serverapp import ServerApp

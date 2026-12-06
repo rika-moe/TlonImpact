@@ -14,13 +14,13 @@ from tlon.agents.program_store import ProgramStore
 from tlon.agents.tool_executor import ToolExecutor
 from tlon.agents.vocabulary import make_member_builtins
 from tlon.base.config import AgentConfig, LLMConfig
-from tlon.base.events.event_bus import EventBus
-from tlon.base.execution import ExecutionDeadlineError, ExecutionScope, MemberWriteGate
 from tlon.base.llm_client import LLMClient
-from tlon.base.paths import TlonPaths
-from tlon.operations.core import CallContext, Operation, OperationExecutor, OperationRegistry
 from tlon.operations.model import make_model_operations
-from tlon.operations.schema import UnknownOutcomeError
+from tlon_foundation.events.event_bus import EventBus
+from tlon_foundation.execution import ExecutionDeadlineError, ExecutionScope, MemberWriteGate
+from tlon_foundation.paths import TlonPaths
+from tlon_operations.core import CallContext, Operation, OperationExecutor, OperationRegistry
+from tlon_operations.schema import UnknownOutcomeError
 
 ARGUMENTS = {"messages": [{"role": "user", "content": "hello"}]}
 

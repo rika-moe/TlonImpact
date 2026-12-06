@@ -13,10 +13,10 @@ from tlon.agents.prototypes.info import (
     _read_metadata,
     _validate_name,
 )
-from tlon.base.logger import get_logger
-from tlon.base.paths import TlonPaths
 from tlon.evolution.ports import PrototypeError
 from tlon.evolution.publication import publish_directory
+from tlon_foundation.logger import get_logger
+from tlon_foundation.paths import TlonPaths
 
 logger = get_logger(__name__)
 

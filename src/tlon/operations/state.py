@@ -1,9 +1,9 @@
 import asyncio
 from typing import Any, Protocol
 
-from tlon.operations.core import CallContext, Operation
-from tlon.operations.invocation import Invocation
-from tlon.operations.schema import (
+from tlon_operations.core import CallContext, Operation
+from tlon_operations.invocation import Invocation
+from tlon_operations.schema import (
     OperationError,
     RecoveryMismatchError,
     UnknownOutcomeError,

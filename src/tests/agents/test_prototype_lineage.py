@@ -8,8 +8,8 @@ from tlon.agents.prototypes.management import (
     write_trusted_prototype,
 )
 from tlon.agents.prototypes.staging import approve_prototype, write_staging_prototype
-from tlon.base.paths import TlonPaths
 from tlon.evolution.ports import PrototypeError
+from tlon_foundation.paths import TlonPaths
 
 _FIXTURE_MODULES = {
     "{:version 2 :handlers {:mail-delivered work.fixturec9a1e4ca/handle0}}\n": {

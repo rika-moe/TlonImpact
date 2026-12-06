@@ -6,8 +6,7 @@ from functools import lru_cache
 from importlib import metadata
 from pathlib import Path
 
-import tlosure
-from tlon.base._locked_dependencies import LOCK_DIGEST
+from tlon_operations._locked_dependencies import LOCK_DIGEST
 
 
 def build_identity(
@@ -30,7 +29,8 @@ def build_identity(
 
 @lru_cache(maxsize=1)
 def runtime_identity() -> str:
-    roots = (Path(__file__).resolve().parents[1], Path(tlosure.__file__).resolve().parent)
+    source_root = Path(__file__).resolve().parent.parent
+    roots = [source_root / name for name in ("tlon", "tlon_foundation", "tlon_operations", "tlosure")]
     installed = (
         (distribution.metadata["Name"].lower().replace("_", "-"), distribution.version)
         for distribution in metadata.distributions()

@@ -2,16 +2,16 @@ import asyncio
 from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING
 
-from tlon.base.component import Component
-from tlon.base.device import Device
-from tlon.base.events.event import Event, EventType
-from tlon.base.events.event_bus import EventBus
-from tlon.base.logger import get_logger
-from tlon.base.paths import TlonPaths
 from tlon.organization.mail.mail import Mail
 from tlon.organization.mail.post_office import PostOffice
 from tlon.organization.mail.store import StoredPost
 from tlon.organization.messaging.member import Member
+from tlon_foundation.component import Component
+from tlon_foundation.device import Device
+from tlon_foundation.events.event import Event, EventType
+from tlon_foundation.events.event_bus import EventBus
+from tlon_foundation.logger import get_logger
+from tlon_foundation.paths import TlonPaths
 
 if TYPE_CHECKING:
     pass

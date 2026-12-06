@@ -23,8 +23,8 @@ from zipfile import ZipFile
 import pytest
 
 from tests.program_helpers import member_boot_idle
-from tlon.base.paths import TlonPaths
 from tlon.organization.mail.store import MailStore
+from tlon_foundation.paths import TlonPaths
 
 pytestmark = pytest.mark.skipif(
     sys.platform != "win32" or "TLON_PORTABLE_ZIP" not in os.environ,

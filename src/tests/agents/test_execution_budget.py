@@ -8,7 +8,8 @@ import pytest
 
 from tlon.agents.program_store import ProgramStore
 from tlon.base.config import LLMConfig
-from tlon.base.execution import (
+from tlon.base.llm_client import ContextWindowExceededError, LLMClient, LLMResponse
+from tlon_foundation.execution import (
     BudgetExceededError,
     ExecutionDeadlineError,
     ExecutionScope,
@@ -16,8 +17,7 @@ from tlon.base.execution import (
     UnknownModelOutcomeError,
     bind_execution,
 )
-from tlon.base.llm_client import ContextWindowExceededError, LLMClient, LLMResponse
-from tlon.operations.schema import RecoveryMismatchError
+from tlon_operations.schema import RecoveryMismatchError
 
 
 @pytest.fixture(params=[False, True], ids=["memory", "sqlite"])
@@ -134,7 +134,7 @@ async def test_frozen_deadline_restores_and_expired_new_request_has_no_intent(
     deadline = time.time() + 100
     execute = AsyncMock(return_value=response())
     await ExecutionScope(store, "root", 5, "output", deadline=deadline).model_call({}, 1, execute)
-    monkeypatch.setattr("tlon.base.execution.time.time", lambda: deadline + 1)
+    monkeypatch.setattr("tlon_foundation.execution.time.time", lambda: deadline + 1)
     recovered = ExecutionScope(store, "root", 5, "output")
     assert await recovered.model_call({}, 1, execute) == response()
     assert recovered.deadline == deadline
@@ -366,8 +366,8 @@ async def test_real_assembled_tool_schemas_with_boolean_values_are_counted_as_te
     from tlon.agents.member_runtime import MemberRuntime
     from tlon.agents.vocabulary import make_member_builtins
     from tlon.base.config import AgentConfig, DockerRuntimeConfig
-    from tlon.base.events.event_bus import EventBus
-    from tlon.base.paths import TlonPaths
+    from tlon_foundation.events.event_bus import EventBus
+    from tlon_foundation.paths import TlonPaths
 
     config = AgentConfig(
         id="counter",
@@ -394,9 +394,9 @@ async def test_real_assembled_tool_schemas_with_boolean_values_are_counted_as_te
     state_put = next(tool for tool in tools if tool["function"]["name"] == "state-put")
     assert state_put["function"]["parameters"]["properties"]["value"] is True
     assert len(tools) > 30
-    from tlon.operations.core import CallContext
     from tlon.operations.model_context import context_operation
     from tlon.operations.model_service import ModelService
+    from tlon_operations.core import CallContext
 
     context_scope = ExecutionScope(store, "estimate", 100000, "output")
     store.freeze_model_context("estimate", "config", services.llm_client.configuration_snapshot())
@@ -448,7 +448,7 @@ async def test_call_deadline_does_not_rewrite_root_budget_and_history_still_repl
     execute = AsyncMock(return_value=response())
     await child.model_call({}, 4, execute)
     assert store.budget_usage("bounded-root")["deadline"] == now + 100
-    monkeypatch.setattr("tlon.base.execution.time.time", lambda: now + 3)
+    monkeypatch.setattr("tlon_foundation.execution.time.time", lambda: now + 3)
     with pytest.raises(ExecutionDeadlineError):
         child.check()
     root.check()

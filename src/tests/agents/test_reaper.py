@@ -9,8 +9,8 @@ import pytest
 from tlon.agents.agent_registry import AgentRegistry
 from tlon.agents.reaper import IdleReaper
 from tlon.base.config import AgentConfig
-from tlon.base.events.event import Event, EventType
-from tlon.base.events.event_bus import EventBus
+from tlon_foundation.events.event import Event, EventType
+from tlon_foundation.events.event_bus import EventBus
 
 
 class _FakeAgent:

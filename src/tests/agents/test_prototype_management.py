@@ -17,8 +17,8 @@ from tlon.agents.prototypes.staging import (
     write_staging_prototype,
 )
 from tlon.base.config import yaml_load_file
-from tlon.base.paths import TlonPaths
 from tlon.evolution.ports import PrototypeError
+from tlon_foundation.paths import TlonPaths
 
 _FIXTURE_MODULES = {
     "{:version 2 :handlers {:mail-delivered work.fixturee7336d73/handle0}}\n": {

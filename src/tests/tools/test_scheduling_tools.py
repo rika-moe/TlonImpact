@@ -2,9 +2,9 @@ from unittest.mock import AsyncMock, MagicMock
 
 from tlon.lifecycle.ports import SelfStateReader
 from tlon.lifecycle.service import LifecycleService
-from tlon.operations.adapters import OperationTool
-from tlon.operations.core import CallContext, OperationExecutor, OperationRegistry
 from tlon.operations.lifecycle import make_lifecycle_operations
+from tlon_operations.adapters import OperationTool
+from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 
 
 def _tool(name: str, registry: SelfStateReader | None = None) -> OperationTool:

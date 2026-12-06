@@ -1,9 +1,9 @@
 from typing import Any
 
-from tlon.base.paths import TlonPaths
 from tlon.identity.persona import PersonaService
-from tlon.operations.core import CallContext, Operation
-from tlon.operations.schema import InputError, OperationError, UnknownOutcomeError
+from tlon_foundation.paths import TlonPaths
+from tlon_operations.core import CallContext, Operation
+from tlon_operations.schema import InputError, OperationError, UnknownOutcomeError
 
 
 def _object(properties: dict[str, Any], required: list[str] | None = None) -> dict[str, Any]:

@@ -6,7 +6,7 @@ import aiohttp
 import pytest
 
 from tlon.agents.run_journal import RunJournal
-from tlon.base.paths import TlonPaths
+from tlon_foundation.paths import TlonPaths
 
 from .conftest import WEBUI_HEADERS, _read_inbox, _send_mail
 

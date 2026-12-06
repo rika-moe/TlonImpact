@@ -4,9 +4,6 @@ from collections.abc import AsyncGenerator, Callable
 import pytest
 
 from tlon.base.config import AgentConfig
-from tlon.base.events.event import Event, EventType
-from tlon.base.events.event_bus import EventBus
-from tlon.base.paths import TlonPaths
 from tlon.organization.mail.mail import Mail
 from tlon.organization.mail.post_office import PostOffice
 from tlon.organization.mail.resolver import RecipientResolver
@@ -15,6 +12,9 @@ from tlon.organization.messaging.human_adapter import (
     AdapterManager,
     HumanAdapter,
 )
+from tlon_foundation.events.event import Event, EventType
+from tlon_foundation.events.event_bus import EventBus
+from tlon_foundation.paths import TlonPaths
 
 
 class MockAgentInfoProvider:

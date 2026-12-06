@@ -6,17 +6,17 @@ from typing import Any
 import pytest
 
 from tlon.agents.program_store import ProgramStore
-from tlon.base.execution import ExecutionScope, bind_execution
-from tlon.operations.adapters import OperationTool
-from tlon.operations.core import CallContext, Operation, OperationExecutor, OperationRegistry
-from tlon.operations.schema import (
+from tlon_foundation.execution import ExecutionScope, bind_execution
+from tlon_operations.adapters import OperationTool
+from tlon_operations.core import CallContext, Operation, OperationExecutor, OperationRegistry
+from tlon_operations.schema import (
     InputError,
     OutputError,
     RecoveryMismatchError,
     RejectedError,
     UnknownOutcomeError,
 )
-from tlon.operations.tool_dispatch import ToolDispatch
+from tlon_operations.tool_dispatch import ToolDispatch
 
 SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -154,8 +154,8 @@ async def test_nested_program_dispatch_has_only_leaf_receipts_and_keeps_root_bud
 ) -> None:
     from tlon.agents.program_driver import ProgramDriver
     from tlon.agents.vocabulary import make_member_builtins
-    from tlon.base.execution import current_execution
-    from tlon.operations.dsl import DSLAdapter
+    from tlon_foundation.execution import current_execution
+    from tlon_operations.dsl import DSLAdapter
     from tlosure.modules import ModulePackage
 
     calls: list[tuple[str, tuple[str, ...], str]] = []

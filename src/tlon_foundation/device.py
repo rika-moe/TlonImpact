@@ -3,11 +3,11 @@ from __future__ import annotations
 from collections.abc import Callable, Coroutine
 from typing import TYPE_CHECKING, Any
 
-from tlon.base.events.event import Event, EventType
-from tlon.base.logger import get_logger
+from tlon_foundation.events.event import Event, EventType
+from tlon_foundation.logger import get_logger
 
 if TYPE_CHECKING:
-    from tlon.base.events.event_bus import EventBus
+    from tlon_foundation.events.event_bus import EventBus
 
 logger = get_logger(__name__)
 

@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from tlon.operations.context import member_context_operation
-from tlon.operations.core import Operation
+from tlon_operations.core import Operation
 from tlon.operations.evolution import evolution_operation_definitions
 from tlon.operations.filesystem import filesystem_operation_definitions
 from tlon.operations.identity import identity_operation_definitions
@@ -28,7 +28,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 SRC = REPO_ROOT / "src" / "tlon"
 TLOSURE_SRC = REPO_ROOT / "src" / "tlosure"
 SERVER_SRC = REPO_ROOT / "src" / "tlon_server"
-EVENTS_FILE = SRC / "base" / "events" / "event.py"
+EVENTS_FILE = SRC.parent / "tlon_foundation" / "events" / "event.py"
 EVAL_FILE = TLOSURE_SRC / "eval.py"
 BUILTINS_FILE = TLOSURE_SRC / "builtins.py"
 VOCABULARY_FILE = SRC / "agents" / "vocabulary.py"
@@ -36,7 +36,7 @@ MEMBER_SPEC_FILE = SRC / "agents" / "member_spec.py"
 REST_FILE = SERVER_SRC / "api" / "rest" / "app.py"
 NOTIFICATION_FILE = SERVER_SRC / "core" / "notification_service.py"
 CONFIG_FILE = SRC / "base" / "config.py"
-SETTINGS_FILE = SRC / "base" / "settings.py"
+SETTINGS_FILE = SRC.parent / "tlon_foundation" / "settings.py"
 TOOLS_REF = REPO_ROOT / "docs" / "reference" / "tools-reference.md"
 API_REF = REPO_ROOT / "docs" / "reference" / "api-reference.md"
 DSL_REF = REPO_ROOT / "docs" / "reference" / "dsl-reference.md"

@@ -5,8 +5,8 @@ import pytest
 
 from tests.prototype_helpers import builtin_id
 from tlon.agents.prototypes.instantiate import instantiate
-from tlon.base.paths import TlonPaths
-from tlon.base.settings import Settings
+from tlon_foundation.paths import TlonPaths
+from tlon_foundation.settings import Settings
 from tlon_server import serverapp
 from tlon_server.core.local_identity import LocalIdentity
 from tlon_server.serverapp import ServerApp

@@ -6,8 +6,8 @@ from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.sampling import ALWAYS_ON, Sampler, TraceIdRatioBased
 
-from tlon.base.logger import get_logger
-from tlon.base.tracing.jsonl_exporter import JsonlSpanExporter
+from tlon_foundation.logger import get_logger
+from tlon_foundation.tracing.jsonl_exporter import JsonlSpanExporter
 
 logger = get_logger(__name__)
 

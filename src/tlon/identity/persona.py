@@ -4,9 +4,9 @@ from pathlib import Path
 from typing import Any
 
 from tlon.base.ledger import LedgerWriter
-from tlon.base.logger import get_logger
-from tlon.base.paths import TlonPaths
-from tlon.operations.schema import InputError
+from tlon_foundation.logger import get_logger
+from tlon_foundation.paths import TlonPaths
+from tlon_operations.schema import InputError
 
 logger = get_logger(__name__)
 

@@ -5,8 +5,8 @@ from typing import Protocol, runtime_checkable
 import structlog
 from opentelemetry import trace
 
-from tlon.base.logger import get_logger
-from tlon.base.tracing import trace_context
+from tlon_foundation.logger import get_logger
+from tlon_foundation.tracing import trace_context
 
 _COMMAND_AUDIT_LIMIT = 200
 

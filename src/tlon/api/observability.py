@@ -3,8 +3,8 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
-from tlon.base.metrics import MetricsService
-from tlon.base.tracing.trace_store import FileTraceStore, TraceRecord
+from tlon_foundation.metrics import MetricsService
+from tlon_foundation.tracing.trace_store import FileTraceStore, TraceRecord
 
 _LOG_LEVELS = ("debug", "info", "warning", "error", "critical")
 

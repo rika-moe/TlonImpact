@@ -208,8 +208,8 @@ async def test_response_schema_is_part_of_durable_model_identity(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from tlon.agents.program_store import ProgramStore
-    from tlon.base.execution import ExecutionScope, bind_execution
-    from tlon.operations.schema import RecoveryMismatchError
+    from tlon_foundation.execution import ExecutionScope, bind_execution
+    from tlon_operations.schema import RecoveryMismatchError
 
     monkeypatch.setenv("OPENAI_API_KEY", "fake")
     provider = AsyncMock(return_value=_fake_litellm_response())

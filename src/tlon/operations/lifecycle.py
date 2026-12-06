@@ -1,10 +1,10 @@
 from collections.abc import Awaitable
 from typing import Any, TypeVar
 
-from tlon.base.execution import BudgetExceededError, ExecutionDeadlineError
 from tlon.lifecycle.service import LifecycleService
-from tlon.operations.core import CallContext, Operation
-from tlon.operations.schema import OperationError, UnknownOutcomeError
+from tlon_foundation.execution import BudgetExceededError, ExecutionDeadlineError
+from tlon_operations.core import CallContext, Operation
+from tlon_operations.schema import OperationError, UnknownOutcomeError
 
 
 def _object(properties: dict[str, Any], required: list[str] | None = None) -> dict[str, Any]:

@@ -1,8 +1,8 @@
 from typing import Any
 
-from tlon.operations.core import CallContext, OperationExecutor
-from tlon.operations.schema import InputError, OperationError, edn_value, json_value, validate
-from tlon.operations.tool_dispatch import TOOL_EXECUTE, TOOL_EXECUTE_SCHEMA, ToolDispatch
+from tlon_operations.core import CallContext, OperationExecutor
+from tlon_operations.schema import InputError, OperationError, edn_value, json_value, validate
+from tlon_operations.tool_dispatch import TOOL_EXECUTE, TOOL_EXECUTE_SCHEMA, ToolDispatch
 from tlosure.builtins import Builtin, BuiltinCall
 
 

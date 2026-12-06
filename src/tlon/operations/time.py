@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Any
 
-from tlon.operations.core import CallContext, Operation
+from tlon_operations.core import CallContext, Operation
 
 
 def time_operation_definitions() -> tuple[Operation, ...]:

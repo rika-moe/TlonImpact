@@ -9,11 +9,11 @@ from tests.mail_helpers import make_office
 from tlon.agents.member_runtime import MemberRuntime
 from tlon.agents.member_spec import MemberSpecValidationError
 from tlon.agents.program_package import read_module_sources, validate_program_sources
-from tlon.base.events.event import Event, EventType
-from tlon.base.events.event_bus import EventBus
-from tlon.base.paths import TlonPaths
 from tlon.organization.mail.mail import Mail, address_for_member
 from tlon.organization.mail.mailbox import Mailbox
+from tlon_foundation.events.event import Event, EventType
+from tlon_foundation.events.event_bus import EventBus
+from tlon_foundation.paths import TlonPaths
 from tlosure.edn import loads
 
 BEHAVIOR = "{:version 2 :handlers {:mail-delivered work.reply/handle} :fuel 1000}"
@@ -233,7 +233,7 @@ async def test_member_completes_mail_without_reading_or_maintaining_memory(tmp_p
     from tlon.agents.tool_executor import ToolExecutor
     from tlon.agents.vocabulary import make_member_builtins
     from tlon.base.config import AgentConfig, LLMConfig
-    from tlon.base.execution import MemberWriteGate
+    from tlon_foundation.execution import MemberWriteGate
 
     paths = TlonPaths(home=tmp_path)
     archived_memory = paths.agent_dir("member") / "memory" / "claims.jsonl"
@@ -473,7 +473,7 @@ async def test_member_mail_runs_survive_creator_deadline_and_cancellation(tmp_pa
     import time
 
     from tlon.agents.program_store import ProgramStore
-    from tlon.base.execution import ExecutionScope, bind_execution
+    from tlon_foundation.execution import ExecutionScope, bind_execution
 
     parent = ExecutionScope(ProgramStore(None), "spawn", 1, "output", deadline=time.time() + 30)
     member = _member(tmp_path)

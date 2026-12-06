@@ -4,11 +4,11 @@ from typing import Any
 from opentelemetry import trace
 from opentelemetry.trace import Status, StatusCode
 
-from tlon.base.logger import get_logger
-from tlon.base.tracing.trace_context import start_span
-from tlon.operations.adapters import OperationTool
-from tlon.operations.core import CallContext
-from tlon.tools.base import ToolResult
+from tlon_foundation.logger import get_logger
+from tlon_foundation.tracing.trace_context import start_span
+from tlon_operations.adapters import OperationTool
+from tlon_operations.core import CallContext
+from tlon_operations.tool_result import ToolResult
 
 logger = get_logger(__name__)
 

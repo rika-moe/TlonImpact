@@ -3,7 +3,6 @@ import threading
 
 from filelock import FileLock, Timeout
 
-from tlon.base.paths import TlonPaths
 from tlon.gitea.control import StartupControl
 from tlon.gitea.docker_service import ensure_container
 from tlon.gitea.initialize import OPERATOR, ORGANIZATION, initialize
@@ -13,6 +12,7 @@ from tlon.gitea.storage import GiteaError, load_records
 from tlon.gitea.webhook_remote import WebhookRemote
 from tlon.gitea.webhook_transport import prepare_transport, probe_transport
 from tlon.sandbox.docker_client import create_docker_client
+from tlon_foundation.paths import TlonPaths
 
 
 class GiteaService:

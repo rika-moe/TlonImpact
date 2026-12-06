@@ -10,7 +10,7 @@ import aiohttp
 import pytest
 
 from tests.prototype_helpers import builtin_id
-from tlon.base.paths import TlonPaths
+from tlon_foundation.paths import TlonPaths
 
 from .conftest import WEBUI_HEADERS, _read_inbox, _send_mail
 from .test_post_office import _server

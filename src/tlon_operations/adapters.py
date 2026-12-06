@@ -1,8 +1,8 @@
 from typing import Any
 
-from tlon.operations.core import CallContext, Effect, OperationExecutor
-from tlon.operations.schema import InputError, RejectedError
-from tlon.tools.base import ToolResult
+from tlon_operations.core import CallContext, Effect, OperationExecutor
+from tlon_operations.schema import InputError, RejectedError
+from tlon_operations.tool_result import ToolResult
 
 
 class OperationTool:

@@ -11,11 +11,11 @@ from opentelemetry.sdk.metrics.export import (
     Sum,
 )
 
-from tlon.base.component import Component
-from tlon.base.device import Device
-from tlon.base.events.event import Event, EventType
-from tlon.base.events.event_bus import EventBus
-from tlon.base.logger import get_logger
+from tlon_foundation.component import Component
+from tlon_foundation.device import Device
+from tlon_foundation.events.event import Event, EventType
+from tlon_foundation.events.event_bus import EventBus
+from tlon_foundation.logger import get_logger
 
 logger = get_logger(__name__)
 

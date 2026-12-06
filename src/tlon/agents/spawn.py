@@ -6,12 +6,12 @@ from typing import TYPE_CHECKING, Any, NoReturn
 from tlon.agents.prototypes.catalog import get_prototype_info
 from tlon.agents.prototypes.instantiate import instantiate
 from tlon.base.config import AgentConfig, yaml_save
-from tlon.base.events.event import Event, EventType
-from tlon.base.identifiers import new_member_id
-from tlon.base.logger import get_logger
 from tlon.lifecycle.ports import SpawnRejectedError
 from tlon.organization.mail.mail import HUMAN_ID_PREFIX
 from tlon.organization.mail.store import MailStore
+from tlon_foundation.events.event import Event, EventType
+from tlon_foundation.identifiers import new_member_id
+from tlon_foundation.logger import get_logger
 
 if TYPE_CHECKING:
     from tlon.agents.agent_registry import AgentRegistry

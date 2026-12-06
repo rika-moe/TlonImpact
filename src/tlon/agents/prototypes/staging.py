@@ -20,11 +20,11 @@ from tlon.agents.prototypes.info import (
     _validate_name,
 )
 from tlon.agents.prototypes.reviews import staging_lock
-from tlon.base.identifiers import new_prototype_id
-from tlon.base.logger import get_logger
-from tlon.base.paths import TlonPaths
 from tlon.evolution.ports import PrototypeError
 from tlon.evolution.publication import publish_directory
+from tlon_foundation.identifiers import new_prototype_id
+from tlon_foundation.logger import get_logger
+from tlon_foundation.paths import TlonPaths
 from tlosure.edn import Keyword, dumps, loads
 
 logger = get_logger(__name__)

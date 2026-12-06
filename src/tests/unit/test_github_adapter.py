@@ -6,9 +6,6 @@ from typing import Any
 import pytest
 
 from tlon.base.config import AgentConfig, AgentInfoProvider
-from tlon.base.events.event import Event, EventType
-from tlon.base.events.event_bus import EventBus
-from tlon.base.paths import TlonPaths
 from tlon.organization.mail.gateways import ExternalGatewayRegistry
 from tlon.organization.mail.mail import Mail, address_for_member
 from tlon.organization.mail.post_office import PostOffice
@@ -20,6 +17,9 @@ from tlon.organization.messaging.github_adapter import (
     GitHubAdapter,
     HttpPost,
 )
+from tlon_foundation.events.event import Event, EventType
+from tlon_foundation.events.event_bus import EventBus
+from tlon_foundation.paths import TlonPaths
 
 REPO = "alice/Tlon"
 

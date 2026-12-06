@@ -9,8 +9,8 @@ from tlon.agents.prototypes.info import (
     _read_metadata,
     _validate_name,
 )
-from tlon.base.paths import TlonPaths
 from tlon.evolution.ports import PrototypeError
+from tlon_foundation.paths import TlonPaths
 
 _MAX_LINEAGE_DEPTH = 32
 

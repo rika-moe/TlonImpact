@@ -5,7 +5,7 @@ from tlon.base.config import (
     yaml_load_file,
     yaml_save,
 )
-from tlon.base.paths import TlonPaths
+from tlon_foundation.paths import TlonPaths
 
 
 class ConfigFacade:

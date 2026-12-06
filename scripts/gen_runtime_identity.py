@@ -3,7 +3,7 @@ import hashlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TARGET = ROOT / "src/tlon/base/_locked_dependencies.py"
+TARGET = ROOT / "src/tlon_operations/_locked_dependencies.py"
 
 
 def main() -> None:

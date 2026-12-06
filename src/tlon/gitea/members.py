@@ -6,10 +6,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from tlon.base.paths import TlonPaths
 from tlon.gitea.control import StartupControl
 from tlon.gitea.initialize import ORGANIZATION, request
 from tlon.gitea.storage import GiteaError, write_private
+from tlon_foundation.paths import TlonPaths
 
 TOKEN_NAME = "tlon-execution"
 TOKEN_SCOPES = ["read:user", "read:organization", "write:repository", "write:issue"]

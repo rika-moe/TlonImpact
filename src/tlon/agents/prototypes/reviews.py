@@ -16,9 +16,9 @@ from tlon.agents.prototypes.info import (
     _read_metadata,
     _validate_name,
 )
-from tlon.base.directory_lock import directory_lock
-from tlon.base.paths import TlonPaths
 from tlon.evolution.ports import PrototypeError
+from tlon_foundation.directory_lock import directory_lock
+from tlon_foundation.paths import TlonPaths
 
 _RECEIPT_PREFIX = "<!-- tlon-review-receipt "
 _VERDICTS = {"通过", "不通过", "弃权"}

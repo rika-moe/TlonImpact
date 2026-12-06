@@ -11,12 +11,12 @@ from tlon.agents.loader import load_member_spec
 from tlon.agents.member_runtime import MemberRuntime
 from tlon.agents.registry_queries import RegistryQueries
 from tlon.base.config import AgentConfig, AgentInfoProvider, DockerRuntimeConfig, LLMConfig
-from tlon.base.events.event import Event, EventType
-from tlon.base.events.event_bus import EventBus
-from tlon.base.paths import TlonPaths
 from tlon.lifecycle.ports import StopRejectedError
 from tlon.organization.mail.mail import Mail
 from tlon.organization.mail.mailbox import Mailbox
+from tlon_foundation.events.event import Event, EventType
+from tlon_foundation.events.event_bus import EventBus
+from tlon_foundation.paths import TlonPaths
 
 RELAY_EDN = "{:version 2 :handlers {:mail-delivered work/handle}}"
 BOOTY_EDN = "{:version 2 :handlers {:mail-delivered work/handle :boot work/boot}}"
@@ -672,7 +672,7 @@ async def test_registry_shutdown_stops_members_concurrently(tmp_path: Path) -> N
 
 async def test_lifecycle_task_outlives_request_scope(bus: EventBus, tmp_path: Path) -> None:
     from tlon.agents.program_store import ProgramStore
-    from tlon.base.execution import ExecutionScope, bind_execution, current_execution
+    from tlon_foundation.execution import ExecutionScope, bind_execution, current_execution
 
     registry = AgentRegistry(
         event_bus=bus,

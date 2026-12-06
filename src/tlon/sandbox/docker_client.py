@@ -2,7 +2,7 @@ from pathlib import Path
 
 import docker
 
-from tlon.base.logger import get_logger
+from tlon_foundation.logger import get_logger
 
 logger = get_logger(__name__)
 

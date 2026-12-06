@@ -15,9 +15,9 @@ import pytest
 
 from tests.process_helpers import ProcessTree
 from tlon.api.gitea import GiteaFacade
-from tlon.base.paths import TlonPaths
-from tlon.base.settings import Settings
 from tlon.organization.mail.store import MailStore
+from tlon_foundation.paths import TlonPaths
+from tlon_foundation.settings import Settings
 from tlon_server.serverapp import ServerApp
 
 SERVER_STARTUP_TIMEOUT = 45.0

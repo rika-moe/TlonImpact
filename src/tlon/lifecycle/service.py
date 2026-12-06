@@ -9,8 +9,8 @@ from tlon.lifecycle.ports import (
     SelfStateReader,
     SpawnRejectedError,
 )
-from tlon.operations.core import CallContext
-from tlon.operations.schema import InputError, OperationError, RejectedError
+from tlon_operations.core import CallContext
+from tlon_operations.schema import InputError, OperationError, RejectedError
 
 RequestPublisher = Callable[[str, str, str, CallContext], Awaitable[None]]
 

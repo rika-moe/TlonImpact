@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from tlon.agents.program_store import ProgramStore
-from tlon.operations.schema import InputError, RecoveryMismatchError
+from tlon_operations.schema import InputError, RecoveryMismatchError
 from tlosure.edn import Keyword, loads
 
 

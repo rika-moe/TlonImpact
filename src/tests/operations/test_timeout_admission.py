@@ -4,9 +4,9 @@ from typing import Any
 import pytest
 
 from tlon.agents.program_store import ProgramStore
-from tlon.base.execution import BudgetExceededError, ExecutionDeadlineError, ExecutionScope
-from tlon.operations.core import CallContext, Operation, OperationExecutor, OperationRegistry
-from tlon.operations.schema import DefinitionError
+from tlon_foundation.execution import BudgetExceededError, ExecutionDeadlineError, ExecutionScope
+from tlon_operations.core import CallContext, Operation, OperationExecutor, OperationRegistry
+from tlon_operations.schema import DefinitionError
 
 
 async def _handler(context: CallContext, arguments: dict[str, Any]) -> int:
@@ -93,7 +93,7 @@ def test_root_deadline_caps_the_selected_timeout_after_grace(
     remaining: float,
     expected: float,
 ) -> None:
-    monkeypatch.setattr("tlon.base.execution.time.time", lambda: 100.0)
+    monkeypatch.setattr("tlon_foundation.execution.time.time", lambda: 100.0)
     store = ProgramStore(None, build_id="timeout")
     root = ExecutionScope(store, "root", 1000, "output", deadline=100 + remaining)
     child = root.child("child", deadline=200)

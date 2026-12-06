@@ -3,7 +3,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from tlon.base.directory_lock import directory_lock
+from tlon_foundation.directory_lock import directory_lock
 
 
 def publish_directory(target: Path, files: Mapping[str, str | bytes]) -> None:
