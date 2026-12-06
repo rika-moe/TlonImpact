@@ -2,9 +2,9 @@ import asyncio
 from pathlib import Path
 from typing import Any
 
-from tlon.api.members import MemberInfo
 from tlon_foundation.component import Component
 from tlon_foundation.logger import get_logger
+from tlon_server.application.members import MemberInfo
 
 from .member_directory import MemberDirectory
 from .notification_service import EventHandler, NotificationService

@@ -8,9 +8,6 @@ from tests.identity_helpers import make_identity
 from tests.program_helpers import MINIMAL_MODULES, fixture_modules
 from tests.prototype_helpers import builtin_id
 from tlon.agents.prototype_admission import write_staging_prototype
-from tlon.api.config import ConfigFacade
-from tlon.api.members import MembersFacade
-from tlon.api.prototypes import PrototypesFacade
 from tlon_foundation.paths import TlonPaths
 from tlon_members.config import yaml_load_all
 from tlon_members.lifecycle_service.ports import StopRejectedError
@@ -21,6 +18,9 @@ from tlon_prototypes.catalog import (
 )
 from tlon_prototypes.reviews import read_prototype, submit_prototype_review
 from tlon_server.api.rest import RESTAPIHandler
+from tlon_server.application.config import ConfigFacade
+from tlon_server.application.members import MembersFacade
+from tlon_server.application.prototypes import PrototypesFacade
 
 
 class StubRequest:
@@ -123,7 +123,7 @@ class TestAdminCreateAgent:
         paths.agent_config_dir("m-offline").mkdir(parents=True)
         monkeypatch.setattr(MailStore, "known_human_ids", lambda self: ["human:m-human"])
         candidates = iter(["alice", "m-human", "m-offline", "m-registered", "m-" + "a" * 32])
-        monkeypatch.setattr("tlon.api.members.new_member_id", lambda: next(candidates))
+        monkeypatch.setattr("tlon_server.application.members.new_member_id", lambda: next(candidates))
         response = await handler.handle_create_agent(
             StubRequest(
                 body={

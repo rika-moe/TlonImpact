@@ -36,6 +36,7 @@ def runtime_identity() -> str:
             "tlon",
             "tlon_gitea",
             "tlon_arena",
+            "tlon_server",
             "tlon_foundation",
             "tlon_operations",
             "tlon_mail",

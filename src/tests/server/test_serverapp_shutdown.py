@@ -2,9 +2,9 @@ import asyncio
 from pathlib import Path
 from typing import cast
 
-from tlon.api.bootstrap import Runtime
 from tlon_foundation.events.event import Event, EventType
 from tlon_foundation.paths import TlonPaths
+from tlon_server.bootstrap import Runtime
 from tlon_server.serverapp import ServerApp
 
 

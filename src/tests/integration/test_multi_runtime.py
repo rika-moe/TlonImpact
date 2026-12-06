@@ -1,11 +1,11 @@
 import uuid
 from pathlib import Path
 
-from tlon.api.arena import ArenaFacade
-from tlon.api.bootstrap import build_runtime
 from tlon_foundation.paths import TlonPaths
 from tlon_foundation.settings import Settings
 from tlon_mail.store import MailStore
+from tlon_server.application.arena import ArenaFacade
+from tlon_server.bootstrap import build_runtime
 
 
 async def test_two_runtimes_coexist_in_one_process(tmp_path: Path) -> None:

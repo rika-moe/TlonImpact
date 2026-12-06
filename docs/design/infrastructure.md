@@ -21,7 +21,7 @@
 
 [Component](../../src/tlon_foundation/component.py) 提供基础生命周期：构造时存依赖并轻量初始化，`initialize()` 订阅和启动任务，`shutdown()` 退订、取消任务和释放资源。并非所有对象都必须继承 Component：facade、值对象和资源包装按其职责使用自己的接口。
 
-Component 源文件中还写着「仅 EventBus 通信」「ServerApp 唯一装配者」的旧概括。当前装配以 [api/bootstrap.py](../../src/tlon/api/bootstrap.py) 的 `build_runtime` 和 [serverapp.py](../../src/tlon_server/serverapp.py) 的 `ServerApp.initialize` 为准：两层分别装配，facade/端口直接委托是正常路径。本次只整理开发文档，未改动这些源文件注释。
+Component 源文件中还写着「仅 EventBus 通信」「ServerApp 唯一装配者」的旧概括。当前装配以 [api/bootstrap.py](../../src/tlon_server/bootstrap.py) 的 `build_runtime` 和 [serverapp.py](../../src/tlon_server/serverapp.py) 的 `ServerApp.initialize` 为准：两层分别装配，facade/端口直接委托是正常路径。本次只整理开发文档，未改动这些源文件注释。
 
 当前启动按以下顺序进行。
 

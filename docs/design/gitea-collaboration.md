@@ -8,7 +8,7 @@
 
 ## 托管服务
 
-`build_runtime()` 只装配 [GiteaFacade](../../src/tlon/api/gitea.py)，不创建容器或打开端口。`ServerApp.start()` 在核心 HTTP 就绪后在后台初始化 Gitea，因此拉取镜像、Docker 不可用或端口冲突不会阻断邮件。启动终端输出地址与结果，`GET /admin/gitea` 经原有 WebUI 请求边界返回 `not_started` / `starting` / `ready` / `unavailable`；公共 `/health` 不返回 Gitea 身份或路径。
+`build_runtime()` 只装配 [GiteaFacade](../../src/tlon_server/application/gitea.py)，不创建容器或打开端口。`ServerApp.start()` 在核心 HTTP 就绪后在后台初始化 Gitea，因此拉取镜像、Docker 不可用或端口冲突不会阻断邮件。启动终端输出地址与结果，`GET /admin/gitea` 经原有 WebUI 请求边界返回 `not_started` / `starting` / `ready` / `unavailable`；公共 `/health` 不返回 Gitea 身份或路径。
 
 实现分为 [service](../../src/tlon_gitea/service.py)（异步生命周期）、[storage](../../src/tlon_gitea/storage.py)（私有记录）、[docker_service](../../src/tlon_gitea/docker_service.py)（容器与挂载）、[initialize](../../src/tlon_gitea/initialize.py)（HTTP/账号/组织）及 [control](../../src/tlon_gitea/control.py)（截止与取消）。包依赖由 import-linter 约束，serving 只通过 facade 使用服务。
 

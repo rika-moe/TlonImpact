@@ -8,12 +8,12 @@ import litellm
 from dotenv import set_key
 
 from tlon.agents.initial_society import _read_state
-from tlon.api.config import ConfigFacade
-from tlon.api.members import MembersFacade
 from tlon_foundation.logger import get_logger
 from tlon_foundation.paths import TlonPaths
 from tlon_members.config import LLMConfig
 from tlon_members.model.limits import resolve_model_limits
+from tlon_server.application.config import ConfigFacade
+from tlon_server.application.members import MembersFacade
 
 PROVIDERS = ("deepseek", "openai", "anthropic", "gemini")
 logger = get_logger(__name__)

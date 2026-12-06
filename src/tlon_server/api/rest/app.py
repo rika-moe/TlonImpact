@@ -6,17 +6,17 @@ from pathlib import Path
 
 from aiohttp import web
 
-from tlon.api.arena import ArenaFacade
-from tlon.api.config import ConfigFacade
-from tlon.api.events import EventsFacade
-from tlon.api.gitea import GiteaFacade
-from tlon.api.mail import MailFacade
-from tlon.api.members import MembersFacade
-from tlon.api.model_setup import ModelSetupFacade
-from tlon.api.observability import ObservabilityFacade
-from tlon.api.prototypes import PrototypesFacade
 from tlon_foundation.logger import get_logger
 from tlon_foundation.version import VERSION
+from tlon_server.application.arena import ArenaFacade
+from tlon_server.application.config import ConfigFacade
+from tlon_server.application.events import EventsFacade
+from tlon_server.application.gitea import GiteaFacade
+from tlon_server.application.mail import MailFacade
+from tlon_server.application.members import MembersFacade
+from tlon_server.application.model_setup import ModelSetupFacade
+from tlon_server.application.observability import ObservabilityFacade
+from tlon_server.application.prototypes import PrototypesFacade
 from tlon_server.core.client_gateway import ClientGateway
 from tlon_server.core.local_identity import LocalIdentity, validate_username
 

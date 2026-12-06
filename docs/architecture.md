@@ -54,19 +54,19 @@ Tlon 让一组成员通过邮件协作，人类也以成员身份收发邮件。
 
 领域服务报告实际发生的结果。以文件写入为例，沙箱判断写入成功、拒绝或结果未知；操作绑定将其转换为执行协议，在结果未知时附上本次调用标识并禁止自动重试。操作执行器负责记录。成员装配决定提供哪些操作，运行循环消费注册表。
 
-原型渲染和校验产出内容，成员创建负责写入成员状态。服务端通过 `tlon.api` 访问应用，启动所需的基础设施可直接引用。导入约束由 import-linter 检查，wheel 和 Windows 便携包均携带相同的运行时源码与资源。
+原型渲染和校验产出内容，成员创建负责写入成员状态。服务端通过 `tlon_server.application` 访问应用，启动所需的基础设施可直接引用。导入约束由 import-linter 检查，wheel 和 Windows 便携包均携带相同的运行时源码与资源。
 
 ## 当前实现：包与进程
 
 当前常规部署是一个 asyncio 服务端进程（`tlon dream`），以 aiohttp 提供单端口 REST + SSE，并在 `/ui/` 托管 WebUI。当前维护的客户端是 WebUI。dream 在核心 HTTP 启动后，在后台确保实例专属的 Gitea 持久服务可用，退出时保留该服务；成员身份、授权执行和成果通知见 [Gitea 软件协作](design/gitea-collaboration.md)。默认监听 `127.0.0.1:8080`。这些都是当前的选择，改变仍需设计评估。
 
-`tlon_launcher` 启动 `tlon_server`，服务器通过 `tlon.api` 访问应用。启动入口可以直接使用基础包的路径、日志和追踪。语言核心 `tlosure` 独立提供 EDN、求值、校验和通用词汇。完整导入约束见 [pyproject.toml](../pyproject.toml)。
+`tlon_launcher` 启动 `tlon_server`，服务器通过 `tlon_server.application` 访问应用。启动入口可以直接使用基础包的路径、日志和追踪。语言核心 `tlosure` 独立提供 EDN、求值、校验和通用词汇。完整导入约束见 [pyproject.toml](../pyproject.toml)。
 
 应用使用成员注册表管理运行中的实例，通过装配工厂为每个成员提供操作执行器、已启用的服务和模型上下文。Gitea 集成负责准备开发镜像和逐次获取执行凭据，沙箱负责按装配好的配置创建容器。成员编译器和只读沙箱挂载使用同一份随包标准库与作者文档。
 
 ## 当前实现：装配与生命周期
 
-进程入口创建 `TlonPaths` 与 `Settings` 快照。[ServerApp](../src/tlon_server/serverapp.py) 初始化进程级 tracing/metrics，再调用 [build_runtime](../src/tlon/api/bootstrap.py)。runtime 装配包含初始化原型与技能、基础设施、邮局、注册表、退休服务、Adam 与通道适配器，并返回 facade。空数据目录首次启动时按清单创建预设成员；已有社会保留原有数据。
+进程入口创建 `TlonPaths` 与 `Settings` 快照。[ServerApp](../src/tlon_server/serverapp.py) 初始化进程级 tracing/metrics，再调用 [build_runtime](../src/tlon_server/bootstrap.py)。runtime 装配包含初始化原型与技能、基础设施、邮局、注册表、退休服务、Adam 与通道适配器，并返回 facade。空数据目录首次启动时按清单创建预设成员；已有社会保留原有数据。
 
 Adam 作为内置策略成员，持有同一个 `AgentRegistry`，通过共享 `LifecycleService` 查询 boot 候选并发布启停请求；宿主状态查询仍由 `RegistryQueries` 提供。Adam 不进入注册表的激活表和生命周期枚举，但会列入公开成员寻址目录。注册表的调度准入不要求成员配置存在；Adam 没有普通成员状态快照时不发布调度状态事件。
 

@@ -10,9 +10,6 @@ from aiohttp import ClientSession
 from aiohttp.test_utils import TestClient, TestServer
 
 from tests.identity_helpers import make_identity
-from tlon.api.events import EventsFacade
-from tlon.api.members import MembersFacade
-from tlon.organization.messaging.human_adapter import AdapterManager
 from tlon_foundation.events.event import Event, EventType
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.paths import TlonPaths
@@ -22,10 +19,13 @@ from tlon_mail.resolver import RecipientResolver
 from tlon_members.config import AgentConfig
 from tlon_members.lifecycle import StartRequest, StopRequest
 from tlon_server.api.rest import RESTAPIHandler, RESTServer, sessions
+from tlon_server.application.events import EventsFacade
+from tlon_server.application.members import MembersFacade
 from tlon_server.core.client_gateway import ClientGateway
 from tlon_server.core.member_directory import MemberDirectory
 from tlon_server.core.notification_service import NotificationService
 from tlon_server.core.session_manager import SessionManager
+from tlon_server.integrations.human_adapter import AdapterManager
 
 
 class StubRequest:

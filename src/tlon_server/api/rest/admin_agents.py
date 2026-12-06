@@ -2,7 +2,7 @@ from typing import Any
 
 from aiohttp import web
 
-from tlon.api.members import PrototypeError, StopRejectedError
+from tlon_server.application.members import PrototypeError, StopRejectedError
 
 from .common import RestHandlerBase
 

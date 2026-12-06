@@ -5,16 +5,6 @@ from tlon.agents.adam import make_adam
 from tlon.agents.bootstrap import bootstrap_society
 from tlon.agents.create_registry import create_registry
 from tlon.agents.prototype_admission import instantiate
-from tlon.api.arena import ArenaFacade
-from tlon.api.config import ConfigFacade
-from tlon.api.events import EventsFacade
-from tlon.api.gitea import GiteaFacade
-from tlon.api.mail import MailFacade
-from tlon.api.members import MembersFacade
-from tlon.api.observability import ObservabilityFacade
-from tlon.api.prototypes import PrototypesFacade
-from tlon.organization.messaging.github_adapter import GitHubAdapter
-from tlon.organization.messaging.human_adapter import AdapterManager
 from tlon_arena.runner import ArenaRunner
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.logger import get_logger
@@ -31,6 +21,16 @@ from tlon_members.guardian_provider import GuardianAgentInfoProvider
 from tlon_members.retirement import RetirementCeremony
 from tlon_members.runtime import MemberRuntime
 from tlon_sandbox.resource_monitor import ContainerResourceMonitor
+from tlon_server.application.arena import ArenaFacade
+from tlon_server.application.config import ConfigFacade
+from tlon_server.application.events import EventsFacade
+from tlon_server.application.gitea import GiteaFacade
+from tlon_server.application.mail import MailFacade
+from tlon_server.application.members import MembersFacade
+from tlon_server.application.observability import ObservabilityFacade
+from tlon_server.application.prototypes import PrototypesFacade
+from tlon_server.integrations.github_adapter import GitHubAdapter
+from tlon_server.integrations.human_adapter import AdapterManager
 
 logger = get_logger(__name__)
 

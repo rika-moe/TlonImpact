@@ -3,7 +3,7 @@ from typing import Any
 import litellm
 from aiohttp import web
 
-from tlon.api.model_setup import SetupError
+from tlon_server.application.model_setup import SetupError
 
 from .common import RestHandlerBase
 

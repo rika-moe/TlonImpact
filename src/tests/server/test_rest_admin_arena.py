@@ -5,11 +5,11 @@ from typing import Any
 from tests.identity_helpers import make_identity
 from tests.program_helpers import MINIMAL_MODULES
 from tlon.agents.prototype_admission import write_staging_prototype
-from tlon.api.arena import ArenaError, ArenaFacade
-from tlon.api.prototypes import PrototypesFacade
 from tlon_arena.runner import ArenaRun, RunStatus
 from tlon_foundation.paths import TlonPaths
 from tlon_server.api.rest import RESTAPIHandler
+from tlon_server.application.arena import ArenaError, ArenaFacade
+from tlon_server.application.prototypes import PrototypesFacade
 
 _BEHAVIOR = "{:version 2 :execution {:enabled false} :handlers {:boot work/handle}}"
 

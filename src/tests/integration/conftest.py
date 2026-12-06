@@ -14,10 +14,10 @@ import litellm
 import pytest
 
 from tests.process_helpers import ProcessTree
-from tlon.api.gitea import GiteaFacade
 from tlon_foundation.paths import TlonPaths
 from tlon_foundation.settings import Settings
 from tlon_mail.store import MailStore
+from tlon_server.application.gitea import GiteaFacade
 from tlon_server.serverapp import ServerApp
 
 SERVER_STARTUP_TIMEOUT = 45.0
@@ -148,7 +148,7 @@ async def _run_server(
         argv = ["tlon", "dream", "--host", "127.0.0.1", "--rest-port", str(port)]
         code = (
             "import runpy, sys\n"
-            "from tlon.api.gitea import GiteaFacade\n"
+            "from tlon_server.application.gitea import GiteaFacade\n"
             "async def unavailable(self):\n"
             "    return {**self.status(), 'state': 'unavailable', "
             "'message': 'test dependency omitted'}\n"

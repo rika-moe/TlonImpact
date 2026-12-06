@@ -438,7 +438,7 @@ Query 接受 `limit` 与 `before`，分页及响应元数据与 `GET /inbox` 相
 
 服务端通过以下两条路径向客户端推送事件。同一个事件对同一个会话只走其中一条路径。
 
-1. **chat 会话的 `mail.delivered`**：经 [organization/messaging/human_adapter.py](../../src/tlon/organization/messaging/human_adapter.py) 的 `HumanAdapter`——它订阅 `MAIL_DELIVERED`，把 `payload.recipient == 自己 member_id` 的副本分别发给已接入的会话（成员视角：你的邮箱到了一封信）。
+1. **chat 会话的 `mail.delivered`**：经 [organization/messaging/human_adapter.py](../../src/tlon_server/integrations/human_adapter.py) 的 `HumanAdapter`——它订阅 `MAIL_DELIVERED`，把 `payload.recipient == 自己 member_id` 的副本分别发给已接入的会话（成员视角：你的邮箱到了一封信）。
 2. **其余事件**：经 [tlon_server/core/notification_service.py](../../src/tlon_server/core/notification_service.py) 的 `NotificationService`，订阅全部 `EventType`，按会话 mode + filters 逐个过滤后推送（观察者视角）。
 
 事件类型枚举在 [base/events/event.py](../../src/tlon_foundation/events/event.py) 的 `EventType`：
