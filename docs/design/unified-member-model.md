@@ -1,6 +1,6 @@
 # 统一成员模型（Unified Member Model）
 
-本文定义成员、行为和原型的关系，以及成员生命周期与自主权边界。原型的写入、审批和 spawn 机制见 [prototypes.md](prototypes.md)，身份与人格见 [identity.md](identity.md)，程序执行见 [runtime.md](runtime.md)。历史来源是 [ADR 0006](../decisions/0006-unified-member-model.md)、[ADR 0024](../decisions/0024-subjective-identity.md) 与 [ADR 0030](../decisions/0030-sqlite-post-office.md)。
+本文定义成员、行为和原型的关系，以及成员生命周期与自主权边界。原型的写入、审批和 spawn 机制见 [prototypes.md](prototypes.md)，身份与人格见 [identity.md](identity.md)，程序执行见 [runtime.md](runtime.md)。历史来源是 [原 ADR 0006](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0006-unified-member-model.md)、[原 ADR 0024](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0024-subjective-identity.md) 与 [原 ADR 0030](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0030-sqlite-post-office.md)。
 
 ## 概念与关系
 
@@ -31,11 +31,15 @@ Behavior 声明事件入口和运行约束。条件分支、上下文和动作�
 
 人类治理有独立的显式删除通道（`DELETE /admin/config/agents/{agent_id}`）。因此保留策略应理解为「自动生命周期不删除」，不能表述成「任何情况下永不删除」。
 
+将人格与可执行行为分开，让成员能在同一身份内根据经历调整自我叙事。行为程序经过原型审批并用于派生新成员，避免运行中更换行为造成运行读到混合版本，也保留可核对的来源链。成员的出生来源、背书与用量属于事实和审计数据，资源约束由宿主以显式硬限制实施。这样可避免把亲缘变成资格或将导师隐式加入私人通信。旧实例的 `policy.tlon` 由用户保管，运行时停止读取该文件。
+
+历史来源：[统一成员与世代更替](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0006-unified-member-model.md)、[历史演化政策](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0014-environment-agent-coevolution.md)、[资格门槛与自动抄送退役](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0052-remove-reproduction-social-gates.md)。
+
 ## 当前生命周期
 
 成员对外有 active、waiting、sleeping、dead 四种状态。active 涵盖 LLM 调用、工具执行和结果等待；waiting 表示可被符合规则的邮件激活；sleeping 在持久化的 UTC 期限之前不处理邮件；dead 拒收新信，但保留历史。等待工具结果属于 active。实例的装卸和启动属于诊断信息，不应显示为额外的调度状态。
 
-finish-turn 结束自己本次工作；sleep-until 定时睡眠；exit-agent 自我退出。普通成员没有管理他人状态的工具。管理员可以请求排空后终止，也可提前唤醒定时睡眠的成员。完整的状态转换、持久化和竞争契约见 [agent-scheduling-states.md](agent-scheduling-states.md) 和 [ADR 0039](../decisions/0039-four-state-scheduling.md)。
+finish-turn 结束自己本次工作；sleep-until 定时睡眠；exit-agent 自我退出。普通成员没有管理他人状态的工具。管理员可以请求排空后终止，也可提前唤醒定时睡眠的成员。完整的状态转换、持久化和竞争契约见 [agent-scheduling-states.md](agent-scheduling-states.md) 和 [原 ADR 0039](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0039-four-state-scheduling.md)。
 
 ### 统一装配与按需加载
 
@@ -49,7 +53,7 @@ finish-turn 结束自己本次工作；sleep-until 定时睡眠；exit-agent 自
 
 ## 成员工具与通信边界
 
-所有成员都可以调用 `member-spawn` 和 `prototype-write`，出生来源和背书不影响这两项操作的使用资格。普通程序和模型工具走同一套宿主检查：派生仍限于 trusted 原型并受固定资源配额约束，提案仍要完整校验和人类审批。详见 [原型与预算](prototypes.md) 和 [ADR 0052](../decisions/0052-remove-reproduction-social-gates.md)。
+所有成员都可以调用 `member-spawn` 和 `prototype-write`，出生来源和背书不影响这两项操作的使用资格。普通程序和模型工具走同一套宿主检查：派生仍限于 trusted 原型并受固定资源配额约束，提案仍要完整校验和人类审批。详见 [原型与预算](prototypes.md) 和 [原 ADR 0052](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0052-remove-reproduction-social-gates.md)。
 
 发信只使用显式的 `to` / `cc`，不会因为 `spawned_by` 自动抄送创建者。来源和背书只是审计事实，不构成工具资格或通信访问权。普通成员的状态工具只绑定自己；终止他人的操作只在人类管理端提供。DSL 的生命周期请求仍会验证发起主体。
 
@@ -65,7 +69,7 @@ Adam 是内置 `MemberRuntime`，使用同一种规则程序与注册表查询�
 | agent-spawned | 给新成员发欢迎信，介绍联系簿、寻址黄页和通信惯例 |
 | 寄给 Adam 的邮件 | 固定确认收讫，排除 postmaster 系统邮件避免回信循环 |
 
-wake-on-mail 由注册表按 spec 直接计算，不经过 Adam。`MAIL_ORPHAN_SCAN` 目前没有自动消费者：对周期性事实做无状态回应只会制造周期性噪声，要支持它需要滞回状态或人类摘要通道，另行设计。Adam 的生命周期 Lisp 规则保留；原来的按成员社会资格管理权限的政策入口已由 ADR 0052 删除。
+wake-on-mail 由注册表按 spec 直接计算，不经过 Adam。`MAIL_ORPHAN_SCAN` 目前没有自动消费者：对周期性事实做无状态回应只会制造周期性噪声，要支持它需要滞回状态或人类摘要通道，另行设计。Adam 的生命周期 Lisp 规则保留；资格政策入口已退役。
 
 ## 实现入口
 
@@ -85,4 +89,4 @@ wake-on-mail 由注册表按 spec 直接计算，不经过 Adam。`MAIL_ORPHAN_S
 - 磁盘增长治理：历史保留有持续存储成本，自动归档清理政策尚未建立。
 - 停止请求的更细社会政策：工具展示不能替代宿主身份与领域检查。
 
-原型与成员的技术 ID 由系统生成（[ADR 0035](../decisions/0035-generated-ids-and-behavior-prototypes.md)）；原型显示名描述行为，不认证派生者职业，地址不携带原型名。
+原型与成员的技术 ID 由系统生成（[原型与成员标识](prototypes.md#原型是什么)）；原型显示名描述行为，不认证派生者职业，地址不携带原型名。

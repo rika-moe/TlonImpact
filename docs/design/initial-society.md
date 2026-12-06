@@ -1,6 +1,10 @@
 # 首启初始社会
 
-全新实例首次运行 `tlon dream` 时创建五位初始人物。安装 Python 包本身不操作用户数据目录；初始化在 ConfigService 读取成员前完成，不发送邮件、不调用 LLM。2026-10-31 的五人决策覆盖 [ADR 0036](../decisions/0036-initial-society.md) 的三十人清单、无向认识图和初始组织。
+全新实例首次运行 `tlon dream` 时创建五位初始人物。安装 Python 包本身不操作用户数据目录；初始化在 ConfigService 读取成员前完成，不发送邮件、不调用 LLM。
+
+首次启动提供一组可直接通信的成员，减少新用户先设计成员和关系的成本。只在全新实例播种，可以让已经建立的成员关系、人格和删除决定由实例自己维护。
+
+历史来源：[首启设计](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0036-initial-society.md)。
 
 ## 人物与有向关系
 

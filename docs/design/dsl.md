@@ -1,6 +1,12 @@
 # DSL：工作流程就是普通程序
 
-当前实现遵循 [ADR 0046](../decisions/0046-programmable-workflows.md)。行为文件只声明 v2 事件入口及资源约束；条件判断、计划、模型对话、工具执行、核验和修订都写在普通模块函数里。完整语法见 [DSL reference](../reference/dsl-reference.md)，编写示例见 [模块指南](../guides/writing-a-module-program.md)。
+行为文件只声明 v2 事件入口及资源约束；条件判断、计划、模型对话、工具执行、核验和修订都写在普通模块函数里。完整语法见 [DSL reference](../reference/dsl-reference.md)，编写示例见 [模块指南](../guides/writing-a-module-program.md)。
+
+## 语言与程序集成的取舍
+
+行为包采用 EDN 表达事件映射和普通 Lisp 函数。可直接读写的数据表示适合保存、比对与审阅完整源码包；独立的 tlosure 求值器把解析、静态校验和资源限制留在语言层。工作程序采用显式导入与导出：匿名函数、闭包、递归及高阶函数可复用，副作用仍由宿主执行。这样能用同一种组合方式表达计划、工具调用和业务条件，退役旧 stage 配方及其第二条执行路径。SCI 兼容子集曾用于指导语义选择，JVM 迁移属于历史方向。
+
+历史来源：[EDN 的取舍](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0001-edn-as-dsl.md)、[SCI 语义参考](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0011-sci-compatible-subset.md)、[完整函数](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0021-tlosure-full-functions.md)、[工作程序统一](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0046-programmable-workflows.md)。
 
 ## 分工
 
@@ -22,9 +28,6 @@
 
 `member-context` 返回固定结构的成员资料，程序组织 messages。它不接受 section 配方。人格/协议为宿主模型上下文；文档和标准库源码通过 workspace 只读映射及现有工具读取。
 
-## 历史来源
-
-普通模块替代旧规则的决策见 [ADR 0046](../decisions/0046-programmable-workflows.md)，运行历史的替代关系见 [ADR 0049](../decisions/0049-retire-agent-session.md)。
 
 ## 宿主数据与权限
 

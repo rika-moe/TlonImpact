@@ -1,8 +1,8 @@
 # 邮件系统设计
 
-邮件是 Tlon 的统一收件与唤醒入口。已接受的 [ADR 0055](../decisions/0055-managed-gitea-collaboration.md) 允许软件成果讨论保留在 Gitea issue/PR，由事件通知引导成员读取原文；路由、投递和平台验证边界见 [Gitea 软件协作](gitea-collaboration.md)。不做评论与邮件的双向正文同步，通知邮件仍以邮局保存的记录为准。
+邮件是 Tlon 的统一收件与唤醒入口。软件成果讨论保留在 Gitea issue/PR，由事件通知引导成员读取原文；路由、投递和平台验证边界见 [Gitea 软件协作](gitea-collaboration.md)。不做评论与邮件的双向正文同步，通知邮件仍以邮局保存的记录为准。
 
-当前邮件实现位于 [src/tlon/organization/mail/](../../src/tlon/organization/mail) 与 [src/tlon/organization/messaging/](../../src/tlon/organization/messaging)。原始选择及其历史理由见 [ADR 0002](../decisions/0002-mail-as-only-channel.md)。
+当前邮件实现位于 [src/tlon/organization/mail/](../../src/tlon/organization/mail) 与 [src/tlon/organization/messaging/](../../src/tlon/organization/messaging)。原始选择及其历史理由见 [原 ADR 0002](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0002-mail-as-only-channel.md)。
 
 ## 定位：书信共和国的实现形态
 
@@ -15,6 +15,14 @@
 这些理由支撑邮件作为通用成员通信与收件机制。Gitea 成果讨论是已接受的限定扩展，不替代邮局和成员调度，也不引入通用聊天室或成员间 RPC。
 
 可以换个角度理解这个选择。聊天室的语义是「在场」：消息对当下在场的人有意义，后来者看到的是滚动走的历史；它的拓扑是房间，加入一个房间需要房间存在、需要被纳入。书信的语义是「寄达」：信对收信人有意义，无论何时读；它的拓扑是地址簿，给一个新成员写信只需要知道他的名字。一个目标是自进化、成员会不断出生和消亡的社会，需要后者——成员的生命周期不能是通信的前提条件。邮件还是天然的背压与恢复边界：投递管线每一个环节都可以慢、可以挂、可以重启，邮件以邮局在磁盘上保存的记录为准。这些性质不是后来加的工程补丁，而是「异步 + 持久 + 按名寻址」这个组合的必然产物。
+
+## 通信与投递的取舍
+
+邮件提供持久、异步、可追查的收件与唤醒。收件人暂时离线也可接收，投递回执与阅读状态各有明确归属。SQLite 让投递、邮箱归属和去重记录处于一个事务边界，避免把事件通知或已读状态当作投递成功。转发使用发起者可访问的邮箱引用，以便保留来源、原文和边界；显式回复字段保持线程归属。
+
+Gitea 评审依赖差异和版本上下文，所以讨论留在成果旁，事件通过邮局给相关成员投递通知。
+
+历史来源：[邮件通道](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0002-mail-as-only-channel.md)、[引用转发](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0029-forwardmail-tool.md)、[SQLite 邮局](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0030-sqlite-post-office.md)。
 
 ## 数据模型
 
@@ -47,11 +55,11 @@
 
 `subject` 是可选的——LLM 之间的通信经常不需要标题。线程语义完全由 id 链接承担：`in_reply_to` 指向被回复的上游邮件，`thread_id` 是线程根邮件的 id，回复时从上游继承；新线程的 `thread_id` 默认等于邮件自己的 id。这个选择的理由是：subject 是自然语言，重复、可改、跨语言不稳定；id 链接是精确的、机器可验证的，检索和可视化都按 `thread_id` 聚合即可。代价是客户端必须配合——回复时带上 `in_reply_to` 和继承的 `thread_id`，否则就是另起线程。
 
-一个具体例子：A 发出信 m1（`thread_id = m1.id`）；B 回复 m2（`in_reply_to = m1.id`，`thread_id = m1.id`）；A 再回 m3（`in_reply_to = m2.id`，`thread_id = m1.id`）。`thread_id` 把 {m1, m2, m3} 聚成一个会话视图，`in_reply_to` 在会话内部给出回复的父子结构。agent 侧的回复头由模型显式声明（`in_reply_to` 是模型的显式选择，无触发邮件缺省——ADR 0028；线程跟随被引用邮件，见「发信：唯一出口」），人类客户端则要在 `POST /messages` 里显式传 `in_reply_to` / `thread_id`——REST 会把字段直接传给 `Mail.create`，服务端不重写。
+一个具体例子：A 发出信 m1（`thread_id = m1.id`）；B 回复 m2（`in_reply_to = m1.id`，`thread_id = m1.id`）；A 再回 m3（`in_reply_to = m2.id`，`thread_id = m1.id`）。`thread_id` 把 {m1, m2, m3} 聚成一个会话视图，`in_reply_to` 在会话内部给出回复的父子结构。agent 侧的回复头由模型显式声明（`in_reply_to` 是模型的显式选择，无触发邮件缺省——[原 ADR 0028](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0028-inbox-driven-single-session.md)；线程跟随被引用邮件，见「发信：唯一出口」），人类客户端则要在 `POST /messages` 里显式传 `in_reply_to` / `thread_id`——REST 会把字段直接传给 `Mail.create`，服务端不重写。
 
 ## SQLite 邮局
 
-[ADR 0030](../decisions/0030-sqlite-post-office.md) 区分投信、入箱、阅读/思考。本地投信通过 [PostOffice](../../src/tlon/organization/mail/post_office.py) 完成，所有入口共用同一服务：
+本地投信、入箱与阅读分别记录。本地投信通过 [PostOffice](../../src/tlon/organization/mail/post_office.py) 完成，所有入口共用同一服务：
 
 1. 解析并验证全部 `to` / `cc`。任一地址不存在或成员已退休，整封拒绝，列出全部问题；发件箱与所有收件箱均不产生记录。休眠和离线成员正常收信；无组地址，允许自寄，重复成员只入箱一次。
 2. 在一个 SQLite 事务中写入邮件正文、全部本地邮箱归属、幂等请求和网关尝试的初始未知状态。退休与本地入箱通过写事务排序。提交失败明确报错，不报告成功。
@@ -68,7 +76,7 @@
 
 ### 存储边界与历史来源
 
-邮件、邮箱归属、已读与幂等的权威存储是共享 SQLite；旧 JSONL 邮箱文件仅为离线档案，当前运行时不读取、不导入、不双写。历史选择与替代关系见 [ADR 0030](../decisions/0030-sqlite-post-office.md)。
+邮件、邮箱归属、已读与幂等的权威存储是共享 SQLite；旧 JSONL 邮箱文件仅为离线档案，当前运行时不读取、不导入、不双写。历史选择与替代关系见 [原 ADR 0030](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0030-sqlite-post-office.md)。
 
 ## 名称解析：唯一权威
 
@@ -79,11 +87,11 @@
 
 「已知人类」指已在 SQLite 注册的 `human:<username>`，与在线状态及旧邮箱目录无关。首次 attach 或 REST 投信时注册。`PostOffice` 与 `AdapterManager` 共享注入的 resolver；agent 查询来自 `AgentInfoProvider`，网关查询来自注入的认领表。
 
-成员寻址黄页由投递解析层生成，经 `PostOffice.list_members` 提供给 `member-list` 和 `member-roster` 两个普通只读 Operation（后者调用为 `(member-roster {})`）：合并可解析的配置成员、Adam、SQLite 已登记的通信成员，按真实投递归属去重、排除退休地址。离线成员仍可发现，输出仅公开 id（地址 local-part）、名字和地址，不披露运行类型、社会身份或私有材料。黄页可向其他成员引用、转告，详见 [ADR 0034](../decisions/0034-member-address-directory.md)。
+成员寻址黄页由投递解析层生成，经 `PostOffice.list_members` 提供给 `member-list` 和 `member-roster` 两个普通只读 Operation（后者调用为 `(member-roster {})`）：合并可解析的配置成员、Adam、SQLite 已登记的通信成员，按真实投递归属去重、排除退休地址。离线成员仍可发现，输出仅公开 id（地址 local-part）、名字和地址，不披露运行类型、社会身份或私有材料。黄页可向其他成员引用、转告。
 
 完整地址通过 `resolve_address` 只代表格式可用，仍必须经 `resolve_member` 和退休检查，不能把解析成地址等同于投信有效。
 
-守护者信箱：Adam 是内置成员，没有 `~/.tlon/adam/config/agent.yaml`，裸的 ConfigService 解析不出 `adam@tlon.internal`。runtime 侧（[organization/mail/guardian_provider.py](../../src/tlon/organization/mail/guardian_provider.py) 的 `GuardianAgentInfoProvider`）把 ConfigService 包一层：唯一差异是 `get_config("adam")` 返回一份合成的 AgentConfig，`get_all_ids()` 原样委托——Adam 因此可投递（SQLite 中登记邮箱归属），但不进入 agent 注册表的生命周期枚举（trust/ledger/spawn 面保持原样）；统一成员寻址黄页独立加入 Adam（ADR 0034）。`build_runtime()`（ADR 0019）包一层，AdapterManager 与 PostOffice 共享同一实例，发言侧与投递侧同时生效。按显示名 "Adam" 寻址不支持（显示名查表枚举 `get_all_ids`），写信请用 `adam@tlon.internal`。Adam 收到信后由 spec 里的 guardian-inbox 规则回一封固定确认信（见 [agents/adam.py](../../src/tlon/agents/adam.py)），postmaster 发来的系统信不回——邮差不与邮差通信。
+守护者信箱：Adam 是内置成员，没有 `~/.tlon/adam/config/agent.yaml`，裸的 ConfigService 解析不出 `adam@tlon.internal`。runtime 侧（[organization/mail/guardian_provider.py](../../src/tlon/organization/mail/guardian_provider.py) 的 `GuardianAgentInfoProvider`）把 ConfigService 包一层：唯一差异是 `get_config("adam")` 返回一份合成的 AgentConfig，`get_all_ids()` 原样委托——Adam 因此可投递（SQLite 中登记邮箱归属），但不进入 agent 注册表的生命周期枚举（trust/ledger/spawn 面保持原样）；统一成员寻址黄页独立加入 Adam。`build_runtime()`包一层，AdapterManager 与 PostOffice 共享同一实例，发言侧与投递侧同时生效。按显示名 "Adam" 寻址不支持（显示名查表枚举 `get_all_ids`），写信请用 `adam@tlon.internal`。Adam 收到信后由 spec 里的 guardian-inbox 规则回一封固定确认信（见 [agents/adam.py](../../src/tlon/agents/adam.py)），postmaster 发来的系统信不回——邮差不与邮差通信。
 
 ## 外部来信与信任面
 
@@ -119,7 +127,7 @@
 
 [Mailbox](../../src/tlon/organization/mail/mailbox.py) 是共享 SQLite 数据库的成员视图。正文只保存一份，发件箱按发件人查询，收件箱按邮箱归属查询，每个收件人单独保存已读位。查看不自动标读，`mark_read` 幂等，不向发件人提供已读回执。
 
-人类客户端的显式已读管理：`POST /inbox/read` 只修改实例身份对应成员的收件关系，支持单封或整个线程，线程操作包括尚未加载的历史邮件。本人邮箱展示未读数，观察其他成员邮箱仍纯只读。同步与历史分页契约见 [server-protocol.md](./server-protocol.md)，页面合并规则见 [webui.md](./webui.md)；选择的历史见 [ADR 0031](../decisions/0031-webui-mail-consistency.md)。
+人类客户端的显式已读管理：`POST /inbox/read` 只修改实例身份对应成员的收件关系，支持单封或整个线程，线程操作包括尚未加载的历史邮件。本人邮箱展示未读数，观察其他成员邮箱仍纯只读。同步与历史分页契约见 [server-protocol.md](./server-protocol.md)，页面合并规则见 [webui.md](./webui.md)；选择的历史见 [原 ADR 0031](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0031-webui-mail-consistency.md)。
 
 EventBus 只降低发现新信的延迟，不承担可靠存储。成员启动检查与周期 rescan 发现已提交未读；通知丢失或队列溢出不会删除邮件。数据库写入经工作线程执行，事务与唯一约束承担并发一致性，不再维护 JSONL 扫描缓存或按目录锁表。
 
@@ -190,7 +198,7 @@ cron 的触发时间计算沿用本地时区，报社默认按 UTC 日期划分�
 
 ## 人类接入
 
-WebUI 采用本地单人实例身份（[ADR 0033](../decisions/0033-local-webui-identity.md)）：首次填写 username 后保存在服务端，后续自动进入，不设账号密码或 admin token。REST 发信、个人邮箱、标读和 SSE session 都从实例身份派生，客户端不能自报 username；来源校验隔离非同源网页，不提供本机进程隔离。邮件本身不增加认证徽章、人类等级或管理员标签，agents 仍把该地址当作普通通信成员。历史 guest 保留为另一成员，不迁移或关联；死亡归档不向 guest 或其他地址自动发信。
+WebUI 采用本地单人实例身份（[本地身份与浏览器来源](server-protocol.md#身份与安全边界)）：首次填写 username 后保存在服务端，后续自动进入，不设账号密码或 admin token。REST 发信、个人邮箱、标读和 SSE session 都从实例身份派生，客户端不能自报 username；来源校验隔离非同源网页，不提供本机进程隔离。邮件本身不增加认证徽章、人类等级或管理员标签，agents 仍把该地址当作普通通信成员。历史 guest 保留为另一成员，不迁移或关联；死亡归档不向 guest 或其他地址自动发信。
 
 人类不是协议层的特殊存在，而是总线上的一个普通成员。[organization/messaging/human_adapter.py](../../src/tlon/organization/messaging/human_adapter.py) 的 `HumanAdapter` 是人类的总线化身：携带身份（成员 id `human:<username>`，地址 `alice@tlon.internal`）、生命周期和发言能力，客户端会话是它的 attachment（`attach_session` / `detach_session`，同一用户名多个会话共享一个 adapter，引用计数语义）。它刻意不携带任何 LLM、记忆、沙箱机器——那些由成员程序所需的 runtime 服务提供；人类只有「说」和「收」，与任何成员的最低公分母一致。
 
@@ -217,7 +225,7 @@ adapter 与客户端会话的关系是「成员 vs 附着物」：会话可以�
 
 ## 客户端与历史来源
 
-当前维护的人类通道是 [WebUI](./webui.md)，使用 [REST/SSE 协议](./server-protocol.md)。Operator TUI、Python SDK 与 Telegram 已退役删除。聊天室、正文 @ 寻址与旧 JSONL 投递机制的替代原因分别见 [ADR 0002](../decisions/0002-mail-as-only-channel.md) 与 [ADR 0030](../decisions/0030-sqlite-post-office.md)。
+当前维护的人类通道是 [WebUI](./webui.md)，使用 [REST/SSE 协议](./server-protocol.md)。Operator TUI、Python SDK 与 Telegram 已退役删除。聊天室、正文 @ 寻址与旧 JSONL 投递机制的替代原因分别见 [原 ADR 0002](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0002-mail-as-only-channel.md) 与 [原 ADR 0030](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0030-sqlite-post-office.md)。
 
 ## 未实施方向与当前边界
 

@@ -1,6 +1,6 @@
 # 调用记录与恢复权威
 
-ProgramStore 保存运行和调用的权威记录。本文描述普通模块的恢复；历史实现见 [ADR 0044](../decisions/0044-unified-operations.md)、[ADR 0046](../decisions/0046-programmable-workflows.md)和 [ADR 0049](../decisions/0049-retire-agent-session.md)。
+ProgramStore 保存运行和调用的权威记录。本文描述普通模块的恢复；历史实现见 [原 ADR 0044](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0044-unified-operations.md)、[原 ADR 0046](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0046-programmable-workflows.md)和 [原 ADR 0049](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0049-retire-agent-session.md)。
 
 ## 所有权
 

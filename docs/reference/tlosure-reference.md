@@ -1,6 +1,6 @@
 # tlosure 语言参考
 
-tlosure（[src/tlosure/](../../src/tlosure/)）是 Tlon 行为 DSL 的**语言核心**：一个 EDN 子集（Clojure 兼容子集，[ADR 0001](../decisions/0001-edn-as-dsl.md)、[ADR 0011](../decisions/0011-sci-compatible-subset.md)）加一个燃料计费的受限求值器——每个求值步消耗燃料，任何表达式必然终止（ADR 0011）。它是一门**纯语言**：不依赖任何宿主代码，自身不含任何业务概念（要加入 tlosure 的语言构造，必须能用语言本身的概念解释清楚，[ADR 0018 修订](../decisions/0018-dsl-extraction-tlosure.md)）；tlon 是它的第一宿主。
+tlosure（[src/tlosure/](../../src/tlosure/)）是 Tlon 行为 DSL 的**语言核心**：一个 EDN 子集（Clojure 兼容子集，[原 ADR 0001](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0001-edn-as-dsl.md)、[原 ADR 0011](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0011-sci-compatible-subset.md)）加一个燃料计费的受限求值器——每个求值步消耗燃料，任何表达式必然终止。它是一门**纯语言**：不依赖任何宿主代码，自身不含任何业务概念（要加入 tlosure 的语言构造，必须能用语言本身的概念解释清楚，[原 ADR 0018 修订](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0018-dsl-extraction-tlosure.md)）；tlon 是它的第一宿主。
 
 宿主接入模型：宿主调用 `eval_form(form, env, builtins, fuel=..., max_depth=...)`（[src/tlosure/eval.py](../../src/tlosure/eval.py)）时传入 `builtins` 注册表和 `env` 环境绑定。注册表是词汇表，可并入本文第 3 节的通用词汇。环境绑定把符号映射到值。env 里放什么、求值结果与暂停的 `BuiltinCall` 如何执行和恢复，均由宿主约定。tlon 宿主的领域词汇与 MemberSpec schema 见 [dsl-reference.md](./dsl-reference.md)。
 
@@ -25,7 +25,7 @@ tlosure（[src/tlosure/](../../src/tlosure/)）是 Tlon 行为 DSL 的**语言�
 
 - `(...)` 与 `[...]` 语义不同：列表是表达式，向量是数据。宿主 schema 中所有表达式位置都必须写成 `(...)` 形式。
 - `Keyword`、`Symbol`、普通字符串是三种不同类型：`:mode :react` 与 `:mode "react"` 读取时可以区分；`=` 比较时 `:a` ≠ `"a"`（[src/tlosure/builtins.py](../../src/tlosure/builtins.py) 的 `_value_equal`）。
-- 符号可使用字母、数字及 `*+!-_?./<>=&`（`&` 为变长参数标记，[ADR 0021](../decisions/0021-tlosure-full-functions.md)），所以 `contains?`、`>=`、`start-all` 都是合法符号。
+- 符号可使用字母、数字及 `*+!-_?./<>=&`（`&` 为变长参数标记，[原 ADR 0021](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0021-tlosure-full-functions.md)），所以 `contains?`、`>=`、`start-all` 都是合法符号。
 - 解析失败抛 `EDNParseError`，带 1 起始的行列号。
 
 ## 2. 求值器
@@ -34,7 +34,7 @@ tlosure（[src/tlosure/](../../src/tlosure/)）是 Tlon 行为 DSL 的**语言�
 
 ### 2.1 特殊形式（封闭白名单 `SPECIAL_FORMS`）
 
-表达式求值器不接受 `def`（模块顶层允许字面常量 `def`，见下方“源码模块”）；无宏、无可变全局状态；除下列形式外，form 头必须解析为函数值（闭包或注册表函数）（分辨顺序：特殊形式 → env → builtin）。`defn` / `fn` 是 [ADR 0021](../decisions/0021-tlosure-full-functions.md) 引入的完整函数能力，语义见 §2.1.1。
+表达式求值器不接受 `def`（模块顶层允许字面常量 `def`，见下方“源码模块”）；无宏、无可变全局状态；除下列形式外，form 头必须解析为函数值（闭包或注册表函数）（分辨顺序：特殊形式 → env → builtin）。`defn` / `fn` 是 [原 ADR 0021](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0021-tlosure-full-functions.md) 引入的完整函数能力，语义见 §2.1.1。
 
 <!-- BEGIN GENERATED: dsl-special-forms -->
 封闭白名单（10 个）：`quote`、`if`、`when`、`let`、`and`、`or`、`while`、`recur`、`defn`、`fn`。（本区块由 `scripts/gen_reference_docs.py` 生成，勿手改；改了会被 `--check` 打回）
@@ -54,7 +54,7 @@ tlosure（[src/tlosure/](../../src/tlosure/)）是 Tlon 行为 DSL 的**语言�
 
 求真值按 Python 语义：`nil`/`false`/`0`/`""`/`[]` 均为假。
 
-### 2.1.1 函数：`defn` / `fn`（ADR 0021）
+### 2.1.1 函数：`defn` / `fn`
 
 语言有完整函数能力：函数是一等值（可当作参数传入，也可作为结果返回），闭包按**引用**捕获定义时环境，支持变长参数与递归。函数与其他表达式一样，统一受 fuel 和深度上限约束（§2.2）。
 
@@ -86,7 +86,7 @@ tlosure（[src/tlosure/](../../src/tlosure/)）是 Tlon 行为 DSL 的**语言�
 
 注册表函数与闭包均可作为参数、返回值和局部绑定；局部同名绑定可遮蔽集合函数。函数别名保留原注册表操作名，效果调用照常暂停、恢复和记录。集合函数的 `pure` 标记只表示自身不执行外部操作，不表示回调一定无效果。空集合返回 `[]`（map/filter）或 `init`（reduce），仍会检查回调是函数、输入是向量。仅支持这里列出的元数，不提供惰性、多集合或无初值 reduce。
 
-旧显式绑定语法已删除；自定义源码须改写为函数参数形式。回调共享调用方的 fuel 和深度预算，每次回调应用计 1 单位 fuel，其闭包 body 另按节点计费；直接宿主函数回调也不会绕过迭代计费。`recur` 不能跨回调函数边界。详见 [ADR 0021 的修订](../decisions/0021-tlosure-full-functions.md)。
+旧显式绑定语法已删除；自定义源码须改写为函数参数形式。回调共享调用方的 fuel 和深度预算，每次回调应用计 1 单位 fuel，其闭包 body 另按节点计费；直接宿主函数回调也不会绕过迭代计费。`recur` 不能跨回调函数边界。详见 [原 ADR 0021 的修订](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0021-tlosure-full-functions.md)。
 
 ### 2.1.3 注册表里的闭包词（closure-backed builtin）
 
@@ -99,7 +99,7 @@ tlosure（[src/tlosure/](../../src/tlosure/)）是 Tlon 行为 DSL 的**语言�
 
 ### 2.2 计量与终止
 
-递归与有界循环表达能力等价图灵机（ADR 0021 起函数可命名、可递归），**fuel 和嵌套深度上限保证终止**——任何表达式必然在有限步内停机。
+递归与有界循环表达能力等价图灵机（[原 ADR 0021](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0021-tlosure-full-functions.md) 起函数可命名、可递归），**fuel 和嵌套深度上限保证终止**——任何表达式必然在有限步内停机。
 
 **计费模型**（一步 = 1 单位 fuel，精确定义）：
 
@@ -126,7 +126,7 @@ tlosure（[src/tlosure/](../../src/tlosure/)）是 Tlon 行为 DSL 的**语言�
 
 环境对象没有属性/方法访问语法，只能经宿主注册的 builtin 读取；map 的键保持字面量，值会被求值。
 
-效果执行、持久化与恢复由宿主负责，语言核心不依赖 Tlon。宿主已经提交的效果不会因后续求值失败而自动回滚；通用词汇、fuel 和深度限制也不能替代宿主的 I/O 超时与权限检查。Tlon 的具体契约见 [runtime](../design/runtime.md) 和 [ADR 0043](../decisions/0043-newspaper-member-workflow.md)。
+效果执行、持久化与恢复由宿主负责，语言核心不依赖 Tlon。宿主已经提交的效果不会因后续求值失败而自动回滚；通用词汇、fuel 和深度限制也不能替代宿主的 I/O 超时与权限检查。Tlon 的具体契约见 [runtime](../design/runtime.md) 和 [原 ADR 0043](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0043-newspaper-member-workflow.md)。
 
 ## 3. 通用词汇
 
@@ -206,16 +206,18 @@ tlosure（[src/tlosure/](../../src/tlosure/)）是 Tlon 行为 DSL 的**语言�
 
 `edn.loads_all` 解析多个顶层 form；`ModulePackage.from_sources(sources, builtins)` 只接受宿主提供的 `.tlon` 源码映射，不自行读盘。`ns` 声明与文件路径一一对应，`:require [namespace :as alias]` 导入导出函数，`:export` 显式导出；`defn` 为普通函数，顶层 `def` 只接受字面常量。模块加载不运行函数体或宿主调用。`exports` 为限定名到闭包的映射，`entry` 要求固定单参数；闭包在当前求值器中共享 fuel/depth。完整示例见[指南](../guides/writing-a-module-program.md)。
 
+解析与编码规模限制独立于 evaluator fuel。解析还未执行语言计算，编码也可能把共享对象展开多次，两者需要独立的节点、深度和大小边界。合法整数键与共享引用在边界内保留，允许正常作者数据通过；阈值以实际内置程序的数量级及有界回归测试为依据。
+
 ## 纯数据校验与 JSON 编码
 
 `(integer? value)` 仅对整数返回 true，布尔和浮点数返回 false。`(assert condition message)` 在条件为假时抛 EvalError，否则返回条件值。`(json-encode value)` 用标准 JSON 编码严格数据，接受字符串/有限数字/布尔/nil、列表和 map，Keyword 仅可用作 map key；拒绝符号、代码 Form、NaN、归一化冲突键、循环和超过 100 层的嵌套。这些词没有宿主效果，不能用来执行字符串代码。
 
-### 资源规模硬上限（ADR 0054）
+### 资源规模硬上限
 
 EDN 的 `loads` / `loads_all` 每次最多接受 1,048,576 个源码字符、100,000 个值节点和 100 层容器；每张 map 最多 256 对键值，重复键也计数。`loads_all` 的顶层 form 共用节点预算。检查在解析或插入超额内容之前执行，超限抛带位置的 `EDNParseError`。缓存不放宽限制，整数键仍合法。
 
 `json-encode` 最多展开 100,000 个值节点，输出最多 1,048,576 UTF-8 字节（包含键、转义和标点），保留原有 100 层深度限制。合法共享引用每次出现分别计数，超限抛 `EvalError`；输出大小在完整序列化之前检查。
 
-这些是独立于 evaluator fuel 的语言级固定限制，没有成员配置或无限制开关，也不表示其他 builtin 已有统一内存限制。决策与阈值依据见 [ADR 0054](../decisions/0054-tlosure-resource-limits.md)。
+这些是独立于 evaluator fuel 的语言级固定限制，没有成员配置或无限制开关，也不表示其他 builtin 已有统一内存限制。决策与阈值依据见 [语言规模限制](tlosure-reference.md#纯数据校验与-json-编码)。
 
 JSON 字符串及键必须可编码为 UTF-8，拒绝孤立 surrogate 并抛 `EvalError`；整数十进制转换仍受 Python 自身限制，转换失败统一为 `EvalError`。

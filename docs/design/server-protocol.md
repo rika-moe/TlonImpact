@@ -1,6 +1,6 @@
 # 服务端协议设计（REST + SSE，协议 v2）
 
-Tlon 服务端对外只暴露一个 HTTP 端口：纯 REST + SSE，没有 WebSocket。本文解释这个协议面为什么长这样，以当前实现为准（[src/tlon_server/api/rest/](../../src/tlon_server/api/rest) 包的 `RESTServer` / `RESTAPIHandler`）。选 SSE 的决策记录见 [docs/decisions/0005-sse-over-websocket.md](../decisions/0005-sse-over-websocket.md)；协议所服务的邮件与成员模型见 [docs/design/mail.md](./mail.md)。
+Tlon 服务端对外只暴露一个 HTTP 端口：纯 REST + SSE，没有 WebSocket。本文解释这个协议面为什么长这样，以当前实现为准（[src/tlon_server/api/rest/](../../src/tlon_server/api/rest) 包的 `RESTServer` / `RESTAPIHandler`）。选 SSE 的决策记录见 [docs/decisions/0005-sse-over-websocket.md](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0005-sse-over-websocket.md)；协议所服务的邮件与成员模型见 [docs/design/mail.md](./mail.md)。
 
 ## 形态：一个端口，两种动词
 
@@ -69,11 +69,15 @@ mode 与 filters 都可经 `PATCH /sessions/{id}` 在线修改，立即生效，
 
 ## 身份与安全边界
 
-服务端是本地单人应用（[ADR 0033](../decisions/0033-local-webui-identity.md)），只允许回环绑定，不建立账号密码。首次在 WebUI 设置 username，身份存于 `{TLON_HOME}/webui-identity.json`，以后自动进入。`GET /identity` 查询、`POST /identity` 首次设置；未设置时业务 API 返回 409 `identity_required`。邮件与 SSE 的身份来自服务端实例配置，邮件／session 请求携带旧 username 参数返回 400 `identity_managed`。
+服务端是本地单人应用，只允许回环绑定，不建立账号密码。首次在 WebUI 设置 username，身份存于 `{TLON_HOME}/webui-identity.json`，以后自动进入。`GET /identity` 查询、`POST /identity` 首次设置；未设置时业务 API 返回 409 `identity_required`。邮件与 SSE 的身份来自服务端实例配置，邮件／session 请求携带旧 username 参数返回 400 `identity_managed`。
 
 WebUI 与 API 同源。统一中间件检查 Host（回环及实际监听端口）、Origin 与 Fetch Metadata，业务请求必须携带 `X-Tlon-WebUI: 1`；原生 EventSource 的 GET /events 允许 `Sec-Fetch-Site: same-origin` 替代。请求头是浏览器来源边界，不是秘密或身份凭据。跨域预检不授权，JSON、SSE 和错误均不输出 CORS 授权头；静态 WebUI 禁止嵌入。health／静态资源免业务请求头，GitHub webhook 保留 HMAC 校验、免 WebUI 请求头与初始化门禁。
 
 旧 admin token 已删除，所有业务接口遵守统一来源边界。本机程序仍受信任，这不是多用户或进程隔离机制。仅维护 WebUI，旧 TUI／SDK／Telegram 已退役删除。
+
+实例身份由服务端持有，发件身份与订阅身份从同一记录派生，避免两个浏览器窗口或客户端参数使邮箱视图漂移。本地单人部署用回环绑定及浏览器来源校验，减少浏览器跨站调用风险；本机进程仍处在同一信任边界。
+
+历史来源：[REST 与 SSE 的取舍](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0005-sse-over-websocket.md)、[本地实例身份](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0033-local-webui-identity.md)。
 
 ## 客户端
 
@@ -101,7 +105,7 @@ WebUI 与 API 同源。统一中间件检查 Host（回环及实际监听端口�
 
 ## 端口与生命周期
 
-`RESTServer` 是 aiohttp 生命周期的薄封装：`start()` 建 app、起 `AppRunner` 和 `TCPSite`，`stop()` 清理。装配在 `ServerApp.initialize()` 完成（构造 `RESTAPIHandler` 并注入 ClientGateway 与 [tlon/api/](../../src/tlon/api) 的 domain facade——members / mail / prototypes / observability / configs / events / arena / capabilities，ADR 0019；handler 不直接访问 runtime 内部实现），但**装配阶段不开端口**——监听发生在 `ServerApp.start()` 调 `RESTServer.start()` 时；关停严格反序，RESTServer 最先停。这条顺序保证两件事：装配失败时进程没有任何对外暴露；关停时不再接受新请求之后，内部组件才开始拆。
+`RESTServer` 是 aiohttp 生命周期的薄封装：`start()` 建 app、起 `AppRunner` 和 `TCPSite`，`stop()` 清理。装配在 `ServerApp.initialize()` 完成（构造 `RESTAPIHandler` 并注入 ClientGateway 与 [tlon/api/](../../src/tlon/api) 的 domain facade——members / mail / prototypes / observability / configs / events / arena；handler 不直接访问 runtime 内部实现），但**装配阶段不开端口**——监听发生在 `ServerApp.start()` 调 `RESTServer.start()` 时；关停严格反序，RESTServer 最先停。这条顺序保证两件事：装配失败时进程没有任何对外暴露；关停时不再接受新请求之后，内部组件才开始拆。
 
 默认绑定 `127.0.0.1:8080`，对外只有这一个端口。可观测性（traces/metrics/logs）也走同一个端口的 GET 端点，不开独立的 admin 端口——本地工具场景下，第二个端口是比「端点级的条件注册」更重的隔离手段。
 

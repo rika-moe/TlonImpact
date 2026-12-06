@@ -4,7 +4,7 @@
 
 ## 1. agent.yaml（每 agent 配置）
 
-位置：`~/.tlon/{agent_id}/config/agent.yaml`（路径由 [base/paths.py](../../src/tlon/base/paths.py) 的 `agent_config_file` 给出）。YAML 顶层是一个 `agent:` 键，其值用 [base/config.py](../../src/tlon/base/config.py) 的 `AgentConfig`（Pydantic v2 `BaseModel`）`model_validate` 校验。未知字段被忽略（旧字段如 `proactive`、`memory`、ADR 0028 退役的 `message_queue_size` / `max_concurrent_sessions` 不生效、可清理；没有自动记忆服务）。
+位置：`~/.tlon/{agent_id}/config/agent.yaml`（路径由 [base/paths.py](../../src/tlon/base/paths.py) 的 `agent_config_file` 给出）。YAML 顶层是一个 `agent:` 键，其值用 [base/config.py](../../src/tlon/base/config.py) 的 `AgentConfig`（Pydantic v2 `BaseModel`）`model_validate` 校验。未知字段被忽略（旧字段如 `proactive`、`memory`、[原 ADR 0028](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0028-inbox-driven-single-session.md) 退役的 `message_queue_size` / `max_concurrent_sessions` 不生效、可清理；没有自动记忆服务）。
 
 ### 顶层字段
 
@@ -30,9 +30,9 @@
 
 - `id` / `name` 必填；`id` 只允许字母/数字/`-`/`_`（校验器强制），agent 目录名即此 id，`name` 是显示名（他人 `@` 此名可与之对话）。
 - `program_token_budget`：单次工作程序入口的共享输出预算，正整数，默认 100000；规划、行动、自评与压缩共享。请求前原子预留，成功后按可靠 completion_tokens 结算并释放差额；缺少可靠用量则保留预留。恢复使用原冻结预算。
-- `prototype` / `spawned_by` / `spawn_depth`：用于核查成员是如何产生的（统一成员模型，ADR 0006），包括创建本成员的 agent id 与 spawn 链深度，非 spawn 为 `null` / `0`。
+- `prototype` / `spawned_by` / `spawn_depth`：用于核查成员是如何产生的（统一成员模型），包括创建本成员的 agent id 与 spawn 链深度，非 spawn 为 `null` / `0`。
 - `idle_timeout_seconds`：lazy 成员空闲多少秒后睡（scale-to-zero；成员永不删除，档案归档）。
-- `mail_rescan_interval_seconds`：慢速重扫未读邮件的间隔（ADR 0028 决策 4）——重扫会发现成员搁置的未读邮件和崩溃导致未触发唤醒的投递，再唤醒成员。
+- `mail_rescan_interval_seconds`：慢速重扫未读邮件的间隔——重扫会发现成员搁置的未读邮件和崩溃导致未触发唤醒的投递，再唤醒成员。
 
 ### `llm`
 
@@ -53,7 +53,7 @@
 
 首装 5 位预设成员使用 `deepseek/deepseek-flash`，明确写入各自配置；后续可在 WebUI 调整，不是进程级兜底。
 
-`model_name` 是**必填**的成员级声明（ADR 0016——进程不提供全局默认模型）：`provider/model` 形式（如 `deepseek/deepseek-chat`），创建成员时经 WebUI / admin API 的 `model` 字段落盘，成员未声明模型时，初始化会直接报错；API key 不在此配置——litellm 原生读取 `{PROVIDER}_API_KEY` 环境变量（见第 4 节）。采样参数不配置——请求从不携带 temperature，供应商默认生效。`top_p` 每 agent 可调。单次输出默认按 LiteLLM 元数据中的模型输出能力、剩余上下文和 run 剩余预算取小值（含推理消耗）；不再配置 `llm.max_tokens`，程序显式传入 `max_tokens` 只能进一步收紧。模型输出能力是冻结的运行时字段，不写入成员 YAML；无法解析时明确报错。`api_base`（默认 `null`）是成员级的端点覆盖：私有部署 / 代理 / OpenAI 兼容端点配 `model_name: openai/<model>` + `api_base: <url>`，`null` 时走 litellm 注册表路由。`context_window` 为 `null`（默认）时启动组装自动从 litellm 模型注册表解析（ADR 0012 阶段 2），显式值作为注册表缺失/滞后时的覆盖。运行时字段（`max_retries`、`base_delay`、`request_timeout`）只有代码默认值（不再有环境变量来源），Pydantic 标注 `exclude=True`，不落盘。
+`model_name` 是**必填**的成员级声明（[原 ADR 0016](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0016-member-level-llm-config.md)——进程不提供全局默认模型）：`provider/model` 形式（如 `deepseek/deepseek-chat`），创建成员时经 WebUI / admin API 的 `model` 字段落盘，成员未声明模型时，初始化会直接报错；API key 不在此配置——litellm 原生读取 `{PROVIDER}_API_KEY` 环境变量（见第 4 节）。采样参数不配置——请求从不携带 temperature，供应商默认生效。`top_p` 每 agent 可调。单次输出默认按 LiteLLM 元数据中的模型输出能力、剩余上下文和 run 剩余预算取小值（含推理消耗）；不再配置 `llm.max_tokens`，程序显式传入 `max_tokens` 只能进一步收紧。模型输出能力是冻结的运行时字段，不写入成员 YAML；无法解析时明确报错。`api_base`（默认 `null`）是成员级的端点覆盖：私有部署 / 代理 / OpenAI 兼容端点配 `model_name: openai/<model>` + `api_base: <url>`，`null` 时走 litellm 注册表路由。`context_window` 为 `null`（默认）时启动组装自动从 litellm 模型注册表解析（[原 ADR 0012](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0012-litellm-llm-provider.md) 阶段 2），显式值作为注册表缺失/滞后时的覆盖。运行时字段（`max_retries`、`base_delay`、`request_timeout`）只有代码默认值（不再有环境变量来源），Pydantic 标注 `exclude=True`，不落盘。
 
 ### `docker`
 
@@ -94,7 +94,7 @@ agent:
   id: su-wanqing
   name: 苏晚晴
   llm:
-    model_name: deepseek/deepseek-chat   # provider/model 形式（必填，ADR 0016）
+    model_name: deepseek/deepseek-chat   # provider/model 形式（必填）
   docker:
     enabled: true   # Docker 执行开关，默认 true；false 时无 Docker 装置且不能执行 Shell
     image: ubuntu:22.04
@@ -153,7 +153,7 @@ agent:
 | `TLON_HOME` | `~/.tlon` | 数据根目录；显式设置但指向不存在/非目录时**报错拒绝启动**（fail-fast，绝不静默回落真实数据根）；缺省 `~/.tlon` 不存在时自动创建（见 [base/paths.py](../../src/tlon/base/paths.py) 的 `_resolve_tlon_home`） |
 | `TLON_TRACE_SAMPLE_RATIO` | 恒采样 | 采样率 `[0, 1]`；非法值拒绝（[base/tracing/otel.py](../../src/tlon/base/tracing/otel.py) 的 `SAMPLE_RATIO_ENV`） |
 
-LLM 的 API key 不走 `Settings`（ADR 0016——进程级 `LLM_*` 变量已全部删除）：成员模型为 `provider/model` 形式，litellm 原生按 provider 前缀读取 `{PROVIDER}_API_KEY`（provider 段大写、`-` 换 `_`，如 `DEEPSEEK_API_KEY` / `ANTHROPIC_API_KEY` / `MOONSHOT_API_KEY` / `OPENAI_API_KEY`）；发请求前 LLMClient 有 preflight，缺 key 即报出指明变量名的错误。模型选择是成员级配置（agent.yaml `llm.model_name`），私有部署 / 代理用成员级 `llm.api_base` 覆盖端点。`TLON_LOG_RETENTION_DAYS` 管每日服务端日志文件保留（`~/.tlon/shared/logs/server-{date}.jsonl`）；`DEBUG` 为 `"true"` 时生效。
+LLM 的 API key 不走 `Settings`（[原 ADR 0016](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0016-member-level-llm-config.md)——进程级 `LLM_*` 变量已全部删除）：成员模型为 `provider/model` 形式，litellm 原生按 provider 前缀读取 `{PROVIDER}_API_KEY`（provider 段大写、`-` 换 `_`，如 `DEEPSEEK_API_KEY` / `ANTHROPIC_API_KEY` / `MOONSHOT_API_KEY` / `OPENAI_API_KEY`）；发请求前 LLMClient 有 preflight，缺 key 即报出指明变量名的错误。模型选择是成员级配置（agent.yaml `llm.model_name`），私有部署 / 代理用成员级 `llm.api_base` 覆盖端点。`TLON_LOG_RETENTION_DAYS` 管每日服务端日志文件保留（`~/.tlon/shared/logs/server-{date}.jsonl`）；`DEBUG` 为 `"true"` 时生效。
 
 可选键：`AZURE_OPENAI_*` 等当前代码不读取；`DATA_DIR` 是遗留项，数据目录一律 `$TLON_HOME` 即 `~/.tlon/`。
 
@@ -164,8 +164,8 @@ LLM 的 API key 不走 `Settings`（ADR 0016——进程级 `LLM_*` 变量已全
 ```
 ~/.tlon/
 ├── .env                              # 进程级环境配置（API key 等，可选；真实环境变量优先）
-├── webui-identity.json                # 首次 WebUI 设置的实例 username（ADR 0033；非密码/凭据）
-├── initial-society.json               # 初始社会地址计划、人格快照与完成/跳过状态（ADR 0036）
+├── webui-identity.json                # 首次 WebUI 设置的实例 username（非密码/凭据）
+├── initial-society.json               # 初始社会地址计划、人格快照与完成/跳过状态
 ├── initial-society-lock.sqlite3       # 初始社会创建互斥锁，不存业务邮件
 ├── .initial-society-staging/          # 初始化暂存，完成后清理
 ├── cron.yaml                         # 声明式周期任务邮件（可选；启动时读一次，改动需重启）
@@ -179,7 +179,7 @@ LLM 的 API key 不走 `Settings`（ADR 0016——进程级 `LLM_*` 变量已全
 ├── prototypes/                       # 行为原型库（只读解析，不自动创建）
 │   └── {prototype_name}/
 │       ├── prototype.tlon             # 原型元数据（:name / :display-name / :description / :trusted）
-│       └── behavior.tlon             # 行为规约（total spec；原型无人格，ADR 0006）
+│       └── behavior.tlon             # 行为规约（total spec；原型无人格）
 ├── prototypes-staging/               # LLM 创作、待人类批准的原型（闸门）
 ├── {agent_id}/
 │   ├── config/
@@ -190,12 +190,12 @@ LLM 的 API key 不走 `Settings`（ADR 0016——进程级 `LLM_*` 变量已全
 │   ├── tasks.jsonl                   # TaskManager 持久化
 │   └── workspace/                  # 成员工作目录（各等级普通文件工具均可读写，无需 Docker）
 │       ├── memory/                 # 可选普通笔记，不自动读取或写入
-│       └── CONTACTS.md              # 私人联系簿，按需读取，缺失时可自行创建；ADR 0047
+│       └── CONTACTS.md              # 私人联系簿，按需读取，缺失时可自行创建
 ```
 
 要点：
 
-- `webui-identity.json` 由 `TlonPaths.webui_identity_file` 定位，内容为 `{"username":"alice"}`；首次设置后地址恒定为 `alice@tlon.internal`。跨浏览器和重启复用；只允许初始化一次，不提供改名功能。文件损坏时启动报错，不回落 guest。WebUI 不再使用 admin token；本地接入边界见 [ADR 0033](../decisions/0033-local-webui-identity.md)。
+- `webui-identity.json` 由 `TlonPaths.webui_identity_file` 定位，内容为 `{"username":"alice"}`；首次设置后地址恒定为 `alice@tlon.internal`。跨浏览器和重启复用；只允许初始化一次，不提供改名功能。文件损坏时启动报错，不回落 guest。WebUI 不再使用 admin token；本地接入边界见 [本地身份与浏览器来源](../design/server-protocol.md#身份与安全边界)。
 
 - 人类 id `human:{username}` 在共享 SQLite 中拥有邮箱归属，首次 attach 或投信时注册。
 - 在 SQLite 中已注册的人类即为 known；离线不影响本地入箱。旧 JSONL 邮箱仅保留为离线档案，不读取、不导入、不双写、不删除。
@@ -205,10 +205,10 @@ LLM 的 API key 不走 `Settings`（ADR 0016——进程级 `LLM_*` 变量已全
 ## 6. 配置相关的常用操作
 
 - **增/删 agent**：[base/config.py](../../src/tlon/base/config.py) 的 `yaml_save` / `yaml_delete`（删除即 `rm -rf ~/.tlon/{agent_id}/`）；运行中重新加载配置时调用 REST `POST /admin/config/agents/{agent_id}/reload`（条件注册，见 `reference/api-reference.md`）。
-- **交互式管理**：ops 的 Agents 视图——创建成员（`c`，需选模型）/ 编辑人格与模型（`e`）/ 删除（`d`）/ 原型审批（`s`）；全新实例首启创建 5 位预设成员（[初始社会](../design/initial-society.md)，ADR 0036）；已有实例不会补建这些成员。
+- **交互式管理**：ops 的 Agents 视图——创建成员（`c`，需选模型）/ 编辑人格与模型（`e`）/ 删除（`d`）/ 原型审批（`s`）；全新实例首启创建 5 位预设成员（[初始社会](../design/initial-society.md)）；已有实例不会补建这些成员。
 - **agent 目录结构假设**：任何新路径需求必须加进 `TlonPaths`，不许在其他模块硬编码目录结构；路径解析统一由 [base/paths.py](../../src/tlon/base/paths.py) 提供。
 
-模型请求和普通工具分别限时：model-call 使用模型 request_timeout（当前为运行时默认 300 秒），普通工具使用 tool.per_timeout（默认 30 秒），两者均受当前执行域更早的截止时间约束。嵌套模型调用不能扩大父工具期限。派发后未知请求不会自动重发，详见 [ADR 0050](../decisions/0050-model-operation-timeouts.md)。
+模型请求和普通工具分别限时：model-call 使用模型 request_timeout（当前为运行时默认 300 秒），普通工具使用 tool.per_timeout（默认 30 秒），两者均受当前执行域更早的截止时间约束。嵌套模型调用不能扩大父工具期限。派发后未知请求不会自动重发，详见 [模型与工具期限](../design/execution-scope.md#成员写入与取消)。
 
 ## 托管 Gitea
 

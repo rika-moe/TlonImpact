@@ -1,6 +1,6 @@
 # Windows 便携版
 
-便携版的目标是让用户下载 ZIP 后，解压并双击即可运行，无需安装 Python、uv、Node 或 Docker。发行设计见 [ADR 0053](../decisions/0053-portable-windows-distribution.md)。构建与测试能力不等于 Windows 10/11 实机验收；具体可下载版本及验收情况以发布记录为准。
+便携版的目标是让用户下载 ZIP 后，解压并双击即可运行，无需安装 Python、uv、Node 或 Docker。发行设计见 [Windows 便携发行设计](../design/windows-support.md#便携发行的取舍)。构建与测试能力不等于 Windows 10/11 实机验收；具体可下载版本及验收情况以发布记录为准。
 
 ## 启动
 
