@@ -10,7 +10,6 @@ from aiohttp import ClientSession
 from aiohttp.test_utils import TestClient, TestServer
 
 from tests.identity_helpers import make_identity
-from tlon.agents.lifecycle import StartRequest, StopRequest
 from tlon.api.events import EventsFacade
 from tlon.api.members import MembersFacade
 from tlon.base.config import AgentConfig
@@ -21,6 +20,7 @@ from tlon_foundation.paths import TlonPaths
 from tlon_mail.mail import Mail
 from tlon_mail.post_office import PostOffice
 from tlon_mail.resolver import RecipientResolver
+from tlon_members.lifecycle import StartRequest, StopRequest
 from tlon_server.api import rest as rest_module
 from tlon_server.api.rest import RESTAPIHandler, RESTServer
 from tlon_server.core.client_gateway import ClientGateway

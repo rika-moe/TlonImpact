@@ -8,12 +8,12 @@ import pytest
 from tests.identity_helpers import make_identity
 from tests.program_helpers import write_program
 from tlon.agents.agent_registry import AgentRegistry
-from tlon.agents.member_runtime import MemberRuntime
 from tlon.api.members import MembersFacade
 from tlon.base.config import AgentConfig, AgentInfoProvider, LLMConfig
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.paths import TlonPaths
 from tlon_mail.store import MailStore
+from tlon_members.runtime import MemberRuntime
 from tlon_server.api.rest import RESTAPIHandler
 
 

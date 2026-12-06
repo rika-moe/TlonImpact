@@ -1,6 +1,6 @@
-from tlon.agents.program_driver import ProgramDriver
-from tlon.agents.program_store import ProgramStore
 from tlon.operations.lifecycle import make_lifecycle_operations
+from tlon_members.program_driver import ProgramDriver
+from tlon_members.program_store import ProgramStore
 from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 from tlon_operations.dsl import DSLAdapter
 from tlosure.modules import ModulePackage

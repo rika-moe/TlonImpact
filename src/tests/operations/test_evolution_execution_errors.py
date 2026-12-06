@@ -4,11 +4,11 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from tlon.agents.program_store import ProgramStore
 from tlon.agents.prototype_admission import approve_prototype, write_staging_prototype
 from tlon.operations.evolution import make_evolution_operations
 from tlon_foundation.execution import ExecutionDeadlineError, ExecutionScope, bind_execution
 from tlon_foundation.paths import TlonPaths
+from tlon_members.program_store import ProgramStore
 from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 from tlon_operations.invocation import InvocationOutcome
 from tlon_operations.schema import RejectedError, UnknownOutcomeError

@@ -4,13 +4,13 @@ from typing import Any
 
 import pytest
 
-from tlon.agents.program_driver import ProgramDriver
-from tlon.agents.program_store import ProgramStore
 from tlon.agents.vocabulary import (
     SCRIPT_BUILTINS,
     make_member_builtins,
 )
 from tlon.operations.registry import make_registry_query_operations
+from tlon_members.program_driver import ProgramDriver
+from tlon_members.program_store import ProgramStore
 from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 from tlon_operations.dsl import DSLAdapter
 from tlon_operations.invocation import registry_identity

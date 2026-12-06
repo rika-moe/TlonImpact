@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from tlon.agents.prompt_context import AgentPromptContext
+from tlon_members.prompt_context import AgentPromptContext
 
 _PROTOCOL = """## 交互协议
 

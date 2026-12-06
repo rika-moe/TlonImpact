@@ -6,9 +6,7 @@ import pytest
 from tests.mail_helpers import make_office
 from tests.program_helpers import write_program
 from tlon.agents.agent_registry import AgentRegistry
-from tlon.agents.lifecycle import StartRequest
 from tlon.agents.loader import load_member_spec
-from tlon.agents.member_runtime import MemberRuntime
 from tlon.agents.registry_queries import RegistryQueries
 from tlon.base.config import AgentConfig, AgentInfoProvider, LLMConfig
 from tlon.lifecycle.ports import StopRejectedError
@@ -17,6 +15,8 @@ from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.paths import TlonPaths
 from tlon_mail.mail import Mail
 from tlon_mail.mailbox import Mailbox
+from tlon_members.lifecycle import StartRequest
+from tlon_members.runtime import MemberRuntime
 from tlon_sandbox.config import DockerRuntimeConfig
 
 RELAY_EDN = "{:version 2 :handlers {:mail-delivered work/handle}}"
@@ -672,8 +672,8 @@ async def test_registry_shutdown_stops_members_concurrently(tmp_path: Path) -> N
 
 
 async def test_lifecycle_task_outlives_request_scope(bus: EventBus, tmp_path: Path) -> None:
-    from tlon.agents.program_store import ProgramStore
     from tlon_foundation.execution import ExecutionScope, bind_execution, current_execution
+    from tlon_members.program_store import ProgramStore
 
     registry = AgentRegistry(
         event_bus=bus,

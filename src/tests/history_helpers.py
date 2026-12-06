@@ -5,8 +5,8 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
-from tlon.agents.program_store import ProgramStore
-from tlon.agents.run_journal import RunJournal
+from tlon_members.program_store import ProgramStore
+from tlon_members.run_journal import RunJournal
 from tlon_operations.invocation import Invocation, InvocationOutcome
 from tlon_operations.schema import edn_value
 from tlosure.edn import dumps

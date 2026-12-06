@@ -4,7 +4,7 @@ from typing import Any
 
 import pytest
 
-from tlon.agents.program_store import ProgramStore
+from tlon_members.program_store import ProgramStore
 
 
 def package(entry: str = "work/handle", **changes: Any) -> dict[str, Any]:

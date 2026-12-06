@@ -4,14 +4,12 @@ from functools import partial
 from typing import TYPE_CHECKING
 
 from tlon.agents.context_builder import ContextBuilder
+from tlon.agents.create_member import MemberServices
 from tlon.agents.health import orphan_mail_provider
 from tlon.agents.mail_stats import mail_stats_provider
-from tlon.agents.member_runtime import MemberServices
 from tlon.agents.program_package import check_program_sources
 from tlon.agents.prototype_admission import write_staging_prototype
 from tlon.agents.reputation import reputation_provider
-from tlon.agents.run_journal import RunJournal
-from tlon.agents.tool_executor import ToolExecutor
 from tlon.base.config import AgentConfig, LLMConfig
 from tlon.base.llm_client import LLMClient
 from tlon.base.model_limits import resolve_model_limits
@@ -28,7 +26,6 @@ from tlon.operations.runs import make_run_read_operations
 from tlon.operations.shell import make_shell_operations
 from tlon.operations.tasks import make_task_operations
 from tlon.operations.time import time_operation_definitions
-from tlon.tasks.manager import TaskManager
 from tlon_foundation.execution import MemberWriteGate
 from tlon_foundation.logger import get_logger
 from tlon_foundation.metrics import MetricsService
@@ -37,6 +34,9 @@ from tlon_foundation.tracing.trace_store import TraceStore
 from tlon_mail.mail import address_for_member
 from tlon_mail.mailbox import Mailbox
 from tlon_mail.store import MailStore
+from tlon_members.run_journal import RunJournal
+from tlon_members.tasks.manager import TaskManager
+from tlon_members.tool_executor import ToolExecutor
 from tlon_prototypes.catalog import list_prototypes
 from tlon_prototypes.lineage import get_prototype_lineage
 from tlon_prototypes.reviews import (

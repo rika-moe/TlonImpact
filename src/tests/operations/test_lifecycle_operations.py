@@ -123,9 +123,9 @@ async def test_real_spawn_quota_uses_frozen_root_for_normal_and_recovered_calls(
     from types import SimpleNamespace
 
     from tests.agents.test_spawn import _FakeRegistry, _write_prototype
-    from tlon.agents.program_store import ProgramStore
     from tlon.agents.spawn import SpawnManager
     from tlon_foundation.paths import TlonPaths
+    from tlon_members.program_store import ProgramStore
     from tlon_operations.adapters import OperationTool
     from tlon_operations.dsl import DSLAdapter
     from tlosure.builtins import BuiltinCall

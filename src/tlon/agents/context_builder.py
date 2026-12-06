@@ -1,17 +1,17 @@
 from pathlib import Path
 from typing import Any
 
-from tlon.agents.prompt_builder import SystemPromptBuilder
-from tlon.agents.prompt_context import AgentPromptContext
-from tlon.agents.run_journal import RunJournal
-from tlon.agents.run_projection import build_run_projection
-from tlon.agents.skills import Signature, render_skills_index, scan_signature, scan_skills
 from tlon.base.config import AgentConfig
-from tlon.tasks.manager import TaskManager
 from tlon_foundation.logger import get_logger
 from tlon_foundation.paths import TlonPaths
 from tlon_mail.mail import Mail, is_external_address
 from tlon_mail.mailbox import Mailbox
+from tlon_members.prompt_builder import SystemPromptBuilder
+from tlon_members.prompt_context import AgentPromptContext
+from tlon_members.run_journal import RunJournal
+from tlon_members.run_projection import build_run_projection
+from tlon_members.skills import Signature, render_skills_index, scan_signature, scan_skills
+from tlon_members.tasks.manager import TaskManager
 
 logger = get_logger(__name__)
 

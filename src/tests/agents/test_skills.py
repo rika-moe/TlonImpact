@@ -2,13 +2,13 @@ from pathlib import Path
 
 import yaml
 
-from tlon.agents.skills import (
+from tlon_foundation.paths import TlonPaths
+from tlon_members.skills import (
     render_skills_index,
     scan_signature,
     scan_skills,
     seed_skills,
 )
-from tlon_foundation.paths import TlonPaths
 
 AGENT = "agent1"
 
@@ -173,9 +173,9 @@ def test_render_index_empty(tmp_path: Path) -> None:
 
 
 def _builtin_skill_file() -> Path:
-    import tlon
+    import tlon_members
 
-    return Path(tlon.__file__).parent / "skills" / BUILTIN_SKILL / "SKILL.md"
+    return Path(tlon_members.__file__).parent / "skill_library" / BUILTIN_SKILL / "SKILL.md"
 
 
 class TestBuiltinSkillPin:

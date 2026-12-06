@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from tlon.agents.program_store import ProgramStore
+from tlon_members.program_store import ProgramStore
 from tlon_operations.invocation import Invocation, InvocationOutcome
 from tlon_operations.schema import RecoveryMismatchError
 

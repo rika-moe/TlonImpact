@@ -5,8 +5,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 from tests.operations.test_filesystem_operations import MemoryDevice
 from tests.program_helpers import make_program
-from tlon.agents.member_runtime import MemberRuntime, MemberServices
-from tlon.agents.tool_executor import ToolExecutor
+from tlon.agents.create_member import MemberServices, create_member
 from tlon.agents.vocabulary import make_member_builtins
 from tlon.base.config import AgentConfig, LLMConfig
 from tlon.operations.filesystem import make_filesystem_operations
@@ -15,6 +14,8 @@ from tlon.operations.time import time_operation_definitions
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.execution import MemberWriteGate
 from tlon_foundation.paths import TlonPaths
+from tlon_members.runtime import MemberRuntime
+from tlon_members.tool_executor import ToolExecutor
 from tlon_operations.core import CallContext
 from tlon_sandbox.config import DockerRuntimeConfig
 from tlon_sandbox.device import ExecutionDevice, ExecutionResult
@@ -53,7 +54,7 @@ def member_at(
         operations=operations,
         shell_service=shell,
     )
-    return MemberRuntime(
+    return create_member(
         member_id="device-member",
         name="Device",
         event_bus=EventBus(),

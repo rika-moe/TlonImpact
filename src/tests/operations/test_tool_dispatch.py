@@ -5,8 +5,8 @@ from typing import Any
 
 import pytest
 
-from tlon.agents.program_store import ProgramStore
 from tlon_foundation.execution import ExecutionScope, bind_execution
+from tlon_members.program_store import ProgramStore
 from tlon_operations.adapters import OperationTool
 from tlon_operations.core import CallContext, Operation, OperationExecutor, OperationRegistry
 from tlon_operations.schema import (
@@ -152,9 +152,9 @@ async def test_output_failure_propagates_instead_of_becoming_model_feedback(
 async def test_nested_program_dispatch_has_only_leaf_receipts_and_keeps_root_budget(
     store: ProgramStore,
 ) -> None:
-    from tlon.agents.program_driver import ProgramDriver
     from tlon.agents.vocabulary import make_member_builtins
     from tlon_foundation.execution import current_execution
+    from tlon_members.program_driver import ProgramDriver
     from tlon_operations.dsl import DSLAdapter
     from tlosure.modules import ModulePackage
 

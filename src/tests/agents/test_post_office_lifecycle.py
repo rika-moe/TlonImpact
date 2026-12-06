@@ -7,7 +7,6 @@ import pytest
 
 from tests.program_helpers import write_program
 from tlon.agents.agent_registry import AgentRegistry
-from tlon.agents.lifecycle import StartRequest
 from tlon.base.config import AgentConfig, AgentInfoProvider
 from tlon_foundation.events.event import Event, EventType
 from tlon_foundation.events.event_bus import EventBus
@@ -15,6 +14,7 @@ from tlon_foundation.paths import TlonPaths
 from tlon_mail.mail import Mail
 from tlon_mail.mailbox import Mailbox
 from tlon_mail.store import MailStore
+from tlon_members.lifecycle import StartRequest
 
 
 class Provider(AgentInfoProvider):

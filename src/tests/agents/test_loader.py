@@ -3,8 +3,9 @@ from pathlib import Path
 
 import pytest
 
-from tlon.agents.loader import has_frozen_work, load_member_spec
+from tlon.agents.loader import load_member_spec
 from tlon_foundation.paths import TlonPaths
+from tlon_members.frozen_work import has_frozen_work
 from tlon_prototypes.member_spec import MemberSpecValidationError
 from tlosure.edn import EDNParseError
 

@@ -3,7 +3,7 @@ from typing import Any
 
 import pytest
 
-from tlon.agents.tool_executor import ToolExecutor
+from tlon_members.tool_executor import ToolExecutor
 from tlon_operations.adapters import OperationTool
 from tlon_operations.core import CallContext, Operation, OperationExecutor, OperationRegistry
 from tlon_operations.dsl import DSLAdapter

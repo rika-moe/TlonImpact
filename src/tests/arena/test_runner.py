@@ -9,7 +9,6 @@ import pytest
 
 from tests.history_helpers import append_history
 from tests.program_helpers import MINIMAL_MODULES, write_program
-from tlon.agents.run_journal import RunJournal
 from tlon.arena.runner import (
     ArenaError,
     ArenaRun,
@@ -26,6 +25,7 @@ from tlon_foundation.settings import Settings
 from tlon_mail.mail import Mail, address_for_member
 from tlon_mail.mailbox import Mailbox
 from tlon_mail.store import StoredPost
+from tlon_members.run_journal import RunJournal
 from tlon_prototypes.sources import program_digest
 
 _RELAY_SPEC = "{:version 2 :handlers {:mail-delivered work/handle}}"

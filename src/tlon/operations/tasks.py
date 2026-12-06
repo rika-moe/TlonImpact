@@ -1,7 +1,7 @@
 from typing import Any
 
-from tlon.tasks.manager import TaskManager
-from tlon.tasks.models import TaskStatus
+from tlon_members.tasks.manager import TaskManager
+from tlon_members.tasks.models import TaskStatus
 from tlon_operations.core import CallContext, Operation
 from tlon_operations.schema import OperationError, RejectedError, UnknownOutcomeError
 

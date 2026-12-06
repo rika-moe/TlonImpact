@@ -4,7 +4,8 @@ from typing import Any
 
 import pytest
 
-from tlon.agents.program_package import program_builtins, program_module_sources
+from tlon.agents.program_package import program_builtins
+from tlon_members.program_package import program_module_sources
 from tlon_operations.schema import edn_value, json_value
 from tlon_prototypes.member_spec import MemberSpec
 from tlosure.builtins import Builtin

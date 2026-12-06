@@ -8,7 +8,6 @@ import pytest
 
 from tests.program_helpers import write_program
 from tlon.agents.agent_registry import AgentRegistry
-from tlon.agents.scheduling_store import SchedulingStore
 from tlon.base.config import AgentConfig, AgentInfoProvider
 from tlon_foundation.events.event import Event, EventType
 from tlon_foundation.events.event_bus import EventBus
@@ -16,6 +15,7 @@ from tlon_foundation.paths import TlonPaths
 from tlon_mail.mail import Mail
 from tlon_mail.mailbox import Mailbox
 from tlon_mail.store import MailStore
+from tlon_members.scheduling_store import SchedulingStore
 
 
 class Configs(AgentInfoProvider):
@@ -77,7 +77,7 @@ async def test_start_guard_allows_gitea_image_preparation_budget(
         return MagicMock()
 
     monkeypatch.setattr("tlon.agents.agent_registry.assemble_member_services", slow_assembly)
-    monkeypatch.setattr("tlon.agents.agent_registry.MemberRuntime", MagicMock(return_value=member))
+    monkeypatch.setattr("tlon.agents.agent_registry.create_member", MagicMock(return_value=member))
     result = await registry._start_agent_guarded("member")
     if network == "gitea" and enabled:
         assert result is member
@@ -522,7 +522,7 @@ async def test_program_replay_after_exit_cannot_resurrect_member(registry: Agent
 
 @pytest.mark.parametrize("actions,expected", [(0, False), (1, True), (2, True)])
 def test_member_busy_covers_explicit_work(actions: int, expected: bool) -> None:
-    from tlon.agents.member_runtime import MemberRuntime
+    from tlon_members.runtime import MemberRuntime
 
     member = object.__new__(MemberRuntime)
     member._active_actions = actions

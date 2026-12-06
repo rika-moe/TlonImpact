@@ -4,10 +4,10 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from tlon.agents.program_driver import ProgramDriver
-from tlon.agents.program_store import ProgramStore
 from tlon.operations.shell import make_shell_operations
 from tlon.operations.time import time_operation_definitions
+from tlon_members.program_driver import ProgramDriver
+from tlon_members.program_store import ProgramStore
 from tlon_operations.adapters import OperationTool
 from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 from tlon_operations.dsl import DSLAdapter

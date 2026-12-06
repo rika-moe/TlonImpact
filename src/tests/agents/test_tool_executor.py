@@ -4,8 +4,8 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from tlon.agents.tool_executor import ToolExecutor
 from tlon_foundation.execution import BudgetExceededError, ExecutionDeadlineError
+from tlon_members.tool_executor import ToolExecutor
 from tlon_operations.adapters import OperationTool
 from tlon_operations.core import CallContext, Operation, OperationExecutor, OperationRegistry
 from tlon_operations.schema import (

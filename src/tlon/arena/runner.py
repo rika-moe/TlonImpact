@@ -11,7 +11,6 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from tlon.agents.instantiate import instantiate
-from tlon.agents.run_journal import RunJournal
 from tlon.arena.corpus import (
     ADVERSARIAL_SUITE,
     DEFAULT_CORPUS_LIMIT,
@@ -32,6 +31,7 @@ from tlon_foundation.settings import Settings
 from tlon_mail.mail import Mail, address_for_member
 from tlon_mail.mailbox import Mailbox
 from tlon_mail.store import MailStore, StoredPost
+from tlon_members.run_journal import RunJournal
 from tlon_prototypes.info import BEHAVIOR_FILE, METADATA_FILE
 from tlon_prototypes.staging import list_staging_prototypes
 from tlon_sandbox.docker_client import create_docker_client

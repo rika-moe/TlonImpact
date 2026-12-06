@@ -5,9 +5,9 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 
-from tlon.agents.program_store import ProgramStore
 from tlon.operations.model import make_model_operations
 from tlon_foundation.execution import ExecutionScope, bind_execution
+from tlon_members.program_store import ProgramStore
 from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 from tlon_operations.schema import RecoveryMismatchError
 

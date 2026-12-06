@@ -3,7 +3,8 @@ from typing import Any
 
 import pytest
 
-from tlon.agents.program_package import program_builtins, program_module_sources
+from tlon.agents.program_package import program_builtins
+from tlon_members.program_package import program_module_sources
 from tlosure.builtins import Builtin, EvalError
 from tlosure.edn import Keyword, loads
 from tlosure.eval import eval_form

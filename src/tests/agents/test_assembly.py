@@ -313,7 +313,7 @@ async def test_born_member_runtime_exposes_and_executes_reproduction_tools(tmp_p
     from unittest.mock import AsyncMock
 
     from tests.program_helpers import make_program
-    from tlon.agents.member_runtime import MemberRuntime
+    from tlon.agents.create_member import create_member
     from tlon.agents.vocabulary import make_member_builtins
     from tlon_foundation.events.event_bus import EventBus
     from tlon_operations.core import CallContext
@@ -344,7 +344,7 @@ async def test_born_member_runtime_exposes_and_executes_reproduction_tools(tmp_p
         agent_info=_FakeAgentInfo({config.id: config}),
         tlon_paths=paths,
     )
-    member = MemberRuntime(
+    member = create_member(
         member_id=config.id,
         name=config.name,
         event_bus=EventBus(),

@@ -3,11 +3,8 @@ from typing import Any
 
 import pytest
 
-from tlon.agents.program_package import (
-    program_builtins,
-    program_module_sources,
-    validate_program_sources,
-)
+from tlon.agents.program_package import program_builtins, validate_program_sources
+from tlon_members.program_package import program_module_sources
 from tlon_prototypes.sources import read_module_sources
 from tlosure.edn import dumps, loads
 from tlosure.eval import eval_form

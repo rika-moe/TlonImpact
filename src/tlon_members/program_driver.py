@@ -3,13 +3,13 @@ import json
 from collections.abc import Callable
 from typing import Any
 
-from tlon.agents.program_store import ProgramStore
 from tlon_foundation.execution import (
     BudgetExceededError,
     ExecutionDeadlineError,
     ExecutionScope,
     bind_execution,
 )
+from tlon_members.program_store import ProgramStore
 from tlon_operations.core import CallContext
 from tlon_operations.dsl import DSLAdapter
 from tlosure.builtins import Builtin, BuiltinCall, Closure, EvalError

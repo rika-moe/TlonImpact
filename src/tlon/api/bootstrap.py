@@ -5,7 +5,6 @@ from tlon.agents.adam import make_adam
 from tlon.agents.agent_registry import AgentRegistry
 from tlon.agents.bootstrap import bootstrap_society
 from tlon.agents.guardian_provider import GuardianAgentInfoProvider
-from tlon.agents.member_runtime import MemberRuntime
 from tlon.agents.retirement import RetirementCeremony
 from tlon.api.arena import ArenaFacade
 from tlon.api.config import ConfigFacade
@@ -27,6 +26,7 @@ from tlon_foundation.tracing.trace_store import FileTraceStore
 from tlon_mail.gateways import ExternalGatewayRegistry
 from tlon_mail.post_office import PostOffice
 from tlon_mail.resolver import RecipientResolver
+from tlon_members.runtime import MemberRuntime
 from tlon_sandbox.resource_monitor import ContainerResourceMonitor
 
 logger = get_logger(__name__)

@@ -69,7 +69,8 @@ def test_seed_preserves_existing_package_sources(tmp_path: Path) -> None:
 def test_local_routing_never_calls_model(
     tmp_path: Path, label: str, sender: str, content: str, recipient: str, forwarded: bool
 ) -> None:
-    from tlon.agents.program_package import program_builtins, program_module_sources
+    from tlon.agents.program_package import program_builtins
+    from tlon_members.program_package import program_module_sources
     from tlosure.builtins import Builtin
     from tlosure.edn import loads
     from tlosure.eval import eval_form

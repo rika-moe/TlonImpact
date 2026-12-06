@@ -4,8 +4,8 @@ from unittest.mock import Mock
 import pytest
 
 from tlon.operations.tasks import make_task_operations, task_operation_definitions
-from tlon.tasks.manager import TaskManager
 from tlon_foundation.paths import TlonPaths
+from tlon_members.tasks.manager import TaskManager
 from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 from tlon_operations.dsl import DSLAdapter
 from tlon_operations.schema import InputError, OperationError, UnknownOutcomeError

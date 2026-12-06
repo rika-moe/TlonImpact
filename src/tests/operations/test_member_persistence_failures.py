@@ -5,8 +5,8 @@ from typing import Any
 import pytest
 
 from tlon.operations.tasks import make_task_operations
-from tlon.tasks.manager import TaskManager
 from tlon_foundation.paths import TlonPaths
+from tlon_members.tasks.manager import TaskManager
 from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 from tlon_operations.schema import UnknownOutcomeError
 

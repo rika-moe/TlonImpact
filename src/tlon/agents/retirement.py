@@ -3,8 +3,6 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from tlon.base.config import yaml_load_file
-from tlon.tasks.manager import TaskManager
-from tlon.tasks.models import TaskStatus
 from tlon_foundation.component import Component
 from tlon_foundation.device import Device
 from tlon_foundation.events.event import Event, EventType
@@ -13,6 +11,8 @@ from tlon_foundation.logger import get_logger
 from tlon_foundation.paths import TlonPaths
 from tlon_mail.mail import Mail, address_for_member
 from tlon_mail.mailbox import Mailbox
+from tlon_members.tasks.manager import TaskManager
+from tlon_members.tasks.models import TaskStatus
 
 logger = get_logger(__name__)
 

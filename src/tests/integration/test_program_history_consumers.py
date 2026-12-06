@@ -5,8 +5,8 @@ from typing import Any
 import aiohttp
 import pytest
 
-from tlon.agents.run_journal import RunJournal
 from tlon_foundation.paths import TlonPaths
+from tlon_members.run_journal import RunJournal
 
 from .conftest import WEBUI_HEADERS, _read_inbox, _send_mail
 

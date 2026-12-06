@@ -6,10 +6,10 @@ from pathlib import Path
 import pytest
 
 from tests.history_helpers import append_history
-from tlon.agents.program_store import ProgramStore
-from tlon.agents.run_journal import RunJournal
-from tlon.agents.run_projection import build_run_projection
 from tlon_foundation.paths import TlonPaths
+from tlon_members.program_store import ProgramStore
+from tlon_members.run_journal import RunJournal
+from tlon_members.run_projection import build_run_projection
 from tlon_operations.invocation import Invocation, InvocationOutcome
 
 

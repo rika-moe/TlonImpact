@@ -12,7 +12,7 @@ logger = get_logger(__name__)
 
 SKILL_FILE = "SKILL.md"
 
-SKILL_PACKAGE = "tlon.skills"
+SKILL_PACKAGE = "tlon_members.skill_library"
 
 Scope = Literal["project", "agent", "global"]
 

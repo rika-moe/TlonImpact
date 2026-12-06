@@ -4,11 +4,11 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 
-from tlon.agents.program_store import ProgramStore
 from tlon.base.config import LLMConfig
 from tlon.base.llm_client import LLMClient
 from tlon.base.model_limits import model_output_limit, resolve_model_limits
 from tlon_foundation.execution import BudgetExceededError, ExecutionScope, bind_execution
+from tlon_members.program_store import ProgramStore
 
 
 @pytest.mark.parametrize(

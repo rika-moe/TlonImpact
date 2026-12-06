@@ -6,8 +6,8 @@ from unittest.mock import AsyncMock, patch
 
 import aiohttp
 
-from tlon.agents.scheduling_store import SchedulingStore
 from tlon.base.llm_client import LLMClient, LLMResponse, ToolCall
+from tlon_members.scheduling_store import SchedulingStore
 
 from .conftest import WEBUI_HEADERS, _send_mail
 from .test_post_office import _server

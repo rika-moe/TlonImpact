@@ -234,8 +234,8 @@ async def _wait_until(predicate: Callable[[], bool], interval: float = 0.01) -> 
 async def test_consumer_detaches_execution_but_preserves_other_context(bus: EventBus) -> None:
     from contextvars import ContextVar
 
-    from tlon.agents.program_store import ProgramStore
     from tlon_foundation.execution import ExecutionScope, bind_execution, current_execution
+    from tlon_members.program_store import ProgramStore
 
     marker: ContextVar[str] = ContextVar("subscription_marker", default="missing")
     parent = ExecutionScope(ProgramStore(None), "subscriber", 1, "output")

@@ -3,9 +3,9 @@ from pathlib import Path
 import pytest
 
 from tests.agents.test_previous_entry import entry
-from tlon.agents.program_store import ProgramStore
 from tlon.operations.definitions import host_operation_definitions
 from tlon.operations.runs import make_run_operations
+from tlon_members.program_store import ProgramStore
 from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 from tlon_operations.schema import InputError, OperationError
 

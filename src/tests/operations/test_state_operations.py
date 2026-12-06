@@ -2,10 +2,10 @@ from pathlib import Path
 
 import pytest
 
-from tlon.agents.program_driver import ProgramDriver
-from tlon.agents.program_store import ProgramStore
-from tlon.agents.tool_executor import ToolExecutor
 from tlon.operations.state import make_state_operations
+from tlon_members.program_driver import ProgramDriver
+from tlon_members.program_store import ProgramStore
+from tlon_members.tool_executor import ToolExecutor
 from tlon_operations.adapters import OperationTool
 from tlon_operations.core import CallContext, Operation, OperationExecutor, OperationRegistry
 from tlon_operations.dsl import DSLAdapter

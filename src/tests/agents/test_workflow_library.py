@@ -184,7 +184,8 @@ def test_short_turn_allows_delivery_followed_by_explicit_finish() -> None:
 
 
 def test_standard_work_example_composes_methods_then_delivers_with_tools() -> None:
-    from tlon.agents.program_package import program_builtins, program_module_sources
+    from tlon.agents.program_package import program_builtins
+    from tlon_members.program_package import program_module_sources
 
     example = files("tlon").joinpath("resources/examples/standard-work")
     responses = [

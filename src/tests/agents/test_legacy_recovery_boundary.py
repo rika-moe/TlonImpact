@@ -1,10 +1,10 @@
 from pathlib import Path
 
 from tests.history_helpers import insert_legacy_run
-from tlon.agents.loader import legacy_work_error
-from tlon.agents.program_store import ProgramStore
-from tlon.agents.run_journal import RunJournal
 from tlon_foundation.paths import TlonPaths
+from tlon_members.frozen_work import legacy_work_error
+from tlon_members.program_store import ProgramStore
+from tlon_members.run_journal import RunJournal
 
 
 def test_pending_legacy_program_blocks_but_module_entry_does_not(tmp_path: Path) -> None:

@@ -207,8 +207,8 @@ async def test_structured_json_mode_reaches_litellm(monkeypatch: pytest.MonkeyPa
 async def test_response_schema_is_part_of_durable_model_identity(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from tlon.agents.program_store import ProgramStore
     from tlon_foundation.execution import ExecutionScope, bind_execution
+    from tlon_members.program_store import ProgramStore
     from tlon_operations.schema import RecoveryMismatchError
 
     monkeypatch.setenv("OPENAI_API_KEY", "fake")

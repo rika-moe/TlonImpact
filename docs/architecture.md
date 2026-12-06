@@ -88,7 +88,8 @@ Tlon 让一组成员通过邮件协作，人类也以成员身份收发邮件。
 | `tlon_sandbox` | 执行装置与资源监控；不依赖 agents/organization/tools |
 | `tlon.operations` | 各项领域操作定义及服务绑定，不依赖 agents/server/launcher。见 [reference](reference/operations-reference.md) |
 | `tlon_operations` | 共享操作执行器、恢复协议、DSL 与工具适配 |
-| `tlon.agents` | 成员装配、调度、模块程序执行和策略接入；不依赖 server/launcher/prototypes |
+| `tlon_members` | 成员程序执行、恢复、运行记录、调度存储与成员任务 |
+| `tlon.agents` | 成员装配、注册与宿主操作绑定 |
 | `tlon_prototypes.builtin` | 随包携带的原型数据，启动时播种；不是原型管理服务 |
 | `tlon.api` | 当前有 members/mail/prototypes/observability/configs/events/arena 七个 facade 与 runtime 装配；不依赖 server/launcher |
 | `tlon_server` | HTTP、客户端会话、通知、WebUI 托管；只能直接从 runtime 的 api/base 导入 |

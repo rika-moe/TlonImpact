@@ -10,13 +10,13 @@ from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from opentelemetry.trace import StatusCode
 
-from tlon.agents.tool_executor import ToolExecutor
 from tlon.base.config import LLMConfig
 from tlon.base.llm_client import LLMClient
 from tlon_foundation.tracing import otel
 from tlon_foundation.tracing.jsonl_exporter import JsonlSpanExporter
 from tlon_foundation.tracing.trace_context import continue_trace, get_current_trace, start_span
 from tlon_foundation.tracing.trace_store import FileTraceStore
+from tlon_members.tool_executor import ToolExecutor
 from tlon_operations.adapters import OperationTool
 from tlon_operations.core import CallContext, Operation, OperationExecutor, OperationRegistry
 

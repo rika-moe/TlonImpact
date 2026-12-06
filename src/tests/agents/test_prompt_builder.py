@@ -1,4 +1,4 @@
-from tlon.agents.prompt_builder import _PROTOCOL
+from tlon_members.prompt_builder import _PROTOCOL
 
 
 def test_protocol_declares_external_mail_rule() -> None:

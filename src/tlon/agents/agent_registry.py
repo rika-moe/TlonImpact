@@ -7,13 +7,11 @@ from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
 from tlon.agents.assembly import assemble_member_services
+from tlon.agents.create_member import create_member
 from tlon.agents.cron import CronScheduler
 from tlon.agents.health import PublicHealthMonitor
-from tlon.agents.lifecycle import StartRequest, StopRequest
-from tlon.agents.loader import has_frozen_work, load_member_spec, read_member_spec
-from tlon.agents.member_runtime import MemberRuntime
+from tlon.agents.loader import load_member_spec, read_member_spec
 from tlon.agents.reaper import IdleReaper
-from tlon.agents.scheduling_store import SchedulingStore
 from tlon.agents.spawn import SpawnManager
 from tlon.agents.vocabulary import make_member_builtins
 from tlon.base.config import AgentConfig
@@ -31,6 +29,10 @@ from tlon_mail.mailbox import Mailbox
 from tlon_mail.post_office import PostOffice
 from tlon_mail.resolver import MemberAddress
 from tlon_mail.store import MailStore
+from tlon_members.frozen_work import has_frozen_work
+from tlon_members.lifecycle import StartRequest, StopRequest
+from tlon_members.runtime import MemberRuntime
+from tlon_members.scheduling_store import SchedulingStore
 from tlon_prototypes.member_spec import MemberSpec
 from tlon_sandbox.gitea_access import GiteaAccessProvider
 from tlon_sandbox.gitea_image import GITEA_IMAGE_BUILD_TIMEOUT_SECONDS
@@ -318,7 +320,7 @@ class AgentRegistry(Component):
                 gitea_access=self._gitea_access,
             )
 
-            member = MemberRuntime(
+            member = create_member(
                 member_id=config.id,
                 name=config.name,
                 event_bus=self.event_bus,

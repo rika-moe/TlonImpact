@@ -5,9 +5,9 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
-from tlon.agents.program_history import program_events
-from tlon.agents.program_store import ProgramStore
 from tlon_foundation.paths import TlonPaths
+from tlon_members.program_history import program_events
+from tlon_members.program_store import ProgramStore
 
 
 def _completion_time(timestamp: str | None) -> float:

@@ -3,79 +3,56 @@ import contextlib
 import json
 import time
 import uuid
-from dataclasses import asdict, dataclass, is_dataclass
+from dataclasses import asdict, is_dataclass
 from datetime import UTC, datetime
 from enum import Enum
-from typing import TYPE_CHECKING, Any
+from typing import Any, Protocol
 
 from structlog.contextvars import bound_contextvars
 
-from tlon.agents.lifecycle import StartRequest, StopRequest
-from tlon.agents.loader import has_frozen_work, legacy_work_error
-from tlon.agents.program_driver import ProgramDriver
-from tlon.agents.program_package import (
-    program_builtins,
-    program_module_sources,
-    validate_program_sources,
-)
-from tlon.agents.program_store import ProgramRun, ProgramStore
-from tlon.agents.prompt_builder import SystemPromptBuilder
-from tlon.agents.prompt_context import AgentPromptContext
-from tlon.agents.recovery import RecoveryBlockedError, blocked_reason, blocks_recovery
-from tlon.agents.registry_queries import RegistryQueries
-from tlon.agents.run_journal import RunJournal
-from tlon.agents.tool_executor import ToolExecutor
-from tlon.agents.vocabulary import entry_env
-from tlon.base.config import AgentConfig
-from tlon.base.llm_client import LLMClient
-from tlon.lifecycle.service import LifecycleService
-from tlon.operations.definitions import host_operation_definitions
-from tlon.operations.lifecycle import make_lifecycle_operations
-from tlon.operations.mail import make_mail_operations
-from tlon.operations.model import make_model_operations
-from tlon.operations.registry import make_registry_query_operations
-from tlon.operations.runs import make_run_operations
-from tlon.operations.state import make_state_operations
-from tlon.operations.time import time_operation_definitions
-from tlon.organization.messaging.member import Member
-from tlon.tasks.manager import TaskManager
 from tlon_foundation.component import Component
 from tlon_foundation.device import Device
 from tlon_foundation.events.event import Event, EventType
 from tlon_foundation.events.event_bus import EventBus
-from tlon_foundation.execution import ExecutionScope, MemberWriteGate, bind_execution
+from tlon_foundation.execution import ExecutionScope, bind_execution
 from tlon_foundation.logger import get_logger
 from tlon_foundation.maintenance import MaintenanceRetry
 from tlon_foundation.paths import TlonPaths
 from tlon_mail.mail import Mail, address_for_member
 from tlon_mail.mailbox import Mailbox
-from tlon_mail.member_mail import MemberMailService
 from tlon_mail.post_office import PostOffice
 from tlon_mail.store import MailStore
+from tlon_members.event_data import entry_env
+from tlon_members.frozen_work import has_frozen_work, legacy_work_error
+from tlon_members.lifecycle import StartRequest, StopRequest
+from tlon_members.member import Member
+from tlon_members.program_driver import ProgramDriver
+from tlon_members.program_package import (
+    compile_program,
+    program_module_sources,
+)
+from tlon_members.program_store import ProgramRun, ProgramStore
+from tlon_members.prompt_builder import SystemPromptBuilder
+from tlon_members.prompt_context import AgentPromptContext
+from tlon_members.recovery import RecoveryBlockedError, blocked_reason, blocks_recovery
+from tlon_members.run_journal import RunJournal
+from tlon_members.tool_executor import ToolExecutor
 from tlon_operations.adapters import OperationTool
-from tlon_operations.core import CallContext, Operation, OperationExecutor, OperationRegistry
+from tlon_operations.core import CallContext, OperationExecutor
 from tlon_operations.dsl import DSLAdapter
-from tlon_operations.invocation import registry_identity
 from tlon_operations.schema import RecoveryMismatchError, UnknownOutcomeError, json_value
-from tlon_operations.tool_dispatch import ToolDispatch
 from tlon_prototypes.member_spec import (
     MemberHandler,
     MemberSpec,
 )
-from tlon_sandbox.shell import MemberShellService
 from tlosure.builtins import Builtin, EvalError
 from tlosure.edn import Keyword, dumps, loads
 from tlosure.modules import ModuleError, ModulePackage
-
-if TYPE_CHECKING:
-    from tlon.agents.agent_registry import AgentRegistry
-    from tlon_sandbox.device import ExecutionDevice
 
 logger = get_logger(__name__)
 
 
 class MemberState(Enum):
-
     INITIALIZING = "initializing"
     ACTIVE = "active"
     THINKING = "thinking"
@@ -83,24 +60,27 @@ class MemberState(Enum):
     SHUTDOWN = "shutdown"
 
 
-@dataclass
-class MemberServices:
+class RuntimeServices(Protocol):
+    @property
+    def tool_executor(self) -> ToolExecutor: ...
+    @property
+    def token_budget(self) -> int: ...
+    @property
+    def rescan_interval(self) -> float: ...
+    def load_tasks(self) -> None: ...
+    def model_configuration(self) -> dict[str, Any]: ...
+    async def close_devices(self, member_id: str) -> None: ...
 
-    config: AgentConfig
-    llm_client: LLMClient
-    task_manager: TaskManager
-    tool_executor: ToolExecutor
-    tlon_paths: TlonPaths
-    write_gate: MemberWriteGate
-    per_tool_timeout: float = 30.0
-    registry: "AgentRegistry | None" = None
-    docker_runtime: "ExecutionDevice | None" = None
-    operations: tuple[Operation, ...] = ()
-    shell_service: MemberShellService | None = None
+
+class MemberScheduler(Protocol):
+    def can_schedule(self, member_id: str) -> bool: ...
+    async def publish_scheduling_state(self, member_id: str) -> None: ...
+    async def apply_program_scheduling(
+        self, member_id: str, run_id: str, request: dict[str, Any]
+    ) -> None: ...
 
 
 class MemberRuntime(Member):
-
     def __init__(
         self,
         *,
@@ -109,88 +89,32 @@ class MemberRuntime(Member):
         event_bus: EventBus,
         spec: MemberSpec,
         builtins: dict[str, Builtin],
+        operation_executor: OperationExecutor,
+        operation_adapter: DSLAdapter,
+        program_store: ProgramStore,
         mailbox: Mailbox | None = None,
         post_office: PostOffice | None = None,
-        services: MemberServices | None = None,
-        registry: "AgentRegistry | None" = None,
+        services: RuntimeServices | None = None,
+        registry: MemberScheduler | None = None,
         tlon_paths: TlonPaths | None = None,
     ) -> None:
         Component.__init__(self, name=name)
         Device.__init__(self, event_bus=event_bus, name=name)
         self._member_id = member_id
         self._spec = spec
-        self._builtins = builtins
         self._mailbox = mailbox
         self._post_office = post_office
         self._services = services
-        self._paths = services.tlon_paths if services else tlon_paths
-        self._program_store = ProgramStore(
-            self._paths.agent_program_database_file(member_id) if self._paths else None,
-            build_id=registry_identity(builtins),
-        )
-        self._registry = (
-            registry if registry is not None else (services.registry if services else None)
-        )
+        self._paths = tlon_paths
+        self._program_store = program_store
+        self._registry = registry
         self._program_trigger: Event | None = None
-        operations = list(services.operations) if services else []
-        operations.extend(
-            make_lifecycle_operations(
-                LifecycleService(
-                    member_id,
-                    registry=self._registry,
-                    directory=self._registry,
-                    state_reader=self._registry,
-                    publish_request=self._request_member_lifecycle,
-                    start_all_candidates=self._registry.boot_candidates
-                    if self._registry is not None
-                    else None,
-                )
-            )
-        )
-        if self._registry is not None:
-            operations.extend(make_registry_query_operations(RegistryQueries(self._registry)))
-        operations.extend(make_state_operations(self._program_store))
-        operations.extend(make_run_operations(self._program_store, self._member_id))
-        if services is not None:
-            operations.extend(
-                make_model_operations(
-                    services.llm_client,
-                    self._program_system_prompt,
-                    tool_definitions=services.tool_executor.get_tool_definitions,
-                    event_bus=self.event_bus,
-                    member_id=member_id,
-                    model_name=services.llm_client.config.model_name or "",
-                    request_timeout=services.llm_client.config.request_timeout,
-                )
-            )
-        if not any(operation.name == "time-now" for operation in operations):
-            operations.extend(time_operation_definitions())
-        if mailbox is not None and post_office is not None:
-            mail_service = MemberMailService(member_id, mailbox, post_office)
-            operations.extend(make_mail_operations(mail_service))
-        host_names = {operation.name for operation in host_operation_definitions()}
-        self._host_builtins = {
-            name: builtin for name, builtin in builtins.items() if name not in host_names
-        }
-        operation_executor = OperationExecutor(
-            OperationRegistry(operations),
-            CallContext(member_id, "member", "member"),
-            self._program_store,
-            event_bus=self.event_bus,
-            default_timeout=services.per_tool_timeout if services is not None else 30.0,
-            write_gate=services.write_gate if services is not None else None,
-        )
         self._operation_executor = operation_executor
-        self._operations = DSLAdapter(
-            operation_executor,
-            ToolDispatch(operation_executor, services.tool_executor.get_tool_definitions)
-            if services is not None
-            else None,
-        )
-        self._builtins = {**self._host_builtins, **self._operations.builtins()}
+        self._operations = operation_adapter
+        self._builtins = {**builtins, **operation_adapter.builtins()}
         self._behavior_error: str | None = None
         try:
-            validate_program_sources(spec.to_edn(), spec.module_sources, self._builtins)
+            compile_program(spec.to_edn(), spec.module_sources, self._builtins)
         except ValueError as error:
             message = f"member {member_id}: required operation admission failed: {error}"
             if self._paths is None or not has_frozen_work(member_id, self._paths):
@@ -215,23 +139,10 @@ class MemberRuntime(Member):
         self._failure_notification_done: set[str] = set()
         self._failure_notification_retry: dict[str, MaintenanceRetry] = {}
         self._journal = (
-            RunJournal(
-                member_id,
-                services.tlon_paths,
-                program_store=self._program_store,
-            )
-            if services
-            else (
-                RunJournal(
-                    member_id,
-                    tlon_paths,
-                    program_store=self._program_store,
-                )
-                if tlon_paths is not None
-                else None
-            )
+            RunJournal(member_id, tlon_paths, program_store=program_store)
+            if tlon_paths is not None
+            else None
         )
-
 
     @property
     def member_id(self) -> str:
@@ -261,7 +172,6 @@ class MemberRuntime(Member):
         elapsed = time.monotonic() - since
         return elapsed
 
-
     async def initialize(self) -> None:
         self._state = MemberState.INITIALIZING
         if self._paths is not None:
@@ -271,7 +181,7 @@ class MemberRuntime(Member):
                 self._state = MemberState.ERROR
                 raise RecoveryBlockedError(legacy_error)
         if self._services is not None:
-            self._services.task_manager.load()
+            self._services.load_tasks()
         self._initialized = True
         self._initialized_at = time.monotonic()
         admitted_handlers = self._spec.handlers if self._behavior_error is None else ()
@@ -304,24 +214,12 @@ class MemberRuntime(Member):
                 self._program_task = None
             self.unsubscribe_all()
             if self._services is not None:
-                if self._services.shell_service is not None:
-                    await self._services.shell_service.shutdown()
-                docker_runtime = self._services.docker_runtime
-                if docker_runtime is not None:
-                    try:
-                        docker_runtime.close()
-                    except Exception as e:
-                        logger.warning(
-                            "docker_runtime_close_error",
-                            member_id=self._member_id,
-                            error=str(e),
-                        )
+                await self._services.close_devices(self._member_id)
             self._state = MemberState.SHUTDOWN
             self._program_store.close()
             self._initialized = False
             self._initialized_at = None
             logger.info("member_runtime_shutdown", member_id=self._member_id)
-
 
     async def _on_event(self, event: Event) -> None:
         if self._behavior_error is not None or not self._can_schedule():
@@ -421,7 +319,6 @@ class MemberRuntime(Member):
         run = await asyncio.to_thread(self._program_store.get_run, f"{mail_id}:{handler_name}")
         return run is not None and (run.completed or run.error is not None)
 
-
     async def _run_handler(
         self,
         handler: MemberHandler,
@@ -445,7 +342,7 @@ class MemberRuntime(Member):
             if trigger_event is None and self._registry is not None:
                 await self._registry.publish_scheduling_state(self._member_id)
 
-    async def _program_system_prompt(self) -> str:
+    async def program_system_prompt(self) -> str:
         if self._paths is None:
             raise RuntimeError("model-call requires member paths and persona")
         return (
@@ -460,10 +357,10 @@ class MemberRuntime(Member):
             return {}
         return {
             "host": {
-                "system_prompt": await self._program_system_prompt(),
+                "system_prompt": await self.program_system_prompt(),
                 "tools": self._services.tool_executor.get_tool_definitions(),
             },
-            "config": self._services.llm_client.configuration_snapshot(),
+            "config": self._services.model_configuration(),
         }
 
     @staticmethod
@@ -567,9 +464,7 @@ class MemberRuntime(Member):
                 "model_contexts": model_contexts,
                 "entry": handler.entry,
                 "fuel": self._spec.fuel,
-                "token_budget": self._services.config.program_token_budget
-                if self._services
-                else 100000,
+                "token_budget": self._services.token_budget if self._services else 100000,
             },
         )
         return await self._run_entry_record(record)
@@ -736,7 +631,7 @@ class MemberRuntime(Member):
         try:
             package = loads(record.package_edn)
             sources = package["modules"]
-            builtins = program_builtins(self._builtins)
+            builtins = self._builtins
             try:
                 linked = ModulePackage.from_sources(sources, builtins)
                 entry = linked.entry(package["entry"])
@@ -788,8 +683,7 @@ class MemberRuntime(Member):
     def _record_activity(self) -> None:
         self._last_action_at = time.monotonic()
 
-
-    async def _request_member_lifecycle(
+    async def request_member_lifecycle(
         self, action: str, agent_id: str, reason: str, context: CallContext
     ) -> None:
         event_type = (
@@ -827,7 +721,6 @@ class MemberRuntime(Member):
                 parent_span_id=trigger_event.parent_span_id if trigger_event else None,
             )
         )
-
 
     async def _mark_read(self, mail: Mail | None) -> None:
         if mail is None or self._mailbox is None:
@@ -868,7 +761,7 @@ class MemberRuntime(Member):
             )
 
     async def _rescan_loop(self) -> None:
-        interval = self._services.config.mail_rescan_interval_seconds if self._services else 30
+        interval = self._services.rescan_interval if self._services else 30
         while True:
             await asyncio.sleep(interval)
             await self._scan_unread_mail()

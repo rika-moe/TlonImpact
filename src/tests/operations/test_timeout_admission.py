@@ -3,8 +3,8 @@ from typing import Any
 
 import pytest
 
-from tlon.agents.program_store import ProgramStore
 from tlon_foundation.execution import BudgetExceededError, ExecutionDeadlineError, ExecutionScope
+from tlon_members.program_store import ProgramStore
 from tlon_operations.core import CallContext, Operation, OperationExecutor, OperationRegistry
 from tlon_operations.schema import DefinitionError
 
