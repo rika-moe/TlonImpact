@@ -1,20 +1,22 @@
 import json
 import os
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NoReturn
 
-from tlon.agents.instantiate import instantiate
-from tlon.base.config import AgentConfig, yaml_save
-from tlon.lifecycle.ports import SpawnRejectedError
 from tlon_foundation.events.event import Event, EventType
 from tlon_foundation.identifiers import new_member_id
 from tlon_foundation.logger import get_logger
 from tlon_mail.mail import HUMAN_ID_PREFIX
 from tlon_mail.store import MailStore
+from tlon_members.config import AgentConfig, yaml_save
+from tlon_members.instantiate import instantiate
+from tlon_members.lifecycle_service.ports import SpawnRejectedError
+from tlon_members.program_package import compile_program
 from tlon_prototypes.catalog import get_prototype_info
 
 if TYPE_CHECKING:
-    from tlon.agents.agent_registry import AgentRegistry
+    from tlon_members.agent_registry import AgentRegistry
 
 logger = get_logger(__name__)
 
@@ -164,6 +166,7 @@ class SpawnManager:
             agent_id,
             name,
             model=parent_model or "",
+            validate=partial(compile_program, builtins=registry._host_builtins),
             params=params,
             tlon_paths=tlon_paths,
         )

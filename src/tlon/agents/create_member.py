@@ -2,9 +2,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from tlon.agents.registry_queries import RegistryQueries
-from tlon.base.config import AgentConfig
 from tlon.base.llm_client import LLMClient
-from tlon.lifecycle.service import LifecycleService
 from tlon.operations.definitions import host_operation_definitions
 from tlon.operations.lifecycle import make_lifecycle_operations
 from tlon.operations.mail import make_mail_operations
@@ -20,6 +18,8 @@ from tlon_foundation.paths import TlonPaths
 from tlon_mail.mailbox import Mailbox
 from tlon_mail.member_mail import MemberMailService
 from tlon_mail.post_office import PostOffice
+from tlon_members.config import AgentConfig
+from tlon_members.lifecycle_service.service import LifecycleService
 from tlon_members.program_store import ProgramStore
 from tlon_members.runtime import MemberRuntime
 from tlon_members.tasks.manager import TaskManager
@@ -35,7 +35,7 @@ from tlon_sandbox.shell import MemberShellService
 from tlosure.builtins import Builtin
 
 if TYPE_CHECKING:
-    from tlon.agents.agent_registry import AgentRegistry
+    from tlon_members.agent_registry import AgentRegistry
     from tlon_sandbox.device import ExecutionDevice
 
 logger = get_logger(__name__)
@@ -106,9 +106,9 @@ def create_member(
     )
 
     async def publish_request(
-        action: str, agent_id: str, reason: str, context: CallContext
+        action: str, agent_id: str, reason: str
     ) -> None:
-        await member.request_member_lifecycle(action, agent_id, reason, context)
+        await member.request_member_lifecycle(action, agent_id, reason)
 
     async def system_prompt() -> str:
         return await member.program_system_prompt()

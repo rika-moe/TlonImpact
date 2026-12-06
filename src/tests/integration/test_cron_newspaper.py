@@ -10,7 +10,6 @@ from unittest.mock import AsyncMock, patch
 from tests.mail_helpers import TestMembers as MemberDirectory
 from tests.mail_helpers import make_office
 from tlon.agents.create_member import create_member
-from tlon.agents.cron import CronScheduler
 from tlon.agents.program_package import validate_program_sources
 from tlon.agents.vocabulary import make_member_builtins
 from tlon.evolution.list_staging import StagingCatalog
@@ -22,6 +21,7 @@ from tlon_foundation.paths import TlonPaths
 from tlon_mail.mail import POSTMASTER_ADDRESS, Mail
 from tlon_mail.mailbox import Mailbox
 from tlon_mail.store import StoredPost
+from tlon_members.cron import CronScheduler
 from tlon_members.runtime import MemberRuntime
 from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 from tlon_operations.dsl import DSLAdapter
@@ -176,7 +176,7 @@ class SocialNewspaper:
         def stamped(**kwargs: Any) -> Mail:
             return replace(create(**kwargs), timestamp=timestamp)
 
-        with patch("tlon.agents.cron.Mail.create", side_effect=stamped):
+        with patch("tlon_members.cron.Mail.create", side_effect=stamped):
             mail = await self.cron.tick(self.cron._entries[0])
         assert mail is not None
         await self.settle(mail)

@@ -684,7 +684,7 @@ class MemberRuntime(Member):
         self._last_action_at = time.monotonic()
 
     async def request_member_lifecycle(
-        self, action: str, agent_id: str, reason: str, context: CallContext
+        self, action: str, agent_id: str, reason: str
     ) -> None:
         event_type = (
             EventType.AGENT_START_REQUEST if action == "start" else EventType.AGENT_STOP_REQUEST

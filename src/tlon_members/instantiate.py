@@ -1,9 +1,9 @@
 from typing import Any
 
-from tlon.agents.program_package import validate_program_sources
-from tlon.base.config import AgentConfig, LLMConfig, yaml_exists, yaml_save
+from tlon_foundation.docker_config import DockerRuntimeConfig
 from tlon_foundation.logger import get_logger
 from tlon_foundation.paths import TlonPaths
+from tlon_members.config import AgentConfig, LLMConfig, yaml_exists, yaml_save
 from tlon_prototypes.info import (
     BEHAVIOR_FILE,
     LESSONS_FILE,
@@ -11,7 +11,7 @@ from tlon_prototypes.info import (
 from tlon_prototypes.member_spec import MemberSpec, MemberSpecValidationError
 from tlon_prototypes.ports import PrototypeError
 from tlon_prototypes.render import render_prototype
-from tlon_sandbox.config import DockerRuntimeConfig
+from tlon_prototypes.staging import ProgramValidator
 from tlosure.edn import EDNParseError, loads
 
 logger = get_logger(__name__)
@@ -23,6 +23,7 @@ def instantiate(
     agent_name: str,
     *,
     model: str,
+    validate: ProgramValidator,
     params: dict[str, Any] | None = None,
     tlon_paths: TlonPaths,
 ) -> AgentConfig:
@@ -35,7 +36,9 @@ def instantiate(
     if yaml_exists(agent_id, p.tlon_home()):
         raise PrototypeError(f"agent '{agent_id}' already exists")
 
-    behavior_text, modules = render_prototype(prototype_name, params, tlon_paths=p, validate=validate_program_sources)
+    behavior_text, modules = render_prototype(
+        prototype_name, params, tlon_paths=p, validate=validate
+    )
     proto_dir = p.prototypes_dir() / prototype_name
 
     config_dir = p.agent_config_dir(agent_id)

@@ -2,9 +2,9 @@ from pathlib import Path
 
 import pytest
 
-from tlon.agents.instantiate import instantiate
 from tlon.agents.prototype_admission import (
     approve_prototype,
+    instantiate,
     update_prototype,
     write_staging_prototype,
     write_trusted_prototype,

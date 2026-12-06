@@ -7,14 +7,15 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from tests.program_helpers import write_program
-from tlon.agents.agent_registry import AgentRegistry
-from tlon.base.config import AgentConfig, AgentInfoProvider
+from tlon.agents.create_registry import create_registry
 from tlon_foundation.events.event import Event, EventType
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.paths import TlonPaths
 from tlon_mail.mail import Mail
 from tlon_mail.mailbox import Mailbox
 from tlon_mail.store import MailStore
+from tlon_members.agent_registry import AgentRegistry
+from tlon_members.config import AgentConfig, AgentInfoProvider
 from tlon_members.scheduling_store import SchedulingStore
 
 
@@ -34,7 +35,7 @@ async def registry(tmp_path: Path) -> AsyncGenerator[AgentRegistry, None]:
     home = paths.tlon_home() / "member" / "config"
     home.mkdir(parents=True)
     write_program(home / "behavior.tlon", "{:version 2 :handlers {:mail-delivered work/handle}}")
-    runtime = AgentRegistry(event_bus=bus, agent_info_provider=Configs(), tlon_paths=paths)
+    runtime = create_registry(event_bus=bus, agent_info_provider=Configs(), tlon_paths=paths)
     await runtime.initialize()
     runtime.register("member")
     try:
@@ -60,7 +61,7 @@ async def test_start_guard_allows_gitea_image_preparation_budget(
     config.docker.enabled = enabled
     monkeypatch.setattr(registry._agent_info, "get_config", lambda _: config)
     monkeypatch.setattr(registry, "_START_TIMEOUT_SECONDS", 0.05)
-    monkeypatch.setattr("tlon.agents.agent_registry.GITEA_IMAGE_BUILD_TIMEOUT_SECONDS", 1)
+    monkeypatch.setattr("tlon.agents.create_registry.GITEA_IMAGE_BUILD_TIMEOUT_SECONDS", 1)
     completed = asyncio.Event()
     cancelled = asyncio.Event()
     member = MagicMock()
@@ -76,8 +77,8 @@ async def test_start_guard_allows_gitea_image_preparation_budget(
         completed.set()
         return MagicMock()
 
-    monkeypatch.setattr("tlon.agents.agent_registry.assemble_member_services", slow_assembly)
-    monkeypatch.setattr("tlon.agents.agent_registry.create_member", MagicMock(return_value=member))
+    monkeypatch.setattr("tlon.agents.create_registry.assemble_member_services", slow_assembly)
+    monkeypatch.setattr("tlon.agents.create_registry.create_member", MagicMock(return_value=member))
     result = await registry._start_agent_guarded("member")
     if network == "gitea" and enabled:
         assert result is member
@@ -105,7 +106,7 @@ async def test_gitea_start_guard_propagates_external_cancellation(
         finally:
             settled.set()
 
-    monkeypatch.setattr("tlon.agents.agent_registry.assemble_member_services", assembly)
+    monkeypatch.setattr("tlon.agents.create_registry.assemble_member_services", assembly)
     task = asyncio.create_task(registry._start_agent_guarded("member"))
     await asyncio.wait_for(started.wait(), 2)
     task.cancel()
@@ -338,7 +339,7 @@ async def test_self_exit_overrides_admin_drain(registry: AgentRegistry) -> None:
 async def test_no_admin_operation_revives_terminal_member(
     registry: AgentRegistry, operation: str, terminal: str
 ) -> None:
-    from tlon.lifecycle.ports import StopRejectedError
+    from tlon_members.lifecycle_service.ports import StopRejectedError
 
     if terminal == "retired":
         await registry.stop_member("member", "operator")
@@ -360,7 +361,7 @@ async def test_no_admin_operation_revives_terminal_member(
 
 @pytest.mark.parametrize("operation", ["wake", "wait", "sleep"])
 async def test_admin_operation_unknown_member(registry: AgentRegistry, operation: str) -> None:
-    from tlon.lifecycle.ports import StopRejectedError
+    from tlon_members.lifecycle_service.ports import StopRejectedError
 
     with pytest.raises(StopRejectedError) as error:
         if operation == "sleep":
@@ -438,7 +439,7 @@ async def test_wait_checks_mail_queued_during_drain(registry: AgentRegistry) -> 
 async def test_conflicting_admin_transitions_are_rejected(registry: AgentRegistry) -> None:
     from types import SimpleNamespace
 
-    from tlon.lifecycle.ports import StopRejectedError
+    from tlon_members.lifecycle_service.ports import StopRejectedError
 
     with pytest.raises(StopRejectedError):
         await registry.wake_member("member")

@@ -1,7 +1,6 @@
 from collections.abc import Awaitable, Callable
 from typing import Any
 
-from tlon.base.config import LLMConfig
 from tlon.operations.model_context import context_operation
 from tlon.operations.model_service import ModelClient, ModelService, response_data
 from tlon_foundation.events.event_bus import EventBus
@@ -11,6 +10,7 @@ from tlon_foundation.execution import (
     ModelRequestRejectedError,
     UnknownModelOutcomeError,
 )
+from tlon_members.config import LLMConfig
 from tlon_operations.core import CallContext, Operation
 from tlon_operations.invocation import InvocationOutcome
 from tlon_operations.schema import OperationError, RejectedError, UnknownOutcomeError

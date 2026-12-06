@@ -7,12 +7,13 @@ import pytest
 
 from tests.identity_helpers import make_identity
 from tests.program_helpers import write_program
-from tlon.agents.agent_registry import AgentRegistry
+from tlon.agents.create_registry import create_registry
 from tlon.api.members import MembersFacade
-from tlon.base.config import AgentConfig, AgentInfoProvider, LLMConfig
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.paths import TlonPaths
 from tlon_mail.store import MailStore
+from tlon_members.agent_registry import AgentRegistry
+from tlon_members.config import AgentConfig, AgentInfoProvider, LLMConfig
 from tlon_members.runtime import MemberRuntime
 from tlon_server.api.rest import RESTAPIHandler
 
@@ -39,7 +40,7 @@ async def test_admin_termination_waits_for_work_then_preserves_history(
     history.write_text("历史身份", encoding="utf-8")
     bus = EventBus()
     await bus.initialize()
-    registry = AgentRegistry(
+    registry = create_registry(
         event_bus=bus,
         agent_info_provider=Configs(
             AgentConfig(

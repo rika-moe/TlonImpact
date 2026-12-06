@@ -4,7 +4,7 @@
 
 > 本文定义原型目录、实例化、提案审批、spawn 预算和谱系。成员模型、工具边界与默认生命周期政策见 [unified-member-model.md](unified-member-model.md)。当前 stop 为永久退休，idle drain 为可唤醒休眠；二者均不隐式删除历史。历史来源：[原 ADR 0006](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0006-unified-member-model.md)、[原 ADR 0030](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0030-sqlite-post-office.md)。
 
-Tlon 的新成员不从代码里长出来，而从**原型**里派生：原型是一份纯数据的行为模板，spawn 是把它拷贝成一个真实 agent 的动作。这套体系是「新成员由社会内部产生」的当前形态。本文解释它为什么长现在这样，以当前实现为准（原型库在 [src/tlon_prototypes/](../../src/tlon_prototypes) 包，内置原型在 [src/tlon_prototypes/builtin/](../../src/tlon_prototypes/builtin)，spawn 工具在 [src/tlon/lifecycle/](../../src/tlon/lifecycle)）。
+Tlon 的新成员不从代码里长出来，而从**原型**里派生：原型是一份纯数据的行为模板，spawn 是把它拷贝成一个真实 agent 的动作。这套体系是「新成员由社会内部产生」的当前形态。本文解释它为什么长现在这样，以当前实现为准（原型库在 [src/tlon_prototypes/](../../src/tlon_prototypes) 包，内置原型在 [src/tlon_prototypes/builtin/](../../src/tlon_prototypes/builtin)，spawn 工具在 [src/tlon_members/lifecycle_service/](../../src/tlon_members/lifecycle_service)）。
 
 ## 原型是什么
 
@@ -90,9 +90,9 @@ Tlon 的新成员不从代码里长出来，而从**原型**里派生：原型�
 
 ## spawn：从原型派生新成员
 
-agent 侧入口是 `LifecycleService`（[lifecycle/service.py](../../src/tlon/lifecycle/service.py)，工具名 `member-spawn`）：指定原型名、显示名、可选模板参数，从原型派生一个新 agent 并立即启动。配额归属取自宿主 `CallContext.run_id`，普通程序与工具分派共享冻结执行根；日志 contextvars 不决定配额桶，模型不能自行指定执行根。
+agent 侧入口是 `LifecycleService`（[lifecycle/service.py](../../src/tlon_members/lifecycle_service/service.py)，工具名 `member-spawn`）：指定原型名、显示名、可选模板参数，从原型派生一个新 agent 并立即启动。配额归属取自宿主 `CallContext.run_id`，普通程序与工具分派共享冻结执行根；日志 contextvars 不决定配额桶，模型不能自行指定执行根。
 
-真正的管线在 `AgentRegistry.spawn_member`（[agents/agent_registry.py](../../src/tlon/agents/agent_registry.py)），顺序是刻意安排的：**信任门先于一切预算检查**——`untrusted_prototype` 的拒绝在计数之前，staging 里的原型连预算都消耗不到。随后：
+真正的管线在 `AgentRegistry.spawn_member`（[agents/agent_registry.py](../../src/tlon_members/agent_registry.py)），顺序是刻意安排的：**信任门先于一切预算检查**——`untrusted_prototype` 的拒绝在计数之前，staging 里的原型连预算都消耗不到。随后：
 
 1. **预算检查**（见下节）。
 2. **生成 id**——`m-<uuid4 hex>`，由注册表生成、调用方无法指定，字符集收敛在 AgentConfig 允许的范围内（原型名先做字符清洗）。`c-` 前缀一眼可辨，uuid 后缀防碰撞，没有任何语义可供依赖。
@@ -166,7 +166,7 @@ agent 侧入口是 `LifecycleService`（[lifecycle/service.py](../../src/tlon/li
 
 生命周期与演化操作通过领域服务访问注册表和原型库。端口声明在领域侧，装配层注入实际实现；领域服务不导入 agents 实现：
 
-- [lifecycle/ports.py](../../src/tlon/lifecycle/ports.py) 定义生命周期、成员目录及状态查询端口与共享拒绝异常。
+- [lifecycle/ports.py](../../src/tlon_members/lifecycle_service/ports.py) 定义生命周期、成员目录及状态查询端口与共享拒绝异常。
 - [evolution/ports.py](../../src/tlon_prototypes/ports.py) 定义 `PrototypeError` 与只读 `PrototypeSummary`；原型库的 `PrototypeInfo` 结构化满足该协议。旧 tools 目录下的重复端口已删除。
 
 装配层（`assemble_member_services`，[agents/assembly.py](../../src/tlon/agents/assembly.py)）将成员身份、注册表和 callable 绑定到 LifecycleService 与演化领域服务，Operation handler 负责共享契约投影。依赖方向由 `uv run lint-imports` 检查。异常类型放在领域端口中，使调用方与实现方共享同一个错误身份，无需反向导入实现模块。

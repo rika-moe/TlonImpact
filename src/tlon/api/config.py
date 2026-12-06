@@ -1,11 +1,11 @@
-from tlon.base.config import (
+from tlon_foundation.paths import TlonPaths
+from tlon_members.config import (
     AgentConfig,
     ConfigService,
     LLMConfig,
     yaml_load_file,
     yaml_save,
 )
-from tlon_foundation.paths import TlonPaths
 
 
 class ConfigFacade:

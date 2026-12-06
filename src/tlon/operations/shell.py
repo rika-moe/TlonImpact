@@ -83,6 +83,6 @@ def make_shell_operations(service: MemberShellService) -> tuple[Operation, ...]:
 
 
 def shell_operation_definitions() -> tuple[Operation, ...]:
-    from tlon_sandbox.config import DockerRuntimeConfig
+    from tlon_foundation.docker_config import DockerRuntimeConfig
 
     return make_shell_operations(MemberShellService(DockerRuntimeConfig(enabled=False), None))

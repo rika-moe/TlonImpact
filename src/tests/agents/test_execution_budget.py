@@ -6,7 +6,6 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from tlon.base.config import LLMConfig
 from tlon.base.llm_client import ContextWindowExceededError, LLMClient, LLMResponse
 from tlon_foundation.execution import (
     BudgetExceededError,
@@ -16,6 +15,7 @@ from tlon_foundation.execution import (
     UnknownModelOutcomeError,
     bind_execution,
 )
+from tlon_members.config import LLMConfig
 from tlon_members.program_store import ProgramStore
 from tlon_operations.schema import RecoveryMismatchError
 
@@ -365,10 +365,10 @@ async def test_real_assembled_tool_schemas_with_boolean_values_are_counted_as_te
     from tlon.agents.assembly import assemble_member_services
     from tlon.agents.create_member import create_member
     from tlon.agents.vocabulary import make_member_builtins
-    from tlon.base.config import AgentConfig
+    from tlon_foundation.docker_config import DockerRuntimeConfig
     from tlon_foundation.events.event_bus import EventBus
     from tlon_foundation.paths import TlonPaths
-    from tlon_sandbox.config import DockerRuntimeConfig
+    from tlon_members.config import AgentConfig
 
     config = AgentConfig(
         id="counter",

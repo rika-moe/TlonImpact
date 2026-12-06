@@ -6,14 +6,15 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from tests.program_helpers import write_program
-from tlon.agents.agent_registry import AgentRegistry
-from tlon.base.config import AgentConfig, AgentInfoProvider
+from tlon.agents.create_registry import create_registry
 from tlon_foundation.events.event import Event, EventType
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.paths import TlonPaths
 from tlon_mail.mail import Mail
 from tlon_mail.mailbox import Mailbox
 from tlon_mail.store import MailStore
+from tlon_members.agent_registry import AgentRegistry
+from tlon_members.config import AgentConfig, AgentInfoProvider
 from tlon_members.lifecycle import StartRequest
 
 
@@ -36,7 +37,7 @@ def registry_at(tmp_path: Path) -> AgentRegistry:
     write_program(behavior, "{:version 2 :handlers {:mail-delivered work/handle}}")
     bus = EventBus()
     bus.publish = AsyncMock()
-    registry = AgentRegistry(event_bus=bus, agent_info_provider=Provider(), tlon_paths=paths)
+    registry = create_registry(event_bus=bus, agent_info_provider=Provider(), tlon_paths=paths)
     registry.register("worker")
     return registry
 
@@ -142,7 +143,7 @@ async def test_shutdown_cancels_inflight_start_without_retiring(
 async def test_shelved_unread_rescue_respects_member_cadence(tmp_path: Path, monkeypatch) -> None:
     from types import SimpleNamespace
 
-    import tlon.agents.agent_registry as registry_module
+    import tlon_members.agent_registry as registry_module
 
     registry = registry_at(tmp_path)
     config = registry._agent_info.get_config("worker")

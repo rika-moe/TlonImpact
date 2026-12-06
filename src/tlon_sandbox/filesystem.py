@@ -9,10 +9,10 @@ import time
 from pathlib import Path
 from typing import Any
 
+from tlon_foundation.docker_config import DockerRuntimeConfig
 from tlon_foundation.logger import get_logger
 from tlon_sandbox.archive import DirectoryArchive
 from tlon_sandbox.author_files import author_archive, author_path, author_root, is_author_path
-from tlon_sandbox.config import DockerRuntimeConfig
 from tlon_sandbox.device import ExecutionDevice
 from tlon_sandbox.path_guard import normalize_container_path, resolve_container_path
 from tlon_sandbox.workspace_files import WorkspaceFiles

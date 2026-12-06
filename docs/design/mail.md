@@ -91,7 +91,7 @@ Gitea 评审依赖差异和版本上下文，所以讨论留在成果旁，事�
 
 完整地址通过 `resolve_address` 只代表格式可用，仍必须经 `resolve_member` 和退休检查，不能把解析成地址等同于投信有效。
 
-守护者信箱：Adam 是内置成员，没有 `~/.tlon/adam/config/agent.yaml`，裸的 ConfigService 解析不出 `adam@tlon.internal`。runtime 侧（[organization/mail/guardian_provider.py](../../src/tlon/agents/guardian_provider.py) 的 `GuardianAgentInfoProvider`）把 ConfigService 包一层：唯一差异是 `get_config("adam")` 返回一份合成的 AgentConfig，`get_all_ids()` 原样委托——Adam 因此可投递（SQLite 中登记邮箱归属），但不进入 agent 注册表的生命周期枚举（trust/ledger/spawn 面保持原样）；统一成员寻址黄页独立加入 Adam。`build_runtime()`包一层，AdapterManager 与 PostOffice 共享同一实例，发言侧与投递侧同时生效。按显示名 "Adam" 寻址不支持（显示名查表枚举 `get_all_ids`），写信请用 `adam@tlon.internal`。Adam 收到信后由 spec 里的 guardian-inbox 规则回一封固定确认信（见 [agents/adam.py](../../src/tlon/agents/adam.py)），postmaster 发来的系统信不回——邮差不与邮差通信。
+守护者信箱：Adam 是内置成员，没有 `~/.tlon/adam/config/agent.yaml`，裸的 ConfigService 解析不出 `adam@tlon.internal`。runtime 侧（[organization/mail/guardian_provider.py](../../src/tlon_members/guardian_provider.py) 的 `GuardianAgentInfoProvider`）把 ConfigService 包一层：唯一差异是 `get_config("adam")` 返回一份合成的 AgentConfig，`get_all_ids()` 原样委托——Adam 因此可投递（SQLite 中登记邮箱归属），但不进入 agent 注册表的生命周期枚举（trust/ledger/spawn 面保持原样）；统一成员寻址黄页独立加入 Adam。`build_runtime()`包一层，AdapterManager 与 PostOffice 共享同一实例，发言侧与投递侧同时生效。按显示名 "Adam" 寻址不支持（显示名查表枚举 `get_all_ids`），写信请用 `adam@tlon.internal`。Adam 收到信后由 spec 里的 guardian-inbox 规则回一封固定确认信（见 [agents/adam.py](../../src/tlon/agents/adam.py)），postmaster 发来的系统信不回——邮差不与邮差通信。
 
 ## 外部来信与信任面
 
@@ -153,7 +153,7 @@ stage 继续声明数据，外部效果由引擎执行；区别在于工具回�
 
 ## 周期任务：tick 即邮件
 
-系统需要周期性触发的工作不引入新的 timer 事件类型，也不改成员运行时——周期触发本身就是一封邮件。[agents/cron.py](../../src/tlon/agents/cron.py) 的 `CronScheduler`（归 `AgentRegistry` 拥有，与 `IdleReaper` / `PublicHealthMonitor` 同族）把「tick 即邮件」泛化为通用机制（早期的单用途 `DigestScheduler` 已被它取代）：每个周期任务是一个条目 `{name, schedule, to, subject, content}`，到点以 `postmaster@tlon.internal` 名义给目标成员发一封任务邮件；收件人的普通 `:on :mail-delivered` 规则被触发，做什么由收件人自己的 spec 决定。
+系统需要周期性触发的工作不引入新的 timer 事件类型，也不改成员运行时——周期触发本身就是一封邮件。[agents/cron.py](../../src/tlon_members/cron.py) 的 `CronScheduler`（归 `AgentRegistry` 拥有，与 `IdleReaper` / `PublicHealthMonitor` 同族）把「tick 即邮件」泛化为通用机制（早期的单用途 `DigestScheduler` 已被它取代）：每个周期任务是一个条目 `{name, schedule, to, subject, content}`，到点以 `postmaster@tlon.internal` 名义给目标成员发一封任务邮件；收件人的普通 `:on :mail-delivered` 规则被触发，做什么由收件人自己的 spec 决定。
 
 条目仅来自 `~/.tlon/cron.yaml`：启动时读一次，修改后重启生效；文件不存在或为空时没有周期任务。每个条目包含静态正文与两种 schedule 之一：`interval_seconds: N`（首轮也等待 N 秒）或 `cron: "分 时 日 月 周"`（本地时区、croniter 计算）。`to` 是成员 ID（agent ID 或 `human:<username>`）。非法条目在启动时拒绝，不影响其他条目；目标不存在时本次触发跳过。
 

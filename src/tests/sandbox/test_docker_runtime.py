@@ -8,8 +8,8 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from docker.errors import APIError, NotFound
 
+from tlon_foundation.docker_config import DockerRuntimeConfig
 from tlon_foundation.paths import TlonPaths
-from tlon_sandbox.config import DockerRuntimeConfig
 from tlon_sandbox.docker_runtime import (
     AGENT_HOME_CONTAINER_PATH,
     TMPFS_MOUNTS,

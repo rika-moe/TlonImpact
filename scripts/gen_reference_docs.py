@@ -35,7 +35,7 @@ VOCABULARY_FILE = SRC / "agents" / "vocabulary.py"
 MEMBER_SPEC_FILE = SRC.parent / "tlon_prototypes" / "member_spec.py"
 REST_FILE = SERVER_SRC / "api" / "rest" / "app.py"
 NOTIFICATION_FILE = SERVER_SRC / "core" / "notification_service.py"
-CONFIG_FILE = SRC / "base" / "config.py"
+CONFIG_FILE = SRC.parent / "tlon_members" / "config.py"
 SETTINGS_FILE = SRC.parent / "tlon_foundation" / "settings.py"
 TOOLS_REF = REPO_ROOT / "docs" / "reference" / "tools-reference.md"
 API_REF = REPO_ROOT / "docs" / "reference" / "api-reference.md"
@@ -361,7 +361,7 @@ def _default_repr(node: ast.expr) -> str:
 
 
 def config_model_fields(class_name: str) -> list[FieldInfo]:
-    source = SRC.parent / "tlon_sandbox" / "config.py" if class_name == "DockerRuntimeConfig" else CONFIG_FILE
+    source = SRC.parent / "tlon_foundation" / "docker_config.py" if class_name == "DockerRuntimeConfig" else CONFIG_FILE
     tree = _parse(source)
     cls = next(
         (n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == class_name),

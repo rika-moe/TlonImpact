@@ -7,7 +7,6 @@ from unittest.mock import AsyncMock
 import pytest
 
 from tests.program_helpers import write_program
-from tlon.agents.retirement import RetirementCeremony
 from tlon.base.llm_client import LLMClient
 from tlon_foundation.events.event import Event, EventType
 from tlon_foundation.events.event_bus import EventBus
@@ -16,6 +15,7 @@ from tlon_mail.mail import Mail, address_for_member
 from tlon_mail.mailbox import Mailbox
 from tlon_mail.post_office import PostOffice
 from tlon_mail.store import MailStore
+from tlon_members.retirement import RetirementCeremony
 from tlon_members.tasks.manager import TaskManager
 
 _SESSION_PROGRAM = "{:version 2 :handlers {:mail-delivered work/handle}}"

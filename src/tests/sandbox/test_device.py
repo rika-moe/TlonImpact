@@ -8,8 +8,8 @@ from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from structlog.testing import capture_logs
 
+from tlon_foundation.docker_config import DockerRuntimeConfig
 from tlon_foundation.paths import TlonPaths
-from tlon_sandbox.config import DockerRuntimeConfig
 from tlon_sandbox.device import (
     AuditedExecutionDevice,
     ExecutionDevice,

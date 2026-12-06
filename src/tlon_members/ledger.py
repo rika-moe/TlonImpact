@@ -6,9 +6,9 @@ from typing import Any
 
 import aiofiles
 
-from tlon.base.config import yaml_load_all
 from tlon_foundation.logger import get_logger
 from tlon_foundation.paths import TlonPaths
+from tlon_members.config import yaml_load_all
 
 logger = get_logger(__name__)
 

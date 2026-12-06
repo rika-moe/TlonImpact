@@ -2,10 +2,10 @@ from pathlib import Path
 
 import pytest
 
-from tlon.agents.reputation import TOP_ENDORSED_CAP, collect_reputation, reputation_provider
 from tlon_foundation.paths import TlonPaths
 from tlon_mail.mail import Mail
 from tlon_mail.mailbox import Mailbox
+from tlon_members.reputation import TOP_ENDORSED_CAP, collect_reputation, reputation_provider
 
 TARGET = "a-001"
 TARGET_ADDR = "a-001@tlon.internal"

@@ -8,9 +8,9 @@ from pydantic import ValidationError
 from tests.program_helpers import make_program
 from tlon.agents.create_member import MemberServices, create_member
 from tlon.agents.vocabulary import make_member_builtins
-from tlon.base.config import AgentConfig, LLMConfig
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.paths import TlonPaths
+from tlon_members.config import AgentConfig, LLMConfig
 from tlosure.edn import loads
 
 

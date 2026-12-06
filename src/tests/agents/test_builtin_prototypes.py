@@ -3,8 +3,8 @@ from pathlib import Path
 import pytest
 
 from tests.prototype_helpers import builtin_id
-from tlon.agents.instantiate import instantiate
 from tlon.agents.program_package import validate_program_sources
+from tlon.agents.prototype_admission import instantiate
 from tlon_foundation.paths import TlonPaths
 from tlon_prototypes.catalog import seed_prototypes
 from tlon_prototypes.sources import read_module_sources

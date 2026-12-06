@@ -6,13 +6,13 @@ import pytest
 
 from tlon.operations.shell import make_shell_operations
 from tlon.operations.time import time_operation_definitions
+from tlon_foundation.docker_config import DockerRuntimeConfig
 from tlon_members.program_driver import ProgramDriver
 from tlon_members.program_store import ProgramStore
 from tlon_operations.adapters import OperationTool
 from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 from tlon_operations.dsl import DSLAdapter
 from tlon_operations.schema import InputError, OperationError, RejectedError, UnknownOutcomeError
-from tlon_sandbox.config import DockerRuntimeConfig
 from tlon_sandbox.device import ExecutionResult
 from tlon_sandbox.shell import MemberShellService
 from tlosure.builtins import Closure

@@ -15,8 +15,8 @@ from tlon_mail.post_office import PostOffice
 from tlon_mail.store import MailStore
 
 if TYPE_CHECKING:
-    from tlon.base.config import AgentInfoProvider
     from tlon_foundation.events.event_bus import EventBus
+    from tlon_members.config import AgentInfoProvider
 
 logger = get_logger(__name__)
 

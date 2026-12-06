@@ -3,15 +3,15 @@ from pathlib import Path
 
 import pytest
 
-from tlon.agents.instantiate import instantiate
 from tlon.agents.prototype_admission import (
     approve_prototype,
+    instantiate,
     update_prototype,
     write_staging_prototype,
     write_trusted_prototype,
 )
-from tlon.base.config import yaml_load_file
 from tlon_foundation.paths import TlonPaths
+from tlon_members.config import yaml_load_file
 from tlon_prototypes.catalog import get_prototype_detail
 from tlon_prototypes.info import PrototypeInfo
 from tlon_prototypes.management import delete_prototype

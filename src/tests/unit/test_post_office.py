@@ -3,7 +3,6 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from tlon.base.config import AgentConfig, AgentInfoProvider
 from tlon_foundation.events.event import EventType
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.paths import TlonPaths
@@ -11,6 +10,7 @@ from tlon_mail.mailbox import Mailbox
 from tlon_mail.post_office import PostOffice, PostRejected
 from tlon_mail.resolver import RecipientResolver
 from tlon_mail.store import IdempotencyConflict
+from tlon_members.config import AgentConfig, AgentInfoProvider
 
 
 class Provider(AgentInfoProvider):

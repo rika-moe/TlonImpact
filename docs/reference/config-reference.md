@@ -4,7 +4,7 @@
 
 ## 1. agent.yaml（每 agent 配置）
 
-位置：`~/.tlon/{agent_id}/config/agent.yaml`（路径由 [base/paths.py](../../src/tlon_foundation/paths.py) 的 `agent_config_file` 给出）。YAML 顶层是一个 `agent:` 键，其值用 [base/config.py](../../src/tlon/base/config.py) 的 `AgentConfig`（Pydantic v2 `BaseModel`）`model_validate` 校验。未知字段被忽略（旧字段如 `proactive`、`memory`、[原 ADR 0028](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0028-inbox-driven-single-session.md) 退役的 `message_queue_size` / `max_concurrent_sessions` 不生效、可清理；没有自动记忆服务）。
+位置：`~/.tlon/{agent_id}/config/agent.yaml`（路径由 [base/paths.py](../../src/tlon_foundation/paths.py) 的 `agent_config_file` 给出）。YAML 顶层是一个 `agent:` 键，其值用 [base/config.py](../../src/tlon_members/config.py) 的 `AgentConfig`（Pydantic v2 `BaseModel`）`model_validate` 校验。未知字段被忽略（旧字段如 `proactive`、`memory`、[原 ADR 0028](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0028-inbox-driven-single-session.md) 退役的 `message_queue_size` / `max_concurrent_sessions` 不生效、可清理；没有自动记忆服务）。
 
 ### 顶层字段
 
@@ -200,11 +200,11 @@ LLM 的 API key 不走 `Settings`（[原 ADR 0016](https://github.com/rika-moe/T
 - 人类 id `human:{username}` 在共享 SQLite 中拥有邮箱归属，首次 attach 或投信时注册。
 - 在 SQLite 中已注册的人类即为 known；离线不影响本地入箱。旧 JSONL 邮箱仅保留为离线档案，不读取、不导入、不双写、不删除。
 - `prototypes/` 与 `prototypes-staging/` 不存在即视为空（`exists()` 检查无副作用——整个 `TlonPaths` 都是纯解析）；`prototypes/` 是受信任源，`prototypes-staging/` 存放待审提案（人工批准后才能被 spawn）。
-- `cron.yaml` 是声明式周期任务（`{name, to, subject, content}` + `interval_seconds` 或 5 字段 `cron` 表达式），由 [agents/cron.py](../../src/tlon/agents/cron.py) 的 `CronScheduler` 在启动时读一次——改动需重启生效；不存在或为空即无周期任务，没有内置社会文摘。报社等业务由普通 Lisp 成员处理，调度器只投递静态任务。格式与示例见 [design/mail.md](../design/mail.md)「周期任务：tick 即邮件」。
+- `cron.yaml` 是声明式周期任务（`{name, to, subject, content}` + `interval_seconds` 或 5 字段 `cron` 表达式），由 [agents/cron.py](../../src/tlon_members/cron.py) 的 `CronScheduler` 在启动时读一次——改动需重启生效；不存在或为空即无周期任务，没有内置社会文摘。报社等业务由普通 Lisp 成员处理，调度器只投递静态任务。格式与示例见 [design/mail.md](../design/mail.md)「周期任务：tick 即邮件」。
 
 ## 6. 配置相关的常用操作
 
-- **增/删 agent**：[base/config.py](../../src/tlon/base/config.py) 的 `yaml_save` / `yaml_delete`（删除即 `rm -rf ~/.tlon/{agent_id}/`）；运行中重新加载配置时调用 REST `POST /admin/config/agents/{agent_id}/reload`（条件注册，见 `reference/api-reference.md`）。
+- **增/删 agent**：[base/config.py](../../src/tlon_members/config.py) 的 `yaml_save` / `yaml_delete`（删除即 `rm -rf ~/.tlon/{agent_id}/`）；运行中重新加载配置时调用 REST `POST /admin/config/agents/{agent_id}/reload`（条件注册，见 `reference/api-reference.md`）。
 - **交互式管理**：ops 的 Agents 视图——创建成员（`c`，需选模型）/ 编辑人格与模型（`e`）/ 删除（`d`）/ 原型审批（`s`）；全新实例首启创建 5 位预设成员（[初始社会](../design/initial-society.md)）；已有实例不会补建这些成员。
 - **agent 目录结构假设**：任何新路径需求必须加进 `TlonPaths`，不许在其他模块硬编码目录结构；路径解析统一由 [base/paths.py](../../src/tlon_foundation/paths.py) 提供。
 

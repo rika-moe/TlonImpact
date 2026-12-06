@@ -110,11 +110,11 @@ async def test_draft_recovers_model_receipt_and_keeps_repair_budget(
     from unittest.mock import AsyncMock
 
     from tlon.agents.program_package import check_program_sources
-    from tlon.base.config import LLMConfig
     from tlon.base.llm_client import LLMClient, LLMResponse, ToolCall
     from tlon.operations.model import make_model_operations
     from tlon.operations.program import program_check_operation
     from tlon_foundation.paths import TlonPaths
+    from tlon_members.config import LLMConfig
     from tlon_members.program_driver import ProgramDriver
     from tlon_members.program_store import ProgramStore
     from tlon_operations.adapters import OperationTool

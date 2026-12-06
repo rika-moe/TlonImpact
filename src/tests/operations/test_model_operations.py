@@ -4,10 +4,10 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from tlon.base.config import LLMConfig
 from tlon.base.llm_client import LLMClient, LLMResponse
 from tlon.operations.model import make_model_operations
 from tlon_foundation.paths import TlonPaths
+from tlon_members.config import LLMConfig
 from tlon_operations.adapters import OperationTool
 from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 from tlon_operations.dsl import DSLAdapter

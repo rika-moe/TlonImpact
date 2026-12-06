@@ -11,12 +11,12 @@ import pytest
 from tests.program_helpers import make_program
 from tlon.agents.create_member import MemberServices, create_member
 from tlon.agents.vocabulary import make_member_builtins
-from tlon.base.config import AgentConfig, LLMConfig
 from tlon.base.llm_client import LLMClient
 from tlon.operations.model import make_model_operations
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.execution import ExecutionDeadlineError, ExecutionScope, MemberWriteGate
 from tlon_foundation.paths import TlonPaths
+from tlon_members.config import AgentConfig, LLMConfig
 from tlon_members.program_store import ProgramStore
 from tlon_members.tool_executor import ToolExecutor
 from tlon_operations.core import CallContext, Operation, OperationExecutor, OperationRegistry

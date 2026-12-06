@@ -4,8 +4,8 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from tlon.base.config import LLMConfig
 from tlon.base.llm_client import LLMClient, usage_total_tokens
+from tlon_members.config import LLMConfig
 
 
 def _fake_litellm_response() -> SimpleNamespace:

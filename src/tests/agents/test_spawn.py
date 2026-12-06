@@ -5,10 +5,11 @@ from uuid import UUID
 import pytest
 
 from tlon.agents.prototype_admission import write_trusted_prototype
-from tlon.agents.spawn import SpawnManager
-from tlon.base.config import AgentConfig, LLMConfig, yaml_load_file
-from tlon.lifecycle.ports import SpawnRejectedError
+from tlon.agents.vocabulary import make_member_builtins
 from tlon_foundation.paths import TlonPaths
+from tlon_members.config import AgentConfig, LLMConfig, yaml_load_file
+from tlon_members.lifecycle_service.ports import SpawnRejectedError
+from tlon_members.spawn import SpawnManager
 from tlon_prototypes.ports import PrototypeError
 
 _FIXTURE_MODULES = {
@@ -43,7 +44,10 @@ class _FakeBus:
         pass
 
 
+
+
 class _FakeRegistry:
+    _host_builtins = make_member_builtins()
 
     def __init__(self, paths: TlonPaths, provider: _FakeProvider | None = None):
         self._paths: TlonPaths | None = paths

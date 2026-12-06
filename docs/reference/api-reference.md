@@ -259,7 +259,7 @@ Query 接受 `limit` 与 `before`，分页及响应元数据与 `GET /inbox` 相
 
 ### GET /agents
 
-无参数。200：`{"agents": [...], "count": n}`，元素来自 [agents/agent_registry.py](../../src/tlon/agents/agent_registry.py) 的 `get_agent_status`：
+无参数。200：`{"agents": [...], "count": n}`，元素来自 [agents/agent_registry.py](../../src/tlon_members/agent_registry.py) 的 `get_agent_status`：
 
 | 字段 | 说明 |
 |---|---|
@@ -311,7 +311,7 @@ Query 接受 `limit` 与 `before`，分页及响应元数据与 `GET /inbox` 相
 
 ### POST /admin/config/agents/{agent_id}/reload（条件注册）
 
-无需重启即可加载磁盘上已有的 agent 配置（成员创建类管理操作写完后调用），实际走 [agents/agent_registry.py](../../src/tlon/agents/agent_registry.py) 的 `adopt_agent`。200：`{"status": "success", "agent_id", "result"}`，`result` 枚举：
+无需重启即可加载磁盘上已有的 agent 配置（成员创建类管理操作写完后调用），实际走 [agents/agent_registry.py](../../src/tlon_members/agent_registry.py) 的 `adopt_agent`。200：`{"status": "success", "agent_id", "result"}`，`result` 枚举：
 
 | result | 含义 |
 |---|---|

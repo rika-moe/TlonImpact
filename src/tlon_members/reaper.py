@@ -5,7 +5,7 @@ from tlon_foundation.events.event import Event, EventType
 from tlon_foundation.logger import get_logger
 
 if TYPE_CHECKING:
-    from tlon.agents.agent_registry import AgentRegistry
+    from tlon_members.agent_registry import AgentRegistry
 
 logger = get_logger(__name__)
 

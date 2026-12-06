@@ -3,7 +3,6 @@ from collections.abc import AsyncGenerator, Callable
 
 import pytest
 
-from tlon.base.config import AgentConfig
 from tlon.organization.messaging.human_adapter import (
     AdapterManager,
     HumanAdapter,
@@ -15,6 +14,7 @@ from tlon_mail.mail import Mail
 from tlon_mail.post_office import PostOffice
 from tlon_mail.resolver import RecipientResolver
 from tlon_mail.store import MailStore
+from tlon_members.config import AgentConfig
 
 
 class MockAgentInfoProvider:

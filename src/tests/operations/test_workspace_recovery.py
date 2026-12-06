@@ -1,9 +1,9 @@
 from pathlib import Path
 
 from tlon.operations.filesystem import make_filesystem_operations
+from tlon_foundation.docker_config import DockerRuntimeConfig
 from tlon_members.program_store import ProgramStore
 from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
-from tlon_sandbox.config import DockerRuntimeConfig
 from tlon_sandbox.filesystem import MemberFilesystemService
 
 

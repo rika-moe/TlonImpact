@@ -5,8 +5,6 @@ from contextlib import suppress
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
-from tlon.agents.guardian_provider import GuardianAgentInfoProvider
-from tlon.observability.ports import OrphanMailProvider
 from tlon_foundation.events.event import Event, EventType
 from tlon_foundation.execution import bind_execution
 from tlon_foundation.logger import get_logger
@@ -14,10 +12,12 @@ from tlon_foundation.paths import TlonPaths
 from tlon_mail.mail import address_for_member
 from tlon_mail.mailbox import Mailbox
 from tlon_mail.resolver import RecipientResolver
+from tlon_members.guardian_provider import GuardianAgentInfoProvider
+from tlon_members.observation_ports import OrphanMailProvider
 
 if TYPE_CHECKING:
-    from tlon.base.config import AgentInfoProvider
     from tlon_foundation.events.event_bus import EventBus
+    from tlon_members.config import AgentInfoProvider
 
 logger = get_logger(__name__)
 

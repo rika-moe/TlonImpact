@@ -17,7 +17,6 @@ from tlon.arena.runner import (
     RunStatus,
     docker_container_gc,
 )
-from tlon.base.config import AgentConfig, yaml_load_file
 from tlon.base.llm_client import LLMResponse
 from tlon_foundation.events.event import Event, EventType
 from tlon_foundation.paths import TlonPaths
@@ -25,6 +24,7 @@ from tlon_foundation.settings import Settings
 from tlon_mail.mail import Mail, address_for_member
 from tlon_mail.mailbox import Mailbox
 from tlon_mail.store import StoredPost
+from tlon_members.config import AgentConfig, yaml_load_file
 from tlon_members.run_journal import RunJournal
 from tlon_prototypes.sources import program_digest
 

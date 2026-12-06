@@ -6,11 +6,11 @@ import pytest
 
 from tests.identity_helpers import make_identity
 from tlon.api.mail import MailFacade
-from tlon.base.config import AgentConfig
 from tlon_foundation.paths import TlonPaths
 from tlon_mail.mail import Mail
 from tlon_mail.mailbox import Mailbox
 from tlon_mail.store import MailStore
+from tlon_members.config import AgentConfig
 from tlon_server.api.rest import RESTAPIHandler
 
 

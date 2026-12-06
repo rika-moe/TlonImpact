@@ -17,10 +17,10 @@ from docker.errors import APIError, ImageNotFound, NotFound
 from docker.models.containers import Container
 from docker.utils import parse_bytes
 
+from tlon_foundation.docker_config import DockerRuntimeConfig
 from tlon_foundation.logger import get_logger
 from tlon_foundation.paths import TlonPaths
 from tlon_sandbox.author_files import author_mounts, author_root, is_author_path
-from tlon_sandbox.config import DockerRuntimeConfig
 from tlon_sandbox.device import ExecutionResult
 from tlon_sandbox.docker_client import create_docker_client
 from tlon_sandbox.gitea_access import GiteaAccessProvider

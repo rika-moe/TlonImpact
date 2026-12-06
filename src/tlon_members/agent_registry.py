@@ -1,52 +1,44 @@
 import asyncio
 import time
-from collections.abc import Coroutine
+from collections.abc import Awaitable, Callable, Coroutine
 from contextlib import suppress
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
-from tlon.agents.assembly import assemble_member_services
-from tlon.agents.create_member import create_member
-from tlon.agents.cron import CronScheduler
-from tlon.agents.health import PublicHealthMonitor
-from tlon.agents.loader import load_member_spec, read_member_spec
-from tlon.agents.reaper import IdleReaper
-from tlon.agents.spawn import SpawnManager
-from tlon.agents.vocabulary import make_member_builtins
-from tlon.base.config import AgentConfig
-from tlon.lifecycle.ports import StopRejectedError
 from tlon_foundation.component import Component
 from tlon_foundation.events.event import Event, EventType
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.execution import bind_execution
 from tlon_foundation.logger import get_logger
-from tlon_foundation.metrics import MetricsService
 from tlon_foundation.paths import TlonPaths
 from tlon_foundation.tracing.trace_context import continue_trace, start_span
-from tlon_foundation.tracing.trace_store import TraceStore
-from tlon_mail.mailbox import Mailbox
 from tlon_mail.post_office import PostOffice
 from tlon_mail.resolver import MemberAddress
 from tlon_mail.store import MailStore
+from tlon_members.config import AgentConfig
+from tlon_members.cron import CronScheduler
 from tlon_members.frozen_work import has_frozen_work
+from tlon_members.health import PublicHealthMonitor
 from tlon_members.lifecycle import StartRequest, StopRequest
+from tlon_members.lifecycle_service.ports import StopRejectedError
+from tlon_members.loader import load_member_spec, read_member_spec
+from tlon_members.reaper import IdleReaper
 from tlon_members.runtime import MemberRuntime
 from tlon_members.scheduling_store import SchedulingStore
+from tlon_members.spawn import SpawnManager
 from tlon_prototypes.member_spec import MemberSpec
-from tlon_sandbox.gitea_access import GiteaAccessProvider
-from tlon_sandbox.gitea_image import GITEA_IMAGE_BUILD_TIMEOUT_SECONDS
 from tlosure.builtins import Builtin
 
 if TYPE_CHECKING:
-    from tlon.base.config import AgentInfoProvider
+    from tlon_members.config import AgentInfoProvider
 
 logger = get_logger(__name__)
 
 
 class AgentRegistry(Component):
 
-    _START_TIMEOUT_SECONDS = 60
+    _START_TIMEOUT_SECONDS = 60.0
 
     _PENDING_STOP_POLL_SECONDS = 1.0
 
@@ -58,11 +50,12 @@ class AgentRegistry(Component):
         max_activations: int = 8,
         max_spawn_depth: int = 3,
         run_spawn_quota: int = 2,
-        metrics_service: MetricsService | None = None,
-        trace_store: TraceStore | None = None,
+        *,
+        activate: Callable[["AgentRegistry", AgentConfig, MemberSpec], Awaitable[MemberRuntime]],
+        start_grace: Callable[[AgentConfig], float],
+        host_builtins: dict[str, Builtin],
         post_office: PostOffice | None = None,
-        gitea_access: GiteaAccessProvider | None = None,
-    ):
+    ) -> None:
         super().__init__(name="AgentRegistry")
         self.event_bus = event_bus
         self._agent_info = agent_info_provider
@@ -73,13 +66,12 @@ class AgentRegistry(Component):
         self._dead: set[str] = set()
         self._terminating: set[str] = set()
         self._post_office = post_office
-        self._gitea_access = gitea_access
+        self._activate = activate
+        self._start_grace = start_grace
         self._mail_rescue_task: asyncio.Task[None] | None = None
         self._mail_rescue_not_before: dict[str, float] = {}
         self._lifecycle_tasks: set[asyncio.Task[None]] = set()
         self._shutting_down = False
-        self._metrics_service = metrics_service
-        self._trace_store = trace_store
 
         self._spawn = SpawnManager(
             self,
@@ -116,7 +108,7 @@ class AgentRegistry(Component):
 
         self._profiles: dict[str, MemberSpec | None] = {}
 
-        self._host_builtins = make_member_builtins()
+        self._host_builtins = host_builtins
 
         logger.info("agent_registry_constructed")
 
@@ -309,28 +301,7 @@ class AgentRegistry(Component):
             builtins = self._member_builtins()
             spec = self._load_activation_spec(agent_id, builtins)
             self._profiles[agent_id] = spec
-            mailbox = Mailbox(self._paths.mail_database_file(), config.id)
-            services = await assemble_member_services(
-                config,
-                registry=self,
-                agent_info=self._agent_info,
-                tlon_paths=self._paths,
-                metrics_service=self._metrics_service,
-                trace_store=self._trace_store,
-                gitea_access=self._gitea_access,
-            )
-
-            member = create_member(
-                member_id=config.id,
-                name=config.name,
-                event_bus=self.event_bus,
-                spec=spec,
-                builtins=self._host_builtins,
-                mailbox=mailbox,
-                services=services,
-                registry=self,
-                post_office=self._post_office,
-            )
+            member = await self._activate(self, config, spec)
             await member.initialize()
 
             self._agents[agent_id] = member
@@ -463,12 +434,8 @@ class AgentRegistry(Component):
     async def _start_agent_guarded(self, agent_id: str) -> MemberRuntime | None:
         config = self._agent_info.get_config(agent_id)
         timeout = self._START_TIMEOUT_SECONDS
-        if (
-            config is not None
-            and config.docker.enabled
-            and config.docker.network_mode == "gitea"
-        ):
-            timeout += GITEA_IMAGE_BUILD_TIMEOUT_SECONDS
+        if config is not None:
+            timeout += self._start_grace(config)
         try:
             return await asyncio.wait_for(self._start_agent(agent_id), timeout=timeout)
         except TimeoutError:

@@ -1,7 +1,7 @@
 from typing import Any, Protocol
 
-from tlon.base.config import AgentConfig
 from tlon_mail.resolver import MemberAddress
+from tlon_members.config import AgentConfig
 
 
 class SpawnRejectedError(ValueError):

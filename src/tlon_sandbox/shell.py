@@ -2,7 +2,7 @@ import asyncio
 import uuid
 from typing import Any
 
-from tlon_sandbox.config import DockerRuntimeConfig
+from tlon_foundation.docker_config import DockerRuntimeConfig
 from tlon_sandbox.device import ExecutionDevice, ExecutionResult
 
 DEFAULT_TIMEOUT = 60

@@ -172,6 +172,6 @@ def make_filesystem_operations(service: MemberFilesystemService) -> tuple[Operat
 
 
 def filesystem_operation_definitions() -> tuple[Operation, ...]:
-    from tlon_sandbox.config import DockerRuntimeConfig
+    from tlon_foundation.docker_config import DockerRuntimeConfig
 
     return make_filesystem_operations(MemberFilesystemService(DockerRuntimeConfig(), None, [], []))

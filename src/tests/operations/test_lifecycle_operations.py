@@ -5,10 +5,10 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from structlog.contextvars import bound_contextvars
 
-from tlon.base.config import AgentConfig
-from tlon.lifecycle.ports import SpawnRejectedError
-from tlon.lifecycle.service import LifecycleService
 from tlon.operations.lifecycle import make_lifecycle_operations
+from tlon_members.config import AgentConfig
+from tlon_members.lifecycle_service.ports import SpawnRejectedError
+from tlon_members.lifecycle_service.service import LifecycleService
 from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 from tlon_operations.schema import InputError, OperationError, RejectedError
 
@@ -33,7 +33,7 @@ async def test_member_can_only_request_own_lifecycle(operation: str) -> None:
         "agent_id": "worker",
         "reason": "rest",
     }
-    publish.assert_awaited_once_with(result["action"], "worker", "rest", executor.context)
+    publish.assert_awaited_once_with(result["action"], "worker", "rest")
 
 
 async def test_adam_start_all_uses_boot_candidates_in_order() -> None:
@@ -123,9 +123,9 @@ async def test_real_spawn_quota_uses_frozen_root_for_normal_and_recovered_calls(
     from types import SimpleNamespace
 
     from tests.agents.test_spawn import _FakeRegistry, _write_prototype
-    from tlon.agents.spawn import SpawnManager
     from tlon_foundation.paths import TlonPaths
     from tlon_members.program_store import ProgramStore
+    from tlon_members.spawn import SpawnManager
     from tlon_operations.adapters import OperationTool
     from tlon_operations.dsl import DSLAdapter
     from tlosure.builtins import BuiltinCall

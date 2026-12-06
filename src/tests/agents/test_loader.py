@@ -3,9 +3,10 @@ from pathlib import Path
 
 import pytest
 
-from tlon.agents.loader import load_member_spec
+from tlon.agents.vocabulary import make_member_builtins
 from tlon_foundation.paths import TlonPaths
 from tlon_members.frozen_work import has_frozen_work
+from tlon_members.loader import load_member_spec
 from tlon_prototypes.member_spec import MemberSpecValidationError
 from tlosure.edn import EDNParseError
 
@@ -25,7 +26,7 @@ def _write(paths: TlonPaths, text: str = BEHAVIOR, source: str = MODULE) -> None
 def test_loads_module_entry_with_raw_source_provenance(tmp_path: Path) -> None:
     paths = TlonPaths(tmp_path)
     _write(paths)
-    spec = load_member_spec("a", tlon_paths=paths)
+    spec = load_member_spec("a", builtins=make_member_builtins(), tlon_paths=paths)
     assert [(handler.event_name, handler.entry) for handler in spec.handlers] == [
         ("mail-delivered", "work.main/handle")
     ]
@@ -37,21 +38,21 @@ def test_loads_module_entry_with_raw_source_provenance(tmp_path: Path) -> None:
 
 def test_missing_behavior_refuses_admission(tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError):
-        load_member_spec("a", tlon_paths=TlonPaths(tmp_path))
+        load_member_spec("a", builtins=make_member_builtins(), tlon_paths=TlonPaths(tmp_path))
 
 
 def test_invalid_edn_refuses_admission(tmp_path: Path) -> None:
     paths = TlonPaths(tmp_path)
     _write(paths, "{:version 2 :handlers {")
     with pytest.raises(EDNParseError):
-        load_member_spec("a", tlon_paths=paths)
+        load_member_spec("a", builtins=make_member_builtins(), tlon_paths=paths)
 
 
 def test_unavailable_module_dependency_refuses_admission(tmp_path: Path) -> None:
     paths = TlonPaths(tmp_path)
     _write(paths, source="(ns work.main (:export handle)) (defn handle [e] (jump e))")
     with pytest.raises(MemberSpecValidationError, match="jump"):
-        load_member_spec("a", tlon_paths=paths)
+        load_member_spec("a", builtins=make_member_builtins(), tlon_paths=paths)
 
 
 def test_removed_rules_format_is_rejected_without_rewriting_source(tmp_path: Path) -> None:
@@ -59,5 +60,5 @@ def test_removed_rules_format_is_rejected_without_rewriting_source(tmp_path: Pat
     text = '{:version 1 :rules [{:name "old" :actions [(run-loop {})]}]}'
     _write(paths, text)
     with pytest.raises(MemberSpecValidationError, match="version"):
-        load_member_spec("a", tlon_paths=paths)
+        load_member_spec("a", builtins=make_member_builtins(), tlon_paths=paths)
     assert paths.agent_behavior_file("a").read_text() == text

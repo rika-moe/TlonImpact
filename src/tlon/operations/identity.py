@@ -1,7 +1,7 @@
 from typing import Any
 
-from tlon.identity.persona import PersonaService
 from tlon_foundation.paths import TlonPaths
+from tlon_members.identity.persona import PersonaService
 from tlon_operations.core import CallContext, Operation
 from tlon_operations.schema import InputError, OperationError, UnknownOutcomeError
 

@@ -233,8 +233,8 @@ async def test_invalid_entry_return_is_failed_without_stage_fallback(
 async def test_member_completes_mail_without_reading_or_maintaining_memory(tmp_path: Path) -> None:
     from tlon.agents.create_member import MemberServices
     from tlon.agents.vocabulary import make_member_builtins
-    from tlon.base.config import AgentConfig, LLMConfig
     from tlon_foundation.execution import MemberWriteGate
+    from tlon_members.config import AgentConfig, LLMConfig
     from tlon_members.tool_executor import ToolExecutor
 
     paths = TlonPaths(home=tmp_path)

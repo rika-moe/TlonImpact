@@ -21,7 +21,7 @@
 | `false` | 无 Docker 装置 | tlosure 计量求值及非装置工具；五个文件工具读写自己的 workspace，作者资料只读；无 Shell，不能通过装置访问 workspace 外文件 |
 | `true`（默认） | 文件柜 + 一次性执行单元 | 装置文件访问及 `shell-run` / `shell-check`；Docker 不可用时按现有降级规则处理 |
 
-[base/config.py](../../src/tlon/base/config.py) 的 `DockerRuntimeConfig` 默认 `enabled=True`，并拒绝旧 `level` 字段。[agents/prototypes/instantiate.py](../../src/tlon/agents/instantiate.py) 的 `instantiate` 在创建成员时把原型声明写入成员配置；[agents/assembly.py](../../src/tlon/agents/assembly.py) 的 `assemble_member_services` 按成员配置装配。所有成员都注册五个文件工具，自己的 workspace 和只读作者资料无需 Docker。启用成员的 workspace 外访问仍需装置；成员装配时 Docker 初始化失败则不注册 shell-run / shell-check，也不创建 ShellService，workspace 外依赖装置的文件调用仍报错。运行中 Docker 失联由调用报告失败，恢复后需重新装配成员才会重新注册。
+[base/config.py](../../src/tlon_members/config.py) 的 `DockerRuntimeConfig` 默认 `enabled=True`，并拒绝旧 `level` 字段。[agents/prototypes/instantiate.py](../../src/tlon_members/instantiate.py) 的 `instantiate` 在创建成员时把原型声明写入成员配置；[agents/assembly.py](../../src/tlon/agents/assembly.py) 的 `assemble_member_services` 按成员配置装配。所有成员都注册五个文件工具，自己的 workspace 和只读作者资料无需 Docker。启用成员的 workspace 外访问仍需装置；成员装配时 Docker 初始化失败则不注册 shell-run / shell-check，也不创建 ShellService，workspace 外依赖装置的文件调用仍报错。运行中 Docker 失联由调用报告失败，恢复后需重新装配成员才会重新注册。
 
 内置原型按实际行为声明：定址转发、条件路由显式禁用 Docker；标准智能体启用 Docker。原型技术 ID 均为系统生成的 p-UUID，显示名不代表职业。未声明 `:execution` 的原型使用默认启用值。不可信原型启用 Docker 会在评审中显示 `docker-enabled` 风险提示，不会自动拒绝原型。
 

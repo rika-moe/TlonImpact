@@ -6,8 +6,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from tlon_foundation.docker_config import DockerRuntimeConfig
 from tlon_sandbox.author_files import author_mounts
-from tlon_sandbox.config import DockerRuntimeConfig
 from tlon_sandbox.docker_runtime import DockerRuntime
 from tlon_sandbox.filesystem import FilesystemRejectedError, MemberFilesystemService
 

@@ -1,12 +1,12 @@
 from pathlib import Path
 
-from tlon.agents.guardian_provider import GuardianAgentInfoProvider
-from tlon.base.config import AgentConfig, AgentInfoProvider
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.paths import TlonPaths
 from tlon_mail.post_office import PostOffice
 from tlon_mail.resolver import RecipientResolver
 from tlon_mail.store import MailStore
+from tlon_members.config import AgentConfig, AgentInfoProvider
+from tlon_members.guardian_provider import GuardianAgentInfoProvider
 
 
 class DirectoryProvider(AgentInfoProvider):
