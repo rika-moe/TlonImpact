@@ -17,27 +17,11 @@ Tlon 服务端对外只暴露一个 HTTP 端口：纯 REST + SSE，没有 WebSoc
 
 ## 事件帧格式
 
-SSE 流上只有一种数据帧（`rest/sessions.py` 的 `_event_frame` 生成）：
-
-```json
-{"type": "event", "event_type": "mail.delivered", "payload": {...}, "source": "mail_delivery", "timestamp": "...", "trace_id": "...", "span_id": "...", "parent_span_id": "..."}
-```
-
-payload 里的 `Mail` 等对象序列化为 `to_dict()` 的平直 JSON；事件带有三个 trace 字段时原样转发，供客户端在服务端 trace 树中找到对应记录。心跳是 SSE 注释行（`: ping`），不是数据帧——客户端解析器天然忽略注释，不需要专门处理。帧格式没有版本字段：协议版本在会话建立时握手（`protocol_version`），会话存续期间帧格式不变。
+线路格式和事件字段详见 [SSE 参考](../reference/api-reference.md#sseget-events)。服务端事件携带会话过滤后的实时事实，客户端需要按邮箱快照和分页协议补齐状态。
 
 ## 端点分组
 
-路由集中在 `RESTAPIHandler.create_app` 注册。端点全表（每条路由的注册条件、请求/响应细节、错误枚举）以 [reference/api-reference.md](../reference/api-reference.md) 的生成总表为单一事实源，本文不再复制清单，避免两份清单不一致。按职责粗分：消息（`POST /messages` 发信、`GET /inbox` 分页读邮箱、`POST /inbox/read` 显式标读）、会话（`POST/PATCH/DELETE /sessions` + `GET /events` SSE 流）、成员与配置（含 `/admin/*` 管理面）、可观测性（traces/metrics/logs）。
-
-几个端点层面的设计选择：
-
-- **错误形态统一**：所有 4xx 都返回 `{"error", "reason"}`，`reason` 是机器可读的稳定枚举（`invalid_json`、`invalid_username`、`unsupported_protocol_version`、`recipient_unresolved` 等），`error` 是给人看的消息。客户端根据 `reason` 决定如何处理错误，不解析文案。
-- **快照随会话建立返回**：`POST /sessions` 的 201 响应内嵌 participants/agents 快照，省掉客户端启动时的一轮级联查询；之后的变化靠 SSE 事件增量。这是「历史 + 增量」读模型在成员目录上的复用。
-- **读写职责明确**：邮件写操作包括 `POST /messages` 投信与 `POST /inbox/read` 显式修改人类收件关系的已读状态；会话管理使用 POST/PATCH/DELETE，管理面另有配置写入接口。读取邮箱和观察成员不改变已读状态。
-- **条件注册**：admin 配置路由在 configs facade 注入时才注册，traces 路由在 observability facade 注入时才注册，`/metrics` 无观测 facade 时返回 503。装配层（`ServerApp`）决定哪些能力上线，API 层不猜测——缺失的能力以明确的 503/缺路由表达，不伪装成功。
-- **热重载走管理面**：`POST /admin/config/agents/{agent_id}/reload` 让运行中的服务端注册并启动一个磁盘上已存在的 agent（或登记为 lazy）——创建类管理操作的收尾。配置仍然以磁盘文件为准，这个端点只触发重新读取。
-
-会话即存在（presence）：SSE 流建立时才把会话 attach 到对应人类的 `HumanAdapter` 并注册事件处理器；流断开（客户端断连、心跳写失败、主动 DELETE）即可靠地 detach 并关闭会话——**会话 SSE 断开即结束该 attachment**，客户端重连需重新 `POST /sessions` 拿新 session id 和新快照。
+端点分组、条件注册、字段和错误见 [API 参考](../reference/api-reference.md)。
 
 ## 会话生命周期
 

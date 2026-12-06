@@ -70,7 +70,7 @@
 | `network_mode` | `str` | "gitea" |  |
 <!-- END GENERATED: agent-yaml-fields-docker -->
 
-`network_mode` 默认 `gitea`，启用 Docker 时使用实例协作网络和预装 Node/Python/Git/tea 的托管开发镜像，每次执行注入本成员凭据。此模式的 `image` 仅用于离线文件柜。需要离线时可显式设置 `none`。见 [成员接入设计](../design/gitea-collaboration.md#当前实现成员与执行接入257)。
+`network_mode` 默认 `gitea`，启用 Docker 时使用实例协作网络和预装 Node/Python/Git/tea 的托管开发镜像，每次执行注入本成员凭据。此模式的 `image` 仅用于离线文件柜。需要离线时可显式设置 `none`。见 [成员接入设计](../design/gitea-collaboration.md#成员与执行接入)。
 
 `enabled` 是 Docker 执行开关，默认 `true`：启用时创建 DockerRuntime，提供 workspace 外的装置文件访问，并在 Docker 可用时注册 Shell；`false` 不创建 DockerRuntime、不注册 Shell，也不能通过装置访问 workspace 外文件。所有成员都可用五个文件工具读写自己的 workspace 和读取只读作者资料。旧 `level` 字段会被拒绝，不提供兼容或迁移。声明即数据，随原型提案一起评审。`docker.enabled` 也可由原型 spec 的顶层 `:execution {:enabled ...}` 段（见 [dsl-reference.md](./dsl-reference.md) 1.1 节）在创建成员时写入。此后运行时只根据本字段决定权限，成员自行修改 behavior.tlon 的 `:execution` 无法提升权限。
 
@@ -157,7 +157,7 @@ LLM 的 API key 不走 `Settings`（ADR 0016——进程级 `LLM_*` 变量已全
 
 可选键：`AZURE_OPENAI_*` 等当前代码不读取；`DATA_DIR` 是遗留项，数据目录一律 `$TLON_HOME` 即 `~/.tlon/`。
 
-## 5. `~/.tlon` 目录布局
+## 5. 实例数据目录
 
 [base/paths.py](../../src/tlon/base/paths.py) 的 `TlonPaths` 是**唯一**的路径构造入口——无模块级单例，实例在进程入口只创建一次，然后作为参数传给各层。`TlonPaths` 是**纯路径解析器**：所有访问器只计算路径，各写入方在实际写入时自行创建父目录；唯一例外是进程引导的 `_resolve_tlon_home`（默认 `~/.tlon` 根）。布局（按用途列示，具体路径以 TlonPaths 为准）：
 

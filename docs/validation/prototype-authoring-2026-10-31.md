@@ -10,39 +10,6 @@
 
 主会话检查完整源码：两个模块的导入和导出匹配。正文只用 str 转换，唯一的外部操作是调用 mail-send 向 event.sender 回信。随后在隔离测试实例批准并创建子代，用 HTTP 投递输入，直接查询持久化邮箱与 ProgramStore 验证。
 
-## 真实模型生成的作者包
-
-behavior.tlon：
-
-```clojure
-{:version 2 :handlers {:mail-delivered work.reply/handle} :fuel 10000 :execution {:enabled false}}
-```
-
-modules/work/reply.tlon：
-
-```clojure
-(ns work.reply
-  (:require [work.wrap :as wrap])
-  (:export handle))
-
-(defn handle [event]
-  (let [mail (get event :mail {})
-        content (get mail :content "")
-        answer (wrap/verify content)]
-    (mail-send {:to [(get event :sender)] :content answer})
-    {:result answer}))
-```
-
-modules/work/wrap.tlon：
-
-```clojure
-(ns work.wrap (:export verify))
-
-;; Pure text transform: VERIFIED[ + content + ]END, no padding, no rewriting.
-(defn verify [content]
-  (str "VERIFIED[" content "]END"))
-```
-
 ## 运行结果
 
 | 输入 | 持久化回信与入口结果 |
@@ -54,10 +21,4 @@ modules/work/wrap.tlon：
 
 ## 验收脚本修正与证据边界
 
-首次作者 harness 误设 fuel=500000，在任何模型调用之前就被正确拒绝，随后修正为上限 10000。真实生成并运行后，两条收件箱断言通过，但脚本将冻结模块字典与作者包全等比较，忽略宿主自动加入的 messages 模块，导致验收断言失败。随后使用同一份未修改的模型产物在新隔离实例复验，没有再次调用模型。复验还修正了结果读取断言：result_edn 保存的是入口 :result 的值，而非整个返回 map。最后逐项核对两次运行的完成状态、持久化回信、入口结果、冻结源码，以及实例清理情况，全部通过。
-
-因此证据覆盖真实生成、校验、staging、审查批准和子代运行；最终完整 SQL 证据来自对同一模型产物的独立复验。此单一确定性回信案例不代表复杂模型工作流或任意原型的成功率。
-
-## 质量门
-
-主会话执行 scripts/check_all.sh：12/12 全绿。Python 单元测试 2473 passed、130 skipped；集成测试 55 passed、1 skipped；WebUI 测试 116 passed，构建通过。新增文档示例测试直接提取指南中的 JSON，检查提交的包和校验的包是否一致、能否通过静态检查，以及执行模块后能否收到回信。跳过项遵循现有平台与环境条件。
+复验使用同一份真实模型生成的包，核对运行状态、持久化回信、入口结果与冻结源码，最后清理隔离实例。完整作者包、harness 修正与质量门结果见 [#248 固定快照](https://github.com/rika-moe/TlonImpact/blob/7496118e/docs/validation/prototype-authoring-2026-10-31.md)。

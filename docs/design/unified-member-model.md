@@ -1,7 +1,5 @@
 # 统一成员模型（Unified Member Model）
 
-> P5 当前补充：成员只执行 v2 模块入口。下文旧 rules/run-loop/stage 示例是演进记录，已由 [普通程序设计](programmable-workflows.md) 和 [Runtime](runtime.md) 替代。
-
 本文定义成员、行为和原型的关系，以及成员生命周期与自主权边界。原型的写入、审批和 spawn 机制见 [prototypes.md](prototypes.md)，身份与人格见 [identity.md](identity.md)，程序执行见 [runtime.md](runtime.md)。历史来源是 [ADR 0006](../decisions/0006-unified-member-model.md)、[ADR 0024](../decisions/0024-subjective-identity.md) 与 [ADR 0030](../decisions/0030-sqlite-post-office.md)。
 
 ## 概念与关系
@@ -13,9 +11,9 @@
 | Member | 持久身份、行为副本、人格、记忆、邮箱和 workspace，以及按需装配的 `MemberRuntime` |
 | Agent | 代码与接口中对成员的称呼，不表示另一种成员类型 |
 
-成员只有一种，都执行 `on / when / actions` 程序。模型会话只是可组合的 `run-loop` 效果，不会因此产生新的规则或成员类型。spawn 出生的成员和手工创建的成员使用同一套运行体系，来源字段只用于审计。
+所有成员都从 Behavior 声明的事件进入同一种模块程序。模型调用由程序按需组合。spawn 出生的成员和手工创建的成员使用同一套运行体系，来源字段只用于审计。
 
-原型和成员是两个对象：实例化时，原型的行为被冻结拷贝进成员目录，之后修改原型不影响既有成员。原型可以编辑或删除——「成员历史保留」的策略不意味着原型库也不可删除。
+原型和成员是两个对象：实例化时，原型的行为被冻结拷贝进成员目录，后续原型修订不影响既有成员。原型元数据可以编辑，原型也可以由人显式删除——「成员历史保留」的策略不意味着原型库也不可删除。
 
 ## 领域约束
 
@@ -23,7 +21,7 @@
 
 成员不能改写自己或他人的 `behavior.tlon`。行为更新只有一条路：「新原型提案 → 审批 → 派生新成员」，成员不能通过修改自己的 spec 在运行中更新行为。这样既能避免运行中的会话读到新旧混合的版本，也让每次行为变更都有据可查。
 
-可执行规则只以 spec 为准：触发、条件、会话配方、上下文和动作；boot/lazy/wake 资格也从这些规则派生。人格、模型部署配置和执行装置的运行权限不归 spec 管，仍由各自领域的配置和执行检查约束。
+Behavior 声明事件入口和运行约束。条件分支、上下文和动作由普通模块函数表达。人格、模型部署配置和执行装置的运行权限不归 spec 管，仍由各自领域的配置和执行检查约束。
 
 人格与行为分开：`IDENTITY.md` / `SOUL.md` 是成员可自主修改的叙事，`RULES.md` 由人类维护。记忆与人格可以随个体经历变化；不可自改的是行为规则，不是成员全部数据。
 
@@ -35,9 +33,9 @@
 
 ## 当前生命周期
 
-成员对外有 active、waiting、sleeping、dead 四种状态。active 涵盖 LLM 调用、工具执行和结果等待；waiting 表示可被符合规则的邮件激活；sleeping 在持久化的 UTC 期限之前不处理邮件；dead 拒收新信，但保留历史。内部 session 的 WAITING 只是工具等待，对成员仍算 active。实例的装卸和启动属于诊断信息，不应显示为额外的调度状态。
+成员对外有 active、waiting、sleeping、dead 四种状态。active 涵盖 LLM 调用、工具执行和结果等待；waiting 表示可被符合规则的邮件激活；sleeping 在持久化的 UTC 期限之前不处理邮件；dead 拒收新信，但保留历史。等待工具结果属于 active。实例的装卸和启动属于诊断信息，不应显示为额外的调度状态。
 
-finish-turn 结束自己本次工作；sleep-until 定时睡眠；exit-agent 自我退出。普通成员没有管理他人状态的工具。管理终止会先排空，不提供强制取消和提前唤醒。完整的状态转换、持久化和竞争契约见 [agent-scheduling-states.md](agent-scheduling-states.md) 和 [ADR 0039](../decisions/0039-four-state-scheduling.md)。
+finish-turn 结束自己本次工作；sleep-until 定时睡眠；exit-agent 自我退出。普通成员没有管理他人状态的工具。管理员可以请求排空后终止，也可提前唤醒定时睡眠的成员。完整的状态转换、持久化和竞争契约见 [agent-scheduling-states.md](agent-scheduling-states.md) 和 [ADR 0039](../decisions/0039-four-state-scheduling.md)。
 
 ### 统一装配与按需加载
 
@@ -69,7 +67,7 @@ Adam 是内置 `MemberRuntime`，使用同一种规则程序与注册表查询�
 
 wake-on-mail 由注册表按 spec 直接计算，不经过 Adam。`MAIL_ORPHAN_SCAN` 目前没有自动消费者：对周期性事实做无状态回应只会制造周期性噪声，要支持它需要滞回状态或人类摘要通道，另行设计。Adam 的生命周期 Lisp 规则保留；原来的按成员社会资格管理权限的政策入口已由 ADR 0052 删除。
 
-## 代码锚点
+## 实现入口
 
 | 机制 | 位置 |
 |---|---|

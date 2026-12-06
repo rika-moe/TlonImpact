@@ -1,5 +1,7 @@
 # ADR 0007：Session 事件溯源——append-only 日志是 session 的唯一真相
 
+> JSONL 物理存储由 [ADR 0032](0032-sqlite-session-journal.md) 替换。现行程序历史由 [ADR 0049](0049-retire-agent-session.md) 统一到 Program Run。下文记录旧 Session 的事实所有权。
+
 > 修订：[ADR 0049](0049-retire-agent-session.md) 已退役 agent session 及旧历史查询；以下 session 存储/读取设计仅为历史记录，当前以 ProgramStore run 历史为准。
 > P4b 当前说明：程序 output 根保持获准输出预留不退款；session total 根统一覆盖 stage、压缩及工具内模型调用，用可靠的 usage 数据结算。用量未知时，保留已预留的额度。ProgramStore 保存模型回执与额度事实，journal 只提供派生记录。预算和 UTC deadline 一经确定，恢复时也沿用。取消进程不会永久撤销执行。本文保留历史，现行契约见 [执行作用域](../design/execution-scope.md)。
 

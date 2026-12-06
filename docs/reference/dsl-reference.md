@@ -17,7 +17,7 @@
 
 ## 2. 事件与返回值
 
-入口接收已组装好的事件 map，含 `:mail`、`:self`、`:sender` 等相应数据。普通函数自行判断条件、读取上下文、调用模型、执行工具或投递邮件。子函数返回只结束自身；只有根入口返回的 `:next` 影响成员调度，返回格式见 [工作流程设计](../design/programmable-workflows.md)。
+入口接收已组装好的事件 map，含 `:mail`、`:self`、`:sender` 等相应数据。普通函数自行判断条件、读取上下文、调用模型、执行工具或投递邮件。子函数返回只结束自身；只有根入口返回的 `:next` 影响成员调度，返回格式见 [工作流程设计](../design/runtime.md)。
 
 <!-- BEGIN GENERATED: dsl-on-events -->
 合法值共 32 个（`:boot` + 全部 `EventType` 成员，转换逻辑 `member_spec._handler_event` / `MemberHandler.event_name`）：（本区块由 `scripts/gen_reference_docs.py` 生成，勿手改；改了会被 `--check` 打回）

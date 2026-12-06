@@ -1,6 +1,6 @@
 # 原型与 spawn 体系设计
 
-> 当前实现采用 [普通模块工作程序](programmable-workflows.md)：只接收完整 v2 behavior/modules 包；stage 引擎与 v1 运行路径已删除。
+> 当前实现采用 [普通模块工作程序](runtime.md)：只接收完整 v2 behavior/modules 包；stage 引擎与 v1 运行路径已删除。
 
 > 本文定义原型目录、实例化、提案审批、spawn 预算和谱系。成员模型、工具边界与默认生命周期政策见 [unified-member-model.md](unified-member-model.md)。当前 stop 为永久退休，idle drain 为可唤醒休眠；二者均不隐式删除历史。历史来源：[ADR 0006](../decisions/0006-unified-member-model.md)、[ADR 0030](../decisions/0030-sqlite-post-office.md)。
 
@@ -180,18 +180,20 @@ agent 侧入口是 `LifecycleService`（[lifecycle/service.py](../../src/tlon/li
 
 新原型技术标识统一由系统分配为 `p-<uuid4 hex>`，新成员由管理创建或 spawn 分配为 `m-<uuid4 hex>`，均不含职业、原型显示名或父本片段。创建接口拒绝旧 name／agent_id 参数；返回的 name（原型 ID）／agent_id（成员 ID）用于后续引用。parent 指向原型 ID。底层 instantiate 仅落实系统已分配的 ID，arena 使用系统 run-id，Adam、人类地址和既有成员不重编号。已有用户目录不被重命名或删除，不提供旧内置名别名、映射或迁移脚本。
 
-## P4a 完整模块审阅
+## 完整模块审阅
 
 普通起草程序接收任务与调用方提供的材料，通过现有文件工具查阅 workspace 里的文档和标准库源码，模型提交候选给 program-check 后根据诊断修订。校验通过后只返回候选内容。prototype-write 会再次校验，然后才写入 staging。没有专用 behavior-propose 调用或隐式材料注入。依赖来自显式 require，缺源码、非法路径或入口在发布前拒绝。同伴评审按需读取源码和教训，如需比较谱系中的原型差异，可单独查询；人工批准不变。
 
-批准绑定作者源码 digest，实例化复制完整包；篡改批准内容拒绝新实例，已有实例和冻结运行保持原源码。标准工作库由宿主显式链接，实际使用的依赖在运行时冻结；旧原型和交互消费者不因 P4a 提前切换。
+批准绑定作者源码 digest，实例化复制完整包；篡改批准内容拒绝新实例，已有实例和冻结运行保持原源码。标准工作库由宿主显式链接，实际使用的依赖在运行时冻结；现有实例的冻结源码保持原样。
 
 行动循环必须通过 `mail-send` / `mail-forward` 交付，通过独立且成功的 `finish-turn` 结束；纯文本不自动发信或结束。截断、空输出及无工具调用明确失败，不自动标读。内部规划和边界交接允许文本输出，但拒绝截断结果；标准循环不自动自评。见 [ADR 0048](../decisions/0048-action-loop-and-model-budgets.md)。
 
 ## Agent 作者入口
 
-Agent 编写原型统一从 workspace 的 `tlon/docs/guides/writing-a-prototype.md` 开始。该指南负责完整作者包、静态校验、提交及运行验收的操作路径；语言与宿主契约继续由 reference 定义。完整入门示例直接放在指南内，保证随 docs 映射和发行包可读；标准库源码仍从 `tlon/stdlib/` 查阅。`prototype-write`、`program-check` 与普通起草函数均指向同一入口。机器提案不携带人格，不接受参数模板。真实模型验收与 mock 工具链测试分别记录，不以静态通过替代运行证据。
+原型编写、静态检查及审批步骤见 [Agent 作者指南](../guides/writing-a-prototype.md)。
 
 ## 预置原型精简（2026-10-31）
 
 预置目录仅保留标准智能体、条件路由、定址转发。删除「计划后执行」「短回合交流」「标准文件迭代」「标准无执行迭代」四个原型的随包源码；不提供兼容别名或迁移。普通标准库函数及成员执行层级能力不因此删除，初始社会继续使用标准智能体。此次修改不清理用户数据目录中的既有原型或实例。
+
+审批覆盖完整包及其依赖摘要。已发布的 v2 源码包通过关联 parent 的新提案修订，元数据编辑不重新批准源码。运行时从冻结程序包和宿主标准库解析导入，既有运行继续使用已冻结的源码。

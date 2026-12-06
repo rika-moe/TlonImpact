@@ -54,17 +54,15 @@ tlon dream
 
 - 人类与 agent 的邮件统一存于 `~/.tlon/shared/mail.sqlite3`，通过客户端收件箱和成员邮件接口查询；本地投递成功表示邮件已进入收件箱，收件人离线也能收信。
 - 发件箱与收件箱是同一份邮件的成员视图，已读状态单独属于各收件人，不代表工作已完成。
-- 只要有一位收件人无效或已退休，整封邮件就会被拒绝。对于已注册的网关，Tlon 会尝试投递。投递到网关信箱和外部平台收信均无保证。
-- 旧 JSONL 邮箱原样保留为离线档案，新系统不读取或导入。
 - 想看 agent 在做什么：WebUI 的 Agents 视图看状态，Events 视图看实时事件流，Logs/Traces 视图看一次会话的完整追踪。
 
-协议细节（端点、SSE 帧格式、用 curl/httpx 直接调用）见 `reference/api-reference.md`；信件机制的设计取舍见 `design/mail.md`。
+端点、SSE 和调用示例见 [API 参考](../reference/api-reference.md)，投递语义见[邮件设计](../design/mail.md)。
 
 ## 常见问题
 
 - **agent 不回信** — 确认 (1) 成员 `agent.yaml` 配了 `llm.model_name`（provider/model 形式）且 `.env` 里对应 provider 的 `{PROVIDER}_API_KEY` 有效（如模型是 `deepseek/...` 就配 `DEEPSEEK_API_KEY`）；(2) To/CC 里真的写了对方（`behavior.tlon` 里的 `:when` 条件通常要求该成员在收件人中才会响应）；(3) 服务端日志有报错。回信是异步的，最多等几秒到几十秒。
 - **Shell 工具不可用或 workspace 外文件访问报 `Docker runtime not initialized`** — Docker 服务未启动或无法连接。成员初始化时如果连不上 Docker，就不会注册 Shell 工具。启动 Docker 后需重新初始化该成员，例如重启 Tlon。成员本身和邮件收发仍可运行。
-- **改了 `agent.yaml` 不生效** — 服务端在启动时读取配置。要在运行中重新加载，调用 `POST /admin/config/agents/{agent_id}/reload`（条件注册端点，见 `reference/api-reference.md`）。
+- **改了 `agent.yaml` 不生效** — 服务端在启动时读取配置。要在运行中重新加载，调用 `POST /admin/config/agents/{agent_id}/reload`（条件注册端点，见 [API 参考](../reference/api-reference.md)）。
 - **访问地址限制** — 仅支持本机回环地址 `127.0.0.1`、`localhost`、`::1`，不支持局域网或公网部署；非回环绑定会直接启动失败。WebUI 首次设置实例 username 后自动进入，不设密码或 admin token；浏览器来源边界见 [ADR 0033](../decisions/0033-local-webui-identity.md)。
 
 ## 可选：手动配置凭据
@@ -72,7 +70,3 @@ tlon dream
 熟悉命令行的用户仍可在启动前设置环境变量，或编辑当前实例的 `.env`，例如 `DEEPSEEK_API_KEY=your-api-key`。变量名是模型名称中服务商部分大写、`-` 换 `_`，再加 `_API_KEY`。完整模板见仓库根目录 `.env.example`。
 
 启动时，进程环境变量优先于 `.env`。在网页明确保存新凭据时，会同时更新实例文件与当前进程；下次启动仍遵循环境变量优先规则。凭据存在只用于判断是否需要首次向导，不代表已验证服务商账户可用。
-
-## 前端开发环境
-
-WebUI 的开发、构建和 CI 均以 Node.js 24 为基准，包声明 Node ≥ 24 并使用 24.x 的 Node 类型定义。普通用户访问已构建的 WebUI 不需要安装 Node。GitHub Actions 自身的运行时由 Action 版本决定，与 `setup-node` 为项目安装的版本分别维护。

@@ -2,7 +2,7 @@
 
 本文介绍组件如何装配、事件如何通知、路径和配置如何传入，以及进程如何记录运行情况。成员调度和会话循环见 [runtime](runtime.md)，服务端客户端会话见 [server-protocol](server-protocol.md)。系统边界在 [architecture](../architecture.md)，拆包的历史理由见 [ADR 0019](../decisions/0019-runtime-server-client-split.md)。
 
-> [Gitea 软件协作](gitea-collaboration.md) 的托管服务已实现：runtime 只装配 facade，dream 在核心 HTTP 服务就绪后，在后台确保 Gitea 可用；退出时取消初始化、释放客户端，保留持久容器。后台核对成员身份。启用 Docker 的执行通过传入的接口取得该成员自己的凭据；通知接入尚未实施。
+> Gitea 服务在核心 HTTP 就绪后由 dream 后台启动，退出时保留持久容器。项目治理、通知和平台验证边界见[协作设计](gitea-collaboration.md)。
 
 ## 领域约束
 
@@ -72,3 +72,7 @@ ArenaFacade 启动的后台评估任务当前不纳入 Runtime.shutdown，进行
 ## 验证
 
 包依赖由 import-linter 检查；业务多实例隔离由 [test_multi_runtime.py](../../src/tests/integration/test_multi_runtime.py) 覆盖。`scripts/check_all.sh` 是统一质量门入口。上述测试不证明每种中途初始化失败均能完整回收，也不证明进程级观测设施完全隔离。
+
+## 内容缓存
+
+装配可以按内容复用成功的 schema 定义校验或 EDN 解析。缓存结果与成员状态隔离，解析返回独立副本，成员各自链接模块和绑定闭包。运行时、私有配置、实际输入输出校验和失败结果仍各自处理。实现与容量见 [#241](https://github.com/rika-moe/TlonImpact/pull/241) 和[缓存测试](../../src/tests/operations/test_schema_cache.py)。

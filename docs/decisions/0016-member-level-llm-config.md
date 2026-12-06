@@ -1,5 +1,7 @@
 # ADR 0016：LLM 配置成员级化——删除进程级 LLM_* 设置
 
+> 空社会首启条款由 [ADR 0036](0036-initial-society.md) 修订。当前播种条件和人物资源见[初始社会](../design/initial-society.md)。
+
 > 后续变更（2026-10-31）：Operator TUI、Python SDK 与 Telegram 已退役删除；下文涉及它们的实现和验证记录属于历史。当前客户端为 WebUI，包结构与入口以[当前架构](../architecture.md)为准。
 
 > 本文记录当时的选择与理由。当前设计见 [infrastructure](../design/infrastructure.md)、[webui](../design/webui.md)。当前适用范围：成员级模型配置；不自动创建标准团队的条款已由 [ADR 0036](0036-initial-society.md) 覆盖。完整关系见 [决策索引](README.md)。

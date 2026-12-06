@@ -8,7 +8,7 @@ OperationTool 经 OperationExecutor 执行领域服务；ToolExecutor 提供成�
 
 model-call 返回建议，tool-execute 逐项执行并返回实际结果。每项调用都有固定标识和持久化回执。如果已有回执，就直接返回原回执。成员的写 gate 保证写入有序执行，互不依赖的读取可以并行。程序与工具共享根预算与授权，不能在业务参数中改身份。
 
-标准库用普通函数构造完整的 assistant/tool 消息组；压缩保留提交事实与未执行草稿的区别。没有 stage dispatch/collect、隐式 spill 或 session journal 恢复。`finish-turn` 是局部纯信号；根入口返回值决定成员调度。
+标准库用普通函数构造完整的 assistant/tool 消息组。`finish-turn` 结束当前局部工作，根入口返回值决定成员调度。消息压缩、恢复与历史见[运行时](../design/runtime.md)。
 
 ## 工具装配
 

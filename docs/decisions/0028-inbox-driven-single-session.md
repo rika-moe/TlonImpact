@@ -1,5 +1,7 @@
 # ADR 0028：持久邮箱与单 session 执行
 
+> 持久收件箱仍是邮件事实来源。单 Agent Session 的执行模型已由 [ADR 0049](0049-retire-agent-session.md) 替换为 Program Run。
+
 状态：2026-10-11 接受；执行与触发机制由 [ADR 0042](0042-unified-member-rule-execution.md) 修订。当前实现见 [runtime](../design/runtime.md) 与 [mail](../design/mail.md)。
 
 ## 保留的决定与理由

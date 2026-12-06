@@ -4,7 +4,7 @@
 
 日期：2026-10-19。
 
-状态：已接受。设计 #182、EPIC A 与审计收尾 #184–#192、EPIC B P5 #193 已合并 main，宿主与复合操作共享契约和执行边界；P6 #194 已合并。2026-10-21 用户决定 tools 尽量保持固定、P7 暂停；P8a 独立完成文档与旧机制审计，其余 P8 待重评。外部审查恢复隔离修复见 [实施计划](../design/operations-plan.md)。
+状态：已接受。复合操作由 ADR 0045 删除，现行 Operation 定义见[宿主操作](../design/operations.md)。暂停范围与历史审计见 [#196](https://github.com/rika-moe/TlonImpact/pull/196)。
 
 ## 背景
 
@@ -39,7 +39,7 @@ Capability artifact 与 Python Tool 分别绑定了实现形态和调用入口�
 
 已经统一宿主输出 schema、增加依赖/定义快照并明确拒绝旧 schema；原 P7 请求视图与统一授权未实施且已暂停。不会自动迁移用户数据，也不会静默删除旧运行。
 
-完整契约见 [目标设计](../design/operations.md)，阶段边界和验收见 [实施计划](../design/operations-plan.md)。每任务独立 PR、严格串行；用户已授权分支、提交、推送和创建 PR，未授权自动合并。
+完整契约见 [目标设计](../design/operations.md)，阶段边界和验收见 [实施计划](https://github.com/rika-moe/TlonImpact/blob/cda0c464/docs/design/operations-plan.md)。
 
 P4b 实施说明：成员服务容器已统一命名 `MemberServices`，装配函数为 `assemble_member_services`，不提供旧名别名；Capability artifact 的目录、管理 facade 与符号保持其原有含义。
 

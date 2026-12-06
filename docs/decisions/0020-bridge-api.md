@@ -1,10 +1,10 @@
 # ADR 0020：Bridge API——机制底座与策略层之间桥的形式化
 
-> 当前覆盖：普通模块程序已替代旧 stage/v1 执行链；注册表查询现为具名输入的普通 Operation，旧宿主谓词不保留。本文保留历史决策背景，当前接口和历史读取边界见 [退役代码清理](../design/workflow-retirement-cleanup.md)。
+> 旧 stage/v1 桥接由 [ADR 0046](0046-programmable-workflows.md) 替代。现行查询和调用见[宿主操作](../design/operations.md)。
 
-> P5 状态：本文的 stage/recipe/旧规则机制已退役；历史决策保留，当前实现由 [ADR 0046](0046-programmable-workflows.md) 替代。
 
-> 本文记录当时的选择与理由。当前设计见 [bridge-api](../design/bridge-api.md)、[Capability 删除决定](0045-remove-capabilities.md)。当前适用范围：桥的形式化；函数约束由 ADR 0021 修订，能力数据化的当前落地见 design。完整关系见 [决策索引](README.md)。
+
+> 本文记录当时的选择与理由。当前设计见 [bridge-api](../design/operations.md)、[Capability 删除决定](0045-remove-capabilities.md)。当前适用范围：桥的形式化；函数约束由 ADR 0021 修订，能力数据化的当前落地见 design。完整关系见 [决策索引](README.md)。
 
 状态：已接受（2026-09-28，讨论后确定）
 
@@ -44,7 +44,7 @@ EventBus、SessionScheduler/session 状态机、journal、MailDelivery、Mailbox
 
 ### 4. 四阶段迁移路线
 
-① 桥形式化（行为不变）→ ② 存量策略数据化（记忆/反思参数、终止文案、Adam 消费健康事实）→ ③ 语言能力扩展评估（逐项拍板；闭包/宏/eval/异步明确不做，确需通用语言时按 ADR 0011 评估嵌入 SCI）→ ④ 能力数据化（远期，前置 dsl.md 末尾三个未拍板问题）。详见 [bridge-api.md](../design/bridge-api.md)。
+① 桥形式化（行为不变）→ ② 存量策略数据化（记忆/反思参数、终止文案、Adam 消费健康事实）→ ③ 语言能力扩展评估（逐项拍板；闭包/宏/eval/异步明确不做，确需通用语言时按 ADR 0011 评估嵌入 SCI）→ ④ 能力数据化（远期，前置 dsl.md 末尾三个未拍板问题）。详见 [bridge-api.md](../design/operations.md)。
 
 ## 后果
 

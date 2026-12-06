@@ -2,7 +2,7 @@
 
 Agent 从需求开始编写程序时，先读 [原型作者入口](writing-a-prototype.md)。指南里有完整的双模块源码和工具参数，可直接在 workspace 中读取。本文说明模块包如何运行以及必须遵守的规则。
 
-P1 已提供人工编写的完整模块包、事件入口和持久执行。P2 已提供完整模型请求与纯消息标准库；P3 提供受控工具分派和普通对话函数，P4a 已提供 Agent 完整模块提案和标准工作函数；P5 已将全部内置原型切换为 v2 模块程序。设计见 [可编程工作流程](../design/programmable-workflows.md)。
+P1 已提供人工编写的完整模块包、事件入口和持久执行。P2 已提供完整模型请求与纯消息标准库；P3 提供受控工具分派和普通对话函数，P4a 已提供 Agent 完整模块提案和标准工作函数；P5 已将全部内置原型切换为 v2 模块程序。设计见 [可编程工作流程](../design/runtime.md)。
 
 ## 文件与入口
 
@@ -69,7 +69,7 @@ ProgramStore 的 entry_programs 保存结果与调度意图，运行完成与意
 
 模块入口通过 ProgramStore 保存交互，RunJournal 提供统一的只读视图，可用来查询来源、回顾交互和清点退休成员的记录。恢复受现有宿主构建身份的约束，不支持更换宿主版本后重放。
 
-## 模型请求与纯消息标准库（P2）
+## 模型请求与纯消息标准库
 
 宿主显式提供 `tlon.messages`，作者可导入 `user`、`assistant`、`append`：
 
@@ -89,7 +89,7 @@ v2 受理时会原子冻结宿主系统提示词、模型配置及工具定义�
 
 输入历史中的 assistant `tool_calls` 使用 provider 消息结构：`{:id "..." :type "function" :function {:name "..." :arguments "JSON字符串"}}`，tool 消息用 `tool_call_id` 关联。它与输出的规范化 `{id,name,arguments}` 不同；P2 不会自动把工具建议执行并写入消息历史，协议拼接由 P3 的 tlon.messages 和 tlon.conversation 完成。
 
-## 工具分派与普通对话（P3）
+## 工具分派与普通对话
 
 ```clojure
 (ns work.dialogue (:require [tlon.conversation :as conversation]) (:export ask))
@@ -113,7 +113,7 @@ v2 受理时会原子冻结宿主系统提示词、模型配置及工具定义�
 
 例如子对话读取时钟后返回，外层继续核验、修订和发信；完整工具循环可读取 workspace 的 `tlon/stdlib/conversation.tlon`。内置原型均为 v2 模块程序；旧 agent session 已删除，历史归属于 program run。
 
-## Agent 起草、审阅和派生（P4a）
+## Agent 起草、审阅和派生
 
 作者资料直接映射到 workspace：`tlon/docs/` 是当前文档，`tlon/stdlib/` 是实际标准库源码。用现有 file-read、file-list、file-search 查询；相对路径按当前 working_dir 解析，默认绝对路径为 `/workspace/tlon/...`。资料只读，禁用 Docker 时也可读取；所有成员均可用五个普通文件操作读写自己的持久 workspace，无需 Docker；不能借资料映射越界访问宿主或其他成员的文件。联系簿为工作目录下的 `CONTACTS.md`，模型按需读取，使用 file-edit/file-write 更新，不会全文注入系统提示。Docker 可用时同路径也是只读挂载。wheel 带入同一份仓库文档，不维护第二份内容副本。
 
@@ -123,7 +123,7 @@ program-check 是只读 Operation，复用发布时的完整包校验。返回 v
 
 人工审批仍是必要步骤。先在 WebUI 或原型详情查看全部源码，检查原型各代之间增删改了哪些文件、依赖如何变化，再批准并创建成员。同伴通过 prototype-read 按需读取作者包，再以材料 digest 调用 prototype-review-submit 提交意见；谱系 diff 由 prototype-lineage 单独查询，评审不代替人类批准。审批 digest 绑定完整作者内容，改源码要创建新包；已有实例与旧运行使用各自复制/冻结的源码。宿主标准库随运行冻结，不夹进作者审批内容。
 
-## 标准方法、连续上下文与交接（P4a）
+## 标准方法、连续上下文与交接
 
 `tlon.workflows` 导出 short-turn、plan-then-act、evidence-check、route、forward。前三项接收普通 conversation options；route 的 method 选择短回合、计划执行或显式证据核验，方法本身仍是可嵌套调用的函数。forward 接收目标地址和原 mail_id，经 mail-forward 转发原信。完整双模块包与提交参数见 [原型作者入口](writing-a-prototype.md)；这些方法的实际实现可读取 workspace 的 `tlon/stdlib/workflows.tlon`。
 
@@ -133,7 +133,7 @@ program-check 是只读 Operation，复用发布时的完整包校验。返回 v
 
 v2 运行的责任邮件、原错误与模型草稿都会保留。终止或不安全的 unknown 被隔离时，宿主向已核实的原人类发件人投递稳定、幂等的失败通知；通知使用独立的零模型额度维护根，不增加原程序的额度，不向其他 Agent 发送自动失败信。通知故障不覆盖原错误，可恢复的安全 unknown 仍按原调用键核对结果，取消仍传播。新交互历史已接入统一只读视图；stage 引擎与 v1 执行路径已删除。
 
-## 回读交互来源（P4b）
+## 回读交互来源
 
 模块入口的完成状态与模型/工具回执保存在 ProgramStore。记忆或 digest 中的 `run_id` 可直接传给现有 `run-read`，读取有界摘要与来源；旧 agent session 历史不再读取。读取不会恢复执行，也不会消费模型额度。thread recap 与来源回查读取同一视图。长期笔记是普通私有文件，成员使用文件工具自主维护，可引用 run_id；不自动提炼或注入，不要求读写，详见 [记忆设计](../design/memory.md)。
 

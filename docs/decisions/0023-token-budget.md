@@ -1,5 +1,7 @@
 # ADR 0023：Session 级 token 预算——会话循环的第二条停机线
 
+> Session 停机线属于历史。当前运行预算、单次模型输出和结算口径见 [ADR 0048](0048-action-loop-and-model-budgets.md)、[ADR 0049](0049-retire-agent-session.md)、[ADR 0051](0051-model-output-capability.md)与[执行作用域](../design/execution-scope.md)。
+
 > P4b 当前说明：程序 output 根保持获准输出预留不退款；session total 根统一覆盖 stage、压缩及工具内模型调用，用可靠的 usage 数据结算。用量未知时，保留已预留的额度。ProgramStore 保存模型回执与额度事实，journal 只提供派生记录。预算和 UTC deadline 一经确定，恢复时也沿用。取消进程不会永久撤销执行。本文保留历史，现行契约见 [执行作用域](../design/execution-scope.md)。
 
 > 本文记录当时的选择与理由。当前设计见 [runtime](../design/runtime.md)。当前适用范围：Session token 预算停机线。完整关系见 [决策索引](README.md)。

@@ -27,12 +27,7 @@ Skill 是"按需加载的技能包"：一个文件夹 + 一个 `SKILL.md`，教 
 
 ## 内置 skill
 
-仓库自带的 skill 随包发布在 `src/tlon/skills/`（资源包，与内置原型库 `src/tlon/prototypes/` 同一打包方式），服务启动时由 `seed_skills`（[agents/skills.py](../../src/tlon/agents/skills.py)，镜像 `seed_prototypes`）幂等拷贝到全局层 `~/.tlon/skills/`——已存在的文件不覆盖，用户的修改与自建的 skill 在重新播种后存活。
-
-当前内置：
-
-- **explain-decision**：可问责性接口。被问「你为什么这么决定」时，教 agent 用 `traces-list`/`trace-read`、`file-search`/`file-read`/`run-read`、`mail-search` 三条证据源取证，并按「论断必附出处、无据明说不编造、区分事实与推断」的纪律组织回答。
-- **review-prototype**：按需读取原型清单与源码，以材料 digest 显式提交咨询意见；不增加隐式模型请求、不自动批准。全局正文读取仍受下述实现缺口影响，需要使用时可将该 skill 放入成员 workspace 的 `.agents/skills/`，通过普通文件工具读取。
+内置清单以随包资源为准。技能发现、同名覆盖与实际正文访问仍遵循本页规则。
 
 ## SKILL.md 格式
 

@@ -2,9 +2,9 @@
 
 > 后续变更（2026-10-31）：Operator TUI、Python SDK 与 Telegram 已退役删除；下文涉及它们的实现和验证记录属于历史。当前客户端为 WebUI，包结构与入口以[当前架构](../architecture.md)为准。
 
-> 当前覆盖：普通模块程序已替代旧 stage/v1 执行链；注册表查询现为具名输入的普通 Operation，旧宿主谓词不保留。本文保留历史决策背景，当前接口和历史读取边界见 [退役代码清理](../design/workflow-retirement-cleanup.md)。
+> 当前覆盖：普通模块程序已替代旧 stage/v1 执行链；注册表查询现为具名输入的普通 Operation，旧宿主谓词不保留。本文保留历史决策背景，当前接口和历史读取边界见 [退役代码清理](https://github.com/rika-moe/TlonImpact/blob/a905785a/docs/design/workflow-retirement-cleanup.md)。
 
-> 本文记录当时的选择与理由。当前设计见 [dsl](../design/dsl.md)、[bridge-api](../design/bridge-api.md)。当前适用范围：tlosure 语言核心独立于宿主。完整关系见 [决策索引](README.md)。
+> 本文记录当时的选择与理由。当前设计见 [dsl](../design/dsl.md)、[bridge-api](../design/operations.md)。当前适用范围：tlosure 语言核心独立于宿主。完整关系见 [决策索引](README.md)。
 
 状态：已接受（2026-09-20，讨论后确定；同日修订——身份定稿与领域词汇迁出，见文末「修订」）
 
@@ -75,4 +75,4 @@ tlosure 只依赖标准库。import-linter 增加契约固话此方向（`root_p
 后续修订：ADR 0042 删除独立的 on_complete 模块和完成环境，所有规则效果由统一成员程序执行；语言核心继续保持宿主无关。
 
 
-P6 修订：以上旧邮件谓词与宿主条件准入记录保留为历史。当前 when/until/stage-if 共用纯函数准入和显式数据；addressed-to-me?/cc-ed? 已删除，收件人检查使用 mail-field 与 self.address。外部宿主查询移到 actions，采样记录后再计算。见 [实施计划](../design/operations-plan.md)。
+此阶段的条件和查询实现记录见 [#194](https://github.com/rika-moe/TlonImpact/pull/194)。现行查询经[宿主操作](../design/operations.md)统一执行。

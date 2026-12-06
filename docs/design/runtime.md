@@ -1,6 +1,6 @@
 # 成员 Runtime
 
-当前工作程序运行边界由 [ADR 0046](../decisions/0046-programmable-workflows.md) 与 [目标设计](programmable-workflows.md) 定义；P5 已移除旧 stage 执行链。
+成员通过 v2 Behavior 把事件映射到导出的模块函数。语言、宿主调用及恢复边界分别见 [DSL](dsl.md)、[宿主操作](operations.md)和[调用恢复](invocation-recovery.md)。
 
 ## 装配与执行
 
@@ -11,6 +11,8 @@
 只有入口结果驱动下一次唤醒、等待或死亡。嵌套函数和 `finish-turn` 返回只结束局部工作。排空时要等待程序和已经发出的工具调用完成；长期笔记读写属于显式文件操作，没有后台蒸馏或反思任务。
 
 ## 模型与工具
+
+每次新效果按当前授权校验。分派批次逐叶持久化并按输入顺序返回；已提交效果在重放时复用已记录结果。标准对话保留完整的 assistant 工具请求和与之配对的工具结果。模型超时与普通工具期限见 [执行作用域](execution-scope.md)。
 
 model-call 经 ModelService 使用宿主绑定身份、系统输入、成员模型与合法工具目录，只返回数据。tool-execute 给每个实际调用分配稳定身份；写入按声明顺序通过可重入成员 gate，允许独立读取并发。取消、截止、预算、构建失配与 unknown 不转成模型可以任意重试的业务结果。
 
@@ -24,6 +26,6 @@ RunJournal 仅从 ProgramStore 提供原始 run_id 的只读查询、摘要与�
 
 ## 旧记录处置
 
-不读取旧 agent session 数据库，不迁移历史或记忆引用，已有归档不被运行时修改。启动前仍只读检查非入口 program 的未完成记录。发现旧 pending、未知数据库格式或读取失败时，停止启动该成员，并显示路径和身份；不重放、不迁移、不标记成功、不清库。ProgramStore 中的 run 历史可读取。操作员保留证据、确认原外部效果后选择处置；完整说明见 [P5 实施计划](programmable-workflows-plan.md)。
+旧 Agent Session 归档不进入运行历史查询，也不迁移。启动前仍只读检查旧工作及非入口 program 的未完成记录。发现旧 pending、未知数据库格式或读取失败时，停止启动该成员，并显示路径和身份；不重放、不迁移、不标记成功、不清库。ProgramStore 中的 run 历史可读取。操作员保留证据、确认原外部效果后选择处置；完整说明见 [P5 旧记录处置](../releases/p5.md#处置旧未完成或不可读的记录)。
 
 按 [ADR 0049](../decisions/0049-retire-agent-session.md)，程序总预算及派生额度归 run；is_busy 覆盖程序及其外部效果，排空时看程序及其外部效果是否结束。
