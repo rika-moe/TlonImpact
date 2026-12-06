@@ -1,3 +1,4 @@
+import { valueLabel, t, message, formatMessage, errorFeedback, type Feedback } from "../i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 import type { AgentSchedulingResponse, AgentConfig, AgentPersona, AgentDetail, AgentSummary, LlmModelInfo, LogEntry, RestClient } from "../client/rest";
@@ -31,16 +32,12 @@ function protoLabel(p: ProtoRecord): string {
   return display && display !== name ? `${display} — ${name}` : name;
 }
 
-function errMsg(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
-}
-
 export function AgentsView({ rest, sse }: ViewProps): ReactElement {
   const [agents, setAgents] = useState<AgentSummary[]>([]);
   const [live, setLive] = useState<LiveStatusMap>({});
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<Feedback | null>(null);
+  const [notice, setNotice] = useState<Feedback | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<AgentDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -53,7 +50,7 @@ export function AgentsView({ rest, sse }: ViewProps): ReactElement {
       setAgents(list);
       setError(null);
     } catch (err) {
-      setError(errMsg(err));
+      setError(errorFeedback(err));
     } finally {
       setLoading(false);
     }
@@ -94,11 +91,11 @@ export function AgentsView({ rest, sse }: ViewProps): ReactElement {
     rest
       .getAgent(id)
       .then(setDetail)
-      .catch((err: unknown) => setError(errMsg(err)))
+      .catch((err: unknown) => setError(errorFeedback(err)))
       .finally(() => setDetailLoading(false));
   };
 
-  const onActionDone = (msg: string, result?: AgentSchedulingResponse): void => {
+  const onActionDone = (msg: Feedback, result?: AgentSchedulingResponse): void => {
     if (result) setAgents((current) => current.map((agent) => agent.id === result.agent_id ? { ...agent, ...result.agent } : agent));
     setModal(null);
     setNotice(msg);
@@ -117,7 +114,7 @@ export function AgentsView({ rest, sse }: ViewProps): ReactElement {
       const result = action === "wake" ? await rest.wakeAgent(agentId) : await rest.waitAgent(agentId);
       onActionDone(schedulingNotice(action, result), result);
     } catch (err) {
-      setError(errMsg(err));
+      setError(errorFeedback(err));
     } finally {
       setBusyAgent(null);
     }
@@ -126,8 +123,8 @@ export function AgentsView({ rest, sse }: ViewProps): ReactElement {
   return (
     <div className="agents-view">
       <div className="agents-toolbar">
-        <h2 className="tech-label agents-title">AGENTS</h2>
-        <span className="tech-label">{agents.length} MEMBERS</span>
+        <h2 className="tech-label agents-title">{t("agents")}</h2>
+        <span className="tech-label">{t("agentsCount", { count: agents.length })}</span>
         <span className="agents-spacer" />
         <button
           type="button"
@@ -137,24 +134,24 @@ export function AgentsView({ rest, sse }: ViewProps): ReactElement {
             void load();
           }}
         >
-          REFRESH
+          {t("refresh")}
         </button>
         <button
           type="button"
           className="btn btn--primary"
           onClick={() => setModal({ kind: "create-proto" })}
         >
-          + CREATE
+          {t("createButton")}
         </button>
       </div>
 
-      {error ? <div className="agents-error-bar">{error}</div> : null}
-      {notice ? <div className="agents-notice">{notice}</div> : null}
+      {error ? <div className="agents-error-bar">{formatMessage(error)}</div> : null}
+      {notice ? <div className="agents-notice">{formatMessage(notice)}</div> : null}
 
       {loading ? (
-        <p className="agents-empty">LOADING…</p>
+        <p className="agents-empty">{t("loading")}</p>
       ) : agents.length === 0 ? (
-        <p className="agents-empty">NO AGENTS</p>
+        <p className="agents-empty">{t("noAgents")}</p>
       ) : (
         <div className="agents-grid">
           {agents.map((agent) => {
@@ -173,7 +170,7 @@ export function AgentsView({ rest, sse }: ViewProps): ReactElement {
                   <div className="tech-label agent-card-name">{agent.name}</div>
                 ) : null}
                 <div className="tech-label agent-card-meta">
-                  {agent.prototype ?? "MANUAL"} · GEN {agent.spawn_depth}
+                  {agent.prototype ?? t("manual")} {t("generationLabel")} {agent.spawn_depth}
                 </div>
                 <SchedulingInfo status={agent} />
                 <AgentLiveLine status={live[id]} />
@@ -187,7 +184,7 @@ export function AgentsView({ rest, sse }: ViewProps): ReactElement {
                       setModal({ kind: "edit", agentId: id });
                     }}
                   >
-                    EDIT
+                    {t("edit")}
                   </button>
                   <button
                     type="button"
@@ -197,7 +194,7 @@ export function AgentsView({ rest, sse }: ViewProps): ReactElement {
                       setModal({ kind: "delete", agentId: id });
                     }}
                   >
-                    DELETE
+                    {t("delete")}
                   </button>
                 </div>
               </div>
@@ -209,7 +206,7 @@ export function AgentsView({ rest, sse }: ViewProps): ReactElement {
       {selectedId ? (
         <section className="panel agent-detail">
           <div className="agent-detail-head">
-            <span className="tech-label">DETAIL // {selectedId}</span>
+            <span className="tech-label">{t("detail")} {selectedId}</span>
             <span className="agents-spacer" />
             <button
               type="button"
@@ -219,18 +216,18 @@ export function AgentsView({ rest, sse }: ViewProps): ReactElement {
                 setDetail(null);
               }}
             >
-              CLOSE
+              {t("close")}
             </button>
           </div>
           {detailLoading ? (
-            <p className="agents-empty">LOADING…</p>
+            <p className="agents-empty">{t("loading")}</p>
           ) : detail ? (
             <AgentDetailPanel
               detail={detail}
               listItem={agents.find((a) => a.id === selectedId)}
             />
           ) : (
-            <p className="agents-empty">NO DETAIL</p>
+            <p className="agents-empty">{t("noDetail")}</p>
           )}
           <MemberLogs rest={rest} agentId={selectedId} />
         </section>
@@ -282,9 +279,9 @@ export function AgentsView({ rest, sse }: ViewProps): ReactElement {
 function AgentLiveLine({ status }: { status?: AgentLiveStatus }): ReactElement {
   const llm = status?.lastLlmMs !== undefined
     ? `LLM ${formatDurationMs(status.lastLlmMs)}${status.lastLlmModel ? ` · ${status.lastLlmModel}` : ""}`
-    : "LLM —";
+    : t("llm");
   const tool = status?.lastTool;
-  const toolLabel = tool ? `${tool.name} ${tool.success ? "✓" : "✗"}` : "TOOL —";
+  const toolLabel = tool ? `${tool.name} ${tool.success ? "✓" : "✗"}` : t("tool");
   return (
     <div className="tech-label agent-card-live">
       <span className="live-item" title={llm}>{llm}</span>
@@ -320,7 +317,7 @@ function AgentDetailPanel({
   detail: AgentDetail;
   listItem?: AgentSummary;
 }): ReactElement {
-  const prototype = listItem?.prototype ?? detail.config.prototype ?? "MANUAL";
+  const prototype = listItem?.prototype ?? detail.config.prototype ?? t("manual");
   const spawnedBy = listItem?.spawned_by ?? null;
   const spawnDepth = listItem?.spawn_depth;
   const configEntries = Object.entries(detail.config).filter(
@@ -328,21 +325,21 @@ function AgentDetailPanel({
   );
   return (
     <div className="agent-detail-fields">
-      <DetailRow label="STATE">
+      <DetailRow label={t("state")}>
         <StateBadge state={listItem?.state ?? detail.state} />
       </DetailRow>
-      {(listItem?.state ?? detail.state) === "sleeping" ? <DetailRow label="WAKE_AT">{wakeLabel(listItem?.wake_at ?? detail.wake_at)}</DetailRow> : null}
-      <DetailRow label="RUNTIME">{(listItem?.resident ?? detail.resident) ? "RESIDENT" : "UNLOADED"}</DetailRow>
-      {pendingSchedulingLabel(listItem ?? detail) ? <DetailRow label="待执行操作">{pendingSchedulingLabel(listItem ?? detail)}</DetailRow> : null}
-      <DetailRow label="NAME">{detail.name}</DetailRow>
-      <DetailRow label="PROTOTYPE">{prototype}</DetailRow>
-      <DetailRow label="SPAWNED_BY">{spawnedBy ?? "ROOT // FIRST GENERATION"}</DetailRow>
-      <DetailRow label="SPAWN_DEPTH">
-        {spawnDepth !== undefined ? `GEN ${spawnDepth}` : "—"}
+      {(listItem?.state ?? detail.state) === "sleeping" ? <DetailRow label={t("wakeAt")}>{wakeLabel(listItem?.wake_at ?? detail.wake_at)}</DetailRow> : null}
+      <DetailRow label={t("runtime")}>{(listItem?.resident ?? detail.resident) ? t("resident") : t("unloaded")}</DetailRow>
+      {pendingSchedulingLabel(listItem ?? detail) ? <DetailRow label={t("pendingAction")}>{pendingSchedulingLabel(listItem ?? detail)}</DetailRow> : null}
+      <DetailRow label={t("name")}>{detail.name}</DetailRow>
+      <DetailRow label={t("prototype")}>{prototype}</DetailRow>
+      <DetailRow label={t("spawnedBy")}>{spawnedBy ?? t("rootFirstGeneration")}</DetailRow>
+      <DetailRow label={t("spawnDepth")}>
+        {spawnDepth !== undefined ? t("gen", { generation: spawnDepth }) : "—"}
       </DetailRow>
       {configEntries.length > 0 ? (
         <div className="agent-detail-config">
-          <span className="tech-label agent-detail-label">CONFIG</span>
+          <span className="tech-label agent-detail-label">{t("config")}</span>
           {configEntries.map(([key, value]) => (
             <DetailRow key={key} label={key}>
               {typeof value === "object" && value !== null
@@ -367,7 +364,7 @@ function MemberLogs({
 }): ReactElement {
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Feedback | null>(null);
   const [expanded, setExpanded] = useState<LogEntry | null>(null);
   const termRef = useRef<HTMLDivElement>(null);
 
@@ -384,7 +381,7 @@ function MemberLogs({
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        setError(errMsg(err));
+        setError(errorFeedback(err));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -401,13 +398,13 @@ function MemberLogs({
 
   return (
     <div className="agent-logs">
-      <span className="tech-label agent-detail-label">RECENT LOGS</span>
-      {error ? <div className="agents-error-bar">{error}</div> : null}
+      <span className="tech-label agent-detail-label">{t("recentLogs")}</span>
+      {error ? <div className="agents-error-bar">{formatMessage(error)}</div> : null}
       <div className="terminal agent-logs-terminal" ref={termRef}>
         {loading ? (
-          <div className="terminal-line logs-empty">loading…</div>
+          <div className="terminal-line logs-empty">{t("loadingLabel")}</div>
         ) : logs.length === 0 ? (
-          <div className="terminal-line logs-empty">no log entries</div>
+          <div className="terminal-line logs-empty">{t("noLogEntries")}</div>
         ) : null}
         {logs.map((entry, index) => {
           const entryLevel = (strField(entry, "level") ?? "info").toLowerCase();
@@ -419,7 +416,7 @@ function MemberLogs({
               >
                 <span className="log-dim">{formatTimestamp(strField(entry, "timestamp"))} </span>
                 <span className={levelClass(entryLevel)}>
-                  {entryLevel.toUpperCase().padEnd(7)}
+                  {valueLabel(entryLevel).padEnd(7)}
                 </span>{" "}
                 <span className="log-msg">{logMessage(entry)}</span>
               </div>
@@ -449,12 +446,12 @@ function formatPrice(price: number | null): string {
 }
 
 function modelMetaLine(m: LlmModelInfo): string {
-  const parts = [`CTX ${formatContextWindow(m.context_window)}`];
-  parts.push(`IN ${formatPrice(m.input_price)}/M`);
-  parts.push(`OUT ${formatPrice(m.output_price)}/M`);
-  if (m.cache_read_price !== null) parts.push(`CACHE ${formatPrice(m.cache_read_price)}/M`);
-  if (m.supports_prompt_caching) parts.push("+cache");
-  if (m.supports_function_calling) parts.push("+tools");
+  const parts = [t("modelContext", { size: formatContextWindow(m.context_window) })];
+  parts.push(t("modelInputPrice", { price: formatPrice(m.input_price) }));
+  parts.push(t("modelOutputPrice", { price: formatPrice(m.output_price) }));
+  if (m.cache_read_price !== null) parts.push(t("modelCachePrice", { price: formatPrice(m.cache_read_price) }));
+  if (m.supports_prompt_caching) parts.push(t("cache"));
+  if (m.supports_function_calling) parts.push(t("tools"));
   return parts.join(" · ");
 }
 
@@ -471,7 +468,7 @@ function ModelSelect({
 }): ReactElement {
   const [models, setModels] = useState<LlmModelInfo[] | null>(null);
   const [open, setOpen] = useState(false);
-  const [fetchError, setFetchError] = useState<string | null>(null);
+  const [fetchError, setFetchError] = useState<Feedback | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -480,7 +477,7 @@ function ModelSelect({
         if (!cancelled) setModels(list);
       })
       .catch((err: unknown) => {
-        if (!cancelled) setFetchError(errMsg(err));
+        if (!cancelled) setFetchError(errorFeedback(err));
       });
     return () => {
       cancelled = true;
@@ -501,7 +498,7 @@ function ModelSelect({
       <input
         className="input"
         value={value}
-        placeholder="provider/model, e.g. deepseek/deepseek-chat"
+        placeholder={t("modelPlaceholder")}
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
         onChange={(e) => {
@@ -509,9 +506,9 @@ function ModelSelect({
           setOpen(true);
         }}
       />
-      {fetchError ? <div className="agents-error-bar">{fetchError}</div> : null}
+      {fetchError ? <div className="agents-error-bar">{formatMessage(fetchError)}</div> : null}
       {!known && value.trim() !== "" ? (
-        <div className="tech-label model-select-hint">This model is not in the registry and will be saved as a custom model.</div>
+        <div className="tech-label model-select-hint">{t("unlistedModelHint")}</div>
       ) : null}
       {open && filtered.length > 0 ? (
         <div className="model-select-list">
@@ -530,7 +527,7 @@ function ModelSelect({
               <div className="model-select-name">
                 {m.model}
                 {m.deprecation_date ? (
-                  <span className="model-select-deprecated">DEPRECATED {m.deprecation_date}</span>
+                  <span className="model-select-deprecated">{t("deprecated")} {m.deprecation_date}</span>
                 ) : null}
               </div>
               <div className="tech-label model-select-meta">{modelMetaLine(m)}</div>
@@ -578,7 +575,7 @@ function CreateProtoModal({
 }): ReactElement {
   const [protos, setProtos] = useState<ProtoRecord[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Feedback | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -591,7 +588,7 @@ function CreateProtoModal({
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        setError(errMsg(err));
+        setError(errorFeedback(err));
         setLoading(false);
       });
     return () => {
@@ -600,11 +597,11 @@ function CreateProtoModal({
   }, [rest]);
 
   return (
-    <ModalShell title="CREATE // CHOOSE PROTOTYPE" onClose={onClose}>
+    <ModalShell title={t("choosePrototypeTitle")} onClose={onClose}>
       {loading ? (
-        <p className="agents-empty">LOADING…</p>
+        <p className="agents-empty">{t("loading")}</p>
       ) : protos.length === 0 ? (
-        <p className="agents-empty">NO PROTOTYPES AVAILABLE</p>
+        <p className="agents-empty">{t("noPrototypesAvailable")}</p>
       ) : (
         <div className="proto-list">
           {protos.map((p) => {
@@ -620,7 +617,7 @@ function CreateProtoModal({
           })}
         </div>
       )}
-      {error ? <div className="agents-error-bar">{error}</div> : null}
+      {error ? <div className="agents-error-bar">{formatMessage(error)}</div> : null}
     </ModalShell>
   );
 }
@@ -632,7 +629,7 @@ function PersonaFields({ value, onChange }: {
   return <>{PERSONA_FIELDS.map(({ key, name, description }) => (
     <label className="agents-form-row" key={key}>
       <span className="tech-label">{name}</span>
-      <span>{description}</span>
+      <span>{t(description)}</span>
       <textarea
         className="input agents-form-textarea"
         value={value[key]}
@@ -650,22 +647,22 @@ function CreateFormModal({
 }: {
   rest: RestClient;
   prototype: string;
-  onDone: (notice: string, result?: AgentSchedulingResponse) => void;
+  onDone: (notice: Feedback, result?: AgentSchedulingResponse) => void;
   onClose: () => void;
 }): ReactElement {
   const [name, setName] = useState("");
   const [model, setModel] = useState("");
   const [persona, setPersona] = useState<AgentPersona>({ identity: "", profile: "", behavior: "" });
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Feedback | null>(null);
   const [busy, setBusy] = useState(false);
 
   const submit = async (): Promise<void> => {
     if (!name.trim()) {
-      setError("NAME is required");
+      setError(message("nameIsRequired"));
       return;
     }
     if (!model.trim()) {
-      setError("MODEL is required (provider/model, e.g. deepseek/deepseek-chat)");
+      setError(message("modelRequiredHint"));
       return;
     }
     setBusy(true);
@@ -677,18 +674,18 @@ function CreateFormModal({
         model: model.trim(),
         persona,
       });
-      onDone(`CREATED ${name.trim()} · ${String(result["agent_id"])}`);
+      onDone(message("created", { name: name.trim(), id: String(result["agent_id"]) }));
     } catch (err) {
-      setError(errMsg(err));
+      setError(errorFeedback(err));
       setBusy(false);
     }
   };
 
   return (
-    <ModalShell title={`CREATE // ${prototype}`} onClose={onClose}>
+    <ModalShell title={t("createTitle", { prototype: prototype })} onClose={onClose}>
       <div className="agents-form">
         <label className="agents-form-row">
-          <span className="tech-label">NAME *</span>
+          <span className="tech-label">{t("nameLabel")}</span>
           <input
             className="input"
             value={name}
@@ -697,13 +694,13 @@ function CreateFormModal({
           />
         </label>
         <label className="agents-form-row">
-          <span className="tech-label">MODEL * (provider/model, e.g. deepseek/deepseek-chat)</span>
+          <span className="tech-label">{t("modelFieldLabel")}</span>
           <ModelSelect rest={rest} value={model} onChange={setModel} />
         </label>
-        <p>Member addresses are generated by the system, independently of prototypes and social identities.</p>
+        <p>{t("memberAddressHint")}</p>
         <PersonaFields value={persona} onChange={setPersona} />
       </div>
-      {error ? <div className="agents-error-bar">{error}</div> : null}
+      {error ? <div className="agents-error-bar">{formatMessage(error)}</div> : null}
       <div className="agents-modal-actions">
         <button
           type="button"
@@ -711,7 +708,7 @@ function CreateFormModal({
           onClick={onClose}
           disabled={busy}
         >
-          CANCEL
+          {t("cancel")}
         </button>
         <button
           type="button"
@@ -719,7 +716,7 @@ function CreateFormModal({
           onClick={() => void submit()}
           disabled={busy}
         >
-          {busy ? "CREATING…" : "CREATE"}
+          {busy ? t("creating") : t("createAction")}
         </button>
       </div>
     </ModalShell>
@@ -734,13 +731,13 @@ function EditModal({
 }: {
   rest: RestClient;
   agentId: string;
-  onDone: (notice: string, result?: AgentSchedulingResponse) => void;
+  onDone: (notice: Feedback, result?: AgentSchedulingResponse) => void;
   onClose: () => void;
 }): ReactElement {
   const [persona, setPersona] = useState<AgentPersona>({ identity: "", profile: "", behavior: "" });
   const [initial, setInitial] = useState<AgentConfig | null>(null);
   const [modelName, setModelName] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Feedback | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
 
@@ -755,7 +752,7 @@ function EditModal({
       setPersona(config.persona);
       setModelName(config.llm.model_name);
     }).catch((err: unknown) => {
-      if (!cancelled) setError(errMsg(err));
+      if (!cancelled) setError(errorFeedback(err));
     }).finally(() => {
       if (!cancelled) setLoading(false);
     });
@@ -767,29 +764,29 @@ function EditModal({
     try {
       const update = buildAgentUpdate(initial, persona, modelName);
       if (!update.persona && !update.llm) {
-        setError("No configuration changes to save");
+        setError(message("noConfigurationChangesToSave"));
         return;
       }
       setBusy(true);
       await rest.updateAgent(agentId, update);
-      onDone(`UPDATED ${agentId}`);
+      onDone(message("updated", { name: agentId }));
     } catch (err) {
-      setError(errMsg(err));
+      setError(errorFeedback(err));
       setBusy(false);
     }
   };
 
   return (
-    <ModalShell title={`EDIT // ${agentId}`} onClose={onClose}>
-      {loading ? <p>LOADING…</p> : null}
+    <ModalShell title={t("editTitle", { name: agentId })} onClose={onClose}>
+      {loading ? <p>{t("loading")}</p> : null}
       <fieldset className="agents-form" disabled={busy || !initial}>
         <PersonaFields value={persona} onChange={setPersona} />
         <label className="agents-form-row">
-          <span className="tech-label">MODEL_NAME</span>
+          <span className="tech-label">{t("modelName")}</span>
           <ModelSelect rest={rest} value={modelName} onChange={setModelName} />
         </label>
       </fieldset>
-      {error ? <div className="agents-error-bar">{error}</div> : null}
+      {error ? <div className="agents-error-bar">{formatMessage(error)}</div> : null}
       <div className="agents-modal-actions">
         <button
           type="button"
@@ -797,7 +794,7 @@ function EditModal({
           onClick={onClose}
           disabled={busy}
         >
-          CANCEL
+          {t("cancel")}
         </button>
         <button
           type="button"
@@ -805,7 +802,7 @@ function EditModal({
           onClick={() => void submit()}
           disabled={busy || !initial}
         >
-          {busy ? "SAVING…" : "SAVE"}
+          {busy ? t("saving") : t("save")}
         </button>
       </div>
     </ModalShell>
@@ -820,10 +817,10 @@ function DeleteModal({
 }: {
   rest: RestClient;
   agentId: string;
-  onDone: (notice: string, result?: AgentSchedulingResponse) => void;
+  onDone: (notice: Feedback, result?: AgentSchedulingResponse) => void;
   onClose: () => void;
 }): ReactElement {
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Feedback | null>(null);
   const [busy, setBusy] = useState(false);
 
   const submit = async (): Promise<void> => {
@@ -831,20 +828,19 @@ function DeleteModal({
     setError(null);
     try {
       await rest.deleteAgent(agentId);
-      onDone(`REMOVED ${agentId}`);
+      onDone(message("removed", { name: agentId }));
     } catch (err) {
-      setError(errMsg(err));
+      setError(errorFeedback(err));
       setBusy(false);
     }
   };
 
   return (
-    <ModalShell title={`DELETE // ${agentId}`} onClose={onClose}>
+    <ModalShell title={t("deleteTitle", { name: agentId })} onClose={onClose}>
       <p className="delete-warning">
-        REMOVE MEMBER {agentId}? This deletes its records and home archive
-        permanently.
+        {t("removeMember")} {agentId}{t("removeMemberWarning")}
       </p>
-      {error ? <div className="agents-error-bar">{error}</div> : null}
+      {error ? <div className="agents-error-bar">{formatMessage(error)}</div> : null}
       <div className="agents-modal-actions">
         <button
           type="button"
@@ -852,7 +848,7 @@ function DeleteModal({
           onClick={onClose}
           disabled={busy}
         >
-          CANCEL
+          {t("cancel")}
         </button>
         <button
           type="button"
@@ -860,7 +856,7 @@ function DeleteModal({
           onClick={() => void submit()}
           disabled={busy}
         >
-          {busy ? "REMOVING…" : "CONFIRM DELETE"}
+          {busy ? t("removing") : t("confirmDelete")}
         </button>
       </div>
     </ModalShell>
@@ -870,27 +866,27 @@ function DeleteModal({
 function TerminateModal({ rest, agentId, onDone, onClose }: {
   rest: RestClient;
   agentId: string;
-  onDone: (notice: string, result?: AgentSchedulingResponse) => void;
+  onDone: (notice: Feedback, result?: AgentSchedulingResponse) => void;
   onClose: () => void;
 }): ReactElement {
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Feedback | null>(null);
   const submit = async (): Promise<void> => {
     setBusy(true);
     try {
       const result = await rest.terminateAgent(agentId);
       onDone(schedulingNotice("terminate", result), result);
     } catch (err) {
-      setError(errMsg(err));
+      setError(errorFeedback(err));
       setBusy(false);
     }
   };
-  return <ModalShell title={`永久退出 // ${agentId}`} onClose={onClose}>
-    <p>当前工作结束后永久死亡，不再响应、拒收新邮件；历史邮件和记忆保留。此操作不可恢复。</p>
-    {error ? <div className="agents-error-bar">{error}</div> : null}
+  return <ModalShell title={t("terminateTitle", { name: agentId })} onClose={onClose}>
+    <p>{t("terminateWarning")}</p>
+    {error ? <div className="agents-error-bar">{formatMessage(error)}</div> : null}
     <div className="agents-modal-actions">
-      <button type="button" className="btn btn--secondary" disabled={busy} onClick={onClose}>取消</button>
-      <button type="button" className="btn btn--danger" disabled={busy} onClick={() => void submit()}>{busy ? "正在请求…" : "确认永久退出"}</button>
+      <button type="button" className="btn btn--secondary" disabled={busy} onClick={onClose}>{t("cancelLabel")}</button>
+      <button type="button" className="btn btn--danger" disabled={busy} onClick={() => void submit()}>{busy ? t("requesting") : t("confirmTermination")}</button>
     </div>
   </ModalShell>;
 }
@@ -899,14 +895,14 @@ function TerminateModal({ rest, agentId, onDone, onClose }: {
 function SleepModal({ rest, agentId, onDone, onClose }: {
   rest: RestClient;
   agentId: string;
-  onDone: (notice: string, result?: AgentSchedulingResponse) => void;
+  onDone: (notice: Feedback, result?: AgentSchedulingResponse) => void;
   onClose: () => void;
 }): ReactElement {
   const [mode, setMode] = useState<"duration" | "time">("duration");
   const [minutes, setMinutes] = useState("60");
   const [time, setTime] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Feedback | null>(null);
   const submit = async (): Promise<void> => {
     setError(null);
     try {
@@ -915,27 +911,27 @@ function SleepModal({ rest, agentId, onDone, onClose }: {
       const result = await rest.sleepAgent(agentId, wakeAt);
       onDone(schedulingNotice("sleep", result), result);
     } catch (err) {
-      setError(errMsg(err));
+      setError(errorFeedback(err));
       setBusy(false);
     }
   };
-  return <ModalShell title={`设置睡眠 // ${agentId}`} onClose={onClose}>
-    <p>当前工作自然结束后入睡。期间正常收信但不处理，到期或管理员唤醒后恢复调度。</p>
-    <label className="agents-form-label">设置方式
+  return <ModalShell title={t("sleepTitle", { name: agentId })} onClose={onClose}>
+    <p>{t("sleepHint")}</p>
+    <label className="agents-form-label">{t("scheduleBy")}
       <select className="input" value={mode} disabled={busy} onChange={(event) => setMode(event.target.value as "duration" | "time")}>
-        <option value="duration">睡眠时长</option><option value="time">具体醒来时间（本地时区）</option>
+        <option value="duration">{t("duration")}</option><option value="time">{t("wakeTimeLocalTime")}</option>
       </select>
     </label>
-    {mode === "duration" ? <label className="agents-form-label">睡眠分钟数
+    {mode === "duration" ? <label className="agents-form-label">{t("sleepDurationInMinutes")}
       <input className="input" type="number" min="1" step="1" value={minutes} disabled={busy} onChange={(event) => setMinutes(event.target.value)} />
-      <div className="agents-modal-actions">{[15, 60, 480].map((duration) => <button key={duration} className="btn btn--secondary" type="button" disabled={busy} onClick={() => setMinutes(String(duration))}>{duration} 分钟</button>)}</div>
-    </label> : <label className="agents-form-label">醒来时间（本地时区）
+      <div className="agents-modal-actions">{[15, 60, 480].map((duration) => <button key={duration} className="btn btn--secondary" type="button" disabled={busy} onClick={() => setMinutes(String(duration))}>{duration} {t("minutes")}</button>)}</div>
+    </label> : <label className="agents-form-label">{t("wakeTimeLocalTimeZone")}
       <input className="input" type="datetime-local" value={time} disabled={busy} onChange={(event) => setTime(event.target.value)} />
     </label>}
-    {error ? <div className="agents-error-bar">{error}</div> : null}
+    {error ? <div className="agents-error-bar">{formatMessage(error)}</div> : null}
     <div className="agents-modal-actions">
-      <button type="button" className="btn btn--secondary" disabled={busy} onClick={onClose}>取消</button>
-      <button type="button" className="btn btn--primary" disabled={busy} onClick={() => void submit()}>{busy ? "正在设置…" : "确认睡眠时间"}</button>
+      <button type="button" className="btn btn--secondary" disabled={busy} onClick={onClose}>{t("cancelLabel")}</button>
+      <button type="button" className="btn btn--primary" disabled={busy} onClick={() => void submit()}>{busy ? t("savingLabel") : t("confirmSleepSchedule")}</button>
     </div>
   </ModalShell>;
 }

@@ -1,10 +1,11 @@
+import { message, InterfaceError, type Feedback } from "../i18n";
 import type { AgentState } from "../lib/agentState";
 import type { MetricsSnapshot } from "../lib/snapshot";
 import type { MailItem, MailPage, MailReadResult, ParticipantInfo } from "../types";
 
-export class RestError extends Error {
+export class RestError extends InterfaceError {
   constructor(
-    message: string,
+    message: Feedback,
     readonly status?: number,
   ) {
     super(message);
@@ -47,9 +48,9 @@ export interface SendMailMessage {
   thread_id?: string;
 }
 
-export class MailSendError extends Error {
+export class MailSendError extends InterfaceError {
   constructor(
-    message: string,
+    message: Feedback,
     readonly reason?: string,
     readonly status?: number,
     readonly requestId?: string,
@@ -213,9 +214,9 @@ export type ModelSetupRequest = {
   agent_ids: string[];
 };
 
-export class PrototypeError extends Error {
+export class PrototypeError extends InterfaceError {
   constructor(
-    message: string,
+    message: Feedback,
     readonly reason?: string,
     readonly status?: number,
   ) {
@@ -294,11 +295,11 @@ export class RestClient {
     try {
       response = await fetch(`${this.baseUrl}${path}`, { headers: WEBUI_HEADERS });
     } catch (err) {
-      throw new RestError(`REST request failed: ${path} (${String(err)})`);
+      throw new RestError(message("getRequestFailed", { path: path, detail: String(err) }));
     }
     if (!response.ok) {
       throw new RestError(
-        `REST ${path} returned ${response.status}`,
+        message("getRequestStatus", { path: path, status: response.status }),
         response.status,
       );
     }
@@ -321,7 +322,7 @@ export class RestClient {
         body: body !== undefined ? JSON.stringify(body) : undefined,
       });
     } catch (err) {
-      throw new RestError(`REST request failed: ${method} ${path} (${String(err)})`);
+      throw new RestError(message("writeRequestFailed", { method: method, path: path, detail: String(err) }));
     }
     const data = (await response.json().catch(() => ({}))) as {
       error?: string;
@@ -329,7 +330,7 @@ export class RestClient {
     } & T;
     if (!response.ok) {
       throw new RestError(
-        data.error ?? `REST ${method} ${path} returned ${String(response.status)}`,
+        data.error ?? message("writeRequestStatus", { method: method, path: path, status: String(response.status) }),
         response.status,
       );
     }
@@ -436,7 +437,7 @@ export class RestClient {
         body: JSON.stringify({ ...msg, request_id: requestId }),
       });
     } catch (err) {
-      throw new MailSendError(`Delivery result unknown; retry with the original request_id ${requestId} (${String(err)})`, "submission_unknown", undefined, requestId);
+      throw new MailSendError(message("unknownDeliveryWithDetail", { requestId: requestId, detail: String(err) }), "submission_unknown", undefined, requestId);
     }
     const data = (await response.json().catch(() => ({}))) as {
       mail_id?: string;
@@ -449,18 +450,18 @@ export class RestClient {
     };
     if (!response.ok) {
       throw new MailSendError(
-        `${data.error ?? `REST /messages returned ${String(response.status)}`} (request_id: ${requestId})`,
+        message("requestDetail", { detail: data.error ?? message("restMessagesReturned", { status: response.status }), requestId }),
         data.reason,
         response.status,
         requestId,
       );
     }
     if (typeof data.mail_id !== "string") {
-      throw new MailSendError(`Delivery result unknown; retry with the original request_id ${requestId}`, "submission_unknown", undefined, requestId);
+      throw new MailSendError(message("unknownDelivery", { requestId: requestId }), "submission_unknown", undefined, requestId);
     }
     if (typeof data.request_id !== "string" || typeof data.message !== "string"
         || !Array.isArray(data.local_recipients) || !Array.isArray(data.gateways)) {
-      throw new MailSendError(`Delivery result unknown; retry with the original request_id ${requestId}`, "submission_unknown", undefined, requestId);
+      throw new MailSendError(message("unknownDelivery", { requestId: requestId }), "submission_unknown", undefined, requestId);
     }
     return data as MailReceipt;
   }
@@ -484,7 +485,7 @@ export class RestClient {
       });
     } catch (err) {
       throw new PrototypeError(
-        `REST request failed: ${method} ${path} (${String(err)})`,
+        message("writeRequestFailed", { method: method, path: path, detail: String(err) }),
       );
     }
     const data = (await response.json().catch(() => ({}))) as {
@@ -493,7 +494,7 @@ export class RestClient {
     } & T;
     if (!response.ok) {
       throw new PrototypeError(
-        data.error ?? `REST ${method} ${path} returned ${String(response.status)}`,
+        data.error ?? message("writeRequestStatus", { method: method, path: path, status: String(response.status) }),
         data.reason,
         response.status,
       );

@@ -1,3 +1,4 @@
+import { t, message, InterfaceError, type Message } from "../i18n";
 import type { AgentState } from "./agentState";
 import type { AgentSchedulingResponse } from "../client/rest";
 
@@ -15,16 +16,16 @@ export function schedulingDraining(status: SchedulingStatus): boolean {
 export function pendingSchedulingLabel(status: SchedulingStatus): string | null {
   if (!schedulingDraining(status)) return null;
   const action = status.stop_pending ? "terminate" : status.scheduling_pending;
-  const names: Record<string, string> = { wait: "进入等待", finish: "进入等待", sleep: "定时睡眠", exit: "永久退出", terminate: "永久退出" };
-  const name = names[action ?? ""] ?? "状态调整";
-  return `${name}待执行 · 正在等待当前工作结束`;
+  const names: Record<string, string> = { wait: t("wait"), finish: t("wait"), sleep: t("scheduleSleepLabel"), exit: t("terminatePermanently"), terminate: t("terminatePermanently") };
+  const name = names[action ?? ""] ?? t("changeState");
+  return t("actionPending", { action: name });
 }
 
 export function schedulingActions(state: AgentState): { action: SchedulingAction; label: string }[] {
   switch (state) {
-    case "active": return [{ action: "wait", label: "进入等待" }, { action: "sleep", label: "定时睡眠" }, { action: "terminate", label: "永久退出" }];
-    case "waiting": return [{ action: "sleep", label: "定时睡眠" }, { action: "terminate", label: "永久退出" }];
-    case "sleeping": return [{ action: "wake", label: "唤醒" }, { action: "sleep", label: "调整醒来时间" }, { action: "terminate", label: "永久退出" }];
+    case "active": return [{ action: "wait", label: t("wait") }, { action: "sleep", label: t("scheduleSleepLabel") }, { action: "terminate", label: t("terminatePermanently") }];
+    case "waiting": return [{ action: "sleep", label: t("scheduleSleepLabel") }, { action: "terminate", label: t("terminatePermanently") }];
+    case "sleeping": return [{ action: "wake", label: t("wake") }, { action: "sleep", label: t("adjustWakeTime") }, { action: "terminate", label: t("terminatePermanently") }];
     case "dead": return [];
   }
 }
@@ -32,15 +33,15 @@ export function schedulingActions(state: AgentState): { action: SchedulingAction
 export function sleepDeadline(mode: "duration" | "time", value: string, now = Date.now()): string {
   const deadline = mode === "duration" ? now + Number(value) * 60_000 : new Date(value).getTime();
   if (!value.trim() || !Number.isFinite(deadline) || deadline <= now) {
-    throw new Error("请选择有效的未来醒来时间或正数睡眠分钟数。");
+    throw new InterfaceError(message("invalidSleepDeadline"));
   }
   return new Date(deadline).toISOString();
 }
 
-export function schedulingNotice(action: SchedulingAction, result: AgentSchedulingResponse): string {
-  if (result.status === "pending") return "请求已接受，正在等待当前工作结束；实际状态以成员状态为准。";
-  if (action === "wake") return "已唤醒；有待处理邮件时开始工作，否则进入等待。";
-  if (action === "wait") return "已进入等待；未处理邮件可能使成员立即再次活跃。";
-  if (action === "sleep") return "睡眠时间已设置；期间正常收信，到期或管理员唤醒后处理。";
-  return "成员已永久退出，拒收新邮件，历史记录保留。";
+export function schedulingNotice(action: SchedulingAction, result: AgentSchedulingResponse): Message {
+  if (result.status === "pending") return message("schedulingRequestAccepted");
+  if (action === "wake") return message("memberAwakened");
+  if (action === "wait") return message("memberWaiting");
+  if (action === "sleep") return message("memberSleepScheduled");
+  return message("memberTerminated");
 }

@@ -1,3 +1,4 @@
+import { i18n, t, formatMessage, errorFeedback, type Feedback } from "../i18n";
 import { useCallback, useEffect, useState } from "react";
 import type { ReactElement } from "react";
 import type { ViewProps } from "../types";
@@ -39,7 +40,7 @@ function formatStartTime(trace: TraceRecord): string {
   const raw = trace["start_time"];
   if (typeof raw !== "string") return "";
   const date = new Date(raw);
-  return Number.isNaN(date.getTime()) ? raw : date.toLocaleString("en-GB", { hour12: false });
+  return Number.isNaN(date.getTime()) ? raw : date.toLocaleString(i18n.language, { hour12: false });
 }
 
 function spanJson(node: SpanNode): string {
@@ -61,14 +62,14 @@ function SpanTreeRows({ node, depth }: { node: SpanNode; depth: number }): React
         style={{ paddingLeft: depth * 18 }}
         onClick={expandable ? () => setExpanded((prev) => !prev) : undefined}
       >
-        <span className="span-name">{node.name ?? "(unnamed)"}</span>
+        <span className="span-name">{node.name ?? t("unnamed")}</span>
         {node.source ? <span className="span-dim">{node.source}</span> : null}
         {node.event_type ? <span className="span-dim">{node.event_type}</span> : null}
         <span className="traces-spacer" />
         {typeof node.duration_ms === "number" ? (
           <span className="span-duration">{Math.round(node.duration_ms)}ms</span>
         ) : (
-          <span className="span-dim">open</span>
+          <span className="span-dim">{t("open")}</span>
         )}
       </div>
       {expanded && expandable ? (
@@ -88,14 +89,14 @@ export function TracesView({ rest }: ViewProps): ReactElement {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<TraceDetail | null>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Feedback | null>(null);
 
   const load = useCallback(async () => {
     try {
       setTraces(await rest.listTraces(100));
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(errorFeedback(err));
     }
   }, [rest]);
 
@@ -112,7 +113,7 @@ export function TracesView({ rest }: ViewProps): ReactElement {
       .getTrace(id)
       .then((data) => setDetail(data as TraceDetail))
       .catch((err: unknown) =>
-        setError(err instanceof Error ? err.message : String(err)),
+        setError(errorFeedback(err)),
       )
       .finally(() => setLoadingDetail(false));
   };
@@ -123,18 +124,18 @@ export function TracesView({ rest }: ViewProps): ReactElement {
   return (
     <section className="traces-view">
       <div className="traces-toolbar">
-        <h2 className="tech-label traces-title">TRACES</h2>
-        <span className="tech-label">{traces.length} TRACES</span>
-        {error ? <span className="tech-label traces-error">{error}</span> : null}
+        <h2 className="tech-label traces-title">{t("traces")}</h2>
+        <span className="tech-label">{t("tracesCount", { count: traces.length })}</span>
+        {error ? <span className="tech-label traces-error">{formatMessage(error)}</span> : null}
         <span className="traces-spacer" />
         <button type="button" className="btn btn--secondary" onClick={() => void load()}>
-          REFRESH
+          {t("refresh")}
         </button>
       </div>
       <div className="traces-body">
         <div className="panel traces-list">
           {traces.length === 0 ? (
-            <div className="tech-label traces-empty">NO TRACES</div>
+            <div className="tech-label traces-empty">{t("noTraces")}</div>
           ) : (
             traces.map((trace) => {
               const id = traceId(trace);
@@ -154,35 +155,35 @@ export function TracesView({ rest }: ViewProps): ReactElement {
         </div>
         <div className="panel traces-detail">
           {selectedId === null ? (
-            <div className="tech-label traces-empty">SELECT A TRACE</div>
+            <div className="tech-label traces-empty">{t("selectATrace")}</div>
           ) : loadingDetail ? (
-            <div className="tech-label traces-empty">LOADING…</div>
+            <div className="tech-label traces-empty">{t("loading")}</div>
           ) : detail === null ? null : (
             <>
               {detail.trace ? (
                 <div className="trace-meta">
                   <div className="trace-meta-row">
-                    <span className="tech-label">TRACE</span>
+                    <span className="tech-label">{t("traceLabel")}</span>
                     <span className="trace-meta-value">{traceId(detail.trace)}</span>
                   </div>
                   <div className="trace-meta-row">
-                    <span className="tech-label">NAME</span>
+                    <span className="tech-label">{t("name")}</span>
                     <span className="trace-meta-value">
                       {String(detail.trace["name"] ?? "-")}
                     </span>
                   </div>
                   <div className="trace-meta-row">
-                    <span className="tech-label">SOURCE</span>
+                    <span className="tech-label">{t("source")}</span>
                     <span className="trace-meta-value">
                       {String(detail.trace["source"] ?? "-")}
                     </span>
                   </div>
                   <div className="trace-meta-row">
-                    <span className="tech-label">DURATION</span>
+                    <span className="tech-label">{t("durationLabel")}</span>
                     <span className="trace-meta-value">
                       {typeof detail.trace["duration_ms"] === "number"
                         ? `${Math.round(detail.trace["duration_ms"])}ms`
-                        : "open"}
+                        : t("open")}
                     </span>
                   </div>
                 </div>

@@ -1,4 +1,5 @@
-import type { RestClient } from "../client/rest";
+import { message, errorFeedback, InterfaceError, type Feedback } from "../i18n";
+import type { MailReceipt, RestClient } from "../client/rest";
 import type { SseClient } from "../client/sse";
 import type { ConnectionStatus, MailItem, ServerEvent } from "../types";
 import { involvesMe } from "./threads";
@@ -10,11 +11,28 @@ export interface MailboxState {
   syncing: boolean;
   marking: boolean;
   hasMore: boolean;
-  notice: string | null;
+  notice: Feedback | null;
 }
 
 type MailRest = Pick<RestClient, "getInboxPage" | "getMemberMailPage" | "setMailRead">;
 type MailSse = Pick<SseClient, "on" | "off" | "getStatus">;
+
+export function deliveryNotice(receipt: MailReceipt): Feedback {
+  const notices = [];
+  if (receipt.local_recipients.length) {
+    notices.push(message("mailStored", { recipients: receipt.local_recipients.join(", ") }));
+  }
+  for (const gateway of receipt.gateways) {
+    if (gateway.status === "delivered") {
+      notices.push(message("gatewayDelivered", { address: gateway.address }));
+    } else if (gateway.status === "failed") {
+      notices.push(message("gatewayFailed", { address: gateway.address, detail: gateway.error || message("noReasonGiven") }));
+    } else {
+      notices.push(message("gatewayUnknown", { address: gateway.address }));
+    }
+  }
+  return notices.length ? notices : receipt.message;
+}
 
 export class MailboxController {
   private state: MailboxState = { mails: [], loading: true, loadingMore: false, syncing: false, marking: false, hasMore: false, notice: null };
@@ -82,7 +100,7 @@ export class MailboxController {
     if (this.state.mails.some((existing) => existing.id === mail.id)) return;
     this.update({ mails: [...this.state.mails, this.normalize(mail, true)] });
   };
-  addLocal(mail: MailItem, notice?: string): void {
+  addLocal(mail: MailItem, notice?: Feedback): void {
     if (!this.active || !involvesMe(mail, this.address)) return;
     this.revision += 1;
     this.versions.set(mail.id, { local: this.revision, snapshot: 0 });
@@ -128,14 +146,14 @@ export class MailboxController {
           this.update({ hasMore: page.has_more });
         }
         if (!wasInitialized || !page.has_more || page.mails.some((mail) => mail.id === anchor)) break;
-        if (!page.next_before || page.next_before === before) throw new Error("Mailbox pagination cursor did not advance");
+        if (!page.next_before || page.next_before === before) throw new InterfaceError(message("mailboxCursorStalled"));
         before = page.next_before;
       } while (this.active);
       this.snapshotAnchor = nextAnchor;
       this.initialized = true;
     } catch (error) {
       if (generation !== this.generation) return;
-      this.update({ notice: `Mail sync failed: ${error instanceof Error ? error.message : String(error)}` });
+      this.update({ notice: message("mailSyncFailed", { detail: errorFeedback(error) }) });
     } finally {
       if (generation !== this.generation) return;
       this.refreshing = false;
@@ -157,7 +175,7 @@ export class MailboxController {
       this.update({ hasMore: page.has_more });
     } catch (error) {
       if (generation !== this.generation) return;
-      this.update({ notice: `Failed to load earlier mail: ${error instanceof Error ? error.message : String(error)}` });
+      this.update({ notice: message("mailHistoryFailed", { detail: errorFeedback(error) }) });
     } finally { if (generation === this.generation) this.update({ loadingMore: false }); }
   }
   async setRead(read: boolean, target: { mail_id?: string; thread_id?: string }): Promise<void> {
@@ -173,10 +191,10 @@ export class MailboxController {
         this.readOverrides.set(id, result.read);
         this.versions.set(id, { local: this.revision, snapshot: 0 });
       });
-      this.update({ mails: this.state.mails.map((mail) => ids.has(mail.id) ? { ...mail, read: result.read } : mail), notice: result.read ? "Marked as read" : "Marked as unread" });
+      this.update({ mails: this.state.mails.map((mail) => ids.has(mail.id) ? { ...mail, read: result.read } : mail), notice: result.read ? message("markedAsRead") : message("markedAsUnread") });
     } catch (error) {
       if (generation !== this.generation) return;
-      this.update({ notice: `Failed to update read status: ${error instanceof Error ? error.message : String(error)}` });
+      this.update({ notice: message("markReadFailed", { detail: errorFeedback(error) }) });
     } finally { if (generation === this.generation) this.update({ marking: false }); }
   }
 }

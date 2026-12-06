@@ -1,3 +1,4 @@
+import { errorFeedback, type Feedback } from "../i18n";
 import type { RestClient, WebuiIdentity } from "../client/rest";
 import { RestError } from "../client/rest";
 
@@ -5,7 +6,7 @@ type IdentityRest = Pick<RestClient, "identity" | "initializeIdentity">;
 export type IdentityState = {
   identity: WebuiIdentity | null;
   busy: boolean;
-  error: string | null;
+  error: Feedback | null;
 };
 
 export class IdentityController {
@@ -29,7 +30,7 @@ export class IdentityController {
       const identity = await this.rest.identity();
       if (generation === this.generation) this.update({ identity });
     } catch (error) {
-      if (generation === this.generation) this.update({ error: error instanceof Error ? error.message : String(error) });
+      if (generation === this.generation) this.update({ error: errorFeedback(error) });
     } finally {
       if (generation === this.generation) this.update({ busy: false });
     }
@@ -43,9 +44,9 @@ export class IdentityController {
     } catch (error) {
       if (error instanceof RestError && error.status === 409) {
         await this.load();
-        if (!this.state.identity?.username && !this.state.error) this.update({ error: error.message });
+        if (!this.state.identity?.username && !this.state.error) this.update({ error: errorFeedback(error) });
       } else {
-        this.update({ error: error instanceof Error ? error.message : String(error) });
+        this.update({ error: errorFeedback(error) });
       }
     } finally {
       this.update({ busy: false });

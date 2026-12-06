@@ -1,3 +1,4 @@
+import { formatMessage, i18n } from "../src/i18n";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createElement } from "react";
@@ -7,6 +8,8 @@ import { SchedulingInfo } from "../src/components/AgentSchedulingState";
 import { RestClient } from "../src/client/rest";
 import type { AgentSchedulingResponse } from "../src/client/rest";
 import { pendingSchedulingLabel, schedulingNotice, sleepDeadline } from "../src/lib/agentScheduling";
+
+await i18n.changeLanguage("zh-CN");
 
 const onAction = (): void => {};
 
@@ -76,14 +79,14 @@ test("management REST uses separate encoded endpoints and preserves pending stat
   for (const result of results) {
     assert.equal(result.agent.state, "active");
     assert.equal(result.scheduling_pending, "sleep");
-    assert.match(schedulingNotice("sleep", result), /请求已接受.*当前工作结束/);
-    assert.ok(!schedulingNotice("sleep", result).includes("已进入睡眠"));
+    assert.match(formatMessage(schedulingNotice("sleep", result)), /请求已接受.*当前工作结束/);
+    assert.ok(!formatMessage(schedulingNotice("sleep", result)).includes("已进入睡眠"));
   }
 });
 
 test("completed actions describe mail-driven activity and permanent history retention", () => {
   const result = { status: "success" } as AgentSchedulingResponse;
-  assert.match(schedulingNotice("wake", result), /有待处理邮件.*否则进入等待/);
-  assert.match(schedulingNotice("wait", result), /立即再次活跃/);
-  assert.match(schedulingNotice("terminate", result), /拒收新邮件.*历史记录保留/);
+  assert.match(formatMessage(schedulingNotice("wake", result)), /有待处理邮件.*否则进入等待/);
+  assert.match(formatMessage(schedulingNotice("wait", result)), /立即再次活跃/);
+  assert.match(formatMessage(schedulingNotice("terminate", result)), /拒收新邮件.*历史记录保留/);
 });

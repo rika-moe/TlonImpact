@@ -1,3 +1,4 @@
+import { i18n } from "../i18n";
 import type { LogEntry } from "../client/rest";
 
 export function strField(entry: LogEntry, key: string): string | undefined {
@@ -24,7 +25,7 @@ export function formatTimestamp(ts: string | undefined): string {
   const date = new Date(ts);
   return Number.isNaN(date.getTime())
     ? ts
-    : date.toLocaleTimeString("en-GB", { hour12: false });
+    : date.toLocaleTimeString(i18n.language, { hour12: false });
 }
 
 export function logMessage(entry: LogEntry): string {

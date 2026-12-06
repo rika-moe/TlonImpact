@@ -1,3 +1,4 @@
+import { formatMessage } from "../src/i18n";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { ParticipantInfo } from "../src/types";
@@ -72,7 +73,7 @@ test("ambiguous names are rejected atomically, while exact unique addresses rema
   const field = draft("sam-a;sam");
   const result = commitRecipients(field, directory);
   assert.equal(result.field, field);
-  assert.match(result.error ?? "", /Multiple recipients/);
+  assert.match(formatMessage(result.error ?? ""), /Multiple recipients/);
   assert.equal(commitRecipients(draft("sam-b@tlon.internal"), directory).field.recipients[0].address, "sam-b@tlon.internal");
 });
 
@@ -86,7 +87,7 @@ test("unknown partials are rejected without losing draft or selected recipients"
   const field = { recipients: [{ address: "chosen@elsewhere", label: "Chosen" }], draft: "Ada Lovelace;Al" };
   const result = commitRecipients(field, participants);
   assert.equal(result.field, field);
-  assert.match(result.error ?? "", /Choose a recipient or enter a complete address/);
+  assert.match(formatMessage(result.error ?? ""), /Choose a recipient or enter a complete address/);
   for (const token of ["@domain", "person@", "person @domain", "a@b@c"]) {
     assert.ok(commitRecipients(draft(token), participants).error);
   }
@@ -108,8 +109,8 @@ test("case-distinct member identities remain independently selectable and dedupl
   const result = commitRecipients(draft("Sam;sam;Sam@tlon.internal;sam@tlon.internal"), directory);
   assert.equal(result.error, undefined);
   assert.deepEqual(result.field.recipients.map((entry) => entry.address), ["Sam@tlon.internal", "sam@tlon.internal"]);
-  assert.match(commitRecipients(draft("SAM"), directory).error ?? "", /Multiple recipients/);
-  assert.match(commitRecipients(draft("SAM@tlon.internal"), directory).error ?? "", /Multiple recipients/);
+  assert.match(formatMessage(commitRecipients(draft("SAM"), directory).error ?? ""), /Multiple recipients/);
+  assert.match(formatMessage(commitRecipients(draft("SAM@tlon.internal"), directory).error ?? ""), /Multiple recipients/);
 });
 
 test("exact IDs and canonical addresses outrank conflicting display names", () => {

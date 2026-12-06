@@ -1,3 +1,4 @@
+import { valueLabel, t } from "../i18n";
 import type { ServerEvent } from "../types";
 
 export type ActivityKind =
@@ -64,12 +65,12 @@ function mailEntry(ev: ServerEvent, p: Payload): ActivityEntry {
   const from = str(mail["from_address"]);
   const subject = str(mail["subject"]);
   const recipient = str(p["recipient"]);
-  const fromText = from !== undefined ? ` · from ${localPart(from)}` : "";
+  const fromText = from !== undefined ? t("from", { sender: localPart(from) }) : "";
   const toText =
     ev.eventType === "mail.delivered" && recipient !== undefined
       ? ` → ${recipient}`
       : "";
-  return entry("mail", `New mail${fromText}${toText}`, ev, subject);
+  return entry("mail", t("newMail", { sender: fromText, recipient: toText }), ev, subject);
 }
 
 function toolDetail(p: Payload): string | undefined {
@@ -101,11 +102,11 @@ export function toActivity(ev: ServerEvent): ActivityEntry {
       const messages = num(p["messages_count"]);
       const tools = num(p["tools_count"]);
       const parts: string[] = [];
-      if (messages !== undefined) parts.push(`${messages} messages`);
-      if (tools !== undefined) parts.push(`${tools} tools`);
+      if (messages !== undefined) parts.push(t("eventMessageCount", { count: messages }));
+      if (tools !== undefined) parts.push(t("eventToolCount", { count: tools }));
       return entry(
         "llm",
-        `${name} LLM request${model !== undefined ? ` · ${model}` : ""}`,
+        t("eventModelRequest", { name: name, model: model !== undefined ? ` · ${model}` : "" }),
         ev,
         parts.length > 0 ? parts.join(" · ") : undefined,
         agentId,
@@ -115,14 +116,14 @@ export function toActivity(ev: ServerEvent): ActivityEntry {
       const ms = num(p["duration_ms"]);
       const toolCalls = num(p["tool_call_count"]);
       const parts: string[] = [];
-      if (toolCalls !== undefined && toolCalls > 0) parts.push(`${toolCalls} tool calls`);
+      if (toolCalls !== undefined && toolCalls > 0) parts.push(t("eventToolCallCount", { count: toolCalls }));
       const finish = str(p["finish_reason"]);
       if (finish !== undefined) parts.push(finish);
       const model = str(p["model"]);
       if (model !== undefined) parts.push(model);
       return entry(
         "llm",
-        `${name} LLM response${ms !== undefined ? ` ${formatDurationMs(ms)}` : ""}`,
+        t("eventModelResponse", { name: name, duration: ms !== undefined ? ` ${formatDurationMs(ms)}` : "" }),
         ev,
         parts.length > 0 ? parts.join(" · ") : undefined,
         agentId,
@@ -130,12 +131,12 @@ export function toActivity(ev: ServerEvent): ActivityEntry {
     }
 
     case "tool.execute_start":
-      return entry("tool", `${name} is calling tool ${str(p["tool_name"]) ?? "?"}`, ev, toolDetail(p), agentId);
+      return entry("tool", t("eventToolStarted", { name: name, tool: str(p["tool_name"]) ?? "?" }), ev, toolDetail(p), agentId);
     case "tool.execute_end": {
       const ok = p["success"] !== false;
       return entry(
         "tool",
-        `${name} tool ${str(p["tool_name"]) ?? "?"} ${ok ? "succeeded" : "failed"}`,
+        t("eventToolCompleted", { name: name, tool: str(p["tool_name"]) ?? "?", result: ok ? valueLabel("succeeded") : t("toolFailed") }),
         ev,
         undefined,
         agentId,
@@ -144,69 +145,69 @@ export function toActivity(ev: ServerEvent): ActivityEntry {
     case "tool.error":
       return entry(
         "tool",
-        `${name} tool ${str(p["tool_name"]) ?? "?"} error`,
+        t("eventToolError", { name: name, tool: str(p["tool_name"]) ?? "?" }),
         ev,
         toolDetail(p),
         agentId,
       );
 
     case "agent.waking":
-      return entry("lifecycle", `${name} runtime is loading`, ev, undefined, agentId);
+      return entry("lifecycle", t("runtimeIsLoading", { name: name }), ev, undefined, agentId);
     case "agent.woken": {
       const secs = num(p["wake_duration_seconds"]);
       return entry(
         "lifecycle",
-        `${name} runtime loaded${secs !== undefined ? ` · ${secs.toFixed(1)}s` : ""}`,
+        t("runtimeLoaded", { name: name, duration: secs !== undefined ? ` · ${secs.toFixed(1)}s` : "" }),
         ev,
         undefined,
         agentId,
       );
     }
     case "agent.wake_failed":
-      return entry("lifecycle", `${name} runtime failed to load`, ev, undefined, agentId);
+      return entry("lifecycle", t("runtimeFailedToLoad", { name: name }), ev, undefined, agentId);
     case "agent.sleeping": {
       const wakeAt = str(p["wake_at"]);
-      return entry("lifecycle", `${name} is sleeping`, ev,
-        wakeAt ? `until ${wakeAt}` : undefined, agentId);
+      return entry("lifecycle", t("isSleeping", { name: name }), ev,
+        wakeAt ? t("until", { deadline: wakeAt }) : undefined, agentId);
     }
     case "agent.waiting":
-      return entry("lifecycle", `${name} runtime unloaded`, ev, undefined, agentId);
+      return entry("lifecycle", t("runtimeUnloaded", { name: name }), ev, undefined, agentId);
     case "agent.state_changed":
-      return entry("lifecycle", `${name} is ${str(p["state"]) ?? "waiting"}`, ev,
+      return entry("lifecycle", t("eventStateChanged", { name: name, state: valueLabel(str(p["state"]) ?? "waiting") }), ev,
         str(p["wake_at"]), agentId);
     case "agent.idle": {
       const idle = num(p["idle_seconds"]);
       return entry(
         "lifecycle",
-        `${name} idle${idle !== undefined ? ` ${Math.round(idle)}s` : ""}`,
+        t("idle", { name: name, duration: idle !== undefined ? ` ${Math.round(idle)}s` : "" }),
         ev,
         undefined,
         agentId,
       );
     }
     case "agent.started":
-      return entry("lifecycle", `${name} started`, ev, undefined, agentId);
+      return entry("lifecycle", t("started", { name: name }), ev, undefined, agentId);
     case "agent.stopped": {
       const stoppedBy = str(p["stopped_by"]);
       return entry(
         "lifecycle",
-        `${name} is dead`,
+        t("isDead", { name: name }),
         ev,
-        stoppedBy !== undefined ? `by ${stoppedBy}` : undefined,
+        stoppedBy !== undefined ? t("by", { actor: stoppedBy }) : undefined,
         agentId,
       );
     }
     case "agent.spawned": {
       const parts: string[] = [];
       const prototype = str(p["prototype"]);
-      if (prototype !== undefined) parts.push(`prototype ${prototype}`);
+      if (prototype !== undefined) parts.push(t("prototypeLabel", { prototype: prototype }));
       const depth = num(p["spawn_depth"]);
-      if (depth !== undefined) parts.push(`GEN ${depth}`);
+      if (depth !== undefined) parts.push(t("gen", { generation: depth }));
       const spawner = str(p["spawner_id"]);
-      if (spawner !== undefined) parts.push(`by ${spawner}`);
+      if (spawner !== undefined) parts.push(t("by", { actor: spawner }));
       return entry(
         "lifecycle",
-        `${name} spawned`,
+        t("spawned", { name: name }),
         ev,
         parts.length > 0 ? parts.join(" · ") : undefined,
         agentId,
@@ -214,19 +215,19 @@ export function toActivity(ev: ServerEvent): ActivityEntry {
     }
 
     case "config.updated":
-      return entry("config", `Configuration updated · ${agentId ?? "?"}`, ev, str(p["action"]), agentId);
+      return entry("config", t("configurationUpdated", { member: agentId ?? "?" }), ev, str(p["action"]), agentId);
 
     case "system.startup": {
       const count = num(p["agents"]);
       return entry(
         "system",
-        "System started",
+        t("systemStarted"),
         ev,
-        count !== undefined ? `${count} agents` : undefined,
+        count !== undefined ? t("agentsLabel", { count: count }) : undefined,
       );
     }
     case "system.shutdown":
-      return entry("system", "System shut down", ev);
+      return entry("system", t("systemShutDown"), ev);
 
     default:
       return entry("unknown", ev.eventType, ev);

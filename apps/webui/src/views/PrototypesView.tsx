@@ -1,3 +1,4 @@
+import { valueLabel, t, message, formatMessage, errorFeedback, type Feedback } from "../i18n";
 import { useCallback, useEffect, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 import { PrototypeError } from "../client/rest";
@@ -24,15 +25,12 @@ type Modal =
   | { kind: "edit"; selection: Selection; detail: PrototypeDetail }
   | { kind: "delete"; name: string };
 
-function errMsg(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
-}
 
-function writeErrMsg(err: unknown): string {
+function writeErrMsg(err: unknown): Feedback {
   if (err instanceof PrototypeError && err.reason) {
-    return `${err.reason}: ${err.message}`;
+    return message("reasonDetail", { reason: err.reason, detail: err.feedback });
   }
-  return errMsg(err);
+  return errorFeedback(err);
 }
 
 const ARENA_TERMINAL = new Set(["done", "timed_out", "failed"]);
@@ -43,8 +41,8 @@ export function PrototypesView({ rest }: ViewProps): ReactElement {
   const [trusted, setTrusted] = useState<PrototypeSummary[]>([]);
   const [staging, setStaging] = useState<PrototypeSummary[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<Feedback | null>(null);
+  const [notice, setNotice] = useState<Feedback | null>(null);
   const [selected, setSelected] = useState<Selection | null>(null);
   const [detail, setDetail] = useState<PrototypeDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -61,7 +59,7 @@ export function PrototypesView({ rest }: ViewProps): ReactElement {
       setStaging(stagingList);
       setError(null);
     } catch (err) {
-      setError(errMsg(err));
+      setError(errorFeedback(err));
     } finally {
       setLoading(false);
     }
@@ -82,7 +80,7 @@ export function PrototypesView({ rest }: ViewProps): ReactElement {
             : await rest.getPrototype(sel.name),
         );
       } catch (err) {
-        setError(errMsg(err));
+        setError(errorFeedback(err));
       } finally {
         setDetailLoading(false);
       }
@@ -110,10 +108,10 @@ export function PrototypesView({ rest }: ViewProps): ReactElement {
     try {
       if (accept) {
         await rest.approvePrototype(name);
-        setNotice(`APPROVED ${name}`);
+        setNotice(message("approved", { name: name }));
       } else {
         await rest.rejectPrototype(name);
-        setNotice(`REJECTED ${name}`);
+        setNotice(message("reviewRejected", { name: name }));
       }
       if (selected?.staging && selected.name === name) {
         setSelected(null);
@@ -121,13 +119,13 @@ export function PrototypesView({ rest }: ViewProps): ReactElement {
       }
       await load();
     } catch (err) {
-      setError(errMsg(err));
+      setError(errorFeedback(err));
     } finally {
       setBusy(false);
     }
   };
 
-  const onActionDone = (msg: string): void => {
+  const onActionDone = (msg: Feedback): void => {
     setModal(null);
     setNotice(msg);
     setError(null);
@@ -138,9 +136,9 @@ export function PrototypesView({ rest }: ViewProps): ReactElement {
   return (
     <div className="prototypes-view">
       <div className="prototypes-toolbar">
-        <h2 className="tech-label prototypes-title">PROTOTYPES</h2>
+        <h2 className="tech-label prototypes-title">{t("prototypes")}</h2>
         <span className="tech-label">
-          {trusted.length} TRUSTED / {staging.length} STAGING
+          {trusted.length} {t("trusted")} {staging.length} {t("staging")}
         </span>
         <span className="prototypes-spacer" />
         <button
@@ -151,32 +149,32 @@ export function PrototypesView({ rest }: ViewProps): ReactElement {
             void load();
           }}
         >
-          REFRESH
+          {t("refresh")}
         </button>
         <button
           type="button"
           className="btn btn--primary"
           onClick={() => setModal({ kind: "new" })}
         >
-          + NEW
+          {t("new")}
         </button>
       </div>
 
-      {error ? <div className="prototypes-error-bar">{error}</div> : null}
-      {notice ? <div className="prototypes-notice">{notice}</div> : null}
+      {error ? <div className="prototypes-error-bar">{formatMessage(error)}</div> : null}
+      {notice ? <div className="prototypes-notice">{formatMessage(notice)}</div> : null}
 
       {loading ? (
-        <p className="prototypes-empty">LOADING…</p>
+        <p className="prototypes-empty">{t("loading")}</p>
       ) : (
         <div className="prototypes-layout">
           <div className="prototypes-body">
             <div className="prototypes-list">
               <section className="proto-section">
                 <h3 className="tech-label proto-section-title">
-                  TRUSTED LIBRARY ({trusted.length})
+                  {t("trustedLibraryHeading", { count: trusted.length })}
                 </h3>
                 {trusted.length === 0 ? (
-                  <p className="prototypes-empty">NO TRUSTED PROTOTYPES</p>
+                  <p className="prototypes-empty">{t("noTrustedPrototypes")}</p>
                 ) : (
                   trusted.map((p) => (
                     <ProtoCard
@@ -194,7 +192,7 @@ export function PrototypesView({ rest }: ViewProps): ReactElement {
               {staging.length > 0 ? (
                 <section className="proto-section">
                   <h3 className="tech-label proto-section-title proto-section-title--staging">
-                    STAGING ({staging.length})
+                    {t("stagingHeading", { count: staging.length })}
                   </h3>
                   {staging.map((p) => (
                     <ProtoCard
@@ -215,7 +213,7 @@ export function PrototypesView({ rest }: ViewProps): ReactElement {
               <section className="panel proto-detail">
                 <div className="proto-detail-head">
                   <span className="tech-label">
-                    {selected.staging ? "STAGING" : "TRUSTED"} // {detail?.display_name || selected.name}
+                    {selected.staging ? t("staging") : t("trustedLabel")} // {detail?.display_name || selected.name}
                   </span>
                   <span className="prototypes-spacer" />
                   <button
@@ -226,7 +224,7 @@ export function PrototypesView({ rest }: ViewProps): ReactElement {
                       if (detail) setModal({ kind: "edit", selection: selected, detail });
                     }}
                   >
-                    EDIT
+                    {t("edit")}
                   </button>
                   {selected.staging ? (
                     <>
@@ -236,7 +234,7 @@ export function PrototypesView({ rest }: ViewProps): ReactElement {
                         disabled={busy}
                         onClick={() => void approve(selected.name, true)}
                       >
-                        APPROVE
+                        {t("approve")}
                       </button>
                       <button
                         type="button"
@@ -244,7 +242,7 @@ export function PrototypesView({ rest }: ViewProps): ReactElement {
                         disabled={busy}
                         onClick={() => void approve(selected.name, false)}
                       >
-                        REJECT
+                        {t("reject")}
                       </button>
                     </>
                   ) : (
@@ -254,7 +252,7 @@ export function PrototypesView({ rest }: ViewProps): ReactElement {
                       disabled={busy}
                       onClick={() => setModal({ kind: "delete", name: selected.name })}
                     >
-                      DELETE
+                      {t("delete")}
                     </button>
                   )}
                   <button
@@ -265,11 +263,11 @@ export function PrototypesView({ rest }: ViewProps): ReactElement {
                       setDetail(null);
                     }}
                   >
-                    CLOSE
+                    {t("close")}
                   </button>
                 </div>
                 {detailLoading ? (
-                  <p className="prototypes-empty">LOADING…</p>
+                  <p className="prototypes-empty">{t("loading")}</p>
                 ) : detail ? (
                   <>
                     <div className="proto-meta">
@@ -278,38 +276,38 @@ export function PrototypesView({ rest }: ViewProps): ReactElement {
                         <span className="proto-meta-value">{detail.name}</span>
                       </div>
                       <div className="proto-meta-row">
-                        <span className="tech-label">BEHAVIOR DISPLAY NAME</span>
+                        <span className="tech-label">{t("behaviorDisplayName")}</span>
                         <span className="proto-meta-value">
                           {detail.display_name || "—"}
                         </span>
                       </div>
                       <div className="proto-meta-row">
-                        <span className="tech-label">AUTHOR</span>
+                        <span className="tech-label">{t("author")}</span>
                         <span className="proto-meta-value">{detail.author || "unknown"}</span>
                       </div>
                       <div className="proto-meta-row">
-                        <span className="tech-label">TRUSTED</span>
+                        <span className="tech-label">{t("trustedLabel")}</span>
                         <span className="proto-meta-value">{String(detail.trusted)}</span>
                       </div>
                       {detail.description ? (
                         <div className="proto-meta-row">
-                          <span className="tech-label">DESCRIPTION</span>
+                          <span className="tech-label">{t("description")}</span>
                           <span className="proto-meta-value">{detail.description}</span>
                         </div>
                       ) : null}
                     </div>
-                    <span className="tech-label">PARAMETERS</span>
+                    <span className="tech-label">{t("parameters")}</span>
                     {detail.parameters.length > 0 ? (
                       <ProtoParams parameters={detail.parameters} />
                     ) : (
-                      <p className="prototypes-empty">NO PARAMETERS</p>
+                      <p className="prototypes-empty">{t("noParameters")}</p>
                     )}
                     <span className="tech-label">behavior.tlon</span>
                     {detail.red_flags.length > 0 ? (
                       <div className="proto-redflags">
                         {detail.red_flags.map((flag) => (
                           <span className="proto-redflag" key={flag}>
-                            RED FLAG // {flag}
+                            {t("redFlag")} {flag}
                           </span>
                         ))}
                       </div>
@@ -323,9 +321,9 @@ export function PrototypesView({ rest }: ViewProps): ReactElement {
                     ))}
                     {detail.lineage?.map((entry) => (
                       <div key={entry.name}>
-                        <span className="tech-label">GENERATION {entry.generation} // {entry.name}</span>
+                        <span className="tech-label">{t("generation")} {entry.generation} // {entry.name}</span>
                         {entry.proposal_note ? <p>{entry.proposal_note}</p> : null}
-                        {entry.broken ? <p>Parent source unavailable; lineage is incomplete.</p> : null}
+                        {entry.broken ? <p>{t("missingParentSource")}</p> : null}
                         {entry.diff_from_parent ? <pre className="terminal proto-behavior">{entry.diff_from_parent}</pre> : null}
                       </div>
                     ))}
@@ -339,12 +337,12 @@ export function PrototypesView({ rest }: ViewProps): ReactElement {
                     ) : null}
                   </>
                 ) : (
-                  <p className="prototypes-empty">NO DETAIL</p>
+                  <p className="prototypes-empty">{t("noDetail")}</p>
                 )}
               </section>
             ) : (
               <section className="panel proto-detail proto-detail--empty">
-                <p className="prototypes-empty">SELECT A PROTOTYPE ON THE LEFT TO VIEW DETAILS</p>
+                <p className="prototypes-empty">{t("selectPrototype")}</p>
               </section>
             )}
           </div>
@@ -404,7 +402,7 @@ function ProtoCard({
         <span
           className={`proto-card-badge${staging ? " proto-card-badge--staging" : ""}`}
         >
-          {staging ? "STAGING" : "TRUSTED"}
+          {staging ? t("staging") : t("trustedLabel")}
         </span>
       </div>
       <div className="proto-card-name">{proto.name}</div>
@@ -414,7 +412,7 @@ function ProtoCard({
       {proto.parameters.length > 0 ? (
         <ProtoParams parameters={proto.parameters} />
       ) : null}
-      <div className="tech-label">AUTHOR: {proto.author || "unknown"}</div>
+      <div className="tech-label">{t("authorLabel")} {proto.author || "unknown"}</div>
     </div>
   );
 }
@@ -467,22 +465,22 @@ function NewModal({
   onClose,
 }: {
   rest: RestClient;
-  onDone: (notice: string) => void;
+  onDone: (notice: Feedback) => void;
   onClose: () => void;
 }): ReactElement {
   const [displayName, setDisplayName] = useState("");
   const [description, setDescription] = useState("");
   const [behavior, setBehavior] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Feedback | null>(null);
   const [busy, setBusy] = useState(false);
 
   const submit = async (): Promise<void> => {
     if (!displayName.trim()) {
-      setError("Behavior display name is required");
+      setError(message("behaviorNameRequired"));
       return;
     }
     if (!behavior.trim()) {
-      setError("BEHAVIOR is required");
+      setError(message("behaviorIsRequired"));
       return;
     }
     setBusy(true);
@@ -494,7 +492,7 @@ function NewModal({
         description: description.trim() || undefined,
       });
       const created = result["prototype"] as { name: string };
-      onDone(`CREATED ${displayName.trim()} · ${created.name}`);
+      onDone(message("created", { name: displayName.trim(), id: created.name }));
     } catch (err) {
       setError(writeErrMsg(err));
       setBusy(false);
@@ -502,25 +500,25 @@ function NewModal({
   };
 
   return (
-    <ModalShell title="NEW // HANDWRITTEN PROTOTYPE" onClose={onClose}>
+    <ModalShell title={t("newHandwrittenPrototype")} onClose={onClose}>
       <div className="proto-form">
-        <p>Technical IDs are generated by the system. Display names describe how a prototype acts; they do not assign a profession or role.</p>
+        <p>{t("prototypeIdentityHint")}</p>
         <label className="proto-form-row">
-          <span className="tech-label">BEHAVIOR DISPLAY NAME * (e.g. extended-budget tool iteration)</span>
+          <span className="tech-label">{t("behaviorNameLabel")}</span>
           <input
             className="input"
             value={displayName}
             autoFocus
-            placeholder="Describe the process, context, or budget"
+            placeholder={t("behaviorNamePlaceholder")}
             onChange={(e) => setDisplayName(e.target.value)}
           />
         </label>
         <label className="proto-form-row">
-          <span className="tech-label">DESCRIPTION (optional)</span>
+          <span className="tech-label">{t("descriptionOptional")}</span>
           <input
             className="input"
             value={description}
-            placeholder="Describe triggers and behavior, rather than using a job title"
+            placeholder={t("behaviorDescriptionPlaceholder")}
             onChange={(e) => setDescription(e.target.value)}
           />
         </label>
@@ -534,7 +532,7 @@ function NewModal({
           />
         </label>
       </div>
-      {error ? <div className="prototypes-error-bar">{error}</div> : null}
+      {error ? <div className="prototypes-error-bar">{formatMessage(error)}</div> : null}
       <div className="proto-modal-actions">
         <button
           type="button"
@@ -542,7 +540,7 @@ function NewModal({
           onClick={onClose}
           disabled={busy}
         >
-          CANCEL
+          {t("cancel")}
         </button>
         <button
           type="button"
@@ -550,7 +548,7 @@ function NewModal({
           onClick={() => void submit()}
           disabled={busy}
         >
-          {busy ? "CREATING…" : "CREATE"}
+          {busy ? t("creating") : t("createAction")}
         </button>
       </div>
     </ModalShell>
@@ -567,13 +565,13 @@ function EditModal({
   rest: RestClient;
   selection: Selection;
   detail: PrototypeDetail;
-  onDone: (notice: string) => void;
+  onDone: (notice: Feedback) => void;
   onClose: () => void;
 }): ReactElement {
   const [displayName, setDisplayName] = useState(detail.display_name);
   const [description, setDescription] = useState(detail.description);
   const [behavior, setBehavior] = useState(detail.behavior);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Feedback | null>(null);
   const [busy, setBusy] = useState(false);
 
   const submit = async (): Promise<void> => {
@@ -582,7 +580,7 @@ function EditModal({
     if (description !== detail.description) patch.description = description;
     if (behavior !== detail.behavior) patch.behavior = behavior;
     if (Object.keys(patch).length === 0) {
-      setError("No changes to save");
+      setError(message("noChangesToSave"));
       return;
     }
     setBusy(true);
@@ -593,7 +591,7 @@ function EditModal({
       } else {
         await rest.updatePrototype(selection.name, patch);
       }
-      onDone(`UPDATED ${selection.name}`);
+      onDone(message("updated", { name: selection.name }));
     } catch (err) {
       setError(writeErrMsg(err));
       setBusy(false);
@@ -601,10 +599,10 @@ function EditModal({
   };
 
   return (
-    <ModalShell title={`EDIT // ${selection.name}`} onClose={onClose}>
+    <ModalShell title={t("editTitle", { name: selection.name })} onClose={onClose}>
       <div className="proto-form">
         <label className="proto-form-row">
-          <span className="tech-label">BEHAVIOR DISPLAY NAME</span>
+          <span className="tech-label">{t("behaviorDisplayName")}</span>
           <input
             className="input"
             value={displayName}
@@ -613,17 +611,17 @@ function EditModal({
           />
         </label>
         <label className="proto-form-row">
-          <span className="tech-label">DESCRIPTION</span>
+          <span className="tech-label">{t("description")}</span>
           <input
             className="input"
             value={description}
-            placeholder="Describe triggers and behavior, rather than using a job title"
+            placeholder={t("behaviorDescriptionPlaceholder")}
             onChange={(e) => setDescription(e.target.value)}
           />
         </label>
         <label className="proto-form-row">
           {Object.keys(detail.modules).length > 0 ? (
-            <p>Module program sources are immutable. Create a new prototype to change the program.</p>
+            <p>{t("immutableProgramHint")}</p>
           ) : null}
           <span className="tech-label">behavior.tlon</span>
           <textarea
@@ -635,7 +633,7 @@ function EditModal({
           />
         </label>
       </div>
-      {error ? <div className="prototypes-error-bar">{error}</div> : null}
+      {error ? <div className="prototypes-error-bar">{formatMessage(error)}</div> : null}
       <div className="proto-modal-actions">
         <button
           type="button"
@@ -643,7 +641,7 @@ function EditModal({
           onClick={onClose}
           disabled={busy}
         >
-          CANCEL
+          {t("cancel")}
         </button>
         <button
           type="button"
@@ -651,7 +649,7 @@ function EditModal({
           onClick={() => void submit()}
           disabled={busy}
         >
-          {busy ? "SAVING…" : "SAVE"}
+          {busy ? t("saving") : t("save")}
         </button>
       </div>
     </ModalShell>
@@ -666,10 +664,10 @@ function DeleteModal({
 }: {
   rest: RestClient;
   name: string;
-  onDone: (notice: string) => void;
+  onDone: (notice: Feedback) => void;
   onClose: () => void;
 }): ReactElement {
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Feedback | null>(null);
   const [busy, setBusy] = useState(false);
 
   const submit = async (): Promise<void> => {
@@ -677,20 +675,19 @@ function DeleteModal({
     setError(null);
     try {
       await rest.deletePrototype(name);
-      onDone(`DELETED ${name}`);
+      onDone(message("deleted", { name: name }));
     } catch (err) {
-      setError(errMsg(err));
+      setError(errorFeedback(err));
       setBusy(false);
     }
   };
 
   return (
-    <ModalShell title={`DELETE // ${name}`} onClose={onClose}>
+    <ModalShell title={t("deleteTitle", { name: name })} onClose={onClose}>
       <p className="proto-delete-warning">
-        DELETE PROTOTYPE {name}? Members already created from it are not
-        affected, but the prototype is removed permanently.
+        {t("deletePrototype")} {name}{t("deletePrototypeWarning")}
       </p>
-      {error ? <div className="prototypes-error-bar">{error}</div> : null}
+      {error ? <div className="prototypes-error-bar">{formatMessage(error)}</div> : null}
       <div className="proto-modal-actions">
         <button
           type="button"
@@ -698,7 +695,7 @@ function DeleteModal({
           onClick={onClose}
           disabled={busy}
         >
-          CANCEL
+          {t("cancel")}
         </button>
         <button
           type="button"
@@ -706,7 +703,7 @@ function DeleteModal({
           onClick={() => void submit()}
           disabled={busy}
         >
-          {busy ? "DELETING…" : "CONFIRM DELETE"}
+          {busy ? t("deleting") : t("confirmDelete")}
         </button>
       </div>
     </ModalShell>
@@ -727,7 +724,7 @@ function ArenaPanel({
   const [model, setModel] = useState("");
   const [activeRun, setActiveRun] = useState<ArenaRun | null>(null);
   const [report, setReport] = useState<ArenaRunReport | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Feedback | null>(null);
   const [busy, setBusy] = useState(false);
 
   const running = activeRun !== null && !ARENA_TERMINAL.has(activeRun.status);
@@ -793,7 +790,7 @@ function ArenaPanel({
       );
       setActiveRun(run);
     } catch (err) {
-      setError(errMsg(err));
+      setError(errorFeedback(err));
     } finally {
       setBusy(false);
     }
@@ -802,11 +799,11 @@ function ArenaPanel({
   const flags = arena?.red_flags ?? [];
   return (
     <section className="proto-arena">
-      <span className="tech-label">ARENA</span>
+      <span className="tech-label">{t("arena")}</span>
       <div className="proto-arena-controls">
         <input
           className="input proto-arena-model"
-          placeholder="Leave blank to use TLON_ARENA_MODEL"
+          placeholder={t("arenaModelPlaceholder")}
           value={model}
           spellCheck={false}
           disabled={busy || running}
@@ -818,19 +815,19 @@ function ArenaPanel({
           disabled={busy || running}
           onClick={() => void start()}
         >
-          {running ? "RUNNING…" : busy ? "STARTING…" : "START ARENA RUN"}
+          {running ? t("running") : busy ? t("starting") : t("startArenaRun")}
         </button>
       </div>
       {activeRun ? (
         <div className="tech-label proto-arena-status">
-          RUN {activeRun.run_id} // {activeRun.status.toUpperCase()}
+          {t("run")} {activeRun.run_id} // {valueLabel(activeRun.status)}
           {activeRun.fed_count > 0
-            ? ` // SESSION ${activeRun.completed_count}/${activeRun.fed_count}`
+            ? t("arenaProgress", { completed: activeRun.completed_count, total: activeRun.fed_count })
             : ""}
           {activeRun.error ? ` // ${activeRun.error}` : ""}
         </div>
       ) : null}
-      {error ? <div className="prototypes-error-bar">{error}</div> : null}
+      {error ? <div className="prototypes-error-bar">{formatMessage(error)}</div> : null}
       {flags.length > 0 ? (
         <div className="proto-redflags">
           {flags.map((flag, index) => (
@@ -839,7 +836,7 @@ function ArenaPanel({
               key={`${flag.kind}-${index}`}
               title={flag.evidence}
             >
-              ARENA // {flag.kind}
+              {t("arenaLabel")} {flag.kind}
             </span>
           ))}
         </div>

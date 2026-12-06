@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 export interface MetricPoint {
   attributes: Record<string, string>;
   value?: number;
@@ -55,9 +56,9 @@ export function formatValue(entry: MetricEntry, point: MetricPoint): string {
     const count = point.count ?? 0;
     const sum = point.sum ?? 0;
     const avg = count > 0 ? Math.round(sum / count) : 0;
-    const parts = [`count=${count}`, `avg=${avg}${entry.unit}`];
-    if (point.min != null) parts.push(`min=${point.min}`);
-    if (point.max != null) parts.push(`max=${point.max}`);
+    const parts = [t("count", { count: count }), t("avg", { average: avg, unit: entry.unit })];
+    if (point.min != null) parts.push(t("min", { min: point.min }));
+    if (point.max != null) parts.push(t("max", { max: point.max }));
     return parts.join(" ");
   }
   return String(point.value ?? 0);

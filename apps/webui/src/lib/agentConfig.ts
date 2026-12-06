@@ -1,9 +1,10 @@
+import { message, InterfaceError } from "../i18n";
 import type { AgentConfig, AgentPersona } from "../client/rest";
 
 export const PERSONA_FIELDS = [
-  { key: "identity", name: "IDENTITY.md", description: "How I define myself: name, self-reference, identity narrative, and current self-described role. This is a member's own account, not a system certification. Members can edit this file." },
-  { key: "profile", name: "SOUL.md", description: "What I value and how I express myself and make judgments: values, personality, tone, and responses to uncertainty and disagreement. Members can edit this file." },
-  { key: "behavior", name: "RULES.md", description: "The working rules I must follow: procedures and explicit constraints. Maintained by humans; members cannot edit this file." },
+  { key: "identity", name: "IDENTITY.md", description: "identityDescription" },
+  { key: "profile", name: "SOUL.md", description: "profileDescription" },
+  { key: "behavior", name: "RULES.md", description: "behaviorDescription" },
 ] as const;
 
 export type AgentUpdate = { persona?: Partial<AgentPersona>; llm?: { model_name: string } };
@@ -13,9 +14,9 @@ export function buildAgentUpdate(
   persona: AgentPersona,
   modelName: string,
 ): AgentUpdate {
-  if (!initial) throw new Error("Configuration has not loaded; cannot save");
+  if (!initial) throw new InterfaceError(message("configNotLoaded"));
   const model = modelName.trim();
-  if (!model && model !== initial.llm.model_name) throw new Error("MODEL is required");
+  if (!model && model !== initial.llm.model_name) throw new InterfaceError(message("modelIsRequired"));
   const changed: Partial<AgentPersona> = {};
   for (const { key } of PERSONA_FIELDS) {
     if (persona[key] !== initial.persona[key]) changed[key] = persona[key];

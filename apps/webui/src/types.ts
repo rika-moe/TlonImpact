@@ -24,18 +24,6 @@ export const VIEWS: readonly ViewName[] = [
   "settings",
 ];
 
-export const VIEW_TITLES: Record<ViewName, string> = {
-  mail: "MAIL",
-  agents: "AGENTS",
-  prototypes: "PROTOTYPES",
-  events: "EVENTS",
-  traces: "TRACES",
-  metrics: "METRICS",
-  sessions: "SESSIONS",
-  logs: "LOGS",
-  settings: "SETTINGS",
-};
-
 export type ConnectionState =
   | "connecting"
   | "authenticating"
