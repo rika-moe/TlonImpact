@@ -2,9 +2,9 @@ import re
 from typing import Any
 from urllib.parse import quote
 
-from tlon.gitea.control import StartupControl
-from tlon.gitea.initialize import OPERATOR, ORGANIZATION, request
-from tlon.gitea.storage import GiteaError
+from tlon_gitea.control import StartupControl
+from tlon_gitea.initialize import OPERATOR, ORGANIZATION, request
+from tlon_gitea.storage import GiteaError
 
 READ_UNITS = {"repo.code": "read", "repo.issues": "read", "repo.pulls": "read"}
 REVIEW_UNITS = {**READ_UNITS, "repo.code": "write", "repo.pulls": "write"}

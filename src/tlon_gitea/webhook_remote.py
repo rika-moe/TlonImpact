@@ -2,11 +2,11 @@ from typing import Any
 from urllib.parse import quote, urlsplit
 from uuid import UUID
 
-from tlon.gitea.control import StartupControl
-from tlon.gitea.initialize import ORGANIZATION, request
-from tlon.gitea.projects import ProjectManager
-from tlon.gitea.storage import GiteaError
-from tlon.gitea.webhook_events import WebhookEvent
+from tlon_gitea.control import StartupControl
+from tlon_gitea.initialize import ORGANIZATION, request
+from tlon_gitea.projects import ProjectManager
+from tlon_gitea.storage import GiteaError
+from tlon_gitea.webhook_events import WebhookEvent
 
 HOOK_EVENTS = [
     "issues",

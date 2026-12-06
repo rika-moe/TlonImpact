@@ -3,12 +3,12 @@ from typing import TYPE_CHECKING
 from tlon.agents.assembly import assemble_member_services
 from tlon.agents.create_member import create_member
 from tlon.agents.vocabulary import make_member_builtins
-from tlon.gitea.execution_access import GiteaAccessProvider
-from tlon.gitea.execution_image import GITEA_IMAGE_BUILD_TIMEOUT_SECONDS
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.metrics import MetricsService
 from tlon_foundation.paths import TlonPaths
 from tlon_foundation.tracing.trace_store import TraceStore
+from tlon_gitea.execution_access import GiteaAccessProvider
+from tlon_gitea.execution_image import GITEA_IMAGE_BUILD_TIMEOUT_SECONDS
 from tlon_mail.mailbox import Mailbox
 from tlon_mail.post_office import PostOffice
 from tlon_members.agent_registry import AgentRegistry

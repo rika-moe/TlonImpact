@@ -4,10 +4,10 @@ from unittest.mock import ANY, MagicMock
 
 import pytest
 
-from tlon.api.gitea_members import GiteaMembersCoordinator
-from tlon.gitea.members import MemberCredentials
-from tlon.gitea.storage import GiteaError
 from tlon_foundation.paths import TlonPaths
+from tlon_gitea.members import MemberCredentials
+from tlon_gitea.members_coordinator import GiteaMembersCoordinator
+from tlon_gitea.storage import GiteaError
 from tlon_mail.store import MailStore
 
 
@@ -140,7 +140,7 @@ async def test_shutdown_stops_after_inflight_http_request(
 ) -> None:
     import threading
 
-    from tlon.gitea.members import MemberManager
+    from tlon_gitea.members import MemberManager
 
     coordinator, _, _ = make_coordinator(tmp_path, {f"member-{i}": "Name" for i in range(30)})
     manager = MemberManager(TlonPaths(tmp_path), "http://localhost/", "host-secret")
@@ -155,7 +155,7 @@ async def test_shutdown_stops_after_inflight_http_request(
         assert release.wait(timeout=2)
         return 404, None
 
-    monkeypatch.setattr("tlon.gitea.members.request", blocking_request)
+    monkeypatch.setattr("tlon_gitea.members.request", blocking_request)
     coordinator.start()
     assert await asyncio.to_thread(entered.wait, 1)
     shutdown = asyncio.create_task(coordinator.shutdown())

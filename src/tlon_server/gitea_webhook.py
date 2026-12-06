@@ -1,6 +1,6 @@
 from aiohttp import web
 
-from tlon.api.gitea_webhooks import GiteaWebhookCoordinator, GiteaWebhookError
+from tlon.api.gitea import GiteaWebhookCoordinator, GiteaWebhookError
 
 
 class GiteaWebhookServer:

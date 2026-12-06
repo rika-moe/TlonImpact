@@ -11,13 +11,13 @@ from typing import TypeVar
 
 from filelock import FileLock
 
-from tlon.gitea.control import StartupControl
-from tlon.gitea.members import member_username
-from tlon.gitea.service import GiteaService
-from tlon.gitea.webhook_events import parse_event
-from tlon.gitea.webhook_remote import WebhookRemote, WebhookRepositoryError
-from tlon.gitea.webhook_store import MailPlan, WebhookStore, stable_mail_id
 from tlon_foundation.paths import TlonPaths
+from tlon_gitea.control import StartupControl
+from tlon_gitea.members import member_username
+from tlon_gitea.service import GiteaService
+from tlon_gitea.webhook_events import parse_event
+from tlon_gitea.webhook_remote import WebhookRemote, WebhookRepositoryError
+from tlon_gitea.webhook_store import MailPlan, WebhookStore, stable_mail_id
 from tlon_mail.mail import Mail, address_for_member
 from tlon_mail.post_office import PostOffice, PostRejected
 

@@ -5,8 +5,8 @@ from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
-from tlon.gitea.control import StartupControl
-from tlon.gitea.storage import GiteaError
+from tlon_gitea.control import StartupControl
+from tlon_gitea.storage import GiteaError
 
 ADMIN = "tlon-service"
 OPERATOR = "tlon-operator"

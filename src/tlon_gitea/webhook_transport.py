@@ -9,10 +9,10 @@ from pathlib import Path
 from typing import Any
 from urllib.error import URLError
 
-from tlon.gitea.control import StartupControl
-from tlon.gitea.initialize import health_ready
-from tlon.gitea.storage import GiteaError, write_private
 from tlon_foundation.paths import TlonPaths
+from tlon_gitea.control import StartupControl
+from tlon_gitea.initialize import health_ready
+from tlon_gitea.storage import GiteaError, write_private
 
 
 def callback_address(client: Any, container: Any) -> str:

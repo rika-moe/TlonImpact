@@ -4,9 +4,9 @@ from typing import Any, cast
 
 import docker
 
-from tlon.gitea.control import StartupControl
-from tlon.gitea.storage import GiteaError
 from tlon_foundation.paths import TlonPaths
+from tlon_gitea.control import StartupControl
+from tlon_gitea.storage import GiteaError
 
 GITEA_IMAGE = "docker.gitea.com/gitea:28.2.0-rootless"
 

@@ -3,10 +3,10 @@ from typing import Any
 
 import pytest
 
-from tlon.gitea import webhook_remote
-from tlon.gitea.storage import GiteaError
-from tlon.gitea.webhook_events import parse_event
-from tlon.gitea.webhook_remote import WebhookRemote
+from tlon_gitea import webhook_remote
+from tlon_gitea.storage import GiteaError
+from tlon_gitea.webhook_events import parse_event
+from tlon_gitea.webhook_remote import WebhookRemote
 
 
 class FakeRemote:

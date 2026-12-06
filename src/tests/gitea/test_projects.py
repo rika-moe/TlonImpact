@@ -4,9 +4,9 @@ from urllib.parse import unquote
 
 import pytest
 
-from tlon.gitea import projects
-from tlon.gitea.projects import ProjectManager
-from tlon.gitea.storage import GiteaError
+from tlon_gitea import projects
+from tlon_gitea.projects import ProjectManager
+from tlon_gitea.storage import GiteaError
 
 MEMBER = "tlon-m-" + "a" * 32
 

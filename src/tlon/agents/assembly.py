@@ -10,8 +10,6 @@ from tlon.evolution.get_lineage import PrototypeLineage
 from tlon.evolution.list_prototypes import PrototypeCatalog
 from tlon.evolution.list_staging import StagingCatalog
 from tlon.evolution.write_prototype import PrototypeWriter
-from tlon.gitea.execution_access import GiteaAccessProvider
-from tlon.gitea.execution_profile import GiteaExecutionProfile
 from tlon.operations.context import member_context_operation
 from tlon.operations.evolution import make_evolution_operations
 from tlon.operations.filesystem import make_filesystem_operations
@@ -26,6 +24,8 @@ from tlon_foundation.logger import get_logger
 from tlon_foundation.metrics import MetricsService
 from tlon_foundation.paths import TlonPaths
 from tlon_foundation.tracing.trace_store import TraceStore
+from tlon_gitea.execution_access import GiteaAccessProvider
+from tlon_gitea.execution_profile import GiteaExecutionProfile
 from tlon_mail.mail import address_for_member
 from tlon_mail.mailbox import Mailbox
 from tlon_mail.store import MailStore

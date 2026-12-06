@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from tlon.gitea.webhook_store import MailPlan, WebhookStore, stable_mail_id
+from tlon_gitea.webhook_store import MailPlan, WebhookStore, stable_mail_id
 
 
 def plan(key: str = "event", member: str = "member") -> MailPlan:

@@ -3,7 +3,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from aiohttp.test_utils import TestClient, TestServer
 
-from tlon.api.gitea_webhooks import GiteaWebhookCoordinator, GiteaWebhookError
+from tlon_gitea.webhooks_coordinator import GiteaWebhookCoordinator, GiteaWebhookError
 from tlon_server.gitea_webhook import GiteaWebhookServer
 
 

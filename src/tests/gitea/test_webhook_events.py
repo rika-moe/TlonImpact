@@ -3,7 +3,7 @@ from typing import Any
 
 import pytest
 
-from tlon.gitea.webhook_events import parse_event
+from tlon_gitea.webhook_events import parse_event
 
 
 def payload() -> dict[str, Any]:

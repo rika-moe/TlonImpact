@@ -6,10 +6,10 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from tlon.gitea import service
-from tlon.gitea.initialize import initialize
-from tlon.gitea.storage import GiteaError, load_records
 from tlon_foundation.paths import TlonPaths
+from tlon_gitea import service
+from tlon_gitea.initialize import initialize
+from tlon_gitea.storage import GiteaError, load_records
 
 
 def test_records_reused_and_private(tmp_path: Path) -> None:
@@ -89,7 +89,7 @@ async def test_cancellation_waits_for_owned_worker(
 
 
 def test_existing_bootstrap_does_not_reset_password(monkeypatch: pytest.MonkeyPatch) -> None:
-    from tlon.gitea import initialize as module
+    from tlon_gitea import initialize as module
 
     monkeypatch.setattr(module, "health_ready", lambda url: True)
     responses = iter(
@@ -124,7 +124,7 @@ def test_existing_bootstrap_does_not_reset_password(monkeypatch: pytest.MonkeyPa
 
 
 def test_first_bootstrap_and_interrupted_resume(monkeypatch: pytest.MonkeyPatch) -> None:
-    from tlon.gitea import initialize as module
+    from tlon_gitea import initialize as module
 
     calls: list[str] = []
     monkeypatch.setattr(module, "health_ready", lambda url: True)
@@ -175,8 +175,8 @@ def test_first_bootstrap_and_interrupted_resume(monkeypatch: pytest.MonkeyPatch)
 
 
 def test_admin_exec_uses_detached_timeout_and_bounded_poll(monkeypatch: pytest.MonkeyPatch) -> None:
-    from tlon.gitea import initialize as module
-    from tlon.gitea.control import StartupControl
+    from tlon_gitea import initialize as module
+    from tlon_gitea.control import StartupControl
 
     container = MagicMock()
     container.client.api.exec_inspect.return_value = {"Running": True}
@@ -215,7 +215,7 @@ async def test_shutdown_signals_worker_before_waiting(
 
 
 def test_team_missing_units_refused(monkeypatch: pytest.MonkeyPatch) -> None:
-    from tlon.gitea import initialize as module
+    from tlon_gitea import initialize as module
 
     monkeypatch.setattr(module, "health_ready", lambda url: True)
     responses = iter(
@@ -247,7 +247,7 @@ def test_team_missing_units_refused(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_health_request_is_unauthenticated_before_first_admin(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from tlon.gitea import initialize as module
+    from tlon_gitea import initialize as module
 
     opener = MagicMock()
     response = opener.open.return_value.__enter__.return_value
@@ -268,7 +268,7 @@ def test_health_request_is_unauthenticated_before_first_admin(
 def test_organization_visibility_drift_refused(
     monkeypatch: pytest.MonkeyPatch, created: bool, organization: object
 ) -> None:
-    from tlon.gitea import initialize as module
+    from tlon_gitea import initialize as module
 
     monkeypatch.setattr(module, "health_ready", lambda url: True)
     calls: list[str] = []

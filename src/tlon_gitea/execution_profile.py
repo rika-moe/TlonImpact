@@ -4,8 +4,8 @@ from contextlib import suppress
 
 import docker
 
-from tlon.gitea.execution_access import GiteaAccessProvider
-from tlon.gitea.execution_image import ensure_gitea_image, execution_environment
+from tlon_gitea.execution_access import GiteaAccessProvider
+from tlon_gitea.execution_image import ensure_gitea_image, execution_environment
 from tlon_sandbox.docker_runtime import ExecutionSettings
 
 

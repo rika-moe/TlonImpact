@@ -34,6 +34,7 @@ def runtime_identity() -> str:
         source_root / name
         for name in (
             "tlon",
+            "tlon_gitea",
             "tlon_foundation",
             "tlon_operations",
             "tlon_mail",

@@ -3,15 +3,15 @@ import threading
 
 from filelock import FileLock, Timeout
 
-from tlon.gitea.control import StartupControl
-from tlon.gitea.docker_service import ensure_container
-from tlon.gitea.initialize import OPERATOR, ORGANIZATION, initialize
-from tlon.gitea.members import MemberManager
-from tlon.gitea.projects import ProjectManager
-from tlon.gitea.storage import GiteaError, load_records
-from tlon.gitea.webhook_remote import WebhookRemote
-from tlon.gitea.webhook_transport import prepare_transport, probe_transport
 from tlon_foundation.paths import TlonPaths
+from tlon_gitea.control import StartupControl
+from tlon_gitea.docker_service import ensure_container
+from tlon_gitea.initialize import OPERATOR, ORGANIZATION, initialize
+from tlon_gitea.members import MemberManager
+from tlon_gitea.projects import ProjectManager
+from tlon_gitea.storage import GiteaError, load_records
+from tlon_gitea.webhook_remote import WebhookRemote
+from tlon_gitea.webhook_transport import prepare_transport, probe_transport
 from tlon_sandbox.docker_client import create_docker_client
 
 

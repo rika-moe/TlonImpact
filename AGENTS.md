@@ -41,12 +41,13 @@ uv run pytest
 | `tlon_mail` | 邮件、投递、地址解析和持久邮箱 |
 | `tlon_sandbox` | 工作区、文件、shell 和容器执行 |
 | `tlon_prototypes` | 原型内容、模板、评审、发布与渲染 |
+| `tlon_gitea` | Gitea 服务、凭据、仓库管理与 Webhook 投递 |
 | `tlon_members` | 成员配置、实例化、注册、调度、程序运行与恢复 |
 | `tlon` | 应用装配、领域操作绑定、跨域集成和 `tlon.api` |
 | `tlon_server` | serving 进程：REST/SSE、session/notification、WebUI 托管；只通过 `tlon.api` 的领域接口访问 runtime |
 | `tlon_launcher` | `tlon` CLI 入口（dream 子命令），装配上面各包 |
 
-上述十个包共同组成一个发行包。具体依赖方向见[运行时包边界](docs/architecture.md#运行时包边界)，由 import-linter 检查。文件系统路径无全局单例：`TlonPaths` 在进程入口构造一次，作为参数传给各层。
+上述各包共同组成一个发行包。具体依赖方向见[运行时包边界](docs/architecture.md#运行时包边界)，由 import-linter 检查。文件系统路径无全局单例：`TlonPaths` 在进程入口构造一次，作为参数传给各层。
 
 -- 
 ## 开发规范

@@ -1,7 +1,7 @@
 import threading
 import time
 
-from tlon.gitea.storage import GiteaError
+from tlon_gitea.storage import GiteaError
 
 
 class StartupControl:

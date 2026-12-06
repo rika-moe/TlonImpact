@@ -1,6 +1,6 @@
 from aiohttp import web
 
-from tlon.api.gitea_projects import GiteaProjectError
+from tlon.api.gitea import GiteaProjectError
 
 from .common import RestHandlerBase
 

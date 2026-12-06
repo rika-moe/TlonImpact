@@ -40,13 +40,13 @@ check() {
     fi
 }
 
-for pkg in tlon tlon_foundation tlon_operations tlon_mail tlon_sandbox tlon_prototypes tlon_members tlosure tlon_server tlon_launcher; do
+for pkg in tlon tlon_gitea tlon_foundation tlon_operations tlon_mail tlon_sandbox tlon_prototypes tlon_members tlosure tlon_server tlon_launcher; do
     check "$pkg/__init__.py" "wheel 含 $pkg 包"
 done
 check "tlon_operations/_locked_dependencies.py" "wheel 含锁定依赖指纹"
 check "tlon_operations/runtime_identity.py" "wheel 含恢复构建身份实现"
-check "tlon/gitea/execution_assets/Dockerfile" "wheel 含 Gitea 执行镜像配方"
-check "tlon/gitea/execution_assets/git-credential-tlon" "wheel 含 Git 凭据适配器"
+check "tlon_gitea/execution_assets/Dockerfile" "wheel 含 Gitea 执行镜像配方"
+check "tlon_gitea/execution_assets/git-credential-tlon" "wheel 含 Git 凭据适配器"
 check "behavior.tlon" "wheel 含原型 DSL 数据文件"
 check "tlon_members/skill_library/review-prototype/SKILL.md" "wheel 含显式原型评审指导"
 check "tlon_foundation/resources/docs/README.md" "wheel 含作者文档目录"

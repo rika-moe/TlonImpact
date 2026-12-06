@@ -1,13 +1,15 @@
 from collections.abc import Callable, Mapping
 
-from tlon.api.gitea_members import GiteaMembersCoordinator
-from tlon.api.gitea_projects import GiteaProjectsCoordinator
-from tlon.api.gitea_webhooks import GiteaWebhookCoordinator
-from tlon.gitea.execution_access import GiteaExecutionAccess
-from tlon.gitea.service import GiteaService
-from tlon.gitea.storage import GiteaError
 from tlon_foundation.paths import TlonPaths
+from tlon_gitea.execution_access import GiteaExecutionAccess
+from tlon_gitea.members_coordinator import GiteaMembersCoordinator
+from tlon_gitea.projects_coordinator import GiteaProjectError, GiteaProjectsCoordinator
+from tlon_gitea.service import GiteaService
+from tlon_gitea.storage import GiteaError
+from tlon_gitea.webhooks_coordinator import GiteaWebhookCoordinator, GiteaWebhookError
 from tlon_mail.post_office import PostOffice
+
+__all__ = ["GiteaFacade", "GiteaProjectError", "GiteaWebhookCoordinator", "GiteaWebhookError"]
 
 
 class GiteaFacade:

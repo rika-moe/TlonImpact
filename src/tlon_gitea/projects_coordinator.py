@@ -6,12 +6,12 @@ from typing import TypeVar
 
 from filelock import FileLock
 
-from tlon.gitea.control import StartupControl
-from tlon.gitea.members import member_username
-from tlon.gitea.projects import ProjectManager
-from tlon.gitea.service import GiteaService
-from tlon.gitea.storage import GiteaError
 from tlon_foundation.paths import TlonPaths
+from tlon_gitea.control import StartupControl
+from tlon_gitea.members import member_username
+from tlon_gitea.projects import ProjectManager
+from tlon_gitea.service import GiteaService
+from tlon_gitea.storage import GiteaError
 from tlon_mail.store import MailStore
 
 _T = TypeVar("_T")
