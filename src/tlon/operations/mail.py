@@ -1,8 +1,14 @@
+from collections.abc import Awaitable
 from typing import Any, Protocol
 
-from tlon.operations.core import CallContext, Operation
-from tlon.operations.schema import OperationError
-from tlon.organization.mail.member_mail import CHECK_INBOX_MAX_LIMIT, SEARCH_MAILS_MAX_LIMIT
+from tlon_mail.member_mail import (
+    CHECK_INBOX_MAX_LIMIT,
+    SEARCH_MAILS_MAX_LIMIT,
+    MailOutcomeUnknownError,
+    MailRejectedError,
+)
+from tlon_operations.core import CallContext, Operation
+from tlon_operations.schema import OperationError, RejectedError, UnknownOutcomeError
 
 
 class MailPort(Protocol):
@@ -83,22 +89,31 @@ _DELIVERY_INPUTS = {
 }
 
 
+async def _invoke_mail(call: Awaitable[dict[str, Any]]) -> dict[str, Any]:
+    try:
+        return await call
+    except MailRejectedError as exc:
+        raise RejectedError(str(exc), exc.data) from exc
+    except MailOutcomeUnknownError as exc:
+        raise UnknownOutcomeError(str(exc), exc.data) from exc
+
+
 def make_mail_operations(port: MailPort) -> tuple[Operation, ...]:
 
     async def send(context: CallContext, arguments: dict[str, Any]) -> dict[str, Any]:
-        return await port.send(arguments, arguments.get("request_id", context.call_id))
+        return await _invoke_mail(port.send(arguments, arguments.get("request_id", context.call_id)))
 
     async def forward(context: CallContext, arguments: dict[str, Any]) -> dict[str, Any]:
-        return await port.forward(arguments, arguments.get("request_id", context.call_id))
+        return await _invoke_mail(port.forward(arguments, arguments.get("request_id", context.call_id)))
 
     async def inbox(context: CallContext, arguments: dict[str, Any]) -> dict[str, Any]:
-        return await port.check_inbox(arguments)
+        return await _invoke_mail(port.check_inbox(arguments))
 
     async def search(context: CallContext, arguments: dict[str, Any]) -> dict[str, Any]:
-        return await port.search(arguments)
+        return await _invoke_mail(port.search(arguments))
 
     async def mark(context: CallContext, arguments: dict[str, Any]) -> dict[str, Any]:
-        return await port.mark_read(arguments)
+        return await _invoke_mail(port.mark_read(arguments))
 
     return (
         Operation(

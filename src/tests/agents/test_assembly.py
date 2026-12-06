@@ -7,13 +7,9 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from tlon.agents.assembly import _build_llm_config, assemble_member_services
-from tlon.base.config import (
-    DEFAULT_CONTEXT_WINDOW,
-    AgentConfig,
-    DockerRuntimeConfig,
-    LLMConfig,
-)
-from tlon.base.paths import TlonPaths
+from tlon_foundation.docker_config import DockerRuntimeConfig
+from tlon_foundation.paths import TlonPaths
+from tlon_members.config import DEFAULT_CONTEXT_WINDOW, AgentConfig, LLMConfig
 
 _MODEL = "moonshot/kimi-k2.5"
 
@@ -238,9 +234,9 @@ async def test_real_assembly_evolution_writes_use_injected_paths(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
 
-    from tlon.agents.prototypes.staging import list_staging_prototypes
-    from tlon.operations.adapters import OperationTool
-    from tlon.operations.core import CallContext, OperationExecutor, OperationRegistry
+    from tlon_operations.adapters import OperationTool
+    from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
+    from tlon_prototypes.staging import list_staging_prototypes
 
     paths = TlonPaths(home=tmp_path / "member-home")
     other_paths = TlonPaths(home=tmp_path / "other-home")
@@ -287,7 +283,7 @@ async def test_real_assembly_evolution_writes_use_injected_paths(
 async def test_workspace_operations_survive_unavailable_docker(
     tlon_paths: TlonPaths, monkeypatch: pytest.MonkeyPatch, enabled: bool
 ) -> None:
-    from tlon.operations.core import CallContext, OperationExecutor, OperationRegistry
+    from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 
     constructor = MagicMock(side_effect=RuntimeError("Docker deliberately unavailable"))
     monkeypatch.setattr("tlon.agents.assembly.DockerRuntime", constructor)
@@ -317,10 +313,10 @@ async def test_born_member_runtime_exposes_and_executes_reproduction_tools(tmp_p
     from unittest.mock import AsyncMock
 
     from tests.program_helpers import make_program
-    from tlon.agents.member_runtime import MemberRuntime
+    from tlon.agents.create_member import create_member
     from tlon.agents.vocabulary import make_member_builtins
-    from tlon.base.events.event_bus import EventBus
-    from tlon.operations.core import CallContext
+    from tlon_foundation.events.event_bus import EventBus
+    from tlon_operations.core import CallContext
 
     paths = TlonPaths(home=tmp_path)
     config = AgentConfig(
@@ -348,7 +344,7 @@ async def test_born_member_runtime_exposes_and_executes_reproduction_tools(tmp_p
         agent_info=_FakeAgentInfo({config.id: config}),
         tlon_paths=paths,
     )
-    member = MemberRuntime(
+    member = create_member(
         member_id=config.id,
         name=config.name,
         event_bus=EventBus(),

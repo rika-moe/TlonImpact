@@ -259,7 +259,7 @@ Query 接受 `limit` 与 `before`，分页及响应元数据与 `GET /inbox` 相
 
 ### GET /agents
 
-无参数。200：`{"agents": [...], "count": n}`，元素来自 [agents/agent_registry.py](../../src/tlon/agents/agent_registry.py) 的 `get_agent_status`：
+无参数。200：`{"agents": [...], "count": n}`，元素来自 [agents/agent_registry.py](../../src/tlon_members/agent_registry.py) 的 `get_agent_status`：
 
 | 字段 | 说明 |
 |---|---|
@@ -311,7 +311,7 @@ Query 接受 `limit` 与 `before`，分页及响应元数据与 `GET /inbox` 相
 
 ### POST /admin/config/agents/{agent_id}/reload（条件注册）
 
-无需重启即可加载磁盘上已有的 agent 配置（成员创建类管理操作写完后调用），实际走 [agents/agent_registry.py](../../src/tlon/agents/agent_registry.py) 的 `adopt_agent`。200：`{"status": "success", "agent_id", "result"}`，`result` 枚举：
+无需重启即可加载磁盘上已有的 agent 配置（成员创建类管理操作写完后调用），实际走 [agents/agent_registry.py](../../src/tlon_members/agent_registry.py) 的 `adopt_agent`。200：`{"status": "success", "agent_id", "result"}`，`result` 枚举：
 
 | result | 含义 |
 |---|---|
@@ -329,7 +329,7 @@ Query 接受 `limit` 与 `before`，分页及响应元数据与 `GET /inbox` 相
 
 ### 原型管理端点（WebUI PROTOTYPES 视图）
 
-域函数在 [agents/prototypes/](../../src/tlon/agents/prototypes) 包；原型对象形状 `{name, display_name, description, trusted, author, parent, generation, proposal_note, parameters: [{name, type, required}]}`（`parent`/`generation`/`proposal_note` 是谱系字段：`parent` 为父原型 ID、根为 `null`，`generation` 根=1 且由服务端推导，`proposal_note` 为本代变更说明）。详情端点额外带 `behavior`（behavior.tlon 全文）、`lessons`（`LESSONS.md` 全文，仅原型携带该文件时出现）、`reviews`（`REVIEW.md` 同行评审记录全文，仅原型携带该文件时出现——staging 提案经 `prototype-review-submit` 显式提交累积，approve 后随目录晋级 trusted）与 `lineage`（`get_prototype_lineage` 的派生结果：根在前，每代 `{name, generation, author, proposal_note, trusted, parent, diff_from_parent, broken}`，`diff_from_parent` 是相邻两代 behavior.tlon 的 unified diff，根为 `null`；父原型已删/改名时链在断点截断并标 `broken`）。写路径一律先跑校验链（模板分析 → EDN parse → `validate_member_spec`），失败不落盘。
+域函数在 [agents/prototypes/](../../src/tlon_prototypes) 包；原型对象形状 `{name, display_name, description, trusted, author, parent, generation, proposal_note, parameters: [{name, type, required}]}`（`parent`/`generation`/`proposal_note` 是谱系字段：`parent` 为父原型 ID、根为 `null`，`generation` 根=1 且由服务端推导，`proposal_note` 为本代变更说明）。详情端点额外带 `behavior`（behavior.tlon 全文）、`lessons`（`LESSONS.md` 全文，仅原型携带该文件时出现）、`reviews`（`REVIEW.md` 同行评审记录全文，仅原型携带该文件时出现——staging 提案经 `prototype-review-submit` 显式提交累积，approve 后随目录晋级 trusted）与 `lineage`（`get_prototype_lineage` 的派生结果：根在前，每代 `{name, generation, author, proposal_note, trusted, parent, diff_from_parent, broken}`，`diff_from_parent` 是相邻两代 behavior.tlon 的 unified diff，根为 `null`；父原型已删/改名时链在断点截断并标 `broken`）。写路径一律先跑校验链（模板分析 → EDN parse → `validate_member_spec`），失败不落盘。
 
 - `GET /admin/prototypes`、`GET /admin/prototypes/staging`——200：`{"status": "success", "prototypes": [<原型对象>]}`；503：未装配 `paths`
 - `GET /admin/prototypes/{name}`、`GET /admin/prototypes/staging/{name}`——200：`{"status": "success", "prototype": <原型对象 + behavior + lessons? + reviews? + lineage>}`；404：`{"error", "reason": "prototype_not_found"}`
@@ -354,7 +354,7 @@ Query 接受 `limit` 与 `before`，分页及响应元数据与 `GET /inbox` 相
 | `limit` | int | 100（上限 1000） | 非整数回落默认值 |
 | `source` | string | — | 按来源组件过滤 |
 
-200：`{"traces": [<Trace.to_dict()>], "count": n}`；Trace 字段：`trace_id`、`root_span_id`、`name`、`start_time`、`source`、`spans`、可选 `end_time`/`duration_ms`/`metadata`（[base/tracing/trace_store.py](../../src/tlon/base/tracing/trace_store.py)）。
+200：`{"traces": [<Trace.to_dict()>], "count": n}`；Trace 字段：`trace_id`、`root_span_id`、`name`、`start_time`、`source`、`spans`、可选 `end_time`/`duration_ms`/`metadata`（[base/tracing/trace_store.py](../../src/tlon_foundation/tracing/trace_store.py)）。
 
 ### GET /traces/{trace_id}（条件注册）
 
@@ -362,7 +362,7 @@ Query 接受 `limit` 与 `before`，分页及响应元数据与 `GET /inbox` 相
 
 ### GET /metrics
 
-200：`MetricsService.snapshot()`（[base/metrics.py](../../src/tlon/base/metrics.py)），形状 `{"metrics": {name: {"type": "counter"|"histogram"|"gauge", "description", "unit", "points": [...]}}}`；counter/gauge 的 point 为 `{"attributes", "value"}`，histogram 的 point 为 `{"attributes", "count", "sum", "min", "max"}`。503：未装配 metrics 服务。
+200：`MetricsService.snapshot()`（[base/metrics.py](../../src/tlon_foundation/metrics.py)），形状 `{"metrics": {name: {"type": "counter"|"histogram"|"gauge", "description", "unit", "points": [...]}}}`；counter/gauge 的 point 为 `{"attributes", "value"}`，histogram 的 point 为 `{"attributes", "count", "sum", "min", "max"}`。503：未装配 metrics 服务。
 
 容器资源账本指标（issue #24，仅当装配了 `ContainerResourceMonitor` 时存在；observable gauge，collection 时从 monitor 的最新快照拉取）：
 
@@ -441,7 +441,7 @@ Query 接受 `limit` 与 `before`，分页及响应元数据与 `GET /inbox` 相
 1. **chat 会话的 `mail.delivered`**：经 [organization/messaging/human_adapter.py](../../src/tlon/organization/messaging/human_adapter.py) 的 `HumanAdapter`——它订阅 `MAIL_DELIVERED`，把 `payload.recipient == 自己 member_id` 的副本分别发给已接入的会话（成员视角：你的邮箱到了一封信）。
 2. **其余事件**：经 [tlon_server/core/notification_service.py](../../src/tlon_server/core/notification_service.py) 的 `NotificationService`，订阅全部 `EventType`，按会话 mode + filters 逐个过滤后推送（观察者视角）。
 
-事件类型枚举在 [base/events/event.py](../../src/tlon/base/events/event.py) 的 `EventType`：
+事件类型枚举在 [base/events/event.py](../../src/tlon_foundation/events/event.py) 的 `EventType`：
 
 <!-- BEGIN GENERATED: event-types -->
 枚举全集（31 个，生成自源码）：（本区块由 `scripts/gen_reference_docs.py` 生成，勿手改；改了会被 `--check` 打回）

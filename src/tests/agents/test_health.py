@@ -5,14 +5,14 @@ from unittest.mock import patch
 
 import pytest
 
-from tlon.agents.health import PublicHealthMonitor, collect_orphan_mails
-from tlon.base.config import AgentConfig, AgentInfoProvider
-from tlon.base.events.event import Event, EventType
-from tlon.base.events.event_bus import EventBus
-from tlon.base.paths import TlonPaths
-from tlon.organization.mail.mail import Mail, address_for_member
-from tlon.organization.mail.mailbox import Mailbox
-from tlon.organization.mail.store import MailStore
+from tlon_foundation.events.event import Event, EventType
+from tlon_foundation.events.event_bus import EventBus
+from tlon_foundation.paths import TlonPaths
+from tlon_mail.mail import Mail, address_for_member
+from tlon_mail.mailbox import Mailbox
+from tlon_mail.store import MailStore
+from tlon_members.config import AgentConfig, AgentInfoProvider
+from tlon_members.health import PublicHealthMonitor, collect_orphan_mails
 
 
 class _AgentInfoStub(AgentInfoProvider):
@@ -265,7 +265,7 @@ async def test_failed_scan_is_identified_and_not_counted(tmp_path: Path) -> None
             raise OSError("cannot read mailbox")
         return []
 
-    with patch("tlon.agents.health._orphans_for", side_effect=scan):
+    with patch("tlon_members.health._orphans_for", side_effect=scan):
         report = await collect_orphan_mails(
             {"rika": "human:rika", "adam": "adam"},
             tlon_paths=TlonPaths(home=tmp_path),

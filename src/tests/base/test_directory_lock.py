@@ -4,15 +4,15 @@ from pathlib import Path
 
 import pytest
 
-from tlon.agents.prototypes.reviews import staging_lock
-from tlon.base.directory_lock import directory_lock
-from tlon.base.paths import TlonPaths
-from tlon.evolution.publication import publish_directory
+from tlon_foundation.directory_lock import directory_lock
+from tlon_foundation.paths import TlonPaths
+from tlon_prototypes.publication import publish_directory
+from tlon_prototypes.reviews import staging_lock
 
 _PUBLISH = """
 import sys
 from pathlib import Path
-from tlon.evolution.publication import publish_directory
+from tlon_prototypes.publication import publish_directory
 print("ready", flush=True)
 try:
     publish_directory(Path(sys.argv[1]), {"payload": "child"})
@@ -56,7 +56,7 @@ def test_abrupt_process_exit_releases_directory_lock(tmp_path: Path) -> None:
             sys.executable,
             "-c",
             "import os, sys; from pathlib import Path; "
-            "from tlon.base.directory_lock import directory_lock; "
+            "from tlon_foundation.directory_lock import directory_lock; "
             "lock = directory_lock(Path(sys.argv[1])); lock.__enter__(); os._exit(7)",
             str(directory),
         ],

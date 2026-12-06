@@ -5,8 +5,8 @@ from typing import Any
 import aiohttp
 import pytest
 
-from tlon.base.paths import TlonPaths
-from tlon.organization.mail.store import MailStore
+from tlon_foundation.paths import TlonPaths
+from tlon_mail.store import MailStore
 
 from .conftest import WEBUI_HEADERS
 from .test_post_office import _server

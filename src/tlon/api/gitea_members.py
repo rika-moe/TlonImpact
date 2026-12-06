@@ -5,13 +5,13 @@ from contextlib import suppress
 
 from filelock import FileLock
 
-from tlon.base.paths import TlonPaths
 from tlon.gitea.control import StartupControl
+from tlon.gitea.execution_access import GiteaExecutionAccess
 from tlon.gitea.members import MemberManager
 from tlon.gitea.service import GiteaService
 from tlon.gitea.storage import GiteaError
-from tlon.organization.mail.store import MailStore
-from tlon.sandbox.gitea_access import GiteaExecutionAccess
+from tlon_foundation.paths import TlonPaths
+from tlon_mail.store import MailStore
 
 
 class GiteaMembersCoordinator:

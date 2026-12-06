@@ -143,7 +143,7 @@ def test_control_ready_duplicate_and_shutdown_errors(
     assets.mkdir()
     (assets / "index.html").write_text("ready", encoding="utf-8")
     monkeypatch.setattr(rest, "WEBUI_DIST_DIR", assets)
-    monkeypatch.setattr("tlon.base.logger.configure_logging", lambda **kwargs: None)
+    monkeypatch.setattr("tlon_foundation.logger.configure_logging", lambda **kwargs: None)
     instances: list[Any] = []
 
     class App:

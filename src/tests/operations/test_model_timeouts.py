@@ -9,18 +9,18 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from tests.program_helpers import make_program
-from tlon.agents.member_runtime import MemberRuntime, MemberServices
-from tlon.agents.program_store import ProgramStore
-from tlon.agents.tool_executor import ToolExecutor
+from tlon.agents.create_member import MemberServices, create_member
 from tlon.agents.vocabulary import make_member_builtins
-from tlon.base.config import AgentConfig, LLMConfig
-from tlon.base.events.event_bus import EventBus
-from tlon.base.execution import ExecutionDeadlineError, ExecutionScope, MemberWriteGate
 from tlon.base.llm_client import LLMClient
-from tlon.base.paths import TlonPaths
-from tlon.operations.core import CallContext, Operation, OperationExecutor, OperationRegistry
 from tlon.operations.model import make_model_operations
-from tlon.operations.schema import UnknownOutcomeError
+from tlon_foundation.events.event_bus import EventBus
+from tlon_foundation.execution import ExecutionDeadlineError, ExecutionScope, MemberWriteGate
+from tlon_foundation.paths import TlonPaths
+from tlon_members.config import AgentConfig, LLMConfig
+from tlon_members.program_store import ProgramStore
+from tlon_members.tool_executor import ToolExecutor
+from tlon_operations.core import CallContext, Operation, OperationExecutor, OperationRegistry
+from tlon_operations.schema import UnknownOutcomeError
 
 ARGUMENTS = {"messages": [{"role": "user", "content": "hello"}]}
 
@@ -112,7 +112,7 @@ async def test_runtime_model_exceeds_tool_cap_but_ordinary_tool_still_times_out(
             ),
         ),
     )
-    member = MemberRuntime(
+    member = create_member(
         member_id="member",
         name="Member",
         event_bus=EventBus(),

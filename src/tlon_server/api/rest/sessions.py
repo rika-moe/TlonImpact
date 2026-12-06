@@ -4,8 +4,8 @@ from typing import Any
 
 from aiohttp import web
 
-from tlon.base.events.event import Event
-from tlon.base.logger import get_logger
+from tlon_foundation.events.event import Event
+from tlon_foundation.logger import get_logger
 from tlon_server.core.session_manager import ClientSession
 
 from .common import RestHandlerBase
@@ -269,9 +269,7 @@ class SessionHandlers(RestHandlerBase):
             await self.client_gateway.disconnect_client(session.id)
             raise
 
-        import tlon_server.api.rest as rest_pkg
-
-        heartbeat = rest_pkg.SSE_HEARTBEAT_SECONDS
+        heartbeat = SSE_HEARTBEAT_SECONDS
         logger.info("sse_connected", session_id=session.id, username=username)
         try:
             while True:

@@ -4,9 +4,9 @@ from typing import Any
 
 import pytest
 
-from tlon.base.paths import TlonPaths
 from tlon.gitea.members import TOKEN_NAME, MemberManager, member_username
 from tlon.gitea.storage import GiteaError
+from tlon_foundation.paths import TlonPaths
 
 
 class FakeAPI:

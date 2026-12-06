@@ -1,20 +1,20 @@
 import pytest
 
 from tests.mail_helpers import make_office
-from tlon.base.events.event_bus import EventBus
-from tlon.base.paths import TlonPaths
-from tlon.operations.adapters import OperationTool
-from tlon.operations.core import CallContext, OperationExecutor, OperationRegistry
 from tlon.operations.mail import make_mail_operations
-from tlon.organization.mail.mail import Mail
-from tlon.organization.mail.mailbox import Mailbox
-from tlon.organization.mail.member_mail import (
+from tlon_foundation.events.event_bus import EventBus
+from tlon_foundation.paths import TlonPaths
+from tlon_mail.mail import Mail
+from tlon_mail.mailbox import Mailbox
+from tlon_mail.member_mail import (
     CHECK_INBOX_DEFAULT_LIMIT,
     CHECK_INBOX_MAX_LIMIT,
     CONTENT_EXCERPT_LENGTH,
     SEARCH_MAILS_MAX_LIMIT,
     MemberMailService,
 )
+from tlon_operations.adapters import OperationTool
+from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 
 
 def _tool(paths: TlonPaths, name: str) -> OperationTool:

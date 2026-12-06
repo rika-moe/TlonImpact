@@ -7,26 +7,23 @@ from unittest.mock import AsyncMock
 import pytest
 
 from tests.mail_helpers import make_office
-from tlon.agents.program_driver import ProgramDriver
-from tlon.agents.program_package import (
-    program_builtins,
-    program_module_sources,
-    read_module_sources,
-    validate_program_sources,
-)
-from tlon.agents.program_store import ProgramStore
+from tlon.agents.program_package import program_builtins, validate_program_sources
 from tlon.agents.vocabulary import make_member_builtins
-from tlon.base.events.event_bus import EventBus
-from tlon.operations.core import CallContext, OperationExecutor, OperationRegistry
-from tlon.operations.dsl import DSLAdapter
-from tlon.operations.invocation import Invocation, registry_identity
 from tlon.operations.mail import make_mail_operations
 from tlon.operations.model import make_model_operations
-from tlon.operations.schema import UnknownOutcomeError
 from tlon.operations.state import make_state_operations
-from tlon.organization.mail.mail import Mail
-from tlon.organization.mail.mailbox import Mailbox
-from tlon.organization.mail.member_mail import MemberMailService
+from tlon_foundation.events.event_bus import EventBus
+from tlon_mail.mail import Mail
+from tlon_mail.mailbox import Mailbox
+from tlon_mail.member_mail import MemberMailService
+from tlon_members.program_driver import ProgramDriver
+from tlon_members.program_package import program_module_sources
+from tlon_members.program_store import ProgramStore
+from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
+from tlon_operations.dsl import DSLAdapter
+from tlon_operations.invocation import Invocation, registry_identity
+from tlon_operations.schema import UnknownOutcomeError
+from tlon_prototypes.sources import read_module_sources
 from tlosure.edn import Keyword, dumps
 from tlosure.modules import ModulePackage
 
@@ -240,15 +237,16 @@ async def test_member_runtime_recovers_a_read_publication_before_program_complet
 ) -> None:
     import asyncio
 
-    from tlon.agents.member_runtime import MemberRuntime
-    from tlon.base.paths import TlonPaths
+    from tlon.agents.create_member import create_member
+    from tlon_foundation.paths import TlonPaths
+    from tlon_members.runtime import MemberRuntime
 
     paper = NewspaperHarness(tmp_path)
     bus = EventBus()
     paper.office = make_office(bus, tmp_path, ["newspaper", "a", "reporter", "operator"])
 
     def runtime() -> MemberRuntime:
-        member = MemberRuntime(
+        member = create_member(
             member_id="newspaper",
             name="来信报",
             event_bus=bus,
@@ -356,9 +354,10 @@ async def test_runtime_recovers_later_program_effect_after_first_effect_interrup
 ) -> None:
     import asyncio
 
-    from tlon.agents.member_runtime import MemberRuntime
-    from tlon.base.events.event import Event, EventType
-    from tlon.base.paths import TlonPaths
+    from tlon.agents.create_member import create_member
+    from tlon_foundation.events.event import Event, EventType
+    from tlon_foundation.paths import TlonPaths
+    from tlon_members.runtime import MemberRuntime
 
     on = "mail-delivered" if mail_event else "agent-idle"
     mark_read = "(mail-mark-read {:mail_ids [(get (get event :mail) :id)]})" if mail_event else ""
@@ -376,7 +375,7 @@ async def test_runtime_recovers_later_program_effect_after_first_effect_interrup
     mailbox = Mailbox(tmp_path / "shared/mail.sqlite3", "newspaper")
 
     def runtime() -> MemberRuntime:
-        return MemberRuntime(
+        return create_member(
             member_id="newspaper",
             name="程序恢复",
             event_bus=bus,
@@ -437,8 +436,8 @@ async def test_terminal_expression_error_preserves_effects_and_does_not_block_ne
 ) -> None:
     import asyncio
 
-    from tlon.agents.member_runtime import MemberRuntime
-    from tlon.base.paths import TlonPaths
+    from tlon.agents.create_member import create_member
+    from tlon_foundation.paths import TlonPaths
 
     spec = validate_program_sources(
         "{:version 2 :handlers {:mail-delivered work.main/handle}}",
@@ -456,7 +455,7 @@ async def test_terminal_expression_error_preserves_effects_and_does_not_block_ne
     bus = EventBus()
     office = make_office(bus, tmp_path, ["newspaper", "operator"])
     mailbox = Mailbox(tmp_path / "shared/mail.sqlite3", "newspaper")
-    member = MemberRuntime(
+    member = create_member(
         member_id="newspaper",
         name="失败隔离",
         event_bus=bus,

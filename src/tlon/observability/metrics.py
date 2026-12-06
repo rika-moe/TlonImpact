@@ -1,7 +1,7 @@
 from copy import deepcopy
 from typing import Any
 
-from tlon.organization.mail.mail import HUMAN_ID_PREFIX
+from tlon_mail.mail import HUMAN_ID_PREFIX
 
 
 def _member_snapshot(snapshot: dict[str, Any]) -> dict[str, Any]:

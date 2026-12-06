@@ -2,10 +2,10 @@ from pathlib import Path
 
 import pytest
 
-from tlon.agents.reputation import TOP_ENDORSED_CAP, collect_reputation, reputation_provider
-from tlon.base.paths import TlonPaths
-from tlon.organization.mail.mail import Mail
-from tlon.organization.mail.mailbox import Mailbox
+from tlon_foundation.paths import TlonPaths
+from tlon_mail.mail import Mail
+from tlon_mail.mailbox import Mailbox
+from tlon_members.reputation import TOP_ENDORSED_CAP, collect_reputation, reputation_provider
 
 TARGET = "a-001"
 TARGET_ADDR = "a-001@tlon.internal"
@@ -147,9 +147,9 @@ class TestReputationProvider:
 
 
 async def test_public_member_query_resolves_internal_mailbox(tlon_paths: TlonPaths) -> None:
-    from tlon.operations.adapters import OperationTool
-    from tlon.operations.core import CallContext, OperationExecutor, OperationRegistry
     from tlon.operations.observability import make_observability_operations
+    from tlon_operations.adapters import OperationTool
+    from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 
     roster = [TARGET, "human:rika"]
     await Mailbox(tlon_paths.mail_database_file(), "human:rika").append_sent(

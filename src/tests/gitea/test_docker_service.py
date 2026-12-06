@@ -4,9 +4,9 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from tlon.base.paths import TlonPaths
 from tlon.gitea.docker_service import ensure_container
 from tlon.gitea.storage import GiteaError
+from tlon_foundation.paths import TlonPaths
 
 
 def first_container(paths: TlonPaths) -> tuple[MagicMock, MagicMock]:

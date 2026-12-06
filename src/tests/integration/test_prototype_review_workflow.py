@@ -5,23 +5,24 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from tlon.agents.program_driver import ProgramDriver
-from tlon.agents.program_package import program_builtins, program_module_sources
-from tlon.agents.program_store import ProgramStore
-from tlon.agents.prototypes.reviews import (
+from tlon.agents.program_package import program_builtins
+from tlon.agents.prototype_admission import approve_prototype, write_staging_prototype
+from tlon.agents.vocabulary import make_member_builtins
+from tlon.operations.evolution import make_evolution_operations
+from tlon.operations.model import make_model_operations
+from tlon_foundation.paths import TlonPaths
+from tlon_members.program_driver import ProgramDriver
+from tlon_members.program_package import program_module_sources
+from tlon_members.program_store import ProgramStore
+from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
+from tlon_operations.dsl import DSLAdapter
+from tlon_operations.invocation import Invocation, InvocationOutcome, registry_identity
+from tlon_operations.schema import json_value
+from tlon_prototypes.reviews import (
     read_prototype,
     recover_prototype_review,
     submit_prototype_review,
 )
-from tlon.agents.prototypes.staging import approve_prototype, write_staging_prototype
-from tlon.agents.vocabulary import make_member_builtins
-from tlon.base.paths import TlonPaths
-from tlon.operations.core import CallContext, OperationExecutor, OperationRegistry
-from tlon.operations.dsl import DSLAdapter
-from tlon.operations.evolution import make_evolution_operations
-from tlon.operations.invocation import Invocation, InvocationOutcome, registry_identity
-from tlon.operations.model import make_model_operations
-from tlon.operations.schema import json_value
 from tlosure.modules import ModulePackage
 
 RUN_ID = "mail:review-request:handler:mail-delivered"

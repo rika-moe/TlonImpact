@@ -1,7 +1,14 @@
+from collections.abc import Awaitable, Callable
 from typing import Any
 
-from tlon.operations.core import CallContext, Operation
-from tlon.sandbox.filesystem import MemberFilesystemService
+from tlon_operations.core import CallContext, Operation
+from tlon_operations.schema import OperationError, RejectedError, UnknownOutcomeError
+from tlon_sandbox.filesystem import (
+    FilesystemError,
+    FilesystemRejectedError,
+    MemberFilesystemService,
+    WriteOutcomeUnknownError,
+)
 
 
 def _object(properties: dict[str, Any], required: list[str] | None = None) -> dict[str, Any]:
@@ -26,23 +33,25 @@ _MATCH = {
 }
 
 
+def _bind_file_operation(
+    method: Callable[[dict[str, Any]], Awaitable[dict[str, Any]]],
+) -> Callable[[CallContext, dict[str, Any]], Awaitable[dict[str, Any]]]:
+    async def invoke(context: CallContext, arguments: dict[str, Any]) -> dict[str, Any]:
+        try:
+            return await method(arguments)
+        except FilesystemRejectedError as exc:
+            raise RejectedError(str(exc), {}) from exc
+        except WriteOutcomeUnknownError as exc:
+            raise UnknownOutcomeError(
+                str(exc), {"outcome": "unknown", "call_id": context.call_id, "retry_safe": False}
+            ) from exc
+        except FilesystemError as exc:
+            raise OperationError(str(exc)) from exc
+
+    return invoke
+
+
 def make_filesystem_operations(service: MemberFilesystemService) -> tuple[Operation, ...]:
-
-    async def read(context: CallContext, arguments: dict[str, Any]) -> dict[str, Any]:
-        return await service.read(arguments, context)
-
-    async def write(context: CallContext, arguments: dict[str, Any]) -> dict[str, Any]:
-        return await service.write(arguments, context)
-
-    async def edit(context: CallContext, arguments: dict[str, Any]) -> dict[str, Any]:
-        return await service.edit(arguments, context)
-
-    async def listing(context: CallContext, arguments: dict[str, Any]) -> dict[str, Any]:
-        return await service.list_directory(arguments, context)
-
-    async def search(context: CallContext, arguments: dict[str, Any]) -> dict[str, Any]:
-        return await service.search(arguments, context)
-
     return (
         Operation(
             "file-read",
@@ -65,7 +74,7 @@ def make_filesystem_operations(service: MemberFilesystemService) -> tuple[Operat
                     **_MESSAGE,
                 }
             ),
-            read,
+            _bind_file_operation(service.read),
             effects=frozenset({"read"}),
         ),
         Operation(
@@ -75,7 +84,7 @@ def make_filesystem_operations(service: MemberFilesystemService) -> tuple[Operat
             _object(
                 {"file_path": _STRING, "bytes_written": _INT, "existed_before": _BOOL, **_MESSAGE}
             ),
-            write,
+            _bind_file_operation(service.write),
             effects=frozenset({"write"}),
         ),
         Operation(
@@ -97,7 +106,7 @@ def make_filesystem_operations(service: MemberFilesystemService) -> tuple[Operat
                     **_MESSAGE,
                 }
             ),
-            edit,
+            _bind_file_operation(service.edit),
             effects=frozenset({"write"}),
         ),
         Operation(
@@ -128,7 +137,7 @@ def make_filesystem_operations(service: MemberFilesystemService) -> tuple[Operat
                 },
                 ["path", "entries", "count", "truncated", "message"],
             ),
-            listing,
+            _bind_file_operation(service.list_directory),
             effects=frozenset({"read"}),
         ),
         Operation(
@@ -156,13 +165,13 @@ def make_filesystem_operations(service: MemberFilesystemService) -> tuple[Operat
                 },
                 ["mode", "pattern", "path", "matches", "count", "truncated", "message"],
             ),
-            search,
+            _bind_file_operation(service.search),
             effects=frozenset({"read"}),
         ),
     )
 
 
 def filesystem_operation_definitions() -> tuple[Operation, ...]:
-    from tlon.base.config import DockerRuntimeConfig
+    from tlon_foundation.docker_config import DockerRuntimeConfig
 
     return make_filesystem_operations(MemberFilesystemService(DockerRuntimeConfig(), None, [], []))

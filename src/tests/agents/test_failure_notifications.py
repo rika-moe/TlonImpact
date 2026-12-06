@@ -5,14 +5,14 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from tests.agents.test_module_programs import _member
-from tlon.agents.member_runtime import MemberRuntime
-from tlon.agents.program_store import ProgramRun, ProgramStore
-from tlon.base.paths import TlonPaths
-from tlon.operations.invocation import Invocation, InvocationOutcome
-from tlon.operations.schema import RecoveryMismatchError, UnknownOutcomeError, edn_value
-from tlon.organization.mail.mail import Mail, address_for_member
-from tlon.organization.mail.mailbox import Mailbox
-from tlon.organization.mail.store import MailStore
+from tlon_foundation.paths import TlonPaths
+from tlon_mail.mail import Mail, address_for_member
+from tlon_mail.mailbox import Mailbox
+from tlon_mail.store import MailStore
+from tlon_members.program_store import ProgramRun, ProgramStore
+from tlon_members.runtime import MemberRuntime
+from tlon_operations.invocation import Invocation, InvocationOutcome
+from tlon_operations.schema import RecoveryMismatchError, UnknownOutcomeError, edn_value
 from tlosure.edn import dumps
 
 
@@ -113,7 +113,7 @@ async def test_temporary_lookup_failure_backs_off_then_succeeds(
     member = _member(tmp_path)
     record, _ = failed(member, tmp_path)
     clock = [0.0]
-    monkeypatch.setattr("tlon.base.maintenance.monotonic", lambda: clock[0])
+    monkeypatch.setattr("tlon_foundation.maintenance.monotonic", lambda: clock[0])
     attempts = [0]
 
     def known_humans() -> list[str]:

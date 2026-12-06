@@ -1,6 +1,6 @@
 import pytest
 
-from tlon.organization.mail.mail import (
+from tlon_mail.mail import (
     POSTMASTER_ADDRESS,
     Mail,
     address_for_member,

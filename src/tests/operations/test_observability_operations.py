@@ -5,14 +5,14 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from tlon.agents.mail_stats import mail_stats_provider
-from tlon.base.paths import TlonPaths
-from tlon.base.tracing.trace_store import SpanRecord, TraceRecord, TraceStore
-from tlon.operations.adapters import OperationTool
-from tlon.operations.core import CallContext, OperationExecutor, OperationRegistry
-from tlon.operations.dsl import DSLAdapter
 from tlon.operations.observability import make_observability_operations
-from tlon.operations.schema import OutputError, json_value
+from tlon_foundation.paths import TlonPaths
+from tlon_foundation.tracing.trace_store import SpanRecord, TraceRecord, TraceStore
+from tlon_members.mail_stats import mail_stats_provider
+from tlon_operations.adapters import OperationTool
+from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
+from tlon_operations.dsl import DSLAdapter
+from tlon_operations.schema import OutputError, json_value
 from tlosure.builtins import BuiltinCall
 from tlosure.edn import Keyword
 

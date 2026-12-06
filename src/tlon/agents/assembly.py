@@ -3,37 +3,17 @@ import threading
 from functools import partial
 from typing import TYPE_CHECKING
 
-from tlon.agents.context_builder import ContextBuilder
-from tlon.agents.health import orphan_mail_provider
-from tlon.agents.mail_stats import mail_stats_provider
-from tlon.agents.member_runtime import MemberServices
+from tlon.agents.create_member import MemberServices
 from tlon.agents.program_package import check_program_sources
-from tlon.agents.prototypes.catalog import list_prototypes
-from tlon.agents.prototypes.lineage import get_prototype_lineage
-from tlon.agents.prototypes.reviews import (
-    read_prototype,
-    recover_prototype_review,
-    submit_prototype_review,
-)
-from tlon.agents.prototypes.staging import (
-    list_staging_prototypes,
-    write_staging_prototype,
-)
-from tlon.agents.reputation import reputation_provider
-from tlon.agents.run_journal import RunJournal
-from tlon.agents.tool_executor import ToolExecutor
-from tlon.base.config import AgentConfig, LLMConfig
-from tlon.base.execution import MemberWriteGate
+from tlon.agents.prototype_admission import write_staging_prototype
 from tlon.base.llm_client import LLMClient
-from tlon.base.logger import get_logger
-from tlon.base.metrics import MetricsService
 from tlon.base.model_limits import resolve_model_limits
-from tlon.base.paths import TlonPaths
-from tlon.base.tracing.trace_store import TraceStore
 from tlon.evolution.get_lineage import PrototypeLineage
 from tlon.evolution.list_prototypes import PrototypeCatalog
 from tlon.evolution.list_staging import StagingCatalog
 from tlon.evolution.write_prototype import PrototypeWriter
+from tlon.gitea.execution_access import GiteaAccessProvider
+from tlon.gitea.execution_profile import GiteaExecutionProfile
 from tlon.operations.context import member_context_operation
 from tlon.operations.evolution import make_evolution_operations
 from tlon.operations.filesystem import make_filesystem_operations
@@ -43,19 +23,38 @@ from tlon.operations.runs import make_run_read_operations
 from tlon.operations.shell import make_shell_operations
 from tlon.operations.tasks import make_task_operations
 from tlon.operations.time import time_operation_definitions
-from tlon.organization.mail.mail import address_for_member
-from tlon.organization.mail.mailbox import Mailbox
-from tlon.organization.mail.store import MailStore
-from tlon.sandbox.device import AuditedExecutionDevice, ExecutionDevice
-from tlon.sandbox.docker_runtime import AGENT_HOME_CONTAINER_PATH, DockerRuntime
-from tlon.sandbox.filesystem import MemberFilesystemService
-from tlon.sandbox.gitea_access import GiteaAccessProvider
-from tlon.sandbox.shell import MemberShellService
-from tlon.tasks.manager import TaskManager
+from tlon_foundation.execution import MemberWriteGate
+from tlon_foundation.logger import get_logger
+from tlon_foundation.metrics import MetricsService
+from tlon_foundation.paths import TlonPaths
+from tlon_foundation.tracing.trace_store import TraceStore
+from tlon_mail.mail import address_for_member
+from tlon_mail.mailbox import Mailbox
+from tlon_mail.store import MailStore
+from tlon_members.config import AgentConfig, LLMConfig
+from tlon_members.context_builder import ContextBuilder
+from tlon_members.health import orphan_mail_provider
+from tlon_members.mail_stats import mail_stats_provider
+from tlon_members.reputation import reputation_provider
+from tlon_members.run_journal import RunJournal
+from tlon_members.tasks.manager import TaskManager
+from tlon_members.tool_executor import ToolExecutor
+from tlon_prototypes.catalog import list_prototypes
+from tlon_prototypes.lineage import get_prototype_lineage
+from tlon_prototypes.reviews import (
+    read_prototype,
+    recover_prototype_review,
+    submit_prototype_review,
+)
+from tlon_prototypes.staging import list_staging_prototypes
+from tlon_sandbox.device import AuditedExecutionDevice, ExecutionDevice
+from tlon_sandbox.docker_runtime import AGENT_HOME_CONTAINER_PATH, DockerRuntime
+from tlon_sandbox.filesystem import MemberFilesystemService
+from tlon_sandbox.shell import MemberShellService
 
 if TYPE_CHECKING:
-    from tlon.agents.agent_registry import AgentRegistry
-    from tlon.base.config import AgentInfoProvider
+    from tlon_members.agent_registry import AgentRegistry
+    from tlon_members.config import AgentInfoProvider
 
 logger = get_logger(__name__)
 
@@ -69,7 +68,8 @@ async def _create_docker_runtime(
 
     def construct() -> None:
         nonlocal runtime
-        created = DockerRuntime(config.docker, config.id, paths, gitea_access=gitea_access)
+        profile = GiteaExecutionProfile(gitea_access) if config.docker.network_mode == "gitea" else None
+        created = DockerRuntime(config.docker, config.id, paths, profile=profile)
         with ownership:
             if not abandoned:
                 runtime = created

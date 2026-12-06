@@ -7,10 +7,10 @@ from typing import Any
 import aiohttp
 
 from tests.prototype_helpers import builtin_id
-from tlon.base.paths import TlonPaths
-from tlon.base.settings import Settings
-from tlon.organization.mail.mail import Mail
-from tlon.organization.mail.store import MailStore
+from tlon_foundation.paths import TlonPaths
+from tlon_foundation.settings import Settings
+from tlon_mail.mail import Mail
+from tlon_mail.store import MailStore
 from tlon_server.serverapp import ServerApp
 
 from .conftest import (

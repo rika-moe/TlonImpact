@@ -5,10 +5,10 @@ from typing import Any
 
 import pytest
 
-from tlon.agents.program_store import ProgramStore
-from tlon.base.execution import ExecutionDeadlineError, ExecutionScope
-from tlon.operations.core import CallContext, Operation, OperationExecutor, OperationRegistry
-from tlon.operations.schema import OperationError
+from tlon_foundation.execution import ExecutionDeadlineError, ExecutionScope
+from tlon_members.program_store import ProgramStore
+from tlon_operations.core import CallContext, Operation, OperationExecutor, OperationRegistry
+from tlon_operations.schema import OperationError
 
 
 def make_executor(handler: Any) -> tuple[OperationExecutor, ProgramStore]:
@@ -212,8 +212,8 @@ async def test_nested_child_writer_cannot_deadlock_against_parallel_retry() -> N
 
 
 async def test_deadline_after_write_dispatch_preserves_unknown_key_and_refuses_repeat() -> None:
-    from tlon.operations.adapters import OperationTool
-    from tlon.operations.schema import UnknownOutcomeError
+    from tlon_operations.adapters import OperationTool
+    from tlon_operations.schema import UnknownOutcomeError
 
     calls = 0
 

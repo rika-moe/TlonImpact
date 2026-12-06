@@ -1,17 +1,20 @@
 from pathlib import Path
 import sys
+import tomllib
 
 from PyInstaller.utils.hooks import collect_data_files, collect_submodules, copy_metadata
 
 root = Path(SPECPATH).resolve().parents[1]
 sys.setrecursionlimit(max(sys.getrecursionlimit(), 10000))
-packages = ("tlon", "tlosure", "tlon_server", "tlon_launcher")
+with (root / "pyproject.toml").open("rb") as project_file:
+    wheel_packages = tomllib.load(project_file)["tool"]["hatch"]["build"]["targets"]["wheel"]["packages"]
+packages = [Path(source).name for source in wheel_packages]
 data = []
 hidden = []
 for package in packages:
     data += collect_data_files(package, include_py_files=True)
     hidden += collect_submodules(package)
-data += [(str(root / "docs"), "tlon/resources/docs")]
+data += [(str(root / "docs"), "tlon_foundation/resources/docs")]
 data += [(str(root / "apps/webui/dist"), "tlon_server/webui_dist")]
 data += copy_metadata("tlon-impact", recursive=True)
 data += collect_data_files("litellm")

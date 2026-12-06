@@ -79,13 +79,13 @@ model-call 返回建议，tool-execute 逐项执行并返回实际结果。每�
 
 上表列出完整工具目录；所有成员均注册 member-spawn、prototype-write，实际调用仍受资源硬限制和原型审批约束。所有成员均可使用绑定自身的四个调度工具。所有成员均注册五个文件操作，自己的 workspace 无需 Docker，内置作者资料只读；两个 Shell 工具仅在启用 Docker 且成员装配时 Docker 初始化成功后注册。
 
-依赖倒置：`tlon.tools` 不许反向依赖 `tlon.agents`/`tlon.prototypes`，agents 域与 prototypes 域工具的端口（`AgentLifecycle` Protocol、`SpawnRejectedError`、`StopRejectedError`）声明在 [lifecycle/ports.py](../../src/tlon/lifecycle/ports.py)，原型端口（`PrototypeError`、`PrototypeSummary`）声明在 [evolution/ports.py](../../src/tlon/evolution/ports.py)；装配时由 `AgentRegistry` 注入成员作用域领域服务，OperationTool 只将对应操作转换成工具协议。
+依赖倒置：`tlon.tools` 不许反向依赖 `tlon.agents`/`tlon_prototypes.builtin`，agents 域与 prototypes 域工具的端口（`AgentLifecycle` Protocol、`SpawnRejectedError`、`StopRejectedError`）声明在 [lifecycle/ports.py](../../src/tlon_members/lifecycle_service/ports.py)，原型端口（`PrototypeError`、`PrototypeSummary`）声明在 [evolution/ports.py](../../src/tlon_prototypes/ports.py)；装配时由 `AgentRegistry` 注入成员作用域领域服务，OperationTool 只将对应操作转换成工具协议。
 
-workspace 的五个文件操作直接访问成员自己的持久目录，无需 Docker；文档与标准库映射只读。workspace 外的 filesystem 访问和 shell 工具共享同一个 `DockerRuntime` 实例（[sandbox/docker_runtime.py](../../src/tlon/sandbox/docker_runtime.py)）。文件柜容器创建后**从不启动**（issue #25），到首次文件读写时才创建，或者按名称重新挂接；装置通道经 get_archive/put_archive 读写（list/search 把目录 tar 拉回 host 侧解包，write 把缺失父目录作为 tar 目录条目带入），容器内不执行任何命令。启用 Docker 的成员装配时 Docker daemon 不可用则不注册 Shell 工具；依赖装置的文件调用返回 `error="Docker runtime not initialized"`，agent 本体照常启动。`docker.enabled: false` 的成员没有 Docker 装置，不能通过装置访问 workspace 外文件，但仍可通过普通文件工具访问自己的 workspace 和只读作者资料。
+workspace 的五个文件操作直接访问成员自己的持久目录，无需 Docker；文档与标准库映射只读。workspace 外的 filesystem 访问和 shell 工具共享同一个 `DockerRuntime` 实例（[sandbox/docker_runtime.py](../../src/tlon_sandbox/docker_runtime.py)）。文件柜容器创建后**从不启动**（issue #25），到首次文件读写时才创建，或者按名称重新挂接；装置通道经 get_archive/put_archive 读写（list/search 把目录 tar 拉回 host 侧解包，write 把缺失父目录作为 tar 目录条目带入），容器内不执行任何命令。启用 Docker 的成员装配时 Docker daemon 不可用则不注册 Shell 工具；依赖装置的文件调用返回 `error="Docker runtime not initialized"`，agent 本体照常启动。`docker.enabled: false` 的成员没有 Docker 装置，不能通过装置访问 workspace 外文件，但仍可通过普通文件工具访问自己的 workspace 和只读作者资料。
 
 ## mail
 
-五个邮件操作通过 `OperationTool` 向模型暴露，通过 `DSLAdapter` 向程序暴露，共享 [Operation 定义](../../src/tlon/operations/mail.py) 与成员作用域 [MemberMailService](../../src/tlon/organization/mail/member_mail.py)。只有实际投递提交后才返回成功回执，LoopDriver 不再按工具名二次提交。
+五个邮件操作通过 `OperationTool` 向模型暴露，通过 `DSLAdapter` 向程序暴露，共享 [Operation 定义](../../src/tlon/operations/mail.py) 与成员作用域 [MemberMailService](../../src/tlon_mail/member_mail.py)。只有实际投递提交后才返回成功回执，LoopDriver 不再按工具名二次提交。
 
 - 所有邮箱读取、标读、回复与转发引用都限定为调用成员自己的邮箱；发件身份由宿主绑定。
 - 回复显式传 `in_reply_to`，线程从本成员邮箱中的引用推导；不从触发邮件隐式补收件人。
@@ -209,7 +209,7 @@ Operation 单一契约；输入与输出字段保留 snake_case。（本区块�
 
 ## filesystem
 
-五个工具在自己的 workspace 内由成员绑定的宿主文件通道处理，所有成员均无需 Docker；调用者只能使用逻辑工作目录路径，不能选择宿主根或其他成员。`CONTACTS.md` 是其中的普通文件，按需读取和修改，框架不解析联系人格式。`tlon/docs`、`tlon/stdlib` 保持只读，宿主通道拒绝越出允许范围的路径和符号链接。workspace 外的访问仍依赖原装置权限。路径经 [sandbox/path_guard.py](../../src/tlon/sandbox/path_guard.py) 的 `resolve_container_path` 校验：
+五个工具在自己的 workspace 内由成员绑定的宿主文件通道处理，所有成员均无需 Docker；调用者只能使用逻辑工作目录路径，不能选择宿主根或其他成员。`CONTACTS.md` 是其中的普通文件，按需读取和修改，框架不解析联系人格式。`tlon/docs`、`tlon/stdlib` 保持只读，宿主通道拒绝越出允许范围的路径和符号链接。workspace 外的访问仍依赖原装置权限。路径经 [sandbox/path_guard.py](../../src/tlon_sandbox/path_guard.py) 的 `resolve_container_path` 校验：
 
 - 相对路径先拼到逻辑工作目录（`DockerRuntimeConfig.working_dir`，默认 `/workspace`），再按 POSIX 语义规范化（折叠 [.](./.)/[..](./..)/重复分隔符，[..](./..) 越出根时在 `/` 处截断）。
 - 解析结果必须等于或位于 `allowed_paths`（agent 配置 `tool.allowed_paths`，默认 `["/workspace"]`）之下，否则抛 `ValueError`，工具返回 `success=False` 和越界说明。读侧三工具（file-read/file-list/file-search）在配置白名单之外额外放行 `/tlon-home`——agent 自己的家目录（`~/.tlon/{agent_id}/`）以只读 bind-mount 挂进容器（见 docs/design/execution-device.md 的纵深防御），装置可用时可读取自己的行为定义、人格与记忆；邮箱通过邮件操作访问；file-write/file-edit 不含此路径，且挂载本身是 `ro`，因此工具和挂载都会限制写入。其他成员的家目录不挂载进本容器，无法跨 agent 读取。

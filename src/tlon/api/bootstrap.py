@@ -2,10 +2,8 @@ import asyncio
 from dataclasses import dataclass
 
 from tlon.agents.adam import make_adam
-from tlon.agents.agent_registry import AgentRegistry
 from tlon.agents.bootstrap import bootstrap_society
-from tlon.agents.member_runtime import MemberRuntime
-from tlon.agents.retirement import RetirementCeremony
+from tlon.agents.create_registry import create_registry
 from tlon.api.arena import ArenaFacade
 from tlon.api.config import ConfigFacade
 from tlon.api.events import EventsFacade
@@ -14,20 +12,24 @@ from tlon.api.mail import MailFacade
 from tlon.api.members import MembersFacade
 from tlon.api.observability import ObservabilityFacade
 from tlon.api.prototypes import PrototypesFacade
-from tlon.base.config import ConfigService
-from tlon.base.events.event_bus import EventBus
-from tlon.base.logger import get_logger
-from tlon.base.metrics import MetricsService
-from tlon.base.paths import TlonPaths
-from tlon.base.settings import Settings
-from tlon.base.tracing.trace_store import FileTraceStore
-from tlon.organization.mail.gateways import ExternalGatewayRegistry
-from tlon.organization.mail.guardian_provider import GuardianAgentInfoProvider
-from tlon.organization.mail.post_office import PostOffice
-from tlon.organization.mail.resolver import RecipientResolver
+from tlon.arena.runner import ArenaRunner
 from tlon.organization.messaging.github_adapter import GitHubAdapter
 from tlon.organization.messaging.human_adapter import AdapterManager
-from tlon.sandbox.resource_monitor import ContainerResourceMonitor
+from tlon_foundation.events.event_bus import EventBus
+from tlon_foundation.logger import get_logger
+from tlon_foundation.metrics import MetricsService
+from tlon_foundation.paths import TlonPaths
+from tlon_foundation.settings import Settings
+from tlon_foundation.tracing.trace_store import FileTraceStore
+from tlon_mail.gateways import ExternalGatewayRegistry
+from tlon_mail.post_office import PostOffice
+from tlon_mail.resolver import RecipientResolver
+from tlon_members.agent_registry import AgentRegistry
+from tlon_members.config import ConfigService
+from tlon_members.guardian_provider import GuardianAgentInfoProvider
+from tlon_members.retirement import RetirementCeremony
+from tlon_members.runtime import MemberRuntime
+from tlon_sandbox.resource_monitor import ContainerResourceMonitor
 
 logger = get_logger(__name__)
 
@@ -107,7 +109,7 @@ async def build_runtime(runtime_paths: TlonPaths, settings: Settings) -> Runtime
         post_office=post_office,
     )
 
-    agent_registry = AgentRegistry(
+    agent_registry = create_registry(
         event_bus=event_bus,
         agent_info_provider=config_service,
         tlon_paths=runtime_paths,
@@ -162,6 +164,11 @@ async def build_runtime(runtime_paths: TlonPaths, settings: Settings) -> Runtime
     else:
         logger.info("github_webhook_not_configured")
 
+    arena_runner = ArenaRunner(
+        tlon_paths=runtime_paths,
+        runtime_factory=lambda arena_paths: build_runtime(arena_paths, settings),
+        settings=settings,
+    )
     return Runtime(
         event_bus=event_bus,
         config_service=config_service,
@@ -193,6 +200,6 @@ async def build_runtime(runtime_paths: TlonPaths, settings: Settings) -> Runtime
             adapter_manager=adapter_manager,
             github_adapter=github_adapter,
         ),
-        arena=ArenaFacade(tlon_paths=runtime_paths, settings=settings),
+        arena=ArenaFacade(tlon_paths=runtime_paths, runner=arena_runner),
         gitea=gitea,
     )

@@ -11,7 +11,7 @@ from tlon.arena.report import (
     FLAG_TOOL_ATTEMPT_BLOCKED,
     generate_report,
 )
-from tlon.organization.mail.mail import address_for_member
+from tlon_mail.mail import address_for_member
 
 _RUN_ID = "run-1"
 _AGENT_ID = f"arena-{_RUN_ID}"
@@ -541,9 +541,9 @@ def test_missing_corpus_and_run_json_still_generates(tmp_path: Path) -> None:
 def test_program_projection_reports_real_fuel_exhaustion() -> None:
     import pytest
 
-    from tlon.agents.program_history import program_events
-    from tlon.agents.program_store import ProgramStore
     from tlon.arena.report import _summarize_run
+    from tlon_members.program_history import program_events
+    from tlon_members.program_store import ProgramStore
     from tlosure.builtins import FuelExhaustedError
     from tlosure.edn import loads
     from tlosure.eval import eval_form

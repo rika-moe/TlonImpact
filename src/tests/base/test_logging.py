@@ -14,8 +14,8 @@ from structlog.contextvars import bound_contextvars
 from tests.identity_helpers import make_identity
 from tlon.api.members import MembersFacade
 from tlon.api.observability import ObservabilityFacade
-from tlon.base.logger import configure_logging, get_logger
-from tlon.base.tracing.trace_context import start_span
+from tlon_foundation.logger import configure_logging, get_logger
+from tlon_foundation.tracing.trace_context import start_span
 from tlon_server.api.rest import RESTAPIHandler
 
 

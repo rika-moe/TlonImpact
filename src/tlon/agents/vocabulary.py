@@ -1,8 +1,7 @@
 import re
-from typing import Any, TypedDict
+from typing import Any
 
 from tlon.operations.definitions import host_operation_definitions
-from tlon.organization.mail.mail import Mail, address_for_member
 from tlosure.builtins import (
     ARITHMETIC_BUILTINS,
     CORE_BUILTINS,
@@ -10,36 +9,6 @@ from tlosure.builtins import (
     EvalError,
 )
 from tlosure.edn import Keyword
-
-
-class SelfEnv(TypedDict):
-
-    id: str
-    name: str
-    address: str
-
-
-def entry_env(payload: Any, *, member_id: str, name: str) -> dict[str, Any]:
-    mail = payload.get("mail") if isinstance(payload, dict) else None
-    return {
-        "msg": _materialize(mail),
-        "event": _materialize(payload),
-        "self": self_env(member_id, name),
-    }
-
-
-def self_env(member_id: str, name: str) -> SelfEnv:
-    return {"id": member_id, "name": name, "address": address_for_member(member_id)}
-
-
-def _materialize(value: Any) -> Any:
-    if isinstance(value, Mail):
-        return _materialize(value.to_dict())
-    if isinstance(value, dict):
-        return {key: _materialize(item) for key, item in value.items()}
-    if isinstance(value, list):
-        return [_materialize(item) for item in value]
-    return value
 
 
 def _builtin_from(env: dict[str, Any], msg: Any, address: Any) -> bool:

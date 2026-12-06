@@ -3,14 +3,14 @@ import asyncio
 import pytest
 
 from tlon.agents.adam import make_adam
-from tlon.base.config import AgentConfig
-from tlon.base.events.event import Event, EventType
-from tlon.base.events.event_bus import EventBus
-from tlon.base.paths import TlonPaths
-from tlon.organization.mail.mail import Mail
-from tlon.organization.mail.mailbox import Mailbox
-from tlon.organization.mail.post_office import PostOffice
-from tlon.organization.mail.resolver import RecipientResolver
+from tlon_foundation.events.event import Event, EventType
+from tlon_foundation.events.event_bus import EventBus
+from tlon_foundation.paths import TlonPaths
+from tlon_mail.mail import Mail
+from tlon_mail.mailbox import Mailbox
+from tlon_mail.post_office import PostOffice
+from tlon_mail.resolver import RecipientResolver
+from tlon_members.config import AgentConfig
 
 
 class _RegistryStub:

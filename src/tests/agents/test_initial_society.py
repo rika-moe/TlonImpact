@@ -9,8 +9,8 @@ import pytest
 
 from tlon.agents import initial_society
 from tlon.agents.bootstrap import bootstrap_society
-from tlon.base.config import AgentConfig, yaml_load_all
-from tlon.base.paths import TlonPaths
+from tlon_foundation.paths import TlonPaths
+from tlon_members.config import AgentConfig, yaml_load_all
 
 
 def test_members_have_model_persona_and_local_contacts(tmp_path: Path) -> None:

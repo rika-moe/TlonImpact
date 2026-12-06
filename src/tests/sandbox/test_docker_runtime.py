@@ -8,9 +8,10 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from docker.errors import APIError, NotFound
 
-from tlon.base.config import DockerRuntimeConfig
-from tlon.base.paths import TlonPaths
-from tlon.sandbox.docker_runtime import (
+from tlon.gitea.execution_profile import GiteaExecutionProfile
+from tlon_foundation.docker_config import DockerRuntimeConfig
+from tlon_foundation.paths import TlonPaths
+from tlon_sandbox.docker_runtime import (
     AGENT_HOME_CONTAINER_PATH,
     TMPFS_MOUNTS,
     DockerRuntime,
@@ -26,6 +27,7 @@ def _make_runtime(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> DockerRunt
         DockerRuntimeConfig(enabled=True, network_mode="none"),
         agent_id="dev-001",
         tlon_paths=TlonPaths(home=tmp_path),
+        profile=GiteaExecutionProfile(None),
     )
 
 
@@ -676,15 +678,15 @@ class TestGiteaExecution:
         runtime.config.enabled = False
         runtime.config.network_mode = "gitea"
         build = MagicMock(side_effect=RuntimeError("image build unavailable"))
-        monkeypatch.setattr("tlon.sandbox.docker_runtime.ensure_gitea_image", build)
+        monkeypatch.setattr("tlon.gitea.execution_profile.ensure_gitea_image", build)
         await runtime.prepare()
         build.assert_not_called()
-        assert runtime._execution_image is None
+        assert runtime._profile._image is None
 
     async def test_default_refreshes_identity_per_exec_and_keeps_cabinet_offline(
         self, tmp_path, monkeypatch
     ):
-        from tlon.sandbox.gitea_access import GiteaExecutionAccess
+        from tlon.gitea.execution_access import GiteaExecutionAccess
 
         runtime, unit = _runtime_with_exec_unit(
             monkeypatch, tmp_path, wait_result={"StatusCode": 0}
@@ -696,9 +698,9 @@ class TestGiteaExecution:
                 GiteaExecutionAccess("http://gitea:3000/", "member-a", "token-two", "instance-net"),
             ]
         )
-        runtime._gitea_access = provider
+        runtime._profile._access = provider
         monkeypatch.setattr(
-            "tlon.sandbox.docker_runtime.ensure_gitea_image",
+            "tlon.gitea.execution_profile.ensure_gitea_image",
             lambda client, **kwargs: "managed-image",
         )
         await runtime.prepare()
@@ -722,17 +724,17 @@ class TestGiteaExecution:
 
     async def test_explicit_offline_network_never_fetches_credentials(self, tmp_path, monkeypatch):
         runtime, _ = _runtime_with_exec_unit(monkeypatch, tmp_path, wait_result={"StatusCode": 0})
-        runtime._gitea_access = AsyncMock()
+        runtime._profile._access = AsyncMock()
         assert (await runtime.run("true")).exit_code == 0
-        runtime._gitea_access.assert_not_awaited()
+        runtime._profile._access.assert_not_awaited()
         assert "environment" not in runtime.client.containers.create.call_args.kwargs
 
     async def test_failed_authorization_creates_no_container(self, tmp_path, monkeypatch):
         runtime, _ = _runtime_with_exec_unit(monkeypatch, tmp_path)
         runtime.config.network_mode = "gitea"
-        runtime._gitea_access = AsyncMock(side_effect=RuntimeError("secret-token"))
+        runtime._profile._access = AsyncMock(side_effect=RuntimeError("secret-token"))
         monkeypatch.setattr(
-            "tlon.sandbox.docker_runtime.ensure_gitea_image",
+            "tlon.gitea.execution_profile.ensure_gitea_image",
             lambda client, **kwargs: "managed-image",
         )
         await runtime.prepare()
@@ -745,10 +747,10 @@ class TestGiteaExecution:
         runtime, _ = _runtime_with_exec_unit(monkeypatch, tmp_path)
         runtime.config.enabled = False
         runtime.config.network_mode = "gitea"
-        runtime._gitea_access = AsyncMock()
+        runtime._profile._access = AsyncMock()
         with pytest.raises(RuntimeError, match="不能执行命令"):
             await runtime.run("true")
-        runtime._gitea_access.assert_not_awaited()
+        runtime._profile._access.assert_not_awaited()
         runtime.client.containers.create.assert_not_called()
 
     async def test_cancelled_build_settles_before_preparation_returns(self, tmp_path, monkeypatch):
@@ -756,7 +758,7 @@ class TestGiteaExecution:
 
         runtime, _ = _runtime_with_exec_unit(monkeypatch, tmp_path)
         runtime.config.network_mode = "gitea"
-        runtime._gitea_access = AsyncMock()
+        runtime._profile._access = AsyncMock()
         loop = asyncio.get_running_loop()
         started = asyncio.Event()
         finished = threading.Event()
@@ -767,14 +769,14 @@ class TestGiteaExecution:
             finished.set()
             raise RuntimeError("build stopped")
 
-        monkeypatch.setattr("tlon.sandbox.docker_runtime.ensure_gitea_image", build)
+        monkeypatch.setattr("tlon.gitea.execution_profile.ensure_gitea_image", build)
         task = asyncio.create_task(runtime.prepare())
         await asyncio.wait_for(started.wait(), 2)
         task.cancel()
         with pytest.raises(asyncio.CancelledError):
             await task
         assert finished.is_set()
-        runtime._gitea_access.assert_not_awaited()
+        runtime._profile._access.assert_not_awaited()
         runtime.client.containers.create.assert_not_called()
 
     async def test_prepares_before_cabinet_lookup_and_reuses_image(self, tmp_path, monkeypatch):
@@ -786,7 +788,7 @@ class TestGiteaExecution:
             events.append("build")
             return "prepared"
 
-        monkeypatch.setattr("tlon.sandbox.docker_runtime.ensure_gitea_image", build)
+        monkeypatch.setattr("tlon.gitea.execution_profile.ensure_gitea_image", build)
         cabinet = MagicMock()
         cabinet.attrs = _matching_attrs(runtime._expected_spec())
         runtime.client.containers.get.side_effect = lambda _: (events.append("cabinet"), cabinet)[1]
@@ -803,7 +805,7 @@ class TestGiteaExecution:
         def build(client: Any, **kwargs: Any) -> str:
             raise RuntimeError("build failed")
 
-        monkeypatch.setattr("tlon.sandbox.docker_runtime.ensure_gitea_image", build)
+        monkeypatch.setattr("tlon.gitea.execution_profile.ensure_gitea_image", build)
         with pytest.raises(RuntimeError, match="build failed"):
             await runtime.ensure_running()
         runtime.client.containers.get.assert_not_called()
@@ -812,10 +814,10 @@ class TestGiteaExecution:
     async def test_unprepared_run_never_builds(self, tmp_path, monkeypatch):
         runtime = _make_runtime(monkeypatch, tmp_path)
         runtime.config.network_mode = "gitea"
-        runtime._gitea_access = AsyncMock()
+        runtime._profile._access = AsyncMock()
         build = MagicMock()
-        monkeypatch.setattr("tlon.sandbox.docker_runtime.ensure_gitea_image", build)
+        monkeypatch.setattr("tlon.gitea.execution_profile.ensure_gitea_image", build)
         assert (await runtime.run("true")).exit_code == -1
         build.assert_not_called()
-        runtime._gitea_access.assert_not_awaited()
+        runtime._profile._access.assert_not_awaited()
         runtime.client.containers.create.assert_not_called()

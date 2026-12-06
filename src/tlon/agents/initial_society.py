@@ -6,9 +6,9 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-from tlon.agents.prototypes.instantiate import instantiate
-from tlon.base.identifiers import new_member_id
-from tlon.base.paths import TlonPaths
+from tlon.agents.prototype_admission import instantiate
+from tlon_foundation.identifiers import new_member_id
+from tlon_foundation.paths import TlonPaths
 
 
 class _Member(BaseModel):

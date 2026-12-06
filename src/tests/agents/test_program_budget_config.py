@@ -1,17 +1,16 @@
 from pathlib import Path
-from types import SimpleNamespace
-from typing import Any, cast
+from typing import Any
 from unittest.mock import AsyncMock
 
 import pytest
 from pydantic import ValidationError
 
 from tests.program_helpers import make_program
-from tlon.agents.member_runtime import MemberRuntime
+from tlon.agents.create_member import MemberServices, create_member
 from tlon.agents.vocabulary import make_member_builtins
-from tlon.base.config import AgentConfig, LLMConfig
-from tlon.base.events.event_bus import EventBus
-from tlon.base.paths import TlonPaths
+from tlon_foundation.events.event_bus import EventBus
+from tlon_foundation.paths import TlonPaths
+from tlon_members.config import AgentConfig, LLMConfig
 from tlosure.edn import loads
 
 
@@ -40,7 +39,7 @@ async def test_entry_freezes_program_allowance_independently_of_model_capability
     assert "max_output_tokens" not in config.llm.model_dump()
     assert "max_output_tokens" not in config.model_dump()["llm"]
     expected = 100000 if budget is None else budget
-    member = MemberRuntime(
+    member = create_member(
         member_id=config.id,
         name=config.name,
         event_bus=EventBus(),
@@ -48,7 +47,9 @@ async def test_entry_freezes_program_allowance_independently_of_model_capability
         builtins=make_member_builtins(),
         tlon_paths=TlonPaths(home=tmp_path),
     )
-    member._services = cast(Any, SimpleNamespace(config=config))
+    services = object.__new__(MemberServices)
+    services.config = config
+    member._services = services
     member._program_model_contexts = AsyncMock(return_value={})
     member._run_entry_record = AsyncMock(return_value=True)
     handler = member.spec.handlers[0]

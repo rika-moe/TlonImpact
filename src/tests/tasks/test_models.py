@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 
-from tlon.tasks.models import Task, TaskStatus
+from tlon_members.tasks.models import Task, TaskStatus
 
 
 class TestTask:

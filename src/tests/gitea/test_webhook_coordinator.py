@@ -10,12 +10,12 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from tlon.api.gitea_webhooks import GiteaWebhookCoordinator, GiteaWebhookError
-from tlon.base.paths import TlonPaths
 from tlon.gitea.members import member_username
 from tlon.gitea.service import GiteaService
 from tlon.gitea.webhook_remote import WebhookRepositoryError
-from tlon.organization.mail.mail import Mail, address_for_member
-from tlon.organization.mail.post_office import PostOffice
+from tlon_foundation.paths import TlonPaths
+from tlon_mail.mail import Mail, address_for_member
+from tlon_mail.post_office import PostOffice
 
 SECRET = "private-webhook-secret"
 

@@ -11,11 +11,11 @@ from opentelemetry.sdk.metrics.export import InMemoryMetricReader
 
 from tests.identity_helpers import make_identity
 from tlon.api.observability import ObservabilityFacade
-from tlon.base import metrics as metrics_module
-from tlon.base.events.event import Event, EventType
-from tlon.base.events.event_bus import EventBus
-from tlon.base.metrics import MetricsService
-from tlon.organization.mail.mail import POSTMASTER_ADDRESS, Mail
+from tlon_foundation import metrics as metrics_module
+from tlon_foundation.events.event import Event, EventType
+from tlon_foundation.events.event_bus import EventBus
+from tlon_foundation.metrics import MetricsService
+from tlon_mail.mail import POSTMASTER_ADDRESS, Mail
 from tlon_server.api.rest import RESTAPIHandler
 
 ALLOWED_ATTRIBUTE_KEYS = {"agent", "kind", "agent_id", "tool_name", "endorser", "model"}
@@ -527,12 +527,12 @@ async def _flush_metrics_bus(bus: EventBus) -> None:
 async def test_model_service_publishes_real_usage_once_across_replay(
     metric_setup: tuple[InMemoryMetricReader, MetricsService], tmp_path: Path
 ) -> None:
-    from tlon.agents.program_store import ProgramStore
-    from tlon.base.config import LLMConfig
-    from tlon.base.execution import ExecutionScope, bind_execution
     from tlon.base.llm_client import LLMClient, LLMResponse
-    from tlon.base.paths import TlonPaths
     from tlon.operations.model_service import ModelService
+    from tlon_foundation.execution import ExecutionScope, bind_execution
+    from tlon_foundation.paths import TlonPaths
+    from tlon_members.config import LLMConfig
+    from tlon_members.program_store import ProgramStore
 
     _, metrics_service = metric_setup
     bus = metrics_service.event_bus
@@ -589,9 +589,9 @@ async def test_model_service_publishes_real_usage_once_across_replay(
 async def test_tool_metrics_count_dispatches_not_receipts_or_program_operations(
     metric_setup: tuple[InMemoryMetricReader, MetricsService],
 ) -> None:
-    from tlon.agents.program_store import ProgramStore
-    from tlon.operations.core import CallContext, Operation, OperationExecutor, OperationRegistry
-    from tlon.operations.schema import RejectedError
+    from tlon_members.program_store import ProgramStore
+    from tlon_operations.core import CallContext, Operation, OperationExecutor, OperationRegistry
+    from tlon_operations.schema import RejectedError
 
     _, metrics_service = metric_setup
     bus = metrics_service.event_bus

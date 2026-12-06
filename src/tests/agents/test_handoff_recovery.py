@@ -5,16 +5,17 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from tlon.agents.program_driver import ProgramDriver
-from tlon.agents.program_package import program_builtins, program_module_sources
-from tlon.agents.program_store import ProgramStore
-from tlon.base.config import LLMConfig
+from tlon.agents.program_package import program_builtins
 from tlon.base.llm_client import LLMClient, LLMResponse
-from tlon.base.paths import TlonPaths
-from tlon.operations.core import CallContext, OperationExecutor, OperationRegistry
-from tlon.operations.dsl import DSLAdapter
-from tlon.operations.invocation import Invocation, InvocationOutcome
 from tlon.operations.model import make_model_operations
+from tlon_foundation.paths import TlonPaths
+from tlon_members.config import LLMConfig
+from tlon_members.program_driver import ProgramDriver
+from tlon_members.program_package import program_module_sources
+from tlon_members.program_store import ProgramStore
+from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
+from tlon_operations.dsl import DSLAdapter
+from tlon_operations.invocation import Invocation, InvocationOutcome
 from tlosure.edn import Keyword
 from tlosure.modules import ModulePackage
 

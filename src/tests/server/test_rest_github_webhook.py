@@ -5,8 +5,8 @@ from typing import Any
 
 from tests.identity_helpers import make_identity
 from tlon.api.events import EventsFacade
-from tlon.base.events.event_bus import EventBus
-from tlon.organization.mail.mail import Mail
+from tlon_foundation.events.event_bus import EventBus
+from tlon_mail.mail import Mail
 from tlon_server.api.rest import RESTAPIHandler
 
 SECRET = "test-secret"

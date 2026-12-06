@@ -1,7 +1,7 @@
 from collections.abc import Callable, Sequence
 from typing import Any
 
-from tlon.evolution.ports import PrototypeSummary
+from tlon_prototypes.ports import PrototypeSummary
 
 
 class StagingCatalog:

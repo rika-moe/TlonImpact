@@ -4,7 +4,7 @@ import json
 
 from aiohttp import web
 
-from tlon.base.logger import get_logger
+from tlon_foundation.logger import get_logger
 
 from .common import RestHandlerBase
 

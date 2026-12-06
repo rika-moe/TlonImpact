@@ -16,11 +16,11 @@ from tlon.agents.bootstrap import bootstrap_society
 from tlon.api.config import ConfigFacade
 from tlon.api.members import MembersFacade
 from tlon.api.model_setup import ModelSetupFacade, SetupError
-from tlon.base.config import ConfigService, LLMConfig, yaml_save
-from tlon.base.events.event_bus import EventBus
 from tlon.base.llm_client import LLMClient
-from tlon.base.paths import TlonPaths
-from tlon.base.settings import load_process_env
+from tlon_foundation.events.event_bus import EventBus
+from tlon_foundation.paths import TlonPaths
+from tlon_foundation.settings import load_process_env
+from tlon_members.config import ConfigService, LLMConfig, yaml_save
 from tlon_server.api.rest import RESTAPIHandler
 from tlon_server.core.local_identity import LocalIdentity
 

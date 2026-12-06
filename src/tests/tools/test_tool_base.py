@@ -1,4 +1,4 @@
-from tlon.tools.base import ToolResult
+from tlon_operations.tool_result import ToolResult
 
 
 class TestToolResult:

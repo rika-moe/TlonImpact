@@ -3,7 +3,8 @@ from typing import Any
 
 import pytest
 
-from tlon.agents.program_package import program_builtins, program_module_sources
+from tlon.agents.program_package import program_builtins
+from tlon_members.program_package import program_module_sources
 from tlosure.builtins import Builtin, EvalError
 from tlosure.edn import Keyword, loads
 from tlosure.eval import eval_form
@@ -108,20 +109,20 @@ async def test_draft_recovers_model_receipt_and_keeps_repair_budget(
     import asyncio
     from unittest.mock import AsyncMock
 
-    from tlon.agents.program_driver import ProgramDriver
     from tlon.agents.program_package import check_program_sources
-    from tlon.agents.program_store import ProgramStore
-    from tlon.base.config import LLMConfig
     from tlon.base.llm_client import LLMClient, LLMResponse, ToolCall
-    from tlon.base.paths import TlonPaths
-    from tlon.operations.adapters import OperationTool
-    from tlon.operations.core import CallContext, OperationExecutor, OperationRegistry
-    from tlon.operations.dsl import DSLAdapter
-    from tlon.operations.invocation import Invocation, InvocationOutcome
     from tlon.operations.model import make_model_operations
     from tlon.operations.program import program_check_operation
-    from tlon.operations.schema import json_value
-    from tlon.operations.tool_dispatch import ToolDispatch
+    from tlon_foundation.paths import TlonPaths
+    from tlon_members.config import LLMConfig
+    from tlon_members.program_driver import ProgramDriver
+    from tlon_members.program_store import ProgramStore
+    from tlon_operations.adapters import OperationTool
+    from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
+    from tlon_operations.dsl import DSLAdapter
+    from tlon_operations.invocation import Invocation, InvocationOutcome
+    from tlon_operations.schema import json_value
+    from tlon_operations.tool_dispatch import ToolDispatch
 
     store = ProgramStore(tmp_path / "authoring.sqlite", build_id="test")
     client = LLMClient(

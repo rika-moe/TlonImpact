@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from tlon.api.bootstrap import Runtime
-from tlon.base.paths import TlonPaths
+from tlon_foundation.paths import TlonPaths
 from tlon_server.serverapp import ServerApp
 
 

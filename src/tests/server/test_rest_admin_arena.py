@@ -4,12 +4,11 @@ from typing import Any
 
 from tests.identity_helpers import make_identity
 from tests.program_helpers import MINIMAL_MODULES
-from tlon.agents.prototypes.staging import write_staging_prototype
+from tlon.agents.prototype_admission import write_staging_prototype
 from tlon.api.arena import ArenaError, ArenaFacade
 from tlon.api.prototypes import PrototypesFacade
 from tlon.arena.runner import ArenaRun, RunStatus
-from tlon.base.paths import TlonPaths
-from tlon.base.settings import Settings
+from tlon_foundation.paths import TlonPaths
 from tlon_server.api.rest import RESTAPIHandler
 
 _BEHAVIOR = "{:version 2 :execution {:enabled false} :handlers {:boot work/handle}}"
@@ -100,7 +99,7 @@ def _handler(
     p = TlonPaths(home=tmp_path)
     fake = runner or FakeRunner()
     arena = (
-        ArenaFacade(tlon_paths=p, settings=Settings.from_env(), runner_factory=lambda _paths: fake)
+        ArenaFacade(tlon_paths=p, runner=fake)
         if wire_arena
         else None
     )

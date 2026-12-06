@@ -3,8 +3,8 @@ from pathlib import Path
 from typing import cast
 
 from tlon.api.bootstrap import Runtime
-from tlon.base.events.event import Event, EventType
-from tlon.base.paths import TlonPaths
+from tlon_foundation.events.event import Event, EventType
+from tlon_foundation.paths import TlonPaths
 from tlon_server.serverapp import ServerApp
 
 

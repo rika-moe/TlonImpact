@@ -1,7 +1,7 @@
 from functools import cache
 from importlib import resources
 
-from tlon.agents.prototypes.info import PROTOTYPE_PACKAGE
+from tlon_prototypes.info import PROTOTYPE_PACKAGE
 from tlosure.edn import loads
 
 

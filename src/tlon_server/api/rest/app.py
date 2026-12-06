@@ -15,8 +15,8 @@ from tlon.api.members import MembersFacade
 from tlon.api.model_setup import ModelSetupFacade
 from tlon.api.observability import ObservabilityFacade
 from tlon.api.prototypes import PrototypesFacade
-from tlon.base.logger import get_logger
-from tlon.base.version import VERSION
+from tlon_foundation.logger import get_logger
+from tlon_foundation.version import VERSION
 from tlon_server.core.client_gateway import ClientGateway
 from tlon_server.core.local_identity import LocalIdentity, validate_username
 

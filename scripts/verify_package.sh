@@ -40,25 +40,25 @@ check() {
     fi
 }
 
-for pkg in tlon tlosure tlon_server tlon_launcher; do
+for pkg in tlon tlon_foundation tlon_operations tlon_mail tlon_sandbox tlon_prototypes tlon_members tlosure tlon_server tlon_launcher; do
     check "$pkg/__init__.py" "wheel 含 $pkg 包"
 done
-check "tlon/base/_locked_dependencies.py" "wheel 含锁定依赖指纹"
-check "tlon/base/runtime_identity.py" "wheel 含恢复构建身份实现"
-check "tlon/sandbox/gitea_assets/Dockerfile" "wheel 含 Gitea 执行镜像配方"
-check "tlon/sandbox/gitea_assets/git-credential-tlon" "wheel 含 Git 凭据适配器"
+check "tlon_operations/_locked_dependencies.py" "wheel 含锁定依赖指纹"
+check "tlon_operations/runtime_identity.py" "wheel 含恢复构建身份实现"
+check "tlon/gitea/execution_assets/Dockerfile" "wheel 含 Gitea 执行镜像配方"
+check "tlon/gitea/execution_assets/git-credential-tlon" "wheel 含 Git 凭据适配器"
 check "behavior.tlon" "wheel 含原型 DSL 数据文件"
-check "tlon/skills/review-prototype/SKILL.md" "wheel 含显式原型评审指导"
-check "tlon/resources/docs/README.md" "wheel 含作者文档目录"
-check "tlon/resources/docs/reference/dsl-reference.md" "wheel 含实际 DSL 文档"
-check "tlon/resources/docs/reference/operations-reference.md" "wheel 含实际 Operation 文档"
-check "tlon/resources/stdlib/messages.tlon" "wheel 含纯消息标准模块"
-check "tlon/resources/stdlib/authoring.tlon" "wheel 含普通起草标准模块"
-check "tlon/resources/stdlib/conversation.tlon" "wheel 含普通对话标准模块"
-check "tlon/resources/stdlib/context.tlon" "wheel 含连续上下文与边界交接模块"
-check "tlon/resources/stdlib/agent.tlon" "wheel 含普通成员通信程序"
-check "tlon/resources/stdlib/workflows.tlon" "wheel 含标准工作方式模块"
-check "tlon/resources/stdlib/newspaper.tlon" "wheel 含普通报社刊期与分发模块"
+check "tlon_members/skill_library/review-prototype/SKILL.md" "wheel 含显式原型评审指导"
+check "tlon_foundation/resources/docs/README.md" "wheel 含作者文档目录"
+check "tlon_foundation/resources/docs/reference/dsl-reference.md" "wheel 含实际 DSL 文档"
+check "tlon_foundation/resources/docs/reference/operations-reference.md" "wheel 含实际 Operation 文档"
+check "tlon_foundation/resources/stdlib/messages.tlon" "wheel 含纯消息标准模块"
+check "tlon_foundation/resources/stdlib/authoring.tlon" "wheel 含普通起草标准模块"
+check "tlon_foundation/resources/stdlib/conversation.tlon" "wheel 含普通对话标准模块"
+check "tlon_foundation/resources/stdlib/context.tlon" "wheel 含连续上下文与边界交接模块"
+check "tlon_foundation/resources/stdlib/agent.tlon" "wheel 含普通成员通信程序"
+check "tlon_foundation/resources/stdlib/workflows.tlon" "wheel 含标准工作方式模块"
+check "tlon_foundation/resources/stdlib/newspaper.tlon" "wheel 含普通报社刊期与分发模块"
 check "tlon/resources/examples/newspaper/modules/newspaper/main.tlon" "wheel 含来信报示例"
 check "tlon/resources/examples/social-newspaper/modules/social-newspaper/main.tlon" "wheel 含社会文摘报示例"
 check "tlon/resources/examples/standard-work/modules/work/methods.tlon" "wheel 含可组合标准工作示例"
@@ -71,11 +71,11 @@ from zipfile import ZipFile
 
 with ZipFile(sys.argv[1]) as archive:
     prototype_roots = {name.rsplit("/", 1)[0] for name in archive.namelist()
-                       if name.startswith("tlon/prototypes/p-") and name.endswith("/behavior.tlon")}
+                       if name.startswith("tlon_prototypes/builtin/p-") and name.endswith("/behavior.tlon")}
     assert prototype_roots == {
-        "tlon/prototypes/p-dfb3a5ccdcf84d749c9d075182f12888",
-        "tlon/prototypes/p-91142a0f8d3f4d30847af46a47f9ee9f",
-        "tlon/prototypes/p-39c280594c5b4e4084ce8aad72e6b07f",
+        "tlon_prototypes/builtin/p-dfb3a5ccdcf84d749c9d075182f12888",
+        "tlon_prototypes/builtin/p-91142a0f8d3f4d30847af46a47f9ee9f",
+        "tlon_prototypes/builtin/p-39c280594c5b4e4084ce8aad72e6b07f",
     }, "wheel must contain exactly the three supported builtin prototypes"
     for prototype in prototype_roots:
         assert prototype + "/modules/work/main.tlon" in archive.namelist(), prototype

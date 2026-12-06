@@ -6,14 +6,16 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from tests.mail_helpers import make_office
-from tlon.agents.member_runtime import MemberRuntime
-from tlon.agents.member_spec import MemberSpecValidationError
-from tlon.agents.program_package import read_module_sources, validate_program_sources
-from tlon.base.events.event import Event, EventType
-from tlon.base.events.event_bus import EventBus
-from tlon.base.paths import TlonPaths
-from tlon.organization.mail.mail import Mail, address_for_member
-from tlon.organization.mail.mailbox import Mailbox
+from tlon.agents.create_member import create_member
+from tlon.agents.program_package import validate_program_sources
+from tlon_foundation.events.event import Event, EventType
+from tlon_foundation.events.event_bus import EventBus
+from tlon_foundation.paths import TlonPaths
+from tlon_mail.mail import Mail, address_for_member
+from tlon_mail.mailbox import Mailbox
+from tlon_members.runtime import MemberRuntime
+from tlon_prototypes.member_spec import MemberSpecValidationError
+from tlon_prototypes.sources import read_module_sources
 from tlosure.edn import loads
 
 BEHAVIOR = "{:version 2 :handlers {:mail-delivered work.reply/handle} :fuel 1000}"
@@ -40,7 +42,7 @@ def _member(
     from tlon.agents.vocabulary import make_member_builtins
 
     bus = EventBus()
-    return MemberRuntime(
+    return create_member(
         member_id="member",
         name="Member",
         event_bus=bus,
@@ -229,11 +231,11 @@ async def test_invalid_entry_return_is_failed_without_stage_fallback(
 
 
 async def test_member_completes_mail_without_reading_or_maintaining_memory(tmp_path: Path) -> None:
-    from tlon.agents.member_runtime import MemberServices
-    from tlon.agents.tool_executor import ToolExecutor
+    from tlon.agents.create_member import MemberServices
     from tlon.agents.vocabulary import make_member_builtins
-    from tlon.base.config import AgentConfig, LLMConfig
-    from tlon.base.execution import MemberWriteGate
+    from tlon_foundation.execution import MemberWriteGate
+    from tlon_members.config import AgentConfig, LLMConfig
+    from tlon_members.tool_executor import ToolExecutor
 
     paths = TlonPaths(home=tmp_path)
     archived_memory = paths.agent_dir("member") / "memory" / "claims.jsonl"
@@ -255,7 +257,7 @@ async def test_member_completes_mail_without_reading_or_maintaining_memory(tmp_p
         tool_executor=ToolExecutor(),
         tlon_paths=TlonPaths(home=tmp_path),
     )
-    member = MemberRuntime(
+    member = create_member(
         member_id="member",
         name="Member",
         event_bus=shell._event_bus,
@@ -313,7 +315,7 @@ async def test_missing_frozen_operation_is_quarantined_without_blocking_new_even
           {:result "new-work"})
         """
     }
-    restored = MemberRuntime(
+    restored = create_member(
         member_id="member",
         name="Member",
         event_bus=EventBus(),
@@ -343,7 +345,8 @@ def test_entry_sleep_preserves_future_timezone_constraint(at: str) -> None:
 
 
 def test_host_messages_library_is_linked_without_becoming_author_source() -> None:
-    from tlon.agents.program_package import program_builtins, program_module_sources
+    from tlon.agents.program_package import program_builtins
+    from tlon_members.program_package import program_module_sources
     from tlosure.eval import eval_form
     from tlosure.modules import ModulePackage
 
@@ -376,7 +379,7 @@ def test_authors_cannot_replace_host_module_namespace(path: str) -> None:
 async def test_entry_failure_courtesy_mail_is_durable_and_human_only(
     tmp_path: Path, registered_human: bool
 ) -> None:
-    from tlon.organization.mail.store import MailStore
+    from tlon_mail.store import MailStore
 
     modules = {
         "work/reply.tlon": """
@@ -426,7 +429,7 @@ async def test_entry_failure_courtesy_mail_is_durable_and_human_only(
 async def test_failure_courtesy_lookup_error_preserves_original_program_failure(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from tlon.organization.mail.store import MailStore
+    from tlon_mail.store import MailStore
 
     member = _member(
         tmp_path,
@@ -462,9 +465,9 @@ async def test_program_prompt_never_embeds_mutable_contact_book(tmp_path: Path) 
     contacts = paths.agent_contacts_file("member")
     contacts.parent.mkdir(parents=True, exist_ok=True)
     contacts.write_text("private relationship before", encoding="utf-8")
-    before = await member._program_system_prompt()
+    before = await member.program_system_prompt()
     contacts.write_text("private relationship after", encoding="utf-8")
-    assert await member._program_system_prompt() == before
+    assert await member.program_system_prompt() == before
     assert "private relationship" not in before
     assert "CONTACTS.md" in before
 
@@ -472,8 +475,8 @@ async def test_program_prompt_never_embeds_mutable_contact_book(tmp_path: Path) 
 async def test_member_mail_runs_survive_creator_deadline_and_cancellation(tmp_path: Path) -> None:
     import time
 
-    from tlon.agents.program_store import ProgramStore
-    from tlon.base.execution import ExecutionScope, bind_execution
+    from tlon_foundation.execution import ExecutionScope, bind_execution
+    from tlon_members.program_store import ProgramStore
 
     parent = ExecutionScope(ProgramStore(None), "spawn", 1, "output", deadline=time.time() + 30)
     member = _member(tmp_path)

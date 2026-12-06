@@ -23,8 +23,8 @@ from zipfile import ZipFile
 import pytest
 
 from tests.program_helpers import member_boot_idle
-from tlon.base.paths import TlonPaths
-from tlon.organization.mail.store import MailStore
+from tlon_foundation.paths import TlonPaths
+from tlon_mail.store import MailStore
 
 pytestmark = pytest.mark.skipif(
     sys.platform != "win32" or "TLON_PORTABLE_ZIP" not in os.environ,
@@ -194,12 +194,12 @@ def test_shipped_executable_mail_and_relocation(
     assert (folder / "runtime/tlosure").is_dir()
     expected_prototypes = {
         entry.name
-        for entry in files("tlon.prototypes").iterdir()
+        for entry in files("tlon_prototypes.builtin").iterdir()
         if entry.is_dir() and entry.joinpath("behavior.tlon").is_file()
     }
     assert expected_prototypes
     assert {
-        path.parent.name for path in (folder / "runtime/tlon/prototypes").glob("*/behavior.tlon")
+        path.parent.name for path in (folder / "runtime/tlon_prototypes/builtin").glob("*/behavior.tlon")
     } == expected_prototypes
     cwd = tmp_path / "unrelated-cwd"
     cwd.mkdir()

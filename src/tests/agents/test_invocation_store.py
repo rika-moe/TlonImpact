@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from tlon.agents.program_store import ProgramStore
-from tlon.operations.invocation import Invocation, InvocationOutcome
-from tlon.operations.schema import RecoveryMismatchError
+from tlon_members.program_store import ProgramStore
+from tlon_operations.invocation import Invocation, InvocationOutcome
+from tlon_operations.schema import RecoveryMismatchError
 
 
 def invocation(**changes: object) -> Invocation:
@@ -175,7 +175,7 @@ def test_failed_initial_transaction_leaves_no_schema_or_version(tmp_path: Path) 
 
 @pytest.mark.parametrize("disk", [False, True])
 def test_receipt_nested_key_order_is_stable_through_replay(tmp_path: Path, disk: bool) -> None:
-    from tlon.operations.schema import edn_value
+    from tlon_operations.schema import edn_value
     from tlosure.edn import dumps
 
     store = ProgramStore(tmp_path / "store.sqlite" if disk else None, build_id="build")

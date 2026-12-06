@@ -17,10 +17,10 @@ def verify_distribution(folder: Path) -> None:
         "Tlon.exe",
         "runtime/python313.dll",
         "runtime/tlon_server/webui_dist/index.html",
-        "runtime/tlon/resources/docs/README.md",
-        "runtime/tlon/resources/stdlib/messages.tlon",
+        "runtime/tlon_foundation/resources/docs/README.md",
+        "runtime/tlon_foundation/resources/stdlib/messages.tlon",
         "runtime/tlon/initial_society/manifest.json",
-        "runtime/tlon/base/runtime_identity.py",
+        "runtime/tlon_operations/runtime_identity.py",
     )
     for name in required:
         if not (folder / name).is_file():

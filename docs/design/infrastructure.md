@@ -19,7 +19,7 @@
 
 ## 当前组件与装配
 
-[Component](../../src/tlon/base/component.py) 提供基础生命周期：构造时存依赖并轻量初始化，`initialize()` 订阅和启动任务，`shutdown()` 退订、取消任务和释放资源。并非所有对象都必须继承 Component：facade、值对象和资源包装按其职责使用自己的接口。
+[Component](../../src/tlon_foundation/component.py) 提供基础生命周期：构造时存依赖并轻量初始化，`initialize()` 订阅和启动任务，`shutdown()` 退订、取消任务和释放资源。并非所有对象都必须继承 Component：facade、值对象和资源包装按其职责使用自己的接口。
 
 Component 源文件中还写着「仅 EventBus 通信」「ServerApp 唯一装配者」的旧概括。当前装配以 [api/bootstrap.py](../../src/tlon/api/bootstrap.py) 的 `build_runtime` 和 [serverapp.py](../../src/tlon_server/serverapp.py) 的 `ServerApp.initialize` 为准：两层分别装配，facade/端口直接委托是正常路径。本次只整理开发文档，未改动这些源文件注释。
 
@@ -39,7 +39,7 @@ ArenaFacade 启动的后台评估任务当前不纳入 Runtime.shutdown，进行
 
 ## EventBus 的通知契约
 
-实现为 [EventBus](../../src/tlon/base/events/event_bus.py)，事件枚举在 [EventType](../../src/tlon/base/events/event.py)。每个订阅单独使用一个容量有限的 `asyncio.Queue` 和消费 task。
+实现为 [EventBus](../../src/tlon_foundation/events/event_bus.py)，事件枚举在 [EventType](../../src/tlon_foundation/events/event.py)。每个订阅单独使用一个容量有限的 `asyncio.Queue` 和消费 task。
 
 | 情况 | 当前行为 |
 |---|---|
@@ -57,9 +57,9 @@ ArenaFacade 启动的后台评估任务当前不纳入 Runtime.shutdown，进行
 
 ## 路径与设置
 
-[TlonPaths](../../src/tlon/base/paths.py) 集中构造路径；访问器没有目录创建副作用，写入方在写入处创建父目录。进程默认根 `~/.tlon` 可以自动创建；显式 `TLON_HOME` 指向不存在目录或非目录时拒绝启动，不悄悄改用真实数据根。测试和隔离 runtime 可直接传入独立 home。
+[TlonPaths](../../src/tlon_foundation/paths.py) 集中构造路径；访问器没有目录创建副作用，写入方在写入处创建父目录。进程默认根 `~/.tlon` 可以自动创建；显式 `TLON_HOME` 指向不存在目录或非目录时拒绝启动，不悄悄改用真实数据根。测试和隔离 runtime 可直接传入独立 home。
 
-[Settings](../../src/tlon/base/settings.py) 是进程环境配置的不可变快照。`.env` 从该数据根加载，真实环境变量优先。模型选择属于成员配置，不是进程级 LLM_MODEL。字段、完整目录树和加载优先级见 [配置参考](../reference/config-reference.md)。
+[Settings](../../src/tlon_foundation/settings.py) 是进程环境配置的不可变快照。`.env` 从该数据根加载，真实环境变量优先。模型选择属于成员配置，不是进程级 LLM_MODEL。字段、完整目录树和加载优先级见 [配置参考](../reference/config-reference.md)。
 
 ## 观测设施与隔离例外
 
@@ -71,7 +71,7 @@ ArenaFacade 启动的后台评估任务当前不纳入 Runtime.shutdown，进行
 | structlog contextvars | task-local 上下文，不能与进程共享业务状态混为一谈 |
 | FileTraceStore | 显式路径实例，但 trace 写入经过进程级 provider，多个 runtime 的追踪仍可能共享进程级资源 |
 
-源码锚点：[otel.py](../../src/tlon/base/tracing/otel.py)、[metrics.py](../../src/tlon/base/metrics.py)、[logger.py](../../src/tlon/base/logger.py)、[trace_store.py](../../src/tlon/base/tracing/trace_store.py)。词汇表等模块常量不等于业务单例，但可变容器仍需避免在运行时写入。
+源码锚点：[otel.py](../../src/tlon_foundation/tracing/otel.py)、[metrics.py](../../src/tlon_foundation/metrics.py)、[logger.py](../../src/tlon_foundation/logger.py)、[trace_store.py](../../src/tlon_foundation/tracing/trace_store.py)。词汇表等模块常量不等于业务单例，但可变容器仍需避免在运行时写入。
 
 邮件投递 trace 关联到唤醒请求与后续处理；本地追踪通过 FileTraceStore 保存并由观测 API 查询，可选 OTLP 外发。观测用于诊断，不承担邮局和 journal 的事务依据。
 

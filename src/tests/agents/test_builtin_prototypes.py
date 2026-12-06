@@ -3,10 +3,11 @@ from pathlib import Path
 import pytest
 
 from tests.prototype_helpers import builtin_id
-from tlon.agents.program_package import read_module_sources, validate_program_sources
-from tlon.agents.prototypes.catalog import seed_prototypes
-from tlon.agents.prototypes.instantiate import instantiate
-from tlon.base.paths import TlonPaths
+from tlon.agents.program_package import validate_program_sources
+from tlon.agents.prototype_admission import instantiate
+from tlon_foundation.paths import TlonPaths
+from tlon_prototypes.catalog import seed_prototypes
+from tlon_prototypes.sources import read_module_sources
 
 LABELS = (
     "标准智能体",
@@ -68,7 +69,8 @@ def test_seed_preserves_existing_package_sources(tmp_path: Path) -> None:
 def test_local_routing_never_calls_model(
     tmp_path: Path, label: str, sender: str, content: str, recipient: str, forwarded: bool
 ) -> None:
-    from tlon.agents.program_package import program_builtins, program_module_sources
+    from tlon.agents.program_package import program_builtins
+    from tlon_members.program_package import program_module_sources
     from tlosure.builtins import Builtin
     from tlosure.edn import loads
     from tlosure.eval import eval_form
@@ -127,7 +129,7 @@ def test_seed_does_not_mix_new_modules_into_existing_package(tmp_path: Path) -> 
 def test_builtin_agents_have_no_automatic_delivery_review() -> None:
     from importlib.resources import files
 
-    root = files("tlon.prototypes")
+    root = files("tlon_prototypes.builtin")
     labels: list[str] = []
     for entry in root.iterdir():
         metadata = entry.joinpath("prototype.tlon")

@@ -5,8 +5,8 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from tlon.base.llm_client import LLMResponse
-from tlon.base.logger import get_logger
-from tlon.organization.mail.mail import is_mail_address
+from tlon_foundation.logger import get_logger
+from tlon_mail.mail import is_mail_address
 
 logger = get_logger(__name__)
 

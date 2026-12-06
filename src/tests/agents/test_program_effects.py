@@ -5,15 +5,15 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from tlon.agents.program_store import ProgramStore
 from tlon.agents.vocabulary import make_member_builtins
-from tlon.base.config import LLMConfig
 from tlon.base.llm_client import LLMClient
-from tlon.operations.core import CallContext, OperationExecutor, OperationRegistry
-from tlon.operations.invocation import Invocation, InvocationOutcome
 from tlon.operations.model import make_model_operations
-from tlon.operations.schema import RecoveryMismatchError
-from tlon.organization.mail.mail import Mail
+from tlon_mail.mail import Mail
+from tlon_members.config import LLMConfig
+from tlon_members.program_store import ProgramStore
+from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
+from tlon_operations.invocation import Invocation, InvocationOutcome
+from tlon_operations.schema import RecoveryMismatchError
 from tlosure.builtins import EvalError
 from tlosure.edn import loads
 from tlosure.eval import eval_form

@@ -4,13 +4,13 @@ import time
 from collections.abc import Awaitable, Callable
 from typing import Any, Protocol
 
-from tlon.base.events.event import Event, EventType
-from tlon.base.events.event_bus import EventBus
-from tlon.base.execution import ExecutionScope, current_execution
 from tlon.base.llm_client import LLMResponse
-from tlon.base.logger import get_logger
-from tlon.operations.invocation import InvocationOutcome
-from tlon.operations.schema import InputError, RecoveryMismatchError
+from tlon_foundation.events.event import Event, EventType
+from tlon_foundation.events.event_bus import EventBus
+from tlon_foundation.execution import ExecutionScope, current_execution
+from tlon_foundation.logger import get_logger
+from tlon_operations.invocation import InvocationOutcome
+from tlon_operations.schema import InputError, RecoveryMismatchError
 
 logger = get_logger(__name__)
 

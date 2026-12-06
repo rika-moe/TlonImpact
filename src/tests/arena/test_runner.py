@@ -9,8 +9,6 @@ import pytest
 
 from tests.history_helpers import append_history
 from tests.program_helpers import MINIMAL_MODULES, write_program
-from tlon.agents.program_package import program_digest
-from tlon.agents.run_journal import RunJournal
 from tlon.arena.runner import (
     ArenaError,
     ArenaRun,
@@ -19,14 +17,16 @@ from tlon.arena.runner import (
     RunStatus,
     docker_container_gc,
 )
-from tlon.base.config import AgentConfig, yaml_load_file
-from tlon.base.events.event import Event, EventType
 from tlon.base.llm_client import LLMResponse
-from tlon.base.paths import TlonPaths
-from tlon.base.settings import Settings
-from tlon.organization.mail.mail import Mail, address_for_member
-from tlon.organization.mail.mailbox import Mailbox
-from tlon.organization.mail.store import StoredPost
+from tlon_foundation.events.event import Event, EventType
+from tlon_foundation.paths import TlonPaths
+from tlon_foundation.settings import Settings
+from tlon_mail.mail import Mail, address_for_member
+from tlon_mail.mailbox import Mailbox
+from tlon_mail.store import StoredPost
+from tlon_members.config import AgentConfig, yaml_load_file
+from tlon_members.run_journal import RunJournal
+from tlon_prototypes.sources import program_digest
 
 _RELAY_SPEC = "{:version 2 :handlers {:mail-delivered work/handle}}"
 

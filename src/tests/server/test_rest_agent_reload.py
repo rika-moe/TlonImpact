@@ -6,7 +6,7 @@ import pytest
 
 from tests.identity_helpers import make_identity
 from tlon.api.members import MembersFacade
-from tlon.base.paths import TlonPaths
+from tlon_foundation.paths import TlonPaths
 from tlon_server.api.rest import RESTAPIHandler
 
 

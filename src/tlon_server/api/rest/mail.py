@@ -4,7 +4,7 @@ import sqlite3
 from aiohttp import web
 
 from tlon.api.mail import MailSubmissionError
-from tlon.base.logger import get_logger
+from tlon_foundation.logger import get_logger
 from tlon_server.api.send_mail import SendMailError, parse_send_mail_fields
 
 from .common import RestHandlerBase, _parse_limit

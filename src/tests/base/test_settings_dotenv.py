@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from tlon.base.paths import TlonPaths
-from tlon.base.settings import Settings, load_process_env
+from tlon_foundation.paths import TlonPaths
+from tlon_foundation.settings import Settings, load_process_env
 
 
 def _home(tmp_path: Path, *, with_env: bool) -> TlonPaths:
@@ -77,7 +77,7 @@ class TestSettingsFromEnv:
 
 
 def test_settings_import_has_no_filesystem_side_effect(tmp_path: Path) -> None:
-    import tlon.base.settings as settings_module
+    import tlon_foundation.settings as settings_module
 
     assert not hasattr(settings_module, "_paths")
     assert not hasattr(settings_module, "_settings")

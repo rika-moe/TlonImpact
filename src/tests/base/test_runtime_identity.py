@@ -3,7 +3,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from tlon.base.runtime_identity import build_identity, runtime_identity
+from tlon_operations.runtime_identity import build_identity, runtime_identity
 
 
 def test_identity_freezes_code_lock_and_dependency_versions(tmp_path: Path) -> None:
@@ -39,7 +39,7 @@ def test_lock_fingerprint_ignores_checkout_newlines_but_detects_changes(tmp_path
     scripts.mkdir()
     script = scripts / "gen_runtime_identity.py"
     shutil.copyfile(Path(__file__).parents[3] / "scripts/gen_runtime_identity.py", script)
-    target = tmp_path / "src/tlon/base/_locked_dependencies.py"
+    target = tmp_path / "src/tlon_operations/_locked_dependencies.py"
     target.parent.mkdir(parents=True)
     lock = tmp_path / "uv.lock"
     lock.write_bytes(b'version = 1\nname = "example"\n')

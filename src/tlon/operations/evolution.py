@@ -2,15 +2,15 @@ import asyncio
 from collections.abc import Callable
 from typing import Any, Protocol
 
-from tlon.base.execution import (
+from tlon.operations.program import ProgramChecker, program_check_operation
+from tlon_foundation.execution import (
     BudgetExceededError,
     ExecutionDeadlineError,
 )
-from tlon.evolution.ports import PrototypeError
-from tlon.operations.core import AsyncHandler, CallContext, Operation
-from tlon.operations.invocation import InvocationOutcome
-from tlon.operations.program import ProgramChecker, program_check_operation
-from tlon.operations.schema import InputError, OperationError, RejectedError, UnknownOutcomeError
+from tlon_operations.core import AsyncHandler, CallContext, Operation
+from tlon_operations.invocation import InvocationOutcome
+from tlon_operations.schema import InputError, OperationError, RejectedError, UnknownOutcomeError
+from tlon_prototypes.ports import PrototypeError
 
 
 class EvolutionService(Protocol):

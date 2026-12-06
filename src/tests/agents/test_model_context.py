@@ -4,11 +4,11 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from tlon.agents.program_store import ProgramStore
-from tlon.base.config import LLMConfig
-from tlon.base.execution import ExecutionScope, bind_execution
 from tlon.base.llm_client import LLMClient, LLMResponse
-from tlon.operations.schema import InputError, RecoveryMismatchError
+from tlon_foundation.execution import ExecutionScope, bind_execution
+from tlon_members.config import LLMConfig
+from tlon_members.program_store import ProgramStore
+from tlon_operations.schema import InputError, RecoveryMismatchError
 
 
 @pytest.fixture(params=[False, True], ids=["memory", "sqlite"])
@@ -91,7 +91,7 @@ def test_entry_creation_freezes_contexts_before_first_model_call(store: ProgramS
 async def test_lookup_preserves_unknown_reservation_and_rejected_refund(
     store: ProgramStore,
 ) -> None:
-    from tlon.base.execution import ModelRequestRejectedError, UnknownModelOutcomeError
+    from tlon_foundation.execution import ModelRequestRejectedError, UnknownModelOutcomeError
 
     unknown = ExecutionScope(store, "unknown", 10, "output")
     with pytest.raises(UnknownModelOutcomeError):

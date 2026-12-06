@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from tlon.operations.context import member_context_operation
-from tlon.operations.core import Operation
+from tlon_operations.core import Operation
 from tlon.operations.evolution import evolution_operation_definitions
 from tlon.operations.filesystem import filesystem_operation_definitions
 from tlon.operations.identity import identity_operation_definitions
@@ -28,15 +28,15 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 SRC = REPO_ROOT / "src" / "tlon"
 TLOSURE_SRC = REPO_ROOT / "src" / "tlosure"
 SERVER_SRC = REPO_ROOT / "src" / "tlon_server"
-EVENTS_FILE = SRC / "base" / "events" / "event.py"
+EVENTS_FILE = SRC.parent / "tlon_foundation" / "events" / "event.py"
 EVAL_FILE = TLOSURE_SRC / "eval.py"
 BUILTINS_FILE = TLOSURE_SRC / "builtins.py"
 VOCABULARY_FILE = SRC / "agents" / "vocabulary.py"
-MEMBER_SPEC_FILE = SRC / "agents" / "member_spec.py"
+MEMBER_SPEC_FILE = SRC.parent / "tlon_prototypes" / "member_spec.py"
 REST_FILE = SERVER_SRC / "api" / "rest" / "app.py"
 NOTIFICATION_FILE = SERVER_SRC / "core" / "notification_service.py"
-CONFIG_FILE = SRC / "base" / "config.py"
-SETTINGS_FILE = SRC / "base" / "settings.py"
+CONFIG_FILE = SRC.parent / "tlon_members" / "config.py"
+SETTINGS_FILE = SRC.parent / "tlon_foundation" / "settings.py"
 TOOLS_REF = REPO_ROOT / "docs" / "reference" / "tools-reference.md"
 API_REF = REPO_ROOT / "docs" / "reference" / "api-reference.md"
 DSL_REF = REPO_ROOT / "docs" / "reference" / "dsl-reference.md"
@@ -361,13 +361,14 @@ def _default_repr(node: ast.expr) -> str:
 
 
 def config_model_fields(class_name: str) -> list[FieldInfo]:
-    tree = _parse(CONFIG_FILE)
+    source = SRC.parent / "tlon_foundation" / "docker_config.py" if class_name == "DockerRuntimeConfig" else CONFIG_FILE
+    tree = _parse(source)
     cls = next(
         (n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == class_name),
         None,
     )
     if cls is None:
-        raise GenerationError(f"{CONFIG_FILE}: class {class_name} not found")
+        raise GenerationError(f"{source}: class {class_name} not found")
     fields: list[FieldInfo] = []
     for stmt in cls.body:
         if not (isinstance(stmt, ast.AnnAssign) and isinstance(stmt.target, ast.Name)):
@@ -386,7 +387,7 @@ def config_model_fields(class_name: str) -> list[FieldInfo]:
         ):
             if value.args:
                 raise GenerationError(
-                    f"{CONFIG_FILE}:{stmt.lineno} {class_name}.{field_name} uses "
+                    f"{source}:{stmt.lineno} {class_name}.{field_name} uses "
                     "positional Field() args — teach the generator"
                 )
             kwargs = {kw.arg: kw.value for kw in value.keywords if kw.arg}
@@ -407,7 +408,7 @@ def config_model_fields(class_name: str) -> list[FieldInfo]:
             default = _default_repr(value)
         fields.append(FieldInfo(name=field_name, type=type_str, default=default, desc=desc))
     if not fields:
-        raise GenerationError(f"{CONFIG_FILE}: {class_name} has no annotated fields")
+        raise GenerationError(f"{source}: {class_name} has no annotated fields")
     return fields
 
 

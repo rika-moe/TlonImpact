@@ -1,11 +1,11 @@
 from typing import Any
 
-from tlon.base.device import EventHandler
-from tlon.base.events.event import EventType
-from tlon.base.events.event_bus import EventBus
 from tlon.organization.messaging.github_adapter import GitHubAdapter
 from tlon.organization.messaging.human_adapter import AdapterManager
 from tlon.organization.messaging.member_info import MemberInfo
+from tlon_foundation.device import EventHandler
+from tlon_foundation.events.event import EventType
+from tlon_foundation.events.event_bus import EventBus
 
 __all__ = ["EventsFacade", "MemberInfo"]
 

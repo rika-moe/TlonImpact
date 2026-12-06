@@ -1,42 +1,21 @@
 import json
-from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 from tlon.arena.runner import ArenaError, ArenaRun, ArenaRunner, RunStatus
-from tlon.base.logger import get_logger
-from tlon.base.paths import TlonPaths
-from tlon.base.settings import Settings
+from tlon_foundation.logger import get_logger
+from tlon_foundation.paths import TlonPaths
 
 __all__ = ["ArenaError", "ArenaFacade", "ArenaRun", "RunStatus"]
 
 logger = get_logger(__name__)
 
 
-def _default_runner(tlon_paths: TlonPaths, settings: Settings) -> ArenaRunner:
-    from tlon.api.bootstrap import build_runtime
-
-    return ArenaRunner(
-        tlon_paths=tlon_paths,
-        runtime_factory=lambda arena_paths: build_runtime(arena_paths, settings),
-        settings=settings,
-    )
-
-
 class ArenaFacade:
 
-    def __init__(
-        self,
-        *,
-        tlon_paths: TlonPaths,
-        settings: Settings,
-        runner_factory: Callable[[TlonPaths], ArenaRunner] | None = None,
-    ):
-        factory = runner_factory or (
-            lambda paths: _default_runner(paths, settings)
-        )
+    def __init__(self, *, tlon_paths: TlonPaths, runner: ArenaRunner) -> None:
         self._paths = tlon_paths
-        self._runner = factory(tlon_paths)
+        self._runner = runner
 
     async def start_run(
         self,

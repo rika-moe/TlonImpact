@@ -7,17 +7,17 @@ from unittest.mock import AsyncMock
 import pytest
 
 from tests.prototype_helpers import builtin_id
-from tlon.agents.program_store import ProgramStore
-from tlon.base.config import AgentConfig, LLMConfig, yaml_save
-from tlon.base.execution import ExecutionScope, bind_execution
-from tlon.base.ledger import (
+from tlon.base.llm_client import LLMClient
+from tlon_foundation.execution import ExecutionScope, bind_execution
+from tlon_foundation.paths import TlonPaths
+from tlon_members.config import AgentConfig, LLMConfig, yaml_save
+from tlon_members.ledger import (
     LedgerWriter,
     collect_agent_ledger,
     collect_lineage_ledgers,
     read_ledger,
 )
-from tlon.base.llm_client import LLMClient
-from tlon.base.paths import TlonPaths
+from tlon_members.program_store import ProgramStore
 
 
 def _fake_litellm_response(prompt_tokens: int = 3, completion_tokens: int = 5) -> SimpleNamespace:

@@ -1,19 +1,19 @@
 from collections.abc import Awaitable, Callable
 from typing import Any
 
-from tlon.base.config import LLMConfig
-from tlon.base.events.event_bus import EventBus
-from tlon.base.execution import (
+from tlon.operations.model_context import context_operation
+from tlon.operations.model_service import ModelClient, ModelService, response_data
+from tlon_foundation.events.event_bus import EventBus
+from tlon_foundation.execution import (
     BudgetExceededError,
     ExecutionDeadlineError,
     ModelRequestRejectedError,
     UnknownModelOutcomeError,
 )
-from tlon.operations.core import CallContext, Operation
-from tlon.operations.invocation import InvocationOutcome
-from tlon.operations.model_context import context_operation
-from tlon.operations.model_service import ModelClient, ModelService, response_data
-from tlon.operations.schema import OperationError, RejectedError, UnknownOutcomeError
+from tlon_members.config import LLMConfig
+from tlon_operations.core import CallContext, Operation
+from tlon_operations.invocation import InvocationOutcome
+from tlon_operations.schema import OperationError, RejectedError, UnknownOutcomeError
 
 MODEL_INPUT_SCHEMA: dict[str, Any] = {
     "type": "object",

@@ -5,14 +5,14 @@ from typing import Any
 
 import pytest
 
-from tlon.agents.program_driver import ProgramDriver
-from tlon.agents.program_store import ProgramStore
 from tlon.agents.vocabulary import make_member_builtins
-from tlon.base.execution import ExecutionDeadlineError, ExecutionScope, current_execution
-from tlon.operations.core import CallContext, Operation, OperationExecutor, OperationRegistry
-from tlon.operations.dsl import DSLAdapter
 from tlon.operations.model import model_operation_definitions
 from tlon.operations.state import make_state_operations
+from tlon_foundation.execution import ExecutionDeadlineError, ExecutionScope, current_execution
+from tlon_members.program_driver import ProgramDriver
+from tlon_members.program_store import ProgramStore
+from tlon_operations.core import CallContext, Operation, OperationExecutor, OperationRegistry
+from tlon_operations.dsl import DSLAdapter
 from tlosure.builtins import EvalError
 from tlosure.modules import ModulePackage
 
@@ -155,7 +155,7 @@ async def test_unrecorded_model_dispatch_is_not_repeated(store: ProgramStore) ->
         raise RuntimeError("submission status unknown")
 
     program = '(model-call {:messages [{:role "user" :content "paper"}] :max_tokens 1})'
-    from tlon.operations.schema import UnknownOutcomeError
+    from tlon_operations.schema import UnknownOutcomeError
 
     with pytest.raises(UnknownOutcomeError, match="submission status unknown"):
         await run_program(driver(store, model=fail), program)
@@ -196,7 +196,7 @@ async def test_higher_order_effect_alias_replays_original_operations(store: Prog
 async def test_default_root_ignores_ambient_scope_and_replays(
     store: ProgramStore, cancelled: bool
 ) -> None:
-    from tlon.base.execution import bind_execution
+    from tlon_foundation.execution import bind_execution
 
     parent = ExecutionScope(store, "creator", 1, "output", deadline=time.time() - 1)
     if cancelled:

@@ -1,8 +1,8 @@
 from collections.abc import Callable
 from typing import Any
 
-from tlon.operations.core import CallContext, Operation
-from tlon.operations.schema import OperationError
+from tlon_operations.core import CallContext, Operation
+from tlon_operations.schema import OperationError
 
 ProgramChecker = Callable[[str, dict[str, Any]], dict[str, Any]]
 

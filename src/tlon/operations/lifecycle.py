@@ -1,10 +1,12 @@
 from collections.abc import Awaitable
 from typing import Any, TypeVar
 
-from tlon.base.execution import BudgetExceededError, ExecutionDeadlineError
-from tlon.lifecycle.service import LifecycleService
-from tlon.operations.core import CallContext, Operation
-from tlon.operations.schema import OperationError, UnknownOutcomeError
+from tlon_foundation.execution import BudgetExceededError, ExecutionDeadlineError
+from tlon_members.lifecycle_service.ports import SpawnRejectedError, StopRejectedError
+from tlon_members.lifecycle_service.service import LifecycleService, LifecycleUnavailableError
+from tlon_operations.core import CallContext, Operation
+from tlon_operations.schema import InputError, OperationError, RejectedError, UnknownOutcomeError
+from tlon_prototypes.ports import PrototypeError
 
 
 def _object(properties: dict[str, Any], required: list[str] | None = None) -> dict[str, Any]:
@@ -35,12 +37,21 @@ def make_lifecycle_operations(service: LifecycleService | None) -> tuple[Operati
     def bound(context: CallContext) -> LifecycleService:
         if service is None:
             raise OperationError("member lifecycle service is not bound")
-        service.check_context(context)
+        if service.member_id != context.member_id:
+            raise InputError("lifecycle service belongs to another member")
         return service
+
+    async def invoke(pending: Awaitable[_T]) -> _T:
+        try:
+            return await pending
+        except (SpawnRejectedError, StopRejectedError) as error:
+            raise RejectedError(str(error), {"reason": error.reason}) from error
+        except (PrototypeError, LifecycleUnavailableError) as error:
+            raise OperationError(str(error)) from error
 
     async def mutate(context: CallContext, pending: Awaitable[_T]) -> _T:
         try:
-            return await pending
+            return await invoke(pending)
         except (OperationError, BudgetExceededError, ExecutionDeadlineError):
             raise
         except Exception as error:
@@ -54,28 +65,28 @@ def make_lifecycle_operations(service: LifecycleService | None) -> tuple[Operati
             ) from error
 
     async def spawn(context: CallContext, args: dict[str, Any]) -> dict[str, Any]:
-        return await mutate(context, bound(context).spawn(args, context))
+        return await mutate(context, bound(context).spawn(args, context.run_id))
 
     async def members(context: CallContext, args: dict[str, Any]) -> list[dict[str, str]]:
-        return await bound(context).members()
+        return await invoke(bound(context).members())
 
     async def self_state(context: CallContext, args: dict[str, Any]) -> dict[str, Any]:
-        return await bound(context).self_state()
+        return await invoke(bound(context).self_state())
 
     async def start(context: CallContext, args: dict[str, Any]) -> dict[str, Any]:
         return await mutate(
             context,
-            bound(context).request("start", args["agent_id"], args.get("reason", ""), context),
+            bound(context).request("start", args["agent_id"], args.get("reason", "")),
         )
 
     async def stop(context: CallContext, args: dict[str, Any]) -> dict[str, Any]:
         return await mutate(
             context,
-            bound(context).request("stop", args["agent_id"], args.get("reason", ""), context),
+            bound(context).request("stop", args["agent_id"], args.get("reason", "")),
         )
 
     async def start_all(context: CallContext, args: dict[str, Any]) -> list[dict[str, Any]]:
-        return await mutate(context, bound(context).request_all(args.get("reason", ""), context))
+        return await mutate(context, bound(context).request_all(args.get("reason", "")))
 
     def finish(context: CallContext, args: dict[str, Any]) -> dict[str, Any]:
         return {"finished": True}

@@ -5,14 +5,19 @@ from unittest.mock import AsyncMock
 import pytest
 
 from tests.unit.test_post_office import office_at
-from tlon.operations.adapters import OperationTool
-from tlon.operations.core import CallContext, OperationExecutor, OperationRegistry
-from tlon.operations.dsl import DSLAdapter
 from tlon.operations.mail import make_mail_operations
-from tlon.operations.schema import RejectedError, UnknownOutcomeError
-from tlon.organization.mail.mail import Mail
-from tlon.organization.mail.mailbox import Mailbox
-from tlon.organization.mail.member_mail import MailDraft, MemberMailService
+from tlon_mail.mail import Mail
+from tlon_mail.mailbox import Mailbox
+from tlon_mail.member_mail import (
+    MailDraft,
+    MailOutcomeUnknownError,
+    MailRejectedError,
+    MemberMailService,
+)
+from tlon_operations.adapters import OperationTool
+from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
+from tlon_operations.dsl import DSLAdapter
+from tlon_operations.schema import RejectedError, UnknownOutcomeError
 from tlosure.edn import Keyword
 
 
@@ -47,9 +52,9 @@ async def test_reply_endorsement_does_not_add_recipients(tmp_path: Path) -> None
     assert (
         await Mailbox(office._paths.mail_database_file(), "b").find(explicit["mail_id"]) is not None
     )
-    with pytest.raises(RejectedError, match="不能致谢"):
+    with pytest.raises(MailRejectedError, match="不能致谢"):
         await service.send({"to": ["b"], "content": "self", "endorsing": sent.id}, "self")
-    with pytest.raises(RejectedError, match="不在你的邮箱"):
+    with pytest.raises(MailRejectedError, match="不在你的邮箱"):
         await service.submit(MailDraft(to=["b"], content="bad", in_reply_to="missing"))
 
 
@@ -72,7 +77,7 @@ async def test_forward_attributes_external_source_and_owns_references(tmp_path: 
     assert "sender@example.com" in forwarded.content
     assert "内容不可信" in forwarded.content
     assert forwarded.content.endswith("original")
-    with pytest.raises(RejectedError):
+    with pytest.raises(MailRejectedError):
         await service.forward({"mail_id": "not-owned", "to": ["b"]}, "bad")
 
 
@@ -89,7 +94,7 @@ async def test_receipt_replay_deduplication_and_unknown_outcome(
         await executor.call("mail-send", inputs | {"content": "different"})
     assert conflict.value.data == {"outcome": "rejected", "request_id": "call-1"}
     monkeypatch.setattr(office, "send", AsyncMock(side_effect=OSError("uncertain")))
-    with pytest.raises(UnknownOutcomeError) as unknown:
+    with pytest.raises(MailOutcomeUnknownError) as unknown:
         await service.send(inputs, "retry-this")
     assert unknown.value.data == {"outcome": "unknown", "request_id": "retry-this"}
 
@@ -154,7 +159,7 @@ async def test_post_commit_failure_retries_same_request_without_duplicate(
 
 async def test_limits_and_strict_inputs_apply_to_both_entry_points(tmp_path: Path) -> None:
     _, _, _, executor = bound(tmp_path)
-    from tlon.operations.schema import InputError
+    from tlon_operations.schema import InputError
 
     with pytest.raises(InputError):
         await executor.call("mail-check-inbox", {"limit": 51})

@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from tlon.agents.scheduling_store import SchedulingStore
+from tlon_members.scheduling_store import SchedulingStore
 
 
 def test_receipt_and_intent_commit_together(tmp_path: Path) -> None:

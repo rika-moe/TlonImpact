@@ -1,9 +1,9 @@
 import asyncio
 from typing import Any, Protocol
 
-from tlon.operations.core import CallContext, Operation
 from tlon.operations.run_digest import render_run_digest
-from tlon.operations.schema import OperationError, RejectedError
+from tlon_operations.core import CallContext, Operation
+from tlon_operations.schema import OperationError, RejectedError
 
 
 class RunResultReader(Protocol):

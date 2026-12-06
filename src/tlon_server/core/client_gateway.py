@@ -3,8 +3,8 @@ from pathlib import Path
 from typing import Any
 
 from tlon.api.members import MemberInfo
-from tlon.base.component import Component
-from tlon.base.logger import get_logger
+from tlon_foundation.component import Component
+from tlon_foundation.logger import get_logger
 
 from .member_directory import MemberDirectory
 from .notification_service import EventHandler, NotificationService

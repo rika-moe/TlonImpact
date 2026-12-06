@@ -38,40 +38,31 @@ Tlon 让一组成员通过邮件协作，人类也以成员身份收发邮件。
 
 历史来源：[语言核心拆分](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0018-dsl-extraction-tlosure.md)、[运行时与服务端拆分](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0019-runtime-server-client-split.md)。
 
+### 运行时包边界
+
+运行时继续由一个 `tlon-impact` wheel 分发。下表列出 wheel 内的七个运行时包及其允许的依赖。
+
+| 包 | 状态或行为的归属 | 允许的项目内依赖 |
+|---|---|---|
+| `tlon_foundation` | 路径、锁、事件总线、执行作用域、日志、追踪以及成员配置和沙箱共享的 Docker 配置模型 | 无 |
+| `tlon_operations` | 操作定义、执行、调用记录、恢复及通用 DSL 与工具适配 | foundation、tlosure |
+| `tlon_mail` | 地址、邮箱、持久化、投递与收件人解析 | foundation |
+| `tlon_sandbox` | 工作区、容器、shell 和执行结果 | foundation |
+| `tlon_prototypes` | 模板、原型内容、草稿、谱系、评审与发布 | foundation、tlosure |
+| `tlon_members` | 成员规格、创建、运行、调度、退役与恢复 | foundation、operations、mail、prototypes、tlosure |
+| `tlon` | 对外 facade、应用装配、业务操作绑定与跨域集成 | 上述各包及 tlosure |
+
+领域服务报告实际发生的结果。以文件写入为例，沙箱判断写入成功、拒绝或结果未知；操作绑定将其转换为执行协议，在结果未知时附上本次调用标识并禁止自动重试。操作执行器负责记录。成员装配决定提供哪些操作，运行循环消费注册表。
+
+原型渲染和校验产出内容，成员创建负责写入成员状态。服务端通过 `tlon.api` 访问应用，启动所需的基础设施可直接引用。导入约束由 import-linter 检查，wheel 和 Windows 便携包均携带相同的运行时源码与资源。
+
 ## 当前实现：包与进程
 
 当前常规部署是一个 asyncio 服务端进程（`tlon dream`），以 aiohttp 提供单端口 REST + SSE，并在 `/ui/` 托管 WebUI。当前维护的客户端是 WebUI。dream 在核心 HTTP 启动后，在后台确保实例专属的 Gitea 持久服务可用，退出时保留该服务；成员身份、授权执行和成果通知见 [Gitea 软件协作](design/gitea-collaboration.md)。默认监听 `127.0.0.1:8080`。这些都是当前的选择，改变仍需设计评估。
 
-```text
-               WebUI
-                 │ REST + SSE
-            tlon_server
-                 │ domain facades
-              tlon.api
-                 │
-   agents ── operations / organization / tools / sandbox
-                 │
-              tlon.base
+`tlon_launcher` 启动 `tlon_server`，服务器通过 `tlon.api` 访问应用。启动入口可以直接使用基础包的路径、日志和追踪。语言核心 `tlosure` 独立提供 EDN、求值、校验和通用词汇。完整导入约束见 [pyproject.toml](../pyproject.toml)。
 
-   tlon ──使用──> tlosure（宿主无关语言核心）
-   tlon_launcher 装配进程入口与客户端命令
-```
-
-包依赖的具体规则见 [pyproject.toml](../pyproject.toml) 的 import-linter 配置中；上图是职责概览，不替代完整依赖表。
-
-| 包 | 职责与依赖边界 |
-|---|---|
-| `tlosure` | EDN、求值、校验、通用词汇；不依赖 tlon |
-| `tlon.base` | 配置、路径、事件与观测基础设施；不依赖上层领域 |
-| `tlon.organization` | 邮局、邮箱、地址解析与人类/外部适配；不依赖其他业务域 |
-| `tlon.sandbox` | 执行装置与资源监控；不依赖 agents/organization/tools |
-| `tlon.operations` | 共享操作契约、成员作用域调用与 DSL 和 Tool 的调用入口，生产宿主操作已统一装配，不依赖 agents/server/launcher。见 [reference](reference/operations-reference.md) |
-| `tlon.tools` | 模型工具协议、结果与溢出文件适配；业务定义和执行位于 `tlon.operations`，不得反向依赖 agents/server/launcher/prototypes |
-| `tlon.agents` | 成员装配、调度、模块程序执行和策略接入；不依赖 server/launcher/prototypes |
-| `tlon.prototypes` | 随包携带的原型数据，启动时播种；不是原型管理服务 |
-| `tlon.api` | 当前有 members/mail/prototypes/observability/configs/events/arena 七个 facade 与 runtime 装配；不依赖 server/launcher |
-| `tlon_server` | HTTP、客户端会话、通知、WebUI 托管；只能直接从 runtime 的 api/base 导入 |
-| `tlon_launcher` | dream 命令；通过 server 和 base 装配，不直接调用 runtime 或 api |
+应用使用成员注册表管理运行中的实例，通过装配工厂为每个成员提供操作执行器、已启用的服务和模型上下文。Gitea 集成负责准备开发镜像和逐次获取执行凭据，沙箱负责按装配好的配置创建容器。成员编译器和只读沙箱挂载使用同一份随包标准库与作者文档。
 
 ## 当前实现：装配与生命周期
 
@@ -94,7 +85,7 @@ serving 侧在 facade 上装配客户端会话、通知服务、通讯录和 HTT
 
 ## 数据所有权
 
-下表说明各项数据以哪里为准，以及哪些记录由它生成。实际路径统一由 [TlonPaths](../src/tlon/base/paths.py) 构造，目录树与环境变量见 [配置参考](reference/config-reference.md)。
+下表说明各项数据以哪里为准，以及哪些记录由它生成。实际路径统一由 [TlonPaths](../src/tlon_foundation/paths.py) 构造，目录树与环境变量见 [配置参考](reference/config-reference.md)。
 
 | 数据 | 当前归属 | 派生关系与边界 |
 |---|---|---|
@@ -127,3 +118,17 @@ Operation 是宿主操作的单一契约，DSLAdapter 与 OperationTool 共用�
 工作程序自行判断普通数据条件；读取时钟、模型、邮箱或状态是明确的宿主调用。模块初始化及社会策略只接受纯计算。
 
 工具展示在一次运行中保持稳定，宿主冻结运行所用的工具契约，并在发出新效果时按当前领域规则检查授权。
+
+### 模块装配与成员状态所有权
+
+REST 的 SSE 心跳由 sessions 模块定义和读取。ArenaRunner 由 build_runtime 装配，
+ArenaFacade 接收 runner，独立 arena runtime 在运行 arena 时创建。
+
+AgentRegistry 持有运行实例、成员锁和 profile 缓存，负责登记、接管、启动及休眠。
+SpawnManager 使用运行数量、已登记 ID 和父配置快照创建子成员，在配置重载成功后扣除
+对应父成员和 run 的配额。并发创建共享同一配额，启动失败仍保留已创建的成员。
+IdleReaper 轮询空闲快照并发布事件。Registry 在成员锁内重新检查当前实例和配置后执行休眠。
+
+静态质量门的 `dependency-cycles` 检查复用 import-linter 配置中的生产根包清单。
+它分别检查 Python 模块之间以及顶层包之间的静态导入环，覆盖函数内导入和
+`TYPE_CHECKING` 分支。失败时输出闭合的导入链，每一跳附一处导入语句的文件和行号。

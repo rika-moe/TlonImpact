@@ -4,7 +4,7 @@ import secrets
 import uuid
 from pathlib import Path
 
-from tlon.base.paths import TlonPaths
+from tlon_foundation.paths import TlonPaths
 
 
 class GiteaError(Exception):

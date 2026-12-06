@@ -6,12 +6,13 @@ import pytest
 
 from tests.mail_helpers import make_office
 from tests.program_helpers import make_program
-from tlon.agents.member_runtime import MemberRuntime
+from tlon.agents.create_member import create_member
 from tlon.agents.vocabulary import make_member_builtins
-from tlon.base.events.event_bus import EventBus
-from tlon.base.paths import TlonPaths
-from tlon.operations.schema import UnknownOutcomeError
-from tlon.organization.mail.mailbox import Mailbox
+from tlon_foundation.events.event_bus import EventBus
+from tlon_foundation.paths import TlonPaths
+from tlon_mail.mailbox import Mailbox
+from tlon_members.runtime import MemberRuntime
+from tlon_operations.schema import UnknownOutcomeError
 
 
 def runtime_at(tmp_path: Path, recipient: str = "missing@tlon.internal") -> MemberRuntime:
@@ -24,7 +25,7 @@ def runtime_at(tmp_path: Path, recipient: str = "missing@tlon.internal") -> Memb
     )
     builtins = make_member_builtins()
     paths = TlonPaths(home=tmp_path)
-    return MemberRuntime(
+    return create_member(
         member_id="a",
         name="A",
         event_bus=bus,

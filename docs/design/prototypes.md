@@ -4,11 +4,11 @@
 
 > 本文定义原型目录、实例化、提案审批、spawn 预算和谱系。成员模型、工具边界与默认生命周期政策见 [unified-member-model.md](unified-member-model.md)。当前 stop 为永久退休，idle drain 为可唤醒休眠；二者均不隐式删除历史。历史来源：[原 ADR 0006](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0006-unified-member-model.md)、[原 ADR 0030](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0030-sqlite-post-office.md)。
 
-Tlon 的新成员不从代码里长出来，而从**原型**里派生：原型是一份纯数据的行为模板，spawn 是把它拷贝成一个真实 agent 的动作。这套体系是「新成员由社会内部产生」的当前形态。本文解释它为什么长现在这样，以当前实现为准（原型库在 [src/tlon/agents/prototypes/](../../src/tlon/agents/prototypes) 包，内置原型在 [src/tlon/prototypes/](../../src/tlon/prototypes)，spawn 工具在 [src/tlon/lifecycle/](../../src/tlon/lifecycle)）。
+Tlon 的新成员不从代码里长出来，而从**原型**里派生：原型是一份纯数据的行为模板，spawn 是把它拷贝成一个真实 agent 的动作。这套体系是「新成员由社会内部产生」的当前形态。本文解释它为什么长现在这样，以当前实现为准（原型库在 [src/tlon_prototypes/](../../src/tlon_prototypes) 包，内置原型在 [src/tlon_prototypes/builtin/](../../src/tlon_prototypes/builtin)，spawn 工具在 [src/tlon_members/lifecycle_service/](../../src/tlon_members/lifecycle_service)）。
 
 ## 原型是什么
 
-原型是一个**源码包目录**，包含受限 DSL 模块与元数据。判定标准只有一条：目录里有 `behavior.tlon`（[agents/prototypes/info.py](../../src/tlon/agents/prototypes/info.py) 的 `_is_prototype_dir`）。目录内容：
+原型是一个**源码包目录**，包含受限 DSL 模块与元数据。判定标准只有一条：目录里有 `behavior.tlon`（[agents/prototypes/info.py](../../src/tlon_prototypes/info.py) 的 `_is_prototype_dir`）。目录内容：
 
 - `prototype.tlon`——元数据 map：`:name`、`:display-name`、`:description`、`:trusted`、`:author`，以及谱系字段 `:parent`（父原型名，根缺省）、`:generation`（int，根=1，子=父+1，服务端推导）、`:proposal-note`（本代变更说明，自由文本，可缺省）。缺省时以目录名兜底（`_read_metadata`）；无谱系字段的旧文件读取时按根处理（parent=None、generation=1），不做落盘迁移。
 - `behavior.tlon`——v2 入口声明 `{:version 2 :handlers {...} :fuel ...}`。
@@ -25,7 +25,7 @@ Tlon 的新成员不从代码里长出来，而从**原型**里派生：原型�
 
 原型列表对缺失元数据提供展示缺省值，但实例化必须读取有效的 `prototype.tlon`，确认 `trusted=true` 且 `program-digest` 与 behavior/modules 的精确内容一致。staging 写入显式标为不可信；人类批准后才允许从该包派生成员。
 
-[src/tlon/prototypes/](../../src/tlon/prototypes) 随包携带 3 个行为原型。目录及元数据 `name` 使用一次生成并固定的 `p-<uuid4 hex>`，播种不会重新编号。显示名与描述说明实际行为，不赋予职业：
+[src/tlon_prototypes/builtin/](../../src/tlon_prototypes/builtin) 随包携带 3 个行为原型。目录及元数据 `name` 使用一次生成并固定的 `p-<uuid4 hex>`，播种不会重新编号。显示名与描述说明实际行为，不赋予职业：
 
 | 行为显示名 | Docker | 实际差异 |
 |---|---|---|
@@ -55,7 +55,7 @@ Tlon 的新成员不从代码里长出来，而从**原型**里派生：原型�
 
 ### 播种：幂等，永不覆盖
 
-`seed_prototypes`（[agents/prototypes/catalog.py](../../src/tlon/agents/prototypes/catalog.py)）由 runtime 的 `agents/bootstrap.py` 在装配早期运行（须在任何 agent 启动前——spawn 路径假设库已就位），把包内原型经 `importlib.resources` 拷贝到 `~/.tlon/prototypes/`。关键语义是**已存在的文件一律跳过**：用户在播种目录里的修改和新加的原型在重启后原样保留。播种是一次性「初始化资产」，不是同步——安装包更新后，用户的改动仍然保留。这也解释了为什么 `list_prototypes` 读的是 `~/.tlon/prototypes/` 而不是包内目录：agent 看到的库就是用户手里的库，单一事实源。
+`seed_prototypes`（[agents/prototypes/catalog.py](../../src/tlon_prototypes/catalog.py)）由 runtime 的 `agents/bootstrap.py` 在装配早期运行（须在任何 agent 启动前——spawn 路径假设库已就位），把包内原型经 `importlib.resources` 拷贝到 `~/.tlon/prototypes/`。关键语义是**已存在的文件一律跳过**：用户在播种目录里的修改和新加的原型在重启后原样保留。播种是一次性「初始化资产」，不是同步——安装包更新后，用户的改动仍然保留。这也解释了为什么 `list_prototypes` 读的是 `~/.tlon/prototypes/` 而不是包内目录：agent 看到的库就是用户手里的库，单一事实源。
 
 ### 为什么原型是目录而不是单文件
 
@@ -76,7 +76,7 @@ Tlon 的新成员不从代码里长出来，而从**原型**里派生：原型�
 
 ## 模板：写侧专属的参数化
 
-`behavior.tlon` 可以在顶层声明 `:parameters` map（如 relay 的 `{:to {:type :string-list :required true}}`），并在模块源码中用 `${to}` 引用。这层机制在 [agents/behavior_template.py](../../src/tlon/agents/behavior_template.py)，核心性质是**写侧专属**：
+`behavior.tlon` 可以在顶层声明 `:parameters` map（如 relay 的 `{:to {:type :string-list :required true}}`），并在模块源码中用 `${to}` 引用。这层机制在 [agents/behavior_template.py](../../src/tlon_prototypes/behavior_template.py)，核心性质是**写侧专属**：
 
 - 实例化在落盘前渲染占位符并删除 `:parameters` 声明。运行时只接收具体 v2 包，遇到残留模板声明直接拒绝。
 - `analyze` 解析声明并做结构校验：把 `${var}` 替换为类型对应的 stand-in（`""` 或 `[""]`）后试解析 EDN，得到 `standin_text`。这保证模板在**不执行任何东西**的前提下可被结构验证——校验器看到的是一份具体得足以过 schema 的文本。
@@ -90,9 +90,9 @@ Tlon 的新成员不从代码里长出来，而从**原型**里派生：原型�
 
 ## spawn：从原型派生新成员
 
-agent 侧入口是 `LifecycleService`（[lifecycle/service.py](../../src/tlon/lifecycle/service.py)，工具名 `member-spawn`）：指定原型名、显示名、可选模板参数，从原型派生一个新 agent 并立即启动。配额归属取自宿主 `CallContext.run_id`，普通程序与工具分派共享冻结执行根；日志 contextvars 不决定配额桶，模型不能自行指定执行根。
+agent 侧入口是 `LifecycleService`（[lifecycle/service.py](../../src/tlon_members/lifecycle_service/service.py)，工具名 `member-spawn`）：指定原型名、显示名、可选模板参数，从原型派生一个新 agent 并立即启动。配额归属取自宿主 `CallContext.run_id`，普通程序与工具分派共享冻结执行根；日志 contextvars 不决定配额桶，模型不能自行指定执行根。
 
-真正的管线在 `AgentRegistry.spawn_member`（[agents/agent_registry.py](../../src/tlon/agents/agent_registry.py)），顺序是刻意安排的：**信任门先于一切预算检查**——`untrusted_prototype` 的拒绝在计数之前，staging 里的原型连预算都消耗不到。随后：
+真正的管线在 `AgentRegistry.spawn_member`（[agents/agent_registry.py](../../src/tlon_members/agent_registry.py)），顺序是刻意安排的：**信任门先于一切预算检查**——`untrusted_prototype` 的拒绝在计数之前，staging 里的原型连预算都消耗不到。随后：
 
 1. **预算检查**（见下节）。
 2. **生成 id**——`m-<uuid4 hex>`，由注册表生成、调用方无法指定，字符集收敛在 AgentConfig 允许的范围内（原型名先做字符清洗）。`c-` 前缀一眼可辨，uuid 后缀防碰撞，没有任何语义可供依赖。
@@ -131,7 +131,7 @@ agent 侧入口是 `LifecycleService`（[lifecycle/service.py](../../src/tlon/li
 - **trusted 区**（`~/.tlon/prototypes/`）——包内播种的与人类手写的原型，`:trusted true`，可直接 spawn。手写即可信：能写文件进这个目录的人本来就有系统的完全控制权。
 - **staging 区**（`~/.tlon/prototypes-staging/`）——LLM 经 `prototype-write`（[evolution/write_prototype.py](../../src/tlon/evolution/write_prototype.py) 的 `PrototypeWriter`）创作的原型落在这里，元数据强制 `:trusted false`、`:author` 记录作者 agent id（审计）。`member-spawn` 拒绝 spawn 不可信原型。
 
-`write_staging_prototype`（[agents/prototypes/staging.py](../../src/tlon/agents/prototypes/staging.py)）必须**先校验，再写入磁盘**：格式与模板校验 → EDN 解析 → `validate_program_sources` 完整入口及模块校验（用无 host 谓词的默认注册表——host 谓词是 Adam 的词汇表，不许过闸），任何一步失败则什么都不写，错误原文返回给 LLM 让它改了重试。名称做字符集检查（字母数字加 `-`/`_`），且在两个区里都须唯一；`reject_prototype` 删除时还有路径穿越防护（resolve 后必须严格落在 staging 根下）。`prototype-write` 可带可选的 `parent`/`proposal_note` 参数记录谱系（见下节）：给了 `parent` 时校验父原型存在（trusted 或 staging 皆可——staging 提案可以继续派生提案），`:generation` 由服务端推导为父代 + 1，客户端无权指定。`lessons` 参数（可选）把随包提交的经验写入 `LESSONS.md`——后续从该原型创建成员时，这些经验也随包提供。
+`write_staging_prototype`（[agents/prototypes/staging.py](../../src/tlon_prototypes/staging.py)）必须**先校验，再写入磁盘**：格式与模板校验 → EDN 解析 → `validate_program_sources` 完整入口及模块校验（用无 host 谓词的默认注册表——host 谓词是 Adam 的词汇表，不许过闸），任何一步失败则什么都不写，错误原文返回给 LLM 让它改了重试。名称做字符集检查（字母数字加 `-`/`_`），且在两个区里都须唯一；`reject_prototype` 删除时还有路径穿越防护（resolve 后必须严格落在 staging 根下）。`prototype-write` 可带可选的 `parent`/`proposal_note` 参数记录谱系（见下节）：给了 `parent` 时校验父原型存在（trusted 或 staging 皆可——staging 提案可以继续派生提案），`:generation` 由服务端推导为父代 + 1，客户端无权指定。`lessons` 参数（可选）把随包提交的经验写入 `LESSONS.md`——后续从该原型创建成员时，这些经验也随包提供。
 
 晋级只由人类完成：`approve_prototype` 把目录从 staging 移入 trusted 库并把元数据改写为 `:trusted true`（`:author` 保留——批准后仍能追查原作者）；`reject_prototype` 整个删除 staging 目录。这是 Gatekeeper 模型——LLM 可以创作行为，但只有人类能把创作变成可执行的成员。审批界面在 ops 的 Agents 视图（`s`）与 WebUI 的 PROTOTYPES 视图；校验失败时给 LLM 的 ToolResult 里带 `hint`（schema 速查），让它能自助修正重试——校验仍然严格，模型可以根据提示修正后重试。
 
@@ -166,8 +166,8 @@ agent 侧入口是 `LifecycleService`（[lifecycle/service.py](../../src/tlon/li
 
 生命周期与演化操作通过领域服务访问注册表和原型库。端口声明在领域侧，装配层注入实际实现；领域服务不导入 agents 实现：
 
-- [lifecycle/ports.py](../../src/tlon/lifecycle/ports.py) 定义生命周期、成员目录及状态查询端口与共享拒绝异常。
-- [evolution/ports.py](../../src/tlon/evolution/ports.py) 定义 `PrototypeError` 与只读 `PrototypeSummary`；原型库的 `PrototypeInfo` 结构化满足该协议。旧 tools 目录下的重复端口已删除。
+- [lifecycle/ports.py](../../src/tlon_members/lifecycle_service/ports.py) 定义生命周期、成员目录及状态查询端口与共享拒绝异常。
+- [evolution/ports.py](../../src/tlon_prototypes/ports.py) 定义 `PrototypeError` 与只读 `PrototypeSummary`；原型库的 `PrototypeInfo` 结构化满足该协议。旧 tools 目录下的重复端口已删除。
 
 装配层（`assemble_member_services`，[agents/assembly.py](../../src/tlon/agents/assembly.py)）将成员身份、注册表和 callable 绑定到 LifecycleService 与演化领域服务，Operation handler 负责共享契约投影。依赖方向由 `uv run lint-imports` 检查。异常类型放在领域端口中，使调用方与实现方共享同一个错误身份，无需反向导入实现模块。
 

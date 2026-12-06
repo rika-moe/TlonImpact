@@ -7,17 +7,17 @@ import pytest
 import yaml
 
 from tests.mail_helpers import make_office
-from tlon.agents.cron import CronEntry, CronScheduler
-from tlon.base.config import AgentConfig, AgentInfoProvider
-from tlon.base.events.event import Event, EventType
-from tlon.base.events.event_bus import EventBus
-from tlon.base.paths import TlonPaths
-from tlon.organization.mail.mail import (
+from tlon_foundation.events.event import Event, EventType
+from tlon_foundation.events.event_bus import EventBus
+from tlon_foundation.paths import TlonPaths
+from tlon_mail.mail import (
     POSTMASTER_ADDRESS,
     Mail,
     address_for_member,
 )
-from tlon.organization.mail.store import MailStore
+from tlon_mail.store import MailStore
+from tlon_members.config import AgentConfig, AgentInfoProvider
+from tlon_members.cron import CronEntry, CronScheduler
 
 REPORTER_ID = "newspaper"
 
@@ -87,7 +87,7 @@ class TestStaticTick:
         def forbidden_store(*args: object, **kwargs: object) -> MailStore:
             raise AssertionError("agent task must not enumerate humans")
 
-        monkeypatch.setattr("tlon.agents.cron.MailStore", forbidden_store)
+        monkeypatch.setattr("tlon_members.cron.MailStore", forbidden_store)
         mail = await scheduler.tick(entry)
 
         assert mail is not None

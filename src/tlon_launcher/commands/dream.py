@@ -5,8 +5,8 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from argparse import Namespace
 
-    from tlon.base.paths import TlonPaths
-    from tlon.base.settings import Settings
+    from tlon_foundation.paths import TlonPaths
+    from tlon_foundation.settings import Settings
 
 
 async def run_dream(args: Namespace, tlon_paths: TlonPaths, settings: Settings) -> int:

@@ -1,9 +1,9 @@
 from pathlib import Path
 
-from tlon.base.config import AgentConfig, AgentInfoProvider
-from tlon.base.paths import TlonPaths
-from tlon.organization.mail.resolver import RecipientResolver
-from tlon.organization.mail.store import MailStore
+from tlon_foundation.paths import TlonPaths
+from tlon_mail.resolver import RecipientResolver
+from tlon_mail.store import MailStore
+from tlon_members.config import AgentConfig, AgentInfoProvider
 
 
 class Provider(AgentInfoProvider):

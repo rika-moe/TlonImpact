@@ -10,19 +10,18 @@ from aiohttp import ClientSession
 from aiohttp.test_utils import TestClient, TestServer
 
 from tests.identity_helpers import make_identity
-from tlon.agents.lifecycle import StartRequest, StopRequest
 from tlon.api.events import EventsFacade
 from tlon.api.members import MembersFacade
-from tlon.base.config import AgentConfig
-from tlon.base.events.event import Event, EventType
-from tlon.base.events.event_bus import EventBus
-from tlon.base.paths import TlonPaths
-from tlon.organization.mail.mail import Mail
-from tlon.organization.mail.post_office import PostOffice
-from tlon.organization.mail.resolver import RecipientResolver
 from tlon.organization.messaging.human_adapter import AdapterManager
-from tlon_server.api import rest as rest_module
-from tlon_server.api.rest import RESTAPIHandler, RESTServer
+from tlon_foundation.events.event import Event, EventType
+from tlon_foundation.events.event_bus import EventBus
+from tlon_foundation.paths import TlonPaths
+from tlon_mail.mail import Mail
+from tlon_mail.post_office import PostOffice
+from tlon_mail.resolver import RecipientResolver
+from tlon_members.config import AgentConfig
+from tlon_members.lifecycle import StartRequest, StopRequest
+from tlon_server.api.rest import RESTAPIHandler, RESTServer, sessions
 from tlon_server.core.client_gateway import ClientGateway
 from tlon_server.core.member_directory import MemberDirectory
 from tlon_server.core.notification_service import NotificationService
@@ -394,7 +393,7 @@ class TestEventsStream:
     async def test_heartbeat_comment_lines(
         self, client: TestClient, monkeypatch: pytest.MonkeyPatch
     ):
-        monkeypatch.setattr(rest_module, "SSE_HEARTBEAT_SECONDS", 0.05)
+        monkeypatch.setattr(sessions, "SSE_HEARTBEAT_SECONDS", 0.05)
         session = await _create_session(client)
         async with client.get("/events", params={"session_id": session["session_id"]}) as resp:
             assert resp.status == 200
@@ -417,7 +416,7 @@ class TestEventsStream:
         manager: AdapterManager,
         monkeypatch: pytest.MonkeyPatch,
     ):
-        monkeypatch.setattr(rest_module, "SSE_HEARTBEAT_SECONDS", 0.05)
+        monkeypatch.setattr(sessions, "SSE_HEARTBEAT_SECONDS", 0.05)
         session = await _create_session(client)
         session_id = session["session_id"]
 

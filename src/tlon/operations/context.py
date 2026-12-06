@@ -1,8 +1,8 @@
 from collections.abc import Callable
 from typing import Any, Protocol
 
-from tlon.operations.core import CallContext, Operation
-from tlon.operations.schema import OperationError
+from tlon_operations.core import CallContext, Operation
+from tlon_operations.schema import OperationError
 
 
 class ContextReader(Protocol):

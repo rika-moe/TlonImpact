@@ -6,10 +6,10 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from tlon.base.paths import TlonPaths
 from tlon.gitea import service
 from tlon.gitea.initialize import initialize
 from tlon.gitea.storage import GiteaError, load_records
+from tlon_foundation.paths import TlonPaths
 
 
 def test_records_reused_and_private(tmp_path: Path) -> None:

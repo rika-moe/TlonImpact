@@ -3,10 +3,10 @@ from pathlib import Path
 import pytest
 
 from tests.evolution_helpers import make_staging_tool, make_write_tool
-from tlon.agents.prototypes.management import write_trusted_prototype
-from tlon.agents.prototypes.staging import list_staging_prototypes, write_staging_prototype
-from tlon.base.paths import TlonPaths
-from tlon.evolution.ports import PrototypeError
+from tlon.agents.prototype_admission import write_staging_prototype, write_trusted_prototype
+from tlon_foundation.paths import TlonPaths
+from tlon_prototypes.ports import PrototypeError
+from tlon_prototypes.staging import list_staging_prototypes
 
 _FIXTURE_MODULES = {
     "{:version 2 :handlers {:mail-delivered work.fixturec9a1e4ca/handle0}}\n": {

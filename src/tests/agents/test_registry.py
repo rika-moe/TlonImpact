@@ -5,18 +5,21 @@ import pytest
 
 from tests.mail_helpers import make_office
 from tests.program_helpers import write_program
-from tlon.agents.agent_registry import AgentRegistry
-from tlon.agents.lifecycle import StartRequest
-from tlon.agents.loader import load_member_spec
-from tlon.agents.member_runtime import MemberRuntime
+from tlon.agents.create_registry import create_registry
 from tlon.agents.registry_queries import RegistryQueries
-from tlon.base.config import AgentConfig, AgentInfoProvider, DockerRuntimeConfig, LLMConfig
-from tlon.base.events.event import Event, EventType
-from tlon.base.events.event_bus import EventBus
-from tlon.base.paths import TlonPaths
-from tlon.lifecycle.ports import StopRejectedError
-from tlon.organization.mail.mail import Mail
-from tlon.organization.mail.mailbox import Mailbox
+from tlon.agents.vocabulary import make_member_builtins
+from tlon_foundation.docker_config import DockerRuntimeConfig
+from tlon_foundation.events.event import Event, EventType
+from tlon_foundation.events.event_bus import EventBus
+from tlon_foundation.paths import TlonPaths
+from tlon_mail.mail import Mail
+from tlon_mail.mailbox import Mailbox
+from tlon_members.agent_registry import AgentRegistry
+from tlon_members.config import AgentConfig, AgentInfoProvider, LLMConfig
+from tlon_members.lifecycle import StartRequest
+from tlon_members.lifecycle_service.ports import StopRejectedError
+from tlon_members.loader import load_member_spec
+from tlon_members.runtime import MemberRuntime
 
 RELAY_EDN = "{:version 2 :handlers {:mail-delivered work/handle}}"
 BOOTY_EDN = "{:version 2 :handlers {:mail-delivered work/handle :boot work/boot}}"
@@ -78,7 +81,7 @@ class TestRegistryStart:
         p = TlonPaths(home=tmp_path)
         _write_behavior(p, "relay-1", RELAY_EDN)
 
-        registry = AgentRegistry(
+        registry = create_registry(
             event_bus=bus,
             agent_info_provider=_StaticProvider(
                 {
@@ -116,14 +119,14 @@ class TestRegistryStart:
         await _wait_for(lambda: len(started) == 1)
         assert started[0].payload["agent_id"] == "relay-1"
         assert (
-            started[0].payload["spec_hash"] == load_member_spec("relay-1", tlon_paths=p).source_hash
+            started[0].payload["spec_hash"] == load_member_spec("relay-1", builtins=make_member_builtins(), tlon_paths=p).source_hash
         )
 
         await registry.shutdown()
 
     async def test_unknown_agent_refused(self, bus, tmp_path, monkeypatch):
         p = TlonPaths(home=tmp_path)
-        registry = AgentRegistry(
+        registry = create_registry(
             event_bus=bus,
             agent_info_provider=_StaticProvider({}),
             tlon_paths=p,
@@ -150,7 +153,7 @@ class TestSpecDerivedLifecycle:
         p = TlonPaths(home=tmp_path)
         for agent_id, text in behaviors.items():
             _write_behavior(p, agent_id, text)
-        registry = AgentRegistry(
+        registry = create_registry(
             event_bus=bus,
             agent_info_provider=_StaticProvider(configs),
             tlon_paths=p,
@@ -219,7 +222,7 @@ class TestSpecDerivedLifecycle:
 class TestRegistryQueries:
 
     def test_non_string_input_reads_as_false(self, tmp_path):
-        registry = AgentRegistry(
+        registry = create_registry(
             event_bus=EventBus(),
             agent_info_provider=_StaticProvider({}),
             tlon_paths=TlonPaths(home=tmp_path),
@@ -233,9 +236,9 @@ class TestRegistryQueries:
         assert registry.boot_candidates() == []
 
     def test_member_roster(self, tmp_path):
-        from tlon.organization.mail.guardian_provider import GuardianAgentInfoProvider
-        from tlon.organization.mail.post_office import PostOffice
-        from tlon.organization.mail.resolver import RecipientResolver
+        from tlon_mail.post_office import PostOffice
+        from tlon_mail.resolver import RecipientResolver
+        from tlon_members.guardian_provider import GuardianAgentInfoProvider
 
         p = TlonPaths(home=tmp_path)
         configs = {
@@ -254,7 +257,7 @@ class TestRegistryQueries:
         office = PostOffice(bus, RecipientResolver(GuardianAgentInfoProvider(provider), p), p)
         office.store.register_member("human:rika")
         office.store.retire("manual-1")
-        registry = AgentRegistry(
+        registry = create_registry(
             event_bus=bus,
             agent_info_provider=provider,
             tlon_paths=p,
@@ -272,14 +275,14 @@ class TestRegistryQueries:
         assert registry.get_config("adam") is None
 
     def test_empty_member_roster(self, tmp_path):
-        from tlon.organization.mail.post_office import PostOffice
-        from tlon.organization.mail.resolver import RecipientResolver
+        from tlon_mail.post_office import PostOffice
+        from tlon_mail.resolver import RecipientResolver
 
         paths = TlonPaths(home=tmp_path)
         provider = _StaticProvider({})
         bus = EventBus()
         office = PostOffice(bus, RecipientResolver(provider, paths), paths)
-        registry = AgentRegistry(
+        registry = create_registry(
             event_bus=bus,
             agent_info_provider=provider,
             tlon_paths=paths,
@@ -288,7 +291,7 @@ class TestRegistryQueries:
         assert RegistryQueries(registry).member_roster() == ""
 
     def test_member_roster_requires_post_office(self, tmp_path):
-        registry = AgentRegistry(
+        registry = create_registry(
             event_bus=EventBus(),
             agent_info_provider=_StaticProvider({}),
             tlon_paths=TlonPaths(home=tmp_path),
@@ -302,7 +305,7 @@ class TestWakeOnMail:
     async def _sleeping_registry(self, bus, tmp_path, monkeypatch, agent_id, text, running=False):
         p = TlonPaths(home=tmp_path)
         _write_behavior(p, agent_id, text)
-        registry = AgentRegistry(
+        registry = create_registry(
             event_bus=bus,
             agent_info_provider=_StaticProvider(
                 {
@@ -402,7 +405,7 @@ class TestWakeOnMail:
     async def test_wake_scan_executes_matching_optout_rule(self, bus, tmp_path, monkeypatch):
         p = TlonPaths(home=tmp_path)
         _write_behavior(p, "gu-yanxi-9", MIXED_MEMBER_EDN)
-        registry = AgentRegistry(
+        registry = create_registry(
             event_bus=bus,
             agent_info_provider=_StaticProvider(
                 {
@@ -419,9 +422,9 @@ class TestWakeOnMail:
             tlon_paths=p,
             post_office=make_office(bus, tmp_path),
         )
-        from tlon.organization.mail.post_office import PostOffice
-        from tlon.organization.mail.resolver import RecipientResolver
-        from tlon.organization.mail.store import MailStore
+        from tlon_mail.post_office import PostOffice
+        from tlon_mail.resolver import RecipientResolver
+        from tlon_mail.store import MailStore
 
         MailStore(p.mail_database_file()).register_member("human:user")
         registry._post_office = PostOffice(bus, RecipientResolver(registry, p), p)
@@ -455,7 +458,7 @@ class TestMemberStopAndDrain:
         p = TlonPaths(home=tmp_path)
         for agent_id in homes:
             (p.tlon_home() / agent_id).mkdir(parents=True, exist_ok=True)
-        registry = AgentRegistry(
+        registry = create_registry(
             event_bus=bus,
             agent_info_provider=_StaticProvider(configs),
             tlon_paths=p,
@@ -546,7 +549,7 @@ class TestPendingStop:
     async def _running_member(self, bus, tmp_path, monkeypatch, agent_id="worker-1"):
         p = TlonPaths(home=tmp_path)
         _write_behavior(p, agent_id, RELAY_EDN)
-        registry = AgentRegistry(
+        registry = create_registry(
             event_bus=bus,
             agent_info_provider=_StaticProvider(
                 {
@@ -648,7 +651,7 @@ class TestPendingStop:
 async def test_registry_shutdown_stops_members_concurrently(tmp_path: Path) -> None:
     from types import SimpleNamespace
 
-    registry = AgentRegistry(
+    registry = create_registry(
         event_bus=EventBus(),
         agent_info_provider=_StaticProvider({}),
         tlon_paths=TlonPaths(home=tmp_path),
@@ -671,10 +674,10 @@ async def test_registry_shutdown_stops_members_concurrently(tmp_path: Path) -> N
 
 
 async def test_lifecycle_task_outlives_request_scope(bus: EventBus, tmp_path: Path) -> None:
-    from tlon.agents.program_store import ProgramStore
-    from tlon.base.execution import ExecutionScope, bind_execution, current_execution
+    from tlon_foundation.execution import ExecutionScope, bind_execution, current_execution
+    from tlon_members.program_store import ProgramStore
 
-    registry = AgentRegistry(
+    registry = create_registry(
         event_bus=bus,
         agent_info_provider=_StaticProvider({}),
         tlon_paths=TlonPaths(home=tmp_path),

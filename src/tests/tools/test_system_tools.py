@@ -1,8 +1,8 @@
 from datetime import datetime
 
-from tlon.operations.adapters import OperationTool
-from tlon.operations.core import CallContext, OperationExecutor, OperationRegistry
 from tlon.operations.time import time_operation_definitions
+from tlon_operations.adapters import OperationTool
+from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 
 
 async def test_time_contract():

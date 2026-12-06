@@ -36,11 +36,17 @@ uv run pytest
 | 包 | 职责 |
 | --- | --- |
 | `tlosure` | DSL 语言核心（EDN 解析、燃料计费求值、静态校验、通用词汇），不依赖任何 tlon 包 |
-| `tlon` | runtime：EventBus、注册表、成员装配、邮件组织、记忆、工具、沙箱；通过 `tlon.api` 提供领域接口与 `build_runtime()` |
+| `tlon_foundation` | 路径、执行作用域、事件、共享配置与观测基础设施 |
+| `tlon_operations` | 操作定义、注册、执行、调用记录和恢复 |
+| `tlon_mail` | 邮件、投递、地址解析和持久邮箱 |
+| `tlon_sandbox` | 工作区、文件、shell 和容器执行 |
+| `tlon_prototypes` | 原型内容、模板、评审、发布与渲染 |
+| `tlon_members` | 成员配置、实例化、注册、调度、程序运行与恢复 |
+| `tlon` | 应用装配、领域操作绑定、跨域集成和 `tlon.api` |
 | `tlon_server` | serving 进程：REST/SSE、session/notification、WebUI 托管；只通过 `tlon.api` 的领域接口访问 runtime |
 | `tlon_launcher` | `tlon` CLI 入口（dream 子命令），装配上面各包 |
 
-依赖方向：`tlosure ← tlon ← tlon_server ← tlon_launcher`（单向，由 import-linter 检查）。文件系统路径无全局单例：`TlonPaths` 在进程入口构造一次，作为参数传给各层。
+上述十个包共同组成一个发行包。具体依赖方向见[运行时包边界](docs/architecture.md#运行时包边界)，由 import-linter 检查。文件系统路径无全局单例：`TlonPaths` 在进程入口构造一次，作为参数传给各层。
 
 -- 
 ## 开发规范
@@ -86,7 +92,7 @@ uv run pytest
 
 发布细节见 [Windows 发布阶段验证](docs/design/windows-support.md#发布阶段验证)；自动发布步骤以 [Release 工作流](.github/workflows/release.yml) 为准。
 
-1. **准备版本 PR**：`pyproject.toml` 使用规范版本号（如 `0.0.5a1`），执行 `uv lock` 和 `uv run python scripts/gen_runtime_identity.py`，将版本、`uv.lock`、`src/tlon/base/_locked_dependencies.py` 一起提交。只改项目版本也会改变锁文件指纹，不得漏更新。
+1. **准备版本 PR**：`pyproject.toml` 使用规范版本号（如 `0.0.5a1`），执行 `uv lock` 和 `uv run python scripts/gen_runtime_identity.py`，将版本、`uv.lock`、`src/tlon_operations/_locked_dependencies.py` 一起提交。只改项目版本也会改变锁文件指纹，不得漏更新。
 2. **发布前验证**：运行 `scripts/check_all.sh` 和上述隔离 `TLON_HOME` 真实冒烟；推送候选分支后执行 `gh workflow run windows.yml --ref <分支名>`，等待 Windows 全部任务通过，包括实际 ZIP/冻结 EXE 验收。普通 PR CI 不包含 Windows 检查；手动 Windows 工作流只上传 CI artifact，不发布版本。
 3. **合并与标签**：PR CI 和 Windows 验收全绿后合并，执行 `git checkout main && git pull --ff-only`，核对发布提交，再创建并推送与版本对应的 `v<版本号>` 标签。自行合并仍须用户明确授权，打标签与发布须在用户授权范围内。
 4. **跟踪自动发布**：标签触发 Release，依次完成 Windows 验收、Linux 全量质量门、标签与包版本一致性检查、Python 包构建、PyPI Trusted Publishing 和 GitHub Release 创建。Windows ZIP 与 Python 包附在同一 Release；当前工作流标记为预发布。

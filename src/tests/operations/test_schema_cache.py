@@ -5,7 +5,7 @@ from unittest.mock import Mock
 import pytest
 from jsonschema import Draft202012Validator
 
-from tlon.operations.schema import (
+from tlon_operations.schema import (
     DefinitionError,
     InputError,
     OutputError,
