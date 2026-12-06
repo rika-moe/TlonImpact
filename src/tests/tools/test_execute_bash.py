@@ -12,8 +12,8 @@ from tlon.sandbox.device import ExecutionResult
 from tlon.sandbox.shell import MemberShellService
 
 
-def service_and_tools(device=None, level="L2"):
-    service = MemberShellService(DockerRuntimeConfig(level=level), device)
+def service_and_tools(device=None, enabled=True):
+    service = MemberShellService(DockerRuntimeConfig(enabled=enabled), device)
     executor = OperationExecutor(
         OperationRegistry(make_shell_operations(service)), CallContext("a", "r", "c")
     )
@@ -83,9 +83,9 @@ async def test_running_quota_and_finished_retention():
     await service.shutdown()
 
 
-@pytest.mark.parametrize("level,device", [("L0", AsyncMock()), ("L1", AsyncMock()), ("L2", None)])
-async def test_level_and_unavailable_device_rejected(level, device):
-    _, run, _ = service_and_tools(device, level)
+@pytest.mark.parametrize("enabled,device", [(False, AsyncMock()), (True, None)])
+async def test_disabled_and_unavailable_device_rejected(enabled, device):
+    _, run, _ = service_and_tools(device, enabled)
     if device is None:
         with pytest.raises(OperationError, match="unavailable"):
             await run.execute_context({"command": "true"})

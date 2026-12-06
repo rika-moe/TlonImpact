@@ -1,6 +1,6 @@
 # 主观身份与自组织社会（Subjective Identity）
 
-> 当前实施决策：[ADR 0047](../decisions/0047-workspace-contact-files.md)。CONTACTS.md 移入自己的 workspace，按需使用普通文件操作，不全文注入；L0/L1/L2 自己的 workspace 文件访问不依赖 Docker。旧 contacts 专用服务与操作删除，无兼容或迁移。
+> 当前实施决策：[ADR 0047](../decisions/0047-workspace-contact-files.md)。CONTACTS.md 移入自己的 workspace，按需使用普通文件操作，不全文注入；所有成员自己的 workspace 文件访问均不依赖 Docker。旧 contacts 专用服务与操作删除，无兼容或迁移。
 
 > 本文定义人格、地址、主观社会身份和组织的边界。设计背景和备选方案见 [ADR 0024](../decisions/0024-subjective-identity.md)，成员行为的约束见 [统一成员模型](unified-member-model.md)。
 

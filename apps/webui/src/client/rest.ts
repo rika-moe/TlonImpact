@@ -129,7 +129,7 @@ export type PrototypeDetail = PrototypeSummary & {
   behavior: string;
   modules: Record<string, string>;
   lineage: { name: string; generation: number; proposal_note: string | null; diff_from_parent: string | null; broken: boolean }[];
-  execution_level: string | null;
+  execution_enabled: boolean | null;
   red_flags: string[];
   arena?: ArenaLatest | null;
 };

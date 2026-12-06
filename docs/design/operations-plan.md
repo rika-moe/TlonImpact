@@ -1,6 +1,6 @@
 # 统一操作：分阶段实施计划
 
-> 客户端退役更新：后续验收以隔离 TLON_HOME 的 dream + HTTP 投信与持久收件箱核对为准；下文已完成阶段的 SDK 验收保留为历史事实。见[退役决策](../decisions/legacy-client-retirement.md)。
+> 客户端退役更新：后续验收以隔离 TLON_HOME 的 dream + HTTP 投信与持久收件箱核对为准；下文已完成阶段的 SDK 验收保留为历史事实。。
 
 > 历史实施记录：本文保留当时验收与实施状态；其中近亲拒绝、偿付／配额倾斜、见习限制和导师抄送已由 [ADR 0052](../decisions/0052-remove-reproduction-social-gates.md) 删除，现行约束见 [prototypes](prototypes.md) 与 [unified-member-model](unified-member-model.md)。
 
@@ -72,11 +72,11 @@
 
 主要位置：`tools/filesystem/*`、`tools/shell/execute_bash.py`、`tools/system/current_time.py`、`sandbox/*`、`agents/assembly.py`。
 
-实施：将各操作的 schema、handler、结果及资源生命周期接入共享调用边界。时间归外部读取，Shell 执行归写入且保留后台任务句柄/查询；读写路径与 L0/L1/L2 检查在宿主实际执行边界保留。
+实施：将各操作的 schema、handler、结果及资源生命周期接入共享调用边界。时间归外部读取，Shell 执行归写入且保留后台任务句柄/查询；读写路径与 Docker 开关检查在宿主实际执行边界保留。
 
 删除：本域旧 Tool 的业务执行与重复参数定义；协议适配不持有后台任务的第二份状态。
 
-验收：L0 无文件/Shell 执行，L1 文件可用但不能 Shell，L2 维持既有能力；路径逃逸拒绝；后台任务可查询且关闭/wake 重装不泄漏；取消/重启后无法确定的非幂等命令不自动重跑。
+验收：禁用 Docker 时无装置文件访问和 Shell，启用时文件与 Shell 均可用；路径逃逸拒绝；后台任务可查询且关闭/wake 重装不泄漏；取消/重启后无法确定的非幂等命令不自动重跑。
 
 ### P3b — 记忆、任务、人格、联系人与观测切换
 
@@ -229,12 +229,12 @@ P2 #185 已合入 main。P3a 使用 `file-read`、`file-write`、`file-edit`、`
 
 时间和文件/任务查询属于 read，文件写入/编辑与 Shell 执行属于 write。非幂等 write 在现有 ProgramStore 中先持久化调用 intent，再执行；已记录结果直接重放，未记录结果的既有 intent 明确报告 unknown，禁止自动重跑。邮件沿用 PostOffice 幂等回执，可用原 request_id 重试。该最小重放安全声明不扩张成 P4 的统一预算或调用框架。模型会话仍由原 session journal 负责恢复，非幂等操作的孤立 dispatch 明确不可安全重试。
 
-L0 仅装配时间；L1 装配文件和时间；L2 加 Shell。无装置的已声明 L1/L2 操作明确报错，执行边界仍检查等级和路径。仓库原型、提示词、测试和生成参考在同一 PR 更新，用户文件和历史数据库不自动迁移或清理。
+所有成员均装配文件和时间；启用 Docker 且装置可用时加 Shell。已启用但装置不可用的操作明确报错，执行边界仍检查开关和路径。仓库原型、提示词、测试和生成参考在同一 PR 更新，用户文件和历史数据库不自动迁移或清理。
 
 
 ### P3a 本地验收（2026-10-20）
 
-主会话复核并执行完整 `scripts/check_all.sh`：14/14 全绿，单元 2463 passed / 15 skipped，集成 34 passed。真实 Docker 的 L1 文件柜不启动即可完成五种文件操作；L2 命令成功、非零退出、后台结果查询、取消清理通过，祖先 symlink 越界读写拒绝。真实 dream + SDK 给 Adam 发信，回复线程及标读持久化通过。测试容器、临时 TLON_HOME 和服务均清理，8080 无残留。SDK 冒烟使用服务端身份和显式 X-Tlon-WebUI 标头，未修改既有默认认证问题。
+主会话复核并执行完整 `scripts/check_all.sh`：14/14 全绿，单元 2463 passed / 15 skipped，集成 34 passed。真实 Docker 的文件柜不启动即可完成五种文件操作；启用 Docker 后命令成功、非零退出、后台结果查询、取消清理通过，祖先 symlink 越界读写拒绝。真实 dream + SDK 给 Adam 发信，回复线程及标读持久化通过。测试容器、临时 TLON_HOME 和服务均清理，8080 无残留。SDK 冒烟使用服务端身份和显式 X-Tlon-WebUI 标头，未修改既有默认认证问题。
 
 迁移时统一 schema 会明确拒绝越界参数；目录改为先排序再截断，搜索每行展示保留原 200 字符。Docker 路径检查与 I/O 仍有 TOCTOU，未声称原子路径安全。非幂等 intent 是 P3a 验收所需的最小防重跑记录，通用调用恢复与预算仍留给 P4；P3b 及以后未开工。
 

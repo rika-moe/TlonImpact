@@ -15,7 +15,7 @@ _FIXTURE_MODULES = {
     "{:version 2 :handlers {:mail-delivered work.fixture8abb1c6f/handle0}}\n": {
         "work/fixture8abb1c6f.tlon": '(ns work.fixture8abb1c6f (:export handle0))\n(defn handle0 [event] (let [msg (get event :mail) self (get event :self)] (let [action0 (jump {:to ["x@tlon.internal"]})] {:result nil})))\n'
     },
-    "{:version 2 :handlers {:mail-delivered work.fixturee9d33d1c/handle0} :execution {:level :L9}}\n": {
+    "{:version 2 :handlers {:mail-delivered work.fixturee9d33d1c/handle0} :execution {:enabled :invalid}}\n": {
         "work/fixturee9d33d1c.tlon": '(ns work.fixturee9d33d1c (:export handle0))\n(defn handle0 [event] (let [msg (get event :mail) self (get event :self)] (let [action0 (mail-forward {:mail_id (mail-field msg :id) :to ["x@tlon.internal"]})] {:result nil})))\n'
     },
 }
@@ -35,15 +35,15 @@ class TestWriteStagingValidation:
             )
         assert not p.prototypes_staging_dir().exists()
 
-    def test_invalid_execution_level_rejected(self, tmp_path):
+    def test_invalid_execution_switch_rejected(self, tmp_path):
         p = TlonPaths(home=tmp_path)
-        with pytest.raises(PrototypeError, match=":execution/:level"):
+        with pytest.raises(PrototypeError, match=":execution/:enabled"):
             write_staging_prototype(
-                "{:version 2 :handlers {:mail-delivered work.fixturee9d33d1c/handle0} :execution {:level :L9}}\n",
+                "{:version 2 :handlers {:mail-delivered work.fixturee9d33d1c/handle0} :execution {:enabled :invalid}}\n",
                 tlon_paths=p,
                 display_name="定址转发",
                 modules=_FIXTURE_MODULES.get(
-                    "{:version 2 :handlers {:mail-delivered work.fixturee9d33d1c/handle0} :execution {:level :L9}}\n"
+                    "{:version 2 :handlers {:mail-delivered work.fixturee9d33d1c/handle0} :execution {:enabled :invalid}}\n"
                 ),
             )
         assert not p.prototypes_staging_dir().exists()

@@ -23,7 +23,7 @@ from tlon.sandbox.docker_runtime import (
 def _make_runtime(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> DockerRuntime:
     monkeypatch.setattr(DockerRuntime, "_create_client", lambda self: MagicMock())
     return DockerRuntime(
-        DockerRuntimeConfig(level="L2", network_mode="none"),
+        DockerRuntimeConfig(enabled=True, network_mode="none"),
         agent_id="dev-001",
         tlon_paths=TlonPaths(home=tmp_path),
     )
@@ -423,25 +423,24 @@ class TestReadFile:
             await runtime.read_file("/workspace/target.txt")
 
 
-class TestRunLevelGate:
+class TestRunEnabledGate:
 
-    @pytest.mark.parametrize("level", ["L0", "L1"])
-    async def test_run_raises_below_l2(
-        self, level: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    async def test_run_raises_when_disabled(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     ):
         monkeypatch.setattr(DockerRuntime, "_create_client", lambda self: MagicMock())
         runtime = DockerRuntime(
-            DockerRuntimeConfig(level=level, network_mode="none"),
+            DockerRuntimeConfig(enabled=False, network_mode="none"),
             agent_id="dev-001",
             tlon_paths=TlonPaths(home=tmp_path),
         )
 
-        with pytest.raises(RuntimeError, match="无代码执行能力"):
+        with pytest.raises(RuntimeError, match="不能执行命令"):
             await runtime.run("echo hi")
 
         runtime.client.containers.create.assert_not_called()
 
-    async def test_run_proceeds_at_l2(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
+    async def test_run_proceeds_when_enabled(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
         runtime, _ = _runtime_with_exec_unit(monkeypatch, tmp_path, wait_result={"StatusCode": 0})
 
         result = await runtime.run("echo hi")
@@ -670,12 +669,11 @@ class TestCabinetIoRetry:
 
 
 class TestGiteaExecution:
-    @pytest.mark.parametrize("level", ["L0", "L1"])
-    async def test_file_only_member_skips_development_image(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, level: str
+    async def test_disabled_member_skips_development_image(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         runtime, _ = _runtime_with_exec_unit(monkeypatch, tmp_path, wait_result={"StatusCode": 0})
-        runtime.config.level = level
+        runtime.config.enabled = False
         runtime.config.network_mode = "gitea"
         build = MagicMock(side_effect=RuntimeError("image build unavailable"))
         monkeypatch.setattr("tlon.sandbox.docker_runtime.ensure_gitea_image", build)
@@ -691,7 +689,7 @@ class TestGiteaExecution:
         runtime, unit = _runtime_with_exec_unit(
             monkeypatch, tmp_path, wait_result={"StatusCode": 0}
         )
-        runtime.config = DockerRuntimeConfig(level="L2")
+        runtime.config = DockerRuntimeConfig(enabled=True)
         provider = AsyncMock(
             side_effect=[
                 GiteaExecutionAccess("http://gitea:3000/", "member-a", "token-one", "instance-net"),
@@ -743,13 +741,12 @@ class TestGiteaExecution:
         assert "secret-token" not in result.stderr
         runtime.client.containers.create.assert_not_called()
 
-    @pytest.mark.parametrize("level", ["L0", "L1"])
-    async def test_network_authorization_does_not_upgrade_level(self, tmp_path, monkeypatch, level):
+    async def test_network_authorization_does_not_enable_docker(self, tmp_path, monkeypatch):
         runtime, _ = _runtime_with_exec_unit(monkeypatch, tmp_path)
-        runtime.config.level = level
+        runtime.config.enabled = False
         runtime.config.network_mode = "gitea"
         runtime._gitea_access = AsyncMock()
-        with pytest.raises(RuntimeError, match="仅 L2"):
+        with pytest.raises(RuntimeError, match="不能执行命令"):
             await runtime.run("true")
         runtime._gitea_access.assert_not_awaited()
         runtime.client.containers.create.assert_not_called()

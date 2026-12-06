@@ -1,30 +1,29 @@
 # Execution Device：成员执行权限与容器机制
 
-> 当前实施决策：[ADR 0047](../decisions/0047-workspace-contact-files.md)。CONTACTS.md 移入自己的 workspace，按需使用普通文件操作，不全文注入；L0/L1/L2 自己的 workspace 文件访问不依赖 Docker。旧 contacts 专用服务与操作删除，无兼容或迁移。
+> 当前实施决策：[ADR 0056](../decisions/0056-docker-enabled-switch.md) 与 [ADR 0047](../decisions/0047-workspace-contact-files.md)。执行权限只保留 `docker.enabled` 布尔开关；CONTACTS.md 移入自己的 workspace，按需使用普通文件操作，不全文注入。旧 contacts 专用服务与操作删除，无兼容或迁移。
 
-执行装置隔离成员的文件访问和代码执行。自己的 workspace 文件访问独立于装置；装置访问和 Linux 命令执行按 L0/L1/L2 分层，并只授予成员工作所需的最低级别。Capability 已删除，见 [ADR 0045](../decisions/0045-remove-capabilities.md)；行为评估见 [arena](arena.md)。
+执行装置隔离成员的文件访问和代码执行。自己的 workspace 文件访问独立于装置；每个成员通过布尔开关决定是否授权 Docker，启用后同时具备装置文件访问和 Linux 命令执行能力。Capability 已删除，见 [ADR 0045](../decisions/0045-remove-capabilities.md)；行为评估见 [arena](arena.md)。
 
 ## 领域约束
 
-- 运行时执行权限的权威是成员 `agent.yaml` 的 `docker.level`。原型 `behavior.tlon` 的 `:execution` 是实例化输入，不是每次运行重新授权的来源；成员自改 spec 不能提高运行权限。
-- 没有代码执行权限的成员，装配层不注册 Shell 工具，装置层也拒绝 `run()`；权限不能只靠提示词表达。
-- 文件柜不执行程序，每条 Shell 命令使用一次性执行单元。跨命令持久状态通过挂载的 workspace 保存。
+- 运行时执行权限的权威是成员 `agent.yaml` 的 `docker.enabled`。原型 `behavior.tlon` 的 `:execution {:enabled ...}` 是实例化输入，不是每次运行重新授权的来源；成员自改 spec 不能提高运行权限。
+- 禁用 Docker 的成员不创建 DockerRuntime，装配层不注册 Shell 工具，装置层也拒绝 `run()`；权限不能只靠提示词表达。
+- 启用 Docker 后，文件柜通过 archive API 提供 workspace 外的文件访问，每条 Shell 命令使用一次性执行单元。跨命令持久状态通过挂载的 workspace 保存。
 - 容器只挂载自己的成员目录，家目录只读；代码执行不能获得其他成员目录或宿主 Docker socket。
 - 对命令执行保留时间、CPU、内存和网络边界；资源用量记录用于查看消耗，强制配额用于限制消耗。
 
-## 层级与授权
+## 开关与授权
 
-| 层级 | 当前实现 | 可用能力 |
+| `docker.enabled` | 当前实现 | 可用能力 |
 |---|---|---|
-| L0 | 无 Docker 装置 | tlosure 计量求值及非装置工具；五个文件工具读写自己的 workspace，作者资料只读；无 Shell |
-| L1 | DockerRuntime 的 archive-only 文件柜 | workspace 文件工具；workspace 外的文件访问使用装置；无代码执行 |
-| L2 | 文件柜 + 一次性执行单元 | filesystem 工具及 `shell-run` / `shell-check` |
+| `false` | 无 Docker 装置 | tlosure 计量求值及非装置工具；五个文件工具读写自己的 workspace，作者资料只读；无 Shell，不能通过装置访问 workspace 外文件 |
+| `true`（默认） | 文件柜 + 一次性执行单元 | 装置文件访问及 `shell-run` / `shell-check`；Docker 不可用时按现有降级规则处理 |
 
-[base/config.py](../../src/tlon/base/config.py) 的 `DockerRuntimeConfig` 默认 `level="L1"`。[agents/prototypes/instantiate.py](../../src/tlon/agents/prototypes/instantiate.py) 的 `instantiate` 在创建成员时把原型声明写入成员配置；[agents/assembly.py](../../src/tlon/agents/assembly.py) 的 `assemble_member_services` 按成员配置装配。所有等级都注册五个文件工具，自己的 workspace 和只读作者资料无需 Docker。L1/L2 的 workspace 外访问仍需装置；成员装配时 Docker 初始化失败则不注册 shell-run / shell-check，也不创建 ShellService；workspace 外依赖装置的文件调用仍报错。Shell 注册要求 L2 且 Docker 初始化成功；运行中 Docker 失联仍由调用报告失败，恢复后需重新装配成员才会重新注册。
+[base/config.py](../../src/tlon/base/config.py) 的 `DockerRuntimeConfig` 默认 `enabled=True`，并拒绝旧 `level` 字段。[agents/prototypes/instantiate.py](../../src/tlon/agents/prototypes/instantiate.py) 的 `instantiate` 在创建成员时把原型声明写入成员配置；[agents/assembly.py](../../src/tlon/agents/assembly.py) 的 `assemble_member_services` 按成员配置装配。所有成员都注册五个文件工具，自己的 workspace 和只读作者资料无需 Docker。启用成员的 workspace 外访问仍需装置；成员装配时 Docker 初始化失败则不注册 shell-run / shell-check，也不创建 ShellService，workspace 外依赖装置的文件调用仍报错。运行中 Docker 失联由调用报告失败，恢复后需重新装配成员才会重新注册。
 
-内置原型按实际行为声明：定址转发、条件路由为 L0；标准智能体为 L2。原型技术 ID 均为系统生成的 p-UUID，显示名不代表职业（ADR 0035）。L2 声明在原型评审中显示为风险提示，不会自动拒绝原型。
+内置原型按实际行为声明：定址转发、条件路由显式禁用 Docker；标准智能体启用 Docker。原型技术 ID 均为系统生成的 p-UUID，显示名不代表职业（ADR 0035）。未声明 `:execution` 的原型使用默认启用值。不可信原型启用 Docker 会在评审中显示 `docker-enabled` 风险提示，不会自动拒绝原型。
 
-L1 是文件层，没有 WASM/WASI 运行时。更强隔离的 gVisor/microVM 也不是当前实现。
+更强的 gVisor/microVM 隔离不是当前实现。
 
 ## 接口与审计
 
@@ -50,10 +49,10 @@ def close() -> None
 
 [sandbox/docker_runtime.py](../../src/tlon/sandbox/docker_runtime.py) 的 `DockerRuntime` 实现两种容器：
 
-- **文件柜**：`tlon-agent-{agent_id}`，创建后不启动，只经 Docker archive API 服务文件 I/O。L1/L2 共用这一机制。
-- **一次性执行单元**：`tlon-agent-{agent_id}-exec-{uuid8}`，仅 L2 每次 `run()` 创建，start → wait → 分别取 stdout/stderr → finally 强制删除。避免 auto_remove 在读取日志前删掉容器。
+- **文件柜**：`tlon-agent-{agent_id}`，创建后不启动，只经 Docker archive API 服务文件 I/O。
+- **一次性执行单元**：`tlon-agent-{agent_id}-exec-{uuid8}`，启用 Docker 时每次 `run()` 创建，start → wait → 分别取 stdout/stderr → finally 强制删除。避免 auto_remove 在读取日志前删掉容器。
 
-`run()` 在非 L2 时立即拒绝。L2 命令使用容器内 `timeout` 加外层 `asyncio.wait_for(timeout + 5)`；超时返回退出码 -1 和 `Command timed out after … seconds`。默认镜像使用 coreutils。busybox timeout 作为 PID 1 时可能需要由外层强制结束，最长多等待约 5 秒。
+`run()` 在禁用 Docker 时立即拒绝。命令使用容器内 `timeout` 加外层 `asyncio.wait_for(timeout + 5)`；超时返回退出码 -1 和 `Command timed out after … seconds`。默认镜像使用 coreutils。busybox timeout 作为 PID 1 时可能需要由外层强制结束，最长多等待约 5 秒。
 
 取消发生于容器 create/start 的阻塞线程尚未结束时，宿主等待该步骤完成后清理已创建容器，避免后台线程结束时留下容器。成员自己启动的后台进程不跨命令存活；`background=true` 使用宿主任务包裹一次性容器，由 `shell-check` 查询。`/tmp`、根文件系统变化和进程状态随执行单元消失。
 
@@ -61,7 +60,7 @@ def close() -> None
 
 ## 挂载与文件通道
 
-workspace 下的 `tlon/docs` 与 `tlon/stdlib` 是 runtime 文档和标准库源码的只读映射。现有文件工具可在没有 Docker 时读取这两个资料目录；L0 同时可读写自己的普通 workspace 文件。L1/L2 的 Docker 也在同一位置只读挂载，写入或编辑被拒绝。目录按配置的 working_dir 定位，作者可使用相对路径。
+workspace 下的 `tlon/docs` 与 `tlon/stdlib` 是 runtime 文档和标准库源码的只读映射。现有文件工具可在没有 Docker 时读取这两个资料目录；禁用 Docker 的成员同时可读写自己的普通 workspace 文件。启用 Docker 时也在同一位置只读挂载，写入或编辑被拒绝。目录按配置的 working_dir 定位，作者可使用相对路径。
 
 两种容器共用 `_container_kwargs` 与 `_bind_mounts`：
 
@@ -74,15 +73,15 @@ workspace 下的 `tlon/docs` 与 `tlon/stdlib` 是 runtime 文档和标准库源
 
 成员可读取自己的行为定义、人格和记忆；邮箱通过邮件工具访问共享邮局，不靠成员目录里的旧邮件文件。只有 workspace 的写入跨执行单元持久保存。
 
-文件领域服务将逻辑工作目录绑定到成员自己的宿主 workspace，五个操作直接访问该目录，无需 Docker。宿主通道拒绝路径逃逸、符号链接与硬链接；目录遍历遇到这些链接时拒绝整次列出/搜索，不跟随目标，并保持作者资料只读；具体实现见 [ADR 0047](../decisions/0047-workspace-contact-files.md)。workspace 外的装置通道经 path_guard 做容器路径白名单检查，再由装置 check_path 检查目标及其祖先，拒绝符号链接路径。读侧额外允许 `/tlon-home`；写/edit 使用配置的写白名单。归档解析拒绝绝对路径、`..` 等非法条目，链接仅列出而不读取其目标。Docker stat 与 archive API 并非同一个原子 open-beneath 操作；并发 L2 命令改写路径仍有 TOCTOU 窗口，不能声称已消除任意并发 symlink 竞态。成员挂载隔离与内核只读挂载仍是最终边界，其他成员目录和宿主 Docker socket 不进入容器。
+文件领域服务将逻辑工作目录绑定到成员自己的宿主 workspace，五个操作直接访问该目录，无需 Docker。宿主通道拒绝路径逃逸、符号链接与硬链接；目录遍历遇到这些链接时拒绝整次列出/搜索，不跟随目标，并保持作者资料只读；具体实现见 [ADR 0047](../decisions/0047-workspace-contact-files.md)。workspace 外的装置通道经 path_guard 做容器路径白名单检查，再由装置 check_path 检查目标及其祖先，拒绝符号链接路径。读侧额外允许 `/tlon-home`；写/edit 使用配置的写白名单。归档解析拒绝绝对路径、`..` 等非法条目，链接仅列出而不读取其目标。Docker stat 与 archive API 并非同一个原子 open-beneath 操作；并发命令改写路径仍有 TOCTOU 窗口，不能声称已消除任意并发 symlink 竞态。成员挂载隔离与内核只读挂载仍是最终边界，其他成员目录和宿主 Docker socket 不进入容器。
 
-宿主文件通道按平台选择原生实现：POSIX 保留目录描述符相对访问；Windows 使用父目录句柄相对打开、保留祖先句柄并拒绝共享写入/删除，拒绝所有 reparse point（包括 junction），由临时文件句柄完成替换。Windows workspace 限定固定本地磁盘，逻辑路径拒绝反斜杠、备用数据流、设备名和有歧义的尾点/空格；配置根的宿主祖先须为可信管理路径。Windows 文件刷盘后替换不声称与 POSIX 目录 fsync 具有同等断电持久性。实现及验证范围见 [Windows 适配设计](windows-support.md)。内置作者资料在宿主路径拼接前执行同样的 Windows 组件校验，遍历前拒绝链接和 reparse point；其安装资源树仍是可信只读来源。
+宿主文件通道按平台选择原生实现：POSIX 保留目录描述符相对访问；Windows 使用父目录句柄相对打开、保留祖先句柄并拒绝共享写入/删除，拒绝所有 reparse point（包括 junction），由临时文件句柄完成替换。Windows workspace 限定固定本地磁盘，逻辑路径拒绝反斜杠、备用数据流、设备名和有歧义的尾点/空格；配置根的宿主祖先须为可信管理路径。Windows 文件刷盘后替换不声称与 POSIX 目录 fsync 具有同等断电持久性。实现及验证范围见 [Windows 适配设计](windows-support.md)。内置作者资料在宿主路径拼接前执行同样的 Windows 组件校验，遍历或打开前拒绝链接和 reparse point；其安装资源树仍是可信只读来源。
 
 装置通道的 `read_file` 与 `write_file` 使用 get_archive / put_archive，字节不经 stdout 解码；MemberFilesystemService 在领域边界另要求 UTF-8 文本。`file_exists` 读 archive 响应头；list/search 把目录 tar 拉回宿主分析，由 [sandbox/archive.py](../../src/tlon/sandbox/archive.py) 完成遍历与匹配，不依赖镜像内 find/grep。搜索内容正则采用 Python `re`。写入父目录通过 tar 目录条目创建，只加入缺失父目录，避免修改已有目录元数据。
 
 ## 网络与资源
 
-网络默认 `gitea`：L2 执行单元使用预装开发镜像、实例网络和瞬时成员凭据；文件柜不启动、保持离线且没有凭据。成员仍可显式声明 `none` 或其他 `docker.network_mode`。
+网络默认 `gitea`：启用 Docker 的执行单元使用预装开发镜像、实例网络和瞬时成员凭据；文件柜不启动、保持离线且没有凭据。成员仍可显式声明 `none` 或其他 `docker.network_mode`。
 
 每容器内存/CPU 限额由 Docker 执行。[sandbox/resource_monitor.py](../../src/tlon/sandbox/resource_monitor.py) 的 `ContainerResourceMonitor` 在后台采样，按成员归并执行单元，向 metrics 提供内存、CPU 与社会汇总的内存快照；metrics 读取不阻塞等待 Docker。连不上 Docker daemon 时记录警告，返回空的资源用量记录。
 
@@ -90,10 +89,10 @@ workspace 下的 `tlon/docs` 与 `tlon/stdlib` 是 runtime 文档和标准库源
 
 ## Gitea 接入目标（未实施）
 
-[ADR 0055](../decisions/0055-managed-gitea-collaboration.md) 接受在 L2 镜像预装 Git/tea，并为每次一次性执行注入成员凭据和明确授予的网络连通性。2026-11-01 决策改为所有成员默认接入 Gitea，账号创建不提升 L0/L1 执行等级；workspace 保留仓库，临时登录状态不作为跨命令依赖。身份、权限、服务和通知的完整契约见 [Gitea 软件协作](gitea-collaboration.md)。
+[ADR 0055](../decisions/0055-managed-gitea-collaboration.md) 接受在执行镜像预装 Git/tea，并为每次一次性执行注入成员凭据和明确授予的网络连通性。2026-11-01 决策改为所有成员默认接入 Gitea，账号创建不改变 `docker.enabled`；workspace 保留仓库，临时登录状态不作为跨命令依赖。身份、权限、服务和通知的完整契约见 [Gitea 软件协作](gitea-collaboration.md)。
 
 ## 历史与未实施方向
 
-此领域的建设经过接口化、只读 rootfs、默认断网、资源监控、一次性执行单元和 L1 文件层等步骤；历史设计见执行装置相关 Issues #21–#26、#31、#40，当前规则以上述机制为准。行为与执行授权的关系参见 [DSL 设计](dsl.md)。
+此领域的建设经过接口化、只读 rootfs、默认断网、资源监控、一次性执行单元和文件层等步骤；ADR 0056 删除执行等级，当前规则以上述布尔开关为准。行为与执行授权的关系参见 [DSL 设计](dsl.md)。
 
 尚未实施：workspace 自动 Git 提交与 diff 审计、通用资源计量结果、社会级强制资源闸、替代隔离运行时、egress 代理。它们是后续方向，不是执行装置已承诺的接口或能力。突变直接起草为 tlosure artifact，已由能力 staging 通道实现，不再以 workspace 程序为起点。

@@ -16,9 +16,9 @@ from tlon.sandbox.filesystem import MemberFilesystemService
 CONTEXT = CallContext("author", "run", "read")
 
 
-def filesystem(level: str = "L0", working_dir: str = "/workspace") -> MemberFilesystemService:
+def filesystem(enabled: bool = False, working_dir: str = "/workspace") -> MemberFilesystemService:
     return MemberFilesystemService(
-        DockerRuntimeConfig(level=level, working_dir=working_dir),
+        DockerRuntimeConfig(enabled=enabled, working_dir=working_dir),
         None,
         [working_dir],
         [working_dir],
@@ -26,7 +26,7 @@ def filesystem(level: str = "L0", working_dir: str = "/workspace") -> MemberFile
 
 
 @pytest.mark.parametrize("working_dir", ["/workspace", "/custom"])
-async def test_l0_reads_actual_docs_and_standard_library_without_docker(working_dir: str) -> None:
+async def test_reads_actual_docs_and_standard_library_without_docker(working_dir: str) -> None:
     service = filesystem(working_dir=working_dir)
     result = await service.read({"file_path": "tlon/docs/README.md"}, CONTEXT)
     assert result["content"] and result["total_lines"] > 0
@@ -42,12 +42,12 @@ async def test_l0_reads_actual_docs_and_standard_library_without_docker(working_
 @pytest.mark.parametrize(
     "path", ["/etc/passwd", "/workspace/private", "/workspace/tlon/docs/../../private"]
 )
-async def test_l0_reference_access_does_not_grant_general_host_reads(path: str) -> None:
+async def test_reference_access_does_not_grant_general_host_reads(path: str) -> None:
     with pytest.raises(RejectedError):
         await filesystem().read({"file_path": path}, CONTEXT)
 
 
-@pytest.mark.parametrize("level", ["L0", "L1", "L2"])
+@pytest.mark.parametrize("enabled", [False, True])
 @pytest.mark.parametrize(
     "path",
     [
@@ -56,8 +56,8 @@ async def test_l0_reference_access_does_not_grant_general_host_reads(path: str) 
         "//custom/tlon/docs/README.md",
     ],
 )
-async def test_references_cannot_be_written_even_without_device(level: str, path: str) -> None:
-    service = filesystem(level, "/custom")
+async def test_references_cannot_be_written_even_without_device(enabled: bool, path: str) -> None:
+    service = filesystem(enabled, "/custom")
     with pytest.raises(RejectedError, match="read-only"):
         await service.write({"file_path": path, "content": "corrupt"}, CONTEXT)
     with pytest.raises(RejectedError, match="read-only"):

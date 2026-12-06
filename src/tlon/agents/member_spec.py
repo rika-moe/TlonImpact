@@ -7,7 +7,6 @@ from tlosure.edn import Form, Keyword, Symbol, dumps
 from tlosure.eval import DEFAULT_FUEL, MAX_FUEL
 
 MEMBER_SPEC_VERSION = 2
-EXECUTION_LEVELS = frozenset({"L0", "L1", "L2"})
 
 
 class MemberSpecValidationError(ValueError):
@@ -31,7 +30,7 @@ class MemberSpec:
     version: int
     handlers: tuple[MemberHandler, ...]
     source_hash: str | None = None
-    execution_level: str | None = None
+    execution_enabled: bool | None = None
     fuel: int = DEFAULT_FUEL
     module_sources: dict[str, str] = field(default_factory=dict, compare=False, repr=False)
 
@@ -40,7 +39,11 @@ class MemberSpec:
             "version": 2,
             "handlers": {handler.event_name: Symbol(handler.entry) for handler in self.handlers},
             "fuel": self.fuel,
-            "execution": {"level": self.execution_level} if self.execution_level else None,
+            "execution": (
+                {"enabled": self.execution_enabled}
+                if self.execution_enabled is not None
+                else None
+            ),
             "source_hash": self.source_hash,
         }
 
@@ -74,15 +77,14 @@ class MemberSpec:
         if source_hash is not None and type(source_hash) is not str:
             raise MemberSpecValidationError(":source-hash must be a string")
         execution = data.get("execution")
-        level = None
+        enabled = None
         if execution is not None:
-            if type(execution) is not dict or set(execution) != {"level"}:
-                raise MemberSpecValidationError(":execution must contain only :level")
-            level = execution["level"]
-            if not isinstance(level, str) or str(level) not in EXECUTION_LEVELS:
-                raise MemberSpecValidationError(":execution/:level must be one of :L0/:L1/:L2")
-            level = str(level)
-        return cls(2, tuple(parsed), source_hash, level, fuel)
+            if type(execution) is not dict or set(execution) != {"enabled"}:
+                raise MemberSpecValidationError(":execution must contain only :enabled")
+            enabled = execution["enabled"]
+            if type(enabled) is not bool:
+                raise MemberSpecValidationError(":execution/:enabled must be a boolean")
+        return cls(2, tuple(parsed), source_hash, enabled, fuel)
 
     @classmethod
     def from_edn(cls, data: Any) -> "MemberSpec":
@@ -101,8 +103,8 @@ class MemberSpec:
             },
             Keyword("fuel"): self.fuel,
         }
-        if self.execution_level is not None:
-            data[Keyword("execution")] = {Keyword("level"): Keyword(self.execution_level)}
+        if self.execution_enabled is not None:
+            data[Keyword("execution")] = {Keyword("enabled"): self.execution_enabled}
         return data
 
 

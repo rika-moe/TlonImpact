@@ -110,7 +110,7 @@ class DockerRuntime:
 
     async def prepare(self) -> None:
         if (
-            self.config.level != "L2"
+            not self.config.enabled
             or self.config.network_mode != "gitea"
             or self._execution_image is not None
         ):
@@ -255,12 +255,8 @@ class DockerRuntime:
     async def run(
         self, program: str, timeout: int = 60, workdir: str | None = None
     ) -> ExecutionResult:
-        if self.config.level != "L2":
-            raise RuntimeError(
-                f"docker.level={self.config.level} 无代码执行能力：run() 仅 L2"
-                "（Docker 完整 userland）可用——L1 文件层的装置容器从不启动、"
-                "exec 单元从不存在"
-            )
+        if not self.config.enabled:
+            raise RuntimeError("docker.enabled=false 时不能执行命令")
         exec_name = f"tlon-agent-{self.agent_id}{EXEC_NAME_MARKER}{uuid.uuid4().hex[:8]}"
         container: Container | None = None
         creation: asyncio.Task[Container] | None = None

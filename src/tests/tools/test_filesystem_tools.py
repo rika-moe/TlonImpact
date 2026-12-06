@@ -27,7 +27,11 @@ class _Projection:
     async def execute_context(self, arguments):
         original_root = self._docker_config.working_dir
         config = DockerRuntimeConfig(
-            level=self._docker_config.level if isinstance(self._docker_config.level, str) else "L1",
+            enabled=(
+                self._docker_config.enabled
+                if isinstance(self._docker_config.enabled, bool)
+                else True
+            ),
             working_dir="/member-home",
         )
         arguments = dict(arguments)

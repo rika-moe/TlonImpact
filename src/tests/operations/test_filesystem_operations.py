@@ -46,16 +46,16 @@ class MemoryDevice:
         raise AssertionError("not needed")
 
     async def run(self, program, timeout=60, workdir=None):
-        raise AssertionError("L1 file service must never execute code")
+        raise AssertionError("file service must never execute code")
 
     def close(self):
         pass
 
 
-def bound(level="L1"):
+def bound(enabled=True):
     device = MemoryDevice()
     service = MemberFilesystemService(
-        DockerRuntimeConfig(level=level, working_dir="/member-home"),
+        DockerRuntimeConfig(enabled=enabled, working_dir="/member-home"),
         device,
         ["/workspace", "/tlon-home"],
         ["/workspace"],
@@ -107,10 +107,10 @@ async def test_write_loss_reports_unknown_with_stable_identity():
 
 
 @pytest.mark.parametrize(
-    "level,path", [("L0", "a"), ("L1", "../secret"), ("L1", "/tlon-home/behavior.tlon")]
+    "enabled,path", [(False, "a"), (True, "../secret"), (True, "/tlon-home/behavior.tlon")]
 )
-async def test_level_and_write_path_reject_before_effect(level, path):
-    device, executor = bound(level)
+async def test_disabled_and_write_path_reject_before_effect(enabled, path):
+    device, executor = bound(enabled)
     result = await OperationTool(executor, "file-write").execute_context(
         {"file_path": path, "content": "bad"}
     )

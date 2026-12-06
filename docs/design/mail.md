@@ -217,7 +217,7 @@ adapter 与客户端会话的关系是「成员 vs 附着物」：会话可以�
 
 ## 客户端与历史来源
 
-当前维护的人类通道是 [WebUI](./webui.md)，使用 [REST/SSE 协议](./server-protocol.md)。Operator TUI、Python SDK 与 Telegram 已[退役删除](../decisions/legacy-client-retirement.md)。聊天室、正文 @ 寻址与旧 JSONL 投递机制的替代原因分别见 [ADR 0002](../decisions/0002-mail-as-only-channel.md) 与 [ADR 0030](../decisions/0030-sqlite-post-office.md)。
+当前维护的人类通道是 [WebUI](./webui.md)，使用 [REST/SSE 协议](./server-protocol.md)。Operator TUI、Python SDK 与 Telegram 已退役删除。聊天室、正文 @ 寻址与旧 JSONL 投递机制的替代原因分别见 [ADR 0002](../decisions/0002-mail-as-only-channel.md) 与 [ADR 0030](../decisions/0030-sqlite-post-office.md)。
 
 ## 未实施方向与当前边界
 

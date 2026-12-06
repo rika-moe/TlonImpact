@@ -4,7 +4,7 @@
 
 ## 先读什么、从哪里读
 
-使用普通 `file-read`、`file-list`、`file-search` 读取以下 workspace 资料。路径相对当前 `working_dir`；默认绝对路径以 `/workspace/` 开头。例如 `file-read` 参数是 `{"file_path":"/workspace/tlon/docs/guides/writing-a-prototype.md"}`。这两个资料目录只读，L0 无 Docker 也可访问；草稿请放在自己可写的 workspace 中。映射进来的资料只供读取。
+使用普通 `file-read`、`file-list`、`file-search` 读取以下 workspace 资料。路径相对当前 `working_dir`；默认绝对路径以 `/workspace/` 开头。例如 `file-read` 参数是 `{"file_path":"/workspace/tlon/docs/guides/writing-a-prototype.md"}`。这两个资料目录只读，禁用 Docker 也可访问；草稿请放在自己可写的 workspace 中。映射进来的资料只供读取。
 
 | 要解决的问题 | workspace 路径 |
 |---|---|
@@ -24,7 +24,7 @@
 `behavior.tlon`：
 
 ```clojure
-{:version 2 :handlers {:mail-delivered work.reply/handle} :fuel 10000 :execution {:level :L0}}
+{:version 2 :handlers {:mail-delivered work.reply/handle} :fuel 10000 :execution {:enabled false}}
 ```
 
 `modules/work/reply.tlon`：
@@ -60,7 +60,7 @@
 
 ```json
 {
-  "behavior": "{:version 2 :handlers {:mail-delivered work.reply/handle} :fuel 10000 :execution {:level :L0}}",
+  "behavior": "{:version 2 :handlers {:mail-delivered work.reply/handle} :fuel 10000 :execution {:enabled false}}",
   "modules": {
     "work/reply.tlon": "(ns work.reply\n  (:require [work.text :as text])\n  (:export handle))\n\n(defn handle [event]\n  (let [answer (text/reply (get (get event :mail) :content))]\n    (mail-send {:to [(get event :sender)] :content answer})\n    {:result answer}))\n",
     "work/text.tlon": "(ns work.text (:export reply))\n\n(defn reply [content]\n  (str \"收到：\" content))\n"
@@ -75,7 +75,7 @@
 {
   "display_name": "原文确认回信",
   "description": "收到邮件后向发件人回复收到及原文。",
-  "behavior": "{:version 2 :handlers {:mail-delivered work.reply/handle} :fuel 10000 :execution {:level :L0}}",
+  "behavior": "{:version 2 :handlers {:mail-delivered work.reply/handle} :fuel 10000 :execution {:enabled false}}",
   "modules": {
     "work/reply.tlon": "(ns work.reply\n  (:require [work.text :as text])\n  (:export handle))\n\n(defn handle [event]\n  (let [answer (text/reply (get (get event :mail) :content))]\n    (mail-send {:to [(get event :sender)] :content answer})\n    {:result answer}))\n",
     "work/text.tlon": "(ns work.text (:export reply))\n\n(defn reply [content]\n  (str \"收到：\" content))\n"

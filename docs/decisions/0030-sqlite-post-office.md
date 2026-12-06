@@ -1,6 +1,6 @@
 # ADR 0030：SQLite 邮局与明确的投信契约
 
-> 后续变更（2026-10-31）：Operator TUI、Python SDK 与 Telegram 已[退役删除](legacy-client-retirement.md)；下文涉及它们的实现和验证记录属于历史。当前客户端为 WebUI，包结构与入口以[当前架构](../architecture.md)为准。
+> 后续变更（2026-10-31）：Operator TUI、Python SDK 与 Telegram 已退役删除；下文涉及它们的实现和验证记录属于历史。当前客户端为 WebUI，包结构与入口以[当前架构](../architecture.md)为准。
 
 > 本文记录当时的选择与理由。当前设计见 [mail](../design/mail.md)。当前适用范围：SQLite 邮局、事务提交与明确回执；保留当时的验收记录，便于查证。完整关系见 [决策索引](README.md)。
 
@@ -63,6 +63,6 @@
 
 外围修正验证：`scripts/check_all.sh` 14/14 全绿，Python 单元 2031 项、集成 16 项通过；最终补强的 DSL/on-complete 回归 4 项通过。实际 dream + SDK 验证入箱、同键重放和保持未读，临时 home、进程及端口均已清理。Telegram 使用真实 REST/SQLite 模拟提交成功后响应丢失，原键重试只产生一封邮件；未连接外部 Telegram 平台。
 
-收尾验证：M2/M4/L2/L3 完成后，`scripts/check_all.sh` 14/14 全绿，Python 单元 2029 项、集成 16 项通过。移除 6 项废止入口测试，新增 4 项工作线程/实时查询回归；现存 cron、GitHub 测试也断言 SQLite 不在事件循环执行。隔离 dream + SDK 冒烟再次通过，临时目录、进程和端口已清理。
+收尾验证：相关任务完成后，`scripts/check_all.sh` 14/14 全绿，Python 单元 2029 项、集成 16 项通过。移除 6 项废止入口测试，新增 4 项工作线程/实时查询回归；现存 cron、GitHub 测试也断言 SQLite 不在事件循环执行。隔离 dream + SDK 冒烟再次通过，临时目录、进程和端口已清理。
 
 CI 后续发现 Adam 回信测试存在同步竞态：回信通知早于处理原信的标读写入，不能用前者推断后者完成。本地通过并未覆盖这一调度。测试改为主动阻塞标读、确认回信已到而原信仍未读，再放行并等待标读完成，保留全部行为断言，不更改运行时顺序或增加固定延时。

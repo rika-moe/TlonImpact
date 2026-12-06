@@ -89,11 +89,11 @@ mode 与 filters 都可经 `PATCH /sessions/{id}` 在线修改，立即生效，
 
 WebUI 与 API 同源。统一中间件检查 Host（回环及实际监听端口）、Origin 与 Fetch Metadata，业务请求必须携带 `X-Tlon-WebUI: 1`；原生 EventSource 的 GET /events 允许 `Sec-Fetch-Site: same-origin` 替代。请求头是浏览器来源边界，不是秘密或身份凭据。跨域预检不授权，JSON、SSE 和错误均不输出 CORS 授权头；静态 WebUI 禁止嵌入。health／静态资源免业务请求头，GitHub webhook 保留 HMAC 校验、免 WebUI 请求头与初始化门禁。
 
-ADR 0013 的 admin token 已删除，所有业务接口遵守统一来源边界。本机程序仍受信任，这不是多用户或进程隔离机制。仅维护 WebUI，旧 TUI／SDK／Telegram 已退役删除。
+旧 admin token 已删除，所有业务接口遵守统一来源边界。本机程序仍受信任，这不是多用户或进程隔离机制。仅维护 WebUI，旧 TUI／SDK／Telegram 已退役删除。
 
 ## 客户端
 
-[WebUI](./webui.md) 只经 REST + SSE 与服务端通信：使用浏览器 EventSource + REST，真实开流后报告 connected；邮箱另以持久快照同步。旧客户端已[退役删除](../decisions/legacy-client-retirement.md)。
+[WebUI](./webui.md) 只经 REST + SSE 与服务端通信：使用浏览器 EventSource + REST，真实开流后报告 connected；邮箱另以持久快照同步。旧客户端已退役删除。
 
 客户端的约定值得强调：**过滤声明在服务端执行**。客户端把想要的 mode 和 filters 随 `POST /sessions` / `PATCH` 发给服务端，本地收到什么就展示什么，不再二次过滤。这让「客户端看到什么」的语义只有一个权威实现（`NotificationService`），增加客户端类型时也共用这套过滤规则。
 

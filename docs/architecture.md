@@ -118,7 +118,7 @@ serving 侧在 facade 上装配客户端会话、通知服务、通讯录和 HTT
 
 ## 已落地的共享操作边界
 
-邮件、文件、Shell、时间的 Operation 各自保存唯一的输入/输出 schema，分别通过 DSLAdapter 和 OperationTool 提供给 DSL 和模型调用。成员作用域服务负责领域行为；邮件规则和 Shell 任务表只由领域服务维护。文件与执行等级在领域执行时检查；在本次切换的装置与时间域，L0/L1/L2 均可读时间和读写自己的 workspace 文件（无需 Docker），L2 再加 Shell；workspace 外文件访问仍受装置权限约束，邮件及其他非装置操作沿各自的既有约束装配。P4a 将两入口的叶子操作 intent 与回执统一到 ProgramStore；RunJournal 从 ProgramStore 以只读方式提供运行历史，结果不明时保留 unknown。
+邮件、文件、Shell、时间的 Operation 各自保存唯一的输入/输出 schema，分别通过 DSLAdapter 和 OperationTool 提供给 DSL 和模型调用。成员作用域服务负责领域行为；邮件规则和 Shell 任务表只由领域服务维护。Docker 开关在领域执行时检查；在装置与时间域，所有成员均可读时间和读写自己的 workspace 文件（无需 Docker），启用 Docker 且装置可用时再加 Shell；workspace 外文件访问仍受开关及装置可用性约束，邮件及其他非装置操作沿各自的既有约束装配。P4a 将两入口的叶子操作 intent 与回执统一到 ProgramStore；RunJournal 从 ProgramStore 以只读方式提供运行历史，结果不明时保留 unknown。
 
 EPIC A、P5 #193 和 P6 #194 已合并。当前调用契约见 [Operation reference](reference/operations-reference.md)，阶段状态见[实施计划](design/operations-plan.md)，旧机制审计见[操作机制审计](design/operations-audit.md)。
 

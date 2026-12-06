@@ -32,7 +32,7 @@ architecture 区分规范与当前实现；design 解释各领域当前怎么工
 | 行为与执行 | [Bridge API](design/bridge-api.md) | 宿主查询、效果、环境与语境边界 |
 | 行为与执行 | [运行时](design/runtime.md) | 唤醒、模块入口、ProgramStore、历史回读与效果执行 |
 | 行为与执行 | [基础设施](design/infrastructure.md) | 装配、EventBus、路径、配置与进程级观测 |
-| 行为与执行 | [执行装置](design/execution-device.md) | L0/L1/L2、容器、文件和代码执行边界 |
+| 行为与执行 | [执行装置](design/execution-device.md) | Docker 开关、容器、文件和代码执行边界 |
 | 通信与知识 | [邮件](design/mail.md) | 地址、邮局事务、邮箱、线程与已读语义 |
 | 通信与知识 | [Gitea 软件协作](design/gitea-collaboration.md) | 托管服务、成员身份和执行接入已实现；项目权限治理和成果事件转邮件为后续目标 |
 | 通信与知识 | [记忆](design/memory.md) | 原始执行记录、可选私有笔记与工作上下文的边界 |

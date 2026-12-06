@@ -4,18 +4,17 @@ from pydantic import ValidationError
 from tlon.base.config import AgentConfig, DockerRuntimeConfig
 
 
-class TestExecutionLevel:
-    def test_default_is_l1(self) -> None:
-        assert DockerRuntimeConfig().level == "L1"
+class TestDockerEnabled:
+    def test_default_is_enabled(self) -> None:
+        assert DockerRuntimeConfig().enabled is True
 
-    @pytest.mark.parametrize("level", ["L0", "L1", "L2"])
-    def test_accepts_declared_levels(self, level: str) -> None:
-        assert DockerRuntimeConfig(level=level).level == level
+    @pytest.mark.parametrize("enabled", [False, True])
+    def test_accepts_declared_switch(self, enabled: bool) -> None:
+        assert DockerRuntimeConfig(enabled=enabled).enabled is enabled
 
-    @pytest.mark.parametrize("level", ["l0", "l1", "L3", "", "none"])
-    def test_rejects_undeclared_levels(self, level: str) -> None:
-        with pytest.raises(ValidationError, match=r"docker\.level"):
-            DockerRuntimeConfig(level=level)
+    def test_rejects_legacy_level_field(self) -> None:
+        with pytest.raises(ValidationError, match="Extra inputs are not permitted"):
+            DockerRuntimeConfig(level=True)  # type: ignore[call-arg]
 
 
 def test_new_members_default_to_gitea() -> None:

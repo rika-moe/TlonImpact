@@ -22,7 +22,7 @@ from tlosure.modules import ModulePackage
 
 
 def bindings(device, store: ProgramStore | None = None):
-    service = MemberShellService(DockerRuntimeConfig(level="L2"), device)
+    service = MemberShellService(DockerRuntimeConfig(enabled=True), device)
     executor = OperationExecutor(
         OperationRegistry((*make_shell_operations(service), *time_operation_definitions())),
         CallContext("a", "r", "c"),

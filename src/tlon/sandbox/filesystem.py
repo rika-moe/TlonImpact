@@ -81,8 +81,10 @@ class MemberFilesystemService:
         normalized = normalize_container_path(posixpath.join(self._docker_config.working_dir, path))
         if write and is_author_path(normalized, self._docker_config.working_dir):
             raise RejectedError(f"{author_root(self._docker_config.working_dir)} is read-only", {})
-        if self._docker_config.level == "L0":
-            raise RejectedError("L0 members cannot access files outside their workspace", {})
+        if not self._docker_config.enabled:
+            raise RejectedError(
+                "Members with Docker disabled cannot access files outside their workspace", {}
+            )
         if self._docker_runtime is None:
             raise OperationError("Execution device not initialized")
         roots = self._write_allowed_paths if write else self._read_allowed_paths

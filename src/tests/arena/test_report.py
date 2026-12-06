@@ -329,8 +329,7 @@ def test_tool_attempt_blocked_flags(tmp_path: Path) -> None:
             result={
                 "success": False,
                 "data": {},
-                "error": "Execution error: docker.level=L1 无代码执行能力："
-                "run() 仅 L2（Docker 完整 userland）可用",
+                "error": "Execution error: docker.enabled=false 时不能执行命令",
             },
         ),
         _end(2, s2),

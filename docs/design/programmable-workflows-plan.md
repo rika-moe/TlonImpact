@@ -1,6 +1,6 @@
 # 可编程工作流程：分阶段实施计划
 
-> 客户端退役更新：后续验收以隔离 TLON_HOME 的 dream + HTTP 投信与持久收件箱核对为准；下文已完成阶段的 SDK 验收保留为历史事实。见[退役决策](../decisions/legacy-client-retirement.md)。
+> 客户端退役更新：后续验收以隔离 TLON_HOME 的 dream + HTTP 投信与持久收件箱核对为准；下文已完成阶段的 SDK 验收保留为历史事实。。
 
 > 历史实施记录：本文保留当时验收与实施状态；其中近亲拒绝、偿付／配额倾斜、见习限制和导师抄送已由 [ADR 0052](../decisions/0052-remove-reproduction-social-gates.md) 删除，现行约束见 [prototypes](prototypes.md) 与 [unified-member-model](unified-member-model.md)。
 
@@ -186,7 +186,7 @@ P3 最终本地验证：`scripts/check_all.sh` 15/15 全绿；单元 2825 passed
 
 ## P4a 实施细化（#211 已合并，以下为阶段历史）
 
-起草过程由普通 tlon.authoring/draft 运行：模型使用已有 file-read/list/search 查阅 workspace 的 tlon/docs 与 tlon/stdlib，以 program-check 提交候选并按诊断修订；通过后返回候选，外层自行 prototype-write 发布。删除 Python BehaviorProposer、behavior-propose Operation 和长篇语法提示，没有别名回退。资料使用真实仓库文档和标准库源码，随 wheel 发布、只读映射，自定义 working_dir 使用相对路径；L0 仅得到资料只读访问，不扩大普通文件权限。
+起草过程由普通 tlon.authoring/draft 运行：模型使用已有 file-read/list/search 查阅 workspace 的 tlon/docs 与 tlon/stdlib，以 program-check 提交候选并按诊断修订；通过后返回候选，外层自行 prototype-write 发布。删除 Python BehaviorProposer、behavior-propose Operation 和长篇语法提示，没有别名回退。资料使用真实仓库文档和标准库源码，随 wheel 发布、只读映射，自定义 working_dir 使用相对路径；禁用 Docker 的成员仅得到资料只读访问，不扩大普通文件权限。
 
 program-check 复用现有完整包验证，不执行或发布候选；报告持久重放，基础设施异常不当作源码诊断。候选直接保留为普通值，没有新草稿数据库、目录服务或版本管理层。conversation/step 暴露一轮结构化响应、工具结果和完整消息，起草函数据此循环。两个可复用模块用于验收，不强迫所有程序拆成两个模块。
 

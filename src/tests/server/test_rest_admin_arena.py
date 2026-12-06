@@ -12,7 +12,7 @@ from tlon.base.paths import TlonPaths
 from tlon.base.settings import Settings
 from tlon_server.api.rest import RESTAPIHandler
 
-_BEHAVIOR = "{:version 2 :handlers {:boot work/handle}}"
+_BEHAVIOR = "{:version 2 :execution {:enabled false} :handlers {:boot work/handle}}"
 
 
 class StubRequest:

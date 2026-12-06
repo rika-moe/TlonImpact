@@ -114,8 +114,8 @@ def instantiate(
         raise PrototypeError(f"prototype '{prototype_name}' behavior failed to parse: {e}") from e
 
     docker = DockerRuntimeConfig()
-    if spec.execution_level is not None:
-        docker = DockerRuntimeConfig(level=spec.execution_level)
+    if spec.execution_enabled is not None:
+        docker = DockerRuntimeConfig(enabled=spec.execution_enabled)
 
     agent = AgentConfig(
         id=agent_id,

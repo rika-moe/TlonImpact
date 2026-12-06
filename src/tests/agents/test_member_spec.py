@@ -8,7 +8,7 @@ from tlosure.edn import loads
 def test_handler_roundtrip_and_event_projection() -> None:
     spec = MemberSpec.from_edn(
         loads(
-            "{:version 2 :handlers {:boot work/start :mail-delivered work/mail} :execution {:level :L0}}"
+            "{:version 2 :handlers {:boot work/start :mail-delivered work/mail} :execution {:enabled false}}"
         )
     )
     assert spec.handlers[0].on is None
@@ -26,6 +26,8 @@ def test_handler_roundtrip_and_event_projection() -> None:
         "{:version 2 :handlers {:boot start}}",
         "{:version 2 :handlers {:unknown work/start}}",
         "{:version 2 :handlers {:boot work/start} :fuel 0}",
+        "{:version 2 :handlers {:boot work/start} :execution {:enabled :yes}}",
+        "{:version 2 :handlers {:boot work/start} :execution {:enabled true :extra false}}",
     ],
 )
 def test_legacy_and_invalid_declarations_rejected(source: str) -> None:

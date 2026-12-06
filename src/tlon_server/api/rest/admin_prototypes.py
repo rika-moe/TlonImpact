@@ -2,7 +2,7 @@ from typing import Any
 
 from aiohttp import web
 
-from tlon.api.prototypes import PrototypeError, PrototypeInfo, parse_execution_level
+from tlon.api.prototypes import PrototypeError, PrototypeInfo, parse_execution_enabled
 
 from .common import RestHandlerBase
 
@@ -34,9 +34,9 @@ def _prototype_payload(
     }
     if behavior is not None:
         payload["behavior"] = behavior
-        level = parse_execution_level(behavior)
-        payload["execution_level"] = level
-        payload["red_flags"] = ["execution-level-l2"] if not info.trusted and level == "L2" else []
+        enabled = parse_execution_enabled(behavior)
+        payload["execution_enabled"] = enabled
+        payload["red_flags"] = ["docker-enabled"] if not info.trusted and enabled else []
     if lessons is not None:
         payload["lessons"] = lessons
     if reviews is not None:

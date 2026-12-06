@@ -12,10 +12,10 @@ CONTEXT = CallContext("alice", "run", "call")
 
 
 def service(
-    root: Path, level: str = "L0", working_dir: str = "/workspace"
+    root: Path, enabled: bool = False, working_dir: str = "/workspace"
 ) -> MemberFilesystemService:
     return MemberFilesystemService(
-        DockerRuntimeConfig(level=level, working_dir=working_dir),
+        DockerRuntimeConfig(enabled=enabled, working_dir=working_dir),
         None,
         [working_dir],
         [working_dir],
@@ -23,12 +23,12 @@ def service(
     )
 
 
-@pytest.mark.parametrize("level", ["L0", "L1", "L2"])
+@pytest.mark.parametrize("enabled", [False, True])
 @pytest.mark.parametrize("working_dir", ["/workspace", "/custom", "/"])
 async def test_all_five_operations_without_docker(
-    tmp_path: Path, level: str, working_dir: str
+    tmp_path: Path, enabled: bool, working_dir: str
 ) -> None:
-    files = service(tmp_path, level, working_dir)
+    files = service(tmp_path, enabled, working_dir)
     created = await files.write(
         {"file_path": "notes/CONTACTS.md", "content": "Alice: friend"}, CONTEXT
     )
@@ -96,7 +96,7 @@ async def test_links_never_expose_or_modify_other_member(tmp_path: Path, kind: s
 
 async def test_missing_workspace_binding_does_not_fall_back_to_device() -> None:
     files = MemberFilesystemService(
-        DockerRuntimeConfig(level="L1"), None, ["/workspace"], ["/workspace"]
+        DockerRuntimeConfig(enabled=True), None, ["/workspace"], ["/workspace"]
     )
     with pytest.raises(RejectedError, match="not bound"):
         await files.read({"file_path": "CONTACTS.md"}, CONTEXT)
@@ -129,11 +129,11 @@ async def test_target_swap_during_write_never_truncates_outside_inode(
     assert sorted(p.name for p in own.iterdir()) == ["note"]
 
 
-@pytest.mark.parametrize("level", ["L0", "L1", "L2"])
+@pytest.mark.parametrize("enabled", [False, True])
 async def test_root_workspace_cannot_shadow_readonly_member_home(
-    tmp_path: Path, level: str
+    tmp_path: Path, enabled: bool
 ) -> None:
-    files = service(tmp_path, level, "/")
+    files = service(tmp_path, enabled, "/")
     with pytest.raises(RejectedError, match="read-only"):
         await files.write({"file_path": "/tlon-home/config/RULES.md", "content": "bad"}, CONTEXT)
     with pytest.raises(RejectedError, match="read-only"):

@@ -1,6 +1,6 @@
 # 来信报：普通成员的 Lisp 工作流
 
-本目录是可复制的 L0 成员示例，不会在首装或升级时自动创建。通过创建原型和成员的常规流程安装 behavior.tlon、modules/ 和三个身份 Markdown 文件，为成员配置 llm.model_name（例如 deepseek/deepseek-v4-flash）和模型服务商凭证。无需设备沙箱。
+本目录是可复制的禁用 Docker 成员示例，不会在首装或升级时自动创建。通过创建原型和成员的常规流程安装 behavior.tlon、modules/ 和三个身份 Markdown 文件，为成员配置 llm.model_name（例如 deepseek/deepseek-v4-flash）和模型服务商凭证。无需设备沙箱。
 
 办报流程位于 modules/newspaper/main.tlon，调用普通模块 tlon.newspaper 处理订阅、核对刊期、锁定内容和分发。Python 只提供通用的状态保存、模型调用和邮件操作。
 

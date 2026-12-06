@@ -21,16 +21,16 @@ from tlon.base.paths import TlonPaths
 from tlon.evolution.ports import PrototypeError
 from tlosure.edn import EDNParseError, loads
 
-__all__ = ["PrototypeError", "PrototypeInfo", "PrototypesFacade", "parse_execution_level"]
+__all__ = ["PrototypeError", "PrototypeInfo", "PrototypesFacade", "parse_execution_enabled"]
 
 
-def parse_execution_level(behavior: str) -> str | None:
+def parse_execution_enabled(behavior: str) -> bool | None:
     try:
         template = analyze(behavior)
         spec = MemberSpec.from_edn(loads(template.standin_text))
     except (BehaviorTemplateError, EDNParseError, MemberSpecValidationError):
         return None
-    return spec.execution_level
+    return True if spec.execution_enabled is None else spec.execution_enabled
 
 
 class PrototypesFacade:

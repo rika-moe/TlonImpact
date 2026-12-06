@@ -41,7 +41,7 @@ finish-turn 结束自己本次工作；sleep-until 定时睡眠；exit-agent 自
 
 ### 统一装配与按需加载
 
-装配由 `assemble_member_services` 统一组织，根据配置和信任等级准备服务；模型调用和容器启动都是按需发生的。程序调不调用模型，不影响装配方式和权限模型。L0 不创建执行装置，L1 不注册 shell 工具，见 [execution-device](execution-device.md)。
+装配由 `assemble_member_services` 统一组织，根据配置和信任状态准备服务；模型调用和容器启动都是按需发生的。程序调不调用模型，不影响装配方式和权限模型。`docker.enabled=false` 不创建执行装置，启用且 Docker 可用时注册 Shell 工具，见 [execution-device](execution-device.md)。
 
 ### 经验传到下一代
 

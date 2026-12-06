@@ -56,7 +56,7 @@ loader 在准入和初始化前以 SQLite mode=ro 扫描旧 session 与非入口
 真实冒烟使用隔离 TLON_HOME、真实 dream CLI、SDK 底层 submit_mail 与已配置 DeepSeek：
 
 - 两模块组合工具、消息压缩、短回合及核验：6 次模型调用、1 次 time-now、预留 768 输出、一封回信。
-- 包内标准 L0 原型：真实 member-context、模型选择 time-now、投递前核验；3 次模型调用、预留 1536 输出、一封回信。
+- 包内禁用 Docker 的标准原型：真实 member-context、模型选择 time-now、投递前核验；3 次模型调用、预留 1536 输出、一封回信。
 - 三个模块交互与自动蒸馏：4 次模型调用（含蒸馏）、3 个稳定来源、2 条来源可追踪 claims；读失败后重建、重复读取/消费不新增调用或扣费。旧 sessions 数据库未创建。
 
 初次包内原型冒烟因 model-context 使用 LiteLLM schema walker 不能处理布尔 schema 而超时；已改用预算计算中已有的方法，根据工具 JSON 文本估算，并增加回归测试，覆盖实际装配出的工具目录，重跑通过。所有冒烟服务和临时目录均清理；未操作真实成员生命周期。

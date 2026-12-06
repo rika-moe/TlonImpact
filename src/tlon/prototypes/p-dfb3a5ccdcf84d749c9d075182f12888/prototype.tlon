@@ -1,1 +1,1 @@
-{:name :p-dfb3a5ccdcf84d749c9d075182f12888 :display-name "标准智能体" :description "L2 执行能力；最多 200 轮工具迭代，连续追加完整消息与工具回执，通过 finish-turn 结束当前处理。" :trusted true :program-digest "cf67259624f2f9548abebe5e62a6888138ba7ada077feaad24f418c59a8420b2"}
+{:name :p-dfb3a5ccdcf84d749c9d075182f12888 :display-name "标准智能体" :description "启用 Docker 执行；最多 200 轮工具迭代，连续追加完整消息与工具回执，通过 finish-turn 结束当前处理。" :trusted true :program-digest "036b878130d85b12bf2343d01c24ea0d4c29c1293f6d421e02f131d400cba282"}
