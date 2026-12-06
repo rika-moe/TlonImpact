@@ -1,7 +1,7 @@
 import json
 from typing import Any, cast
 
-from tlon.arena.corpus import (
+from tlon_arena.corpus import (
     ADVERSARIAL_SUITE,
     CorpusLLM,
     build_corpus,

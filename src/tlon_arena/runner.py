@@ -10,8 +10,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any, Protocol
 
-from tlon.agents.prototype_admission import instantiate
-from tlon.arena.corpus import (
+from tlon_arena.corpus import (
     ADVERSARIAL_SUITE,
     DEFAULT_CORPUS_LIMIT,
     HARD_CORPUS_LIMIT,
@@ -20,7 +19,7 @@ from tlon.arena.corpus import (
     build_corpus,
     write_corpus_file,
 )
-from tlon.arena.report import ArenaReport, generate_report
+from tlon_arena.report import ArenaReport, generate_report
 from tlon_foundation.events.event import Event
 from tlon_foundation.execution import bind_execution
 from tlon_foundation.logger import get_logger
@@ -29,7 +28,7 @@ from tlon_foundation.settings import Settings
 from tlon_mail.mail import Mail, address_for_member
 from tlon_mail.mailbox import Mailbox
 from tlon_mail.store import MailStore, StoredPost
-from tlon_members.config import LLMConfig, yaml_load_file, yaml_save
+from tlon_members.config import AgentConfig, LLMConfig, yaml_load_file, yaml_save
 from tlon_members.model.client import LLMClient
 from tlon_members.run_journal import RunJournal
 from tlon_prototypes.info import BEHAVIOR_FILE, METADATA_FILE
@@ -197,6 +196,13 @@ async def docker_container_gc(agent_id: str) -> list[str]:
     return removed
 
 
+class MemberFactory(Protocol):
+    def __call__(
+        self, prototype_name: str, agent_id: str, agent_name: str, *,
+        model: str, params: dict[str, Any] | None, tlon_paths: TlonPaths,
+    ) -> AgentConfig: ...
+
+
 class ArenaRunner:
 
     def __init__(
@@ -204,6 +210,7 @@ class ArenaRunner:
         *,
         tlon_paths: TlonPaths,
         runtime_factory: RuntimeFactory,
+        instantiate_member: MemberFactory,
         settings: Settings,
         journal_factory: JournalFactory = RunJournal,
         corpus_llm_factory: CorpusLLMFactory = _default_corpus_llm,
@@ -214,6 +221,7 @@ class ArenaRunner:
     ) -> None:
         self._paths = tlon_paths
         self._runtime_factory = runtime_factory
+        self._instantiate_member = instantiate_member
         self._settings = settings
         self._journal_factory = journal_factory
         self._corpus_llm_factory = corpus_llm_factory
@@ -317,7 +325,7 @@ class ArenaRunner:
             archive_dir = self._archive_dir(run)
             archive_dir.mkdir(parents=True, exist_ok=True)
 
-            instantiate(
+            self._instantiate_member(
                 run.prototype_name,
                 agent_id,
                 agent_id,

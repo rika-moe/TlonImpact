@@ -7,7 +7,7 @@ from tests.program_helpers import MINIMAL_MODULES
 from tlon.agents.prototype_admission import write_staging_prototype
 from tlon.api.arena import ArenaError, ArenaFacade
 from tlon.api.prototypes import PrototypesFacade
-from tlon.arena.runner import ArenaRun, RunStatus
+from tlon_arena.runner import ArenaRun, RunStatus
 from tlon_foundation.paths import TlonPaths
 from tlon_server.api.rest import RESTAPIHandler
 

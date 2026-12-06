@@ -35,6 +35,7 @@ def runtime_identity() -> str:
         for name in (
             "tlon",
             "tlon_gitea",
+            "tlon_arena",
             "tlon_foundation",
             "tlon_operations",
             "tlon_mail",

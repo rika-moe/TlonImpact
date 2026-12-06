@@ -40,7 +40,7 @@ check() {
     fi
 }
 
-for pkg in tlon tlon_gitea tlon_foundation tlon_operations tlon_mail tlon_sandbox tlon_prototypes tlon_members tlosure tlon_server tlon_launcher; do
+for pkg in tlon tlon_arena tlon_gitea tlon_foundation tlon_operations tlon_mail tlon_sandbox tlon_prototypes tlon_members tlosure tlon_server tlon_launcher; do
     check "$pkg/__init__.py" "wheel 含 $pkg 包"
 done
 check "tlon_operations/_locked_dependencies.py" "wheel 含锁定依赖指纹"

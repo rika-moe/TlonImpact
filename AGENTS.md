@@ -41,6 +41,7 @@ uv run pytest
 | `tlon_mail` | 邮件、投递、地址解析和持久邮箱 |
 | `tlon_sandbox` | 工作区、文件、shell 和容器执行 |
 | `tlon_prototypes` | 原型内容、模板、评审、发布与渲染 |
+| `tlon_arena` | 隔离原型评测、语料和报告 |
 | `tlon_gitea` | Gitea 服务、凭据、仓库管理与 Webhook 投递 |
 | `tlon_members` | 成员配置、实例化、注册、调度、程序运行与恢复 |
 | `tlon` | 应用装配、领域操作绑定、跨域集成和 `tlon.api` |

@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from tlon.agents.adam import make_adam
 from tlon.agents.bootstrap import bootstrap_society
 from tlon.agents.create_registry import create_registry
+from tlon.agents.prototype_admission import instantiate
 from tlon.api.arena import ArenaFacade
 from tlon.api.config import ConfigFacade
 from tlon.api.events import EventsFacade
@@ -12,9 +13,9 @@ from tlon.api.mail import MailFacade
 from tlon.api.members import MembersFacade
 from tlon.api.observability import ObservabilityFacade
 from tlon.api.prototypes import PrototypesFacade
-from tlon.arena.runner import ArenaRunner
 from tlon.organization.messaging.github_adapter import GitHubAdapter
 from tlon.organization.messaging.human_adapter import AdapterManager
+from tlon_arena.runner import ArenaRunner
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.logger import get_logger
 from tlon_foundation.metrics import MetricsService
@@ -165,6 +166,7 @@ async def build_runtime(runtime_paths: TlonPaths, settings: Settings) -> Runtime
         logger.info("github_webhook_not_configured")
 
     arena_runner = ArenaRunner(
+        instantiate_member=instantiate,
         tlon_paths=runtime_paths,
         runtime_factory=lambda arena_paths: build_runtime(arena_paths, settings),
         settings=settings,

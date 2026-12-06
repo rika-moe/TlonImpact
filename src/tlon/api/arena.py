@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from tlon.arena.runner import ArenaError, ArenaRun, ArenaRunner, RunStatus
+from tlon_arena.runner import ArenaError, ArenaRun, ArenaRunner, RunStatus
 from tlon_foundation.logger import get_logger
 from tlon_foundation.paths import TlonPaths
 

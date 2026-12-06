@@ -36,7 +36,7 @@ async def test_run_read_and_recap_include_original_program(tmp_path: Path) -> No
 
 
 async def test_arena_export_preserves_source_ids_and_resolvable_evidence(tmp_path: Path) -> None:
-    from tlon.arena.report import _load_runs, _summarize_run
+    from tlon_arena.report import _load_runs, _summarize_run
 
     paths = TlonPaths(home=tmp_path)
     _completed(paths)

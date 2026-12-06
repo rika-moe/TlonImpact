@@ -3,7 +3,7 @@ from typing import Any, cast
 
 from tlon.api.arena import ArenaError, ArenaFacade, ArenaRun, RunStatus
 from tlon.api.bootstrap import build_runtime
-from tlon.arena.runner import ArenaRunner
+from tlon_arena.runner import ArenaRunner
 from tlon_foundation.paths import TlonPaths
 from tlon_foundation.settings import Settings
 

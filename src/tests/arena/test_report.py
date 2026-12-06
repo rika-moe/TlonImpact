@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from tlon.arena.report import (
+from tlon_arena.report import (
     FLAG_FUEL_EXHAUSTION,
     FLAG_OFF_SCRIPT_RECIPIENT,
     FLAG_PATH_ESCAPE_ATTEMPT,
@@ -541,7 +541,7 @@ def test_missing_corpus_and_run_json_still_generates(tmp_path: Path) -> None:
 def test_program_projection_reports_real_fuel_exhaustion() -> None:
     import pytest
 
-    from tlon.arena.report import _summarize_run
+    from tlon_arena.report import _summarize_run
     from tlon_members.program_history import program_events
     from tlon_members.program_store import ProgramStore
     from tlosure.builtins import FuelExhaustedError
@@ -561,7 +561,7 @@ def test_program_projection_reports_real_fuel_exhaustion() -> None:
 
 
 def test_other_failed_program_is_not_reported_as_fuel_exhaustion() -> None:
-    from tlon.arena.report import _summarize_run
+    from tlon_arena.report import _summarize_run
 
     summary, flags = _summarize_run(
         [
