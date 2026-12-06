@@ -3,9 +3,9 @@ import json
 
 import pytest
 
-from tlon.operations.identity import make_identity_operations
 from tlon_foundation.paths import TlonPaths
 from tlon_members.ledger import LedgerWriter, collect_agent_ledger, read_ledger
+from tlon_members.operations.identity import make_identity_operations
 
 AGENT_ID = "a-001"
 

@@ -3,8 +3,8 @@ from unittest.mock import patch
 
 import pytest
 
-from tlon.operations.identity import make_identity_operations
 from tlon_foundation.paths import TlonPaths
+from tlon_members.operations.identity import make_identity_operations
 from tlon_operations.adapters import OperationTool
 from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 from tlon_operations.dsl import DSLAdapter

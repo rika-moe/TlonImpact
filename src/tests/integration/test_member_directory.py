@@ -4,10 +4,10 @@ from pathlib import Path
 import aiohttp
 
 from tests.prototype_helpers import builtin_id
-from tlon.agents.registry_queries import RegistryQueries
-from tlon.operations.lifecycle import make_lifecycle_operations
 from tlon_members.lifecycle_service.ports import MemberDirectory
 from tlon_members.lifecycle_service.service import LifecycleService
+from tlon_members.operations.lifecycle import make_lifecycle_operations
+from tlon_members.operations.registry_queries import RegistryQueries
 from tlon_operations.adapters import OperationTool
 from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 

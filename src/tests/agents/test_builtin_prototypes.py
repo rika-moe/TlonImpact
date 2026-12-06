@@ -3,11 +3,11 @@ from pathlib import Path
 import pytest
 
 from tests.prototype_helpers import builtin_id
-from tlon.agents.program_package import validate_program_sources
-from tlon.agents.prototype_admission import instantiate
 from tlon_foundation.paths import TlonPaths
 from tlon_prototypes.catalog import seed_prototypes
 from tlon_prototypes.sources import read_module_sources
+from tlon_server.runtime.program_package import validate_program_sources
+from tlon_server.runtime.prototype_admission import instantiate
 
 LABELS = (
     "标准智能体",
@@ -69,8 +69,8 @@ def test_seed_preserves_existing_package_sources(tmp_path: Path) -> None:
 def test_local_routing_never_calls_model(
     tmp_path: Path, label: str, sender: str, content: str, recipient: str, forwarded: bool
 ) -> None:
-    from tlon.agents.program_package import program_builtins
     from tlon_members.program_package import program_module_sources
+    from tlon_server.runtime.program_package import program_builtins
     from tlosure.builtins import Builtin
     from tlosure.edn import loads
     from tlosure.eval import eval_form

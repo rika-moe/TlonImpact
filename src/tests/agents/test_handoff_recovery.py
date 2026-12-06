@@ -5,17 +5,17 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from tlon.agents.program_package import program_builtins
-from tlon.base.llm_client import LLMClient, LLMResponse
-from tlon.operations.model import make_model_operations
 from tlon_foundation.paths import TlonPaths
 from tlon_members.config import LLMConfig
+from tlon_members.model.client import LLMClient, LLMResponse
+from tlon_members.model.operations import make_model_operations
 from tlon_members.program_driver import ProgramDriver
 from tlon_members.program_package import program_module_sources
 from tlon_members.program_store import ProgramStore
 from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 from tlon_operations.dsl import DSLAdapter
 from tlon_operations.invocation import Invocation, InvocationOutcome
+from tlon_server.runtime.program_package import program_builtins
 from tlosure.edn import Keyword
 from tlosure.modules import ModulePackage
 
@@ -42,7 +42,7 @@ async def test_handoff_recovers_inner_commit_without_rewriting_history_or_new_bu
     )
     adapter = DSLAdapter(executor)
     builtins = {**program_builtins(), **adapter.builtins()}
-    monkeypatch.setattr("tlon.base.model_limits.litellm.token_counter", lambda **kwargs: 80)
+    monkeypatch.setattr("tlon_members.model.limits.litellm.token_counter", lambda **kwargs: 80)
     store.freeze_model_context(
         "root",
         "config",

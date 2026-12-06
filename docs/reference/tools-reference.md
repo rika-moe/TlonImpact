@@ -1,6 +1,6 @@
 # Tlon 工具手册
 
-Tool 把宿主 Operation 的定义转成模型能使用的协议格式。普通模块函数不会注册成 Tool。参数、效果与结果以 `tlon.operations` 中的定义为准。
+Tool 把宿主 Operation 的定义转成模型能使用的协议格式。普通模块函数不会注册成 Tool。参数、效果与结果以 `tlon_server.runtime.operations` 中的定义为准。
 
 ## 执行与恢复
 
@@ -23,69 +23,69 @@ model-call 返回建议，tool-execute 逐项执行并返回实际结果。每�
 
 | # | 工具名 | 实现 | 域 |
 |---|---|---|---|
-| 1 | `member-context` | [operations/context.py](../../src/tlon/operations/context.py) 的 `OperationTool` 投影 | context |
-| 2 | `mail-send` | [operations/mail.py](../../src/tlon/operations/mail.py) 的 `OperationTool` 投影 | mail |
-| 3 | `mail-forward` | [operations/mail.py](../../src/tlon/operations/mail.py) 的 `OperationTool` 投影 | mail |
-| 4 | `mail-check-inbox` | [operations/mail.py](../../src/tlon/operations/mail.py) 的 `OperationTool` 投影 | mail |
-| 5 | `mail-search` | [operations/mail.py](../../src/tlon/operations/mail.py) 的 `OperationTool` 投影 | mail |
-| 6 | `mail-mark-read` | [operations/mail.py](../../src/tlon/operations/mail.py) 的 `OperationTool` 投影 | mail |
-| 7 | `file-read` | [operations/filesystem.py](../../src/tlon/operations/filesystem.py) 的 `OperationTool` 投影 | filesystem |
-| 8 | `file-write` | [operations/filesystem.py](../../src/tlon/operations/filesystem.py) 的 `OperationTool` 投影 | filesystem |
-| 9 | `file-edit` | [operations/filesystem.py](../../src/tlon/operations/filesystem.py) 的 `OperationTool` 投影 | filesystem |
-| 10 | `file-list` | [operations/filesystem.py](../../src/tlon/operations/filesystem.py) 的 `OperationTool` 投影 | filesystem |
-| 11 | `file-search` | [operations/filesystem.py](../../src/tlon/operations/filesystem.py) 的 `OperationTool` 投影 | filesystem |
-| 12 | `shell-run` | [operations/shell.py](../../src/tlon/operations/shell.py) 的 `OperationTool` 投影 | shell |
-| 13 | `shell-check` | [operations/shell.py](../../src/tlon/operations/shell.py) 的 `OperationTool` 投影 | shell |
-| 14 | `time-now` | [operations/time.py](../../src/tlon/operations/time.py) 的 `OperationTool` 投影 | time |
-| 15 | `run-read` | [operations/runs.py](../../src/tlon/operations/runs.py) 的 `OperationTool` 投影 | run |
-| 16 | `run-previous` | [operations/runs.py](../../src/tlon/operations/runs.py) 的 `OperationTool` 投影 | run |
-| 17 | `task-create` | [operations/tasks.py](../../src/tlon/operations/tasks.py) 的 `OperationTool` 投影 | tasks |
-| 18 | `task-list` | [operations/tasks.py](../../src/tlon/operations/tasks.py) 的 `OperationTool` 投影 | tasks |
-| 19 | `task-start` | [operations/tasks.py](../../src/tlon/operations/tasks.py) 的 `OperationTool` 投影 | tasks |
-| 20 | `task-pause` | [operations/tasks.py](../../src/tlon/operations/tasks.py) 的 `OperationTool` 投影 | tasks |
-| 21 | `task-complete` | [operations/tasks.py](../../src/tlon/operations/tasks.py) 的 `OperationTool` 投影 | tasks |
-| 22 | `task-remove` | [operations/tasks.py](../../src/tlon/operations/tasks.py) 的 `OperationTool` 投影 | tasks |
-| 23 | `task-current` | [operations/tasks.py](../../src/tlon/operations/tasks.py) 的 `OperationTool` 投影 | tasks |
-| 24 | `persona-update` | [operations/identity.py](../../src/tlon/operations/identity.py) 的 `OperationTool` 投影 | identity |
-| 25 | `metrics-read` | [operations/observability.py](../../src/tlon/operations/observability.py) 的 `OperationTool` 投影 | observability |
-| 26 | `mail-stats` | [operations/observability.py](../../src/tlon/operations/observability.py) 的 `OperationTool` 投影 | observability |
-| 27 | `reputation-read` | [operations/observability.py](../../src/tlon/operations/observability.py) 的 `OperationTool` 投影 | observability |
-| 28 | `social-health` | [operations/observability.py](../../src/tlon/operations/observability.py) 的 `OperationTool` 投影 | observability |
-| 29 | `traces-list` | [operations/observability.py](../../src/tlon/operations/observability.py) 的 `OperationTool` 投影 | observability |
-| 30 | `trace-read` | [operations/observability.py](../../src/tlon/operations/observability.py) 的 `OperationTool` 投影 | observability |
-| 31 | `state-get` | [operations/state.py](../../src/tlon/operations/state.py) 的 `OperationTool` 投影 | state |
-| 32 | `state-put` | [operations/state.py](../../src/tlon/operations/state.py) 的 `OperationTool` 投影 | state |
-| 33 | `member-spawn` | [operations/lifecycle.py](../../src/tlon/operations/lifecycle.py) 的 `OperationTool` 投影 | lifecycle |
-| 34 | `member-list` | [operations/lifecycle.py](../../src/tlon/operations/lifecycle.py) 的 `OperationTool` 投影 | lifecycle |
-| 35 | `member-self-state` | [operations/lifecycle.py](../../src/tlon/operations/lifecycle.py) 的 `OperationTool` 投影 | lifecycle |
-| 36 | `member-start` | [operations/lifecycle.py](../../src/tlon/operations/lifecycle.py) 的 `OperationTool` 投影 | lifecycle |
-| 37 | `member-stop` | [operations/lifecycle.py](../../src/tlon/operations/lifecycle.py) 的 `OperationTool` 投影 | lifecycle |
-| 38 | `member-start-all` | [operations/lifecycle.py](../../src/tlon/operations/lifecycle.py) 的 `OperationTool` 投影 | lifecycle |
-| 39 | `finish-turn` | [operations/lifecycle.py](../../src/tlon/operations/lifecycle.py) 的 `OperationTool` 投影 | lifecycle |
-| 40 | `member-sleeping` | [operations/registry.py](../../src/tlon/operations/registry.py) 的 `OperationTool` 投影 | registry |
-| 41 | `member-running` | [operations/registry.py](../../src/tlon/operations/registry.py) 的 `OperationTool` 投影 | registry |
-| 42 | `member-lazy` | [operations/registry.py](../../src/tlon/operations/registry.py) 的 `OperationTool` 投影 | registry |
-| 43 | `member-roster` | [operations/registry.py](../../src/tlon/operations/registry.py) 的 `OperationTool` 投影 | registry |
-| 44 | `program-check` | [operations/evolution.py](../../src/tlon/operations/evolution.py) 的 `OperationTool` 投影 | evolution |
-| 45 | `prototype-write` | [operations/evolution.py](../../src/tlon/operations/evolution.py) 的 `OperationTool` 投影 | evolution |
-| 46 | `prototype-list` | [operations/evolution.py](../../src/tlon/operations/evolution.py) 的 `OperationTool` 投影 | evolution |
-| 47 | `prototype-staging-list` | [operations/evolution.py](../../src/tlon/operations/evolution.py) 的 `OperationTool` 投影 | evolution |
-| 48 | `prototype-lineage` | [operations/evolution.py](../../src/tlon/operations/evolution.py) 的 `OperationTool` 投影 | evolution |
-| 49 | `prototype-read` | [operations/evolution.py](../../src/tlon/operations/evolution.py) 的 `OperationTool` 投影 | evolution |
-| 50 | `prototype-review-submit` | [operations/evolution.py](../../src/tlon/operations/evolution.py) 的 `OperationTool` 投影 | evolution |
-| 51 | `model-call` | [operations/model.py](../../src/tlon/operations/model.py) 的 `OperationTool` 投影 | model |
-| 52 | `model-context` | [operations/model.py](../../src/tlon/operations/model.py) 的 `OperationTool` 投影 | model |
+| 1 | `member-context` | [tlon_members/operations/context.py](../../src/tlon_members/operations/context.py) 的 `OperationTool` 投影 | context |
+| 2 | `mail-send` | [tlon_server/runtime/operations/mail.py](../../src/tlon_server/runtime/operations/mail.py) 的 `OperationTool` 投影 | mail |
+| 3 | `mail-forward` | [tlon_server/runtime/operations/mail.py](../../src/tlon_server/runtime/operations/mail.py) 的 `OperationTool` 投影 | mail |
+| 4 | `mail-check-inbox` | [tlon_server/runtime/operations/mail.py](../../src/tlon_server/runtime/operations/mail.py) 的 `OperationTool` 投影 | mail |
+| 5 | `mail-search` | [tlon_server/runtime/operations/mail.py](../../src/tlon_server/runtime/operations/mail.py) 的 `OperationTool` 投影 | mail |
+| 6 | `mail-mark-read` | [tlon_server/runtime/operations/mail.py](../../src/tlon_server/runtime/operations/mail.py) 的 `OperationTool` 投影 | mail |
+| 7 | `file-read` | [tlon_server/runtime/operations/filesystem.py](../../src/tlon_server/runtime/operations/filesystem.py) 的 `OperationTool` 投影 | filesystem |
+| 8 | `file-write` | [tlon_server/runtime/operations/filesystem.py](../../src/tlon_server/runtime/operations/filesystem.py) 的 `OperationTool` 投影 | filesystem |
+| 9 | `file-edit` | [tlon_server/runtime/operations/filesystem.py](../../src/tlon_server/runtime/operations/filesystem.py) 的 `OperationTool` 投影 | filesystem |
+| 10 | `file-list` | [tlon_server/runtime/operations/filesystem.py](../../src/tlon_server/runtime/operations/filesystem.py) 的 `OperationTool` 投影 | filesystem |
+| 11 | `file-search` | [tlon_server/runtime/operations/filesystem.py](../../src/tlon_server/runtime/operations/filesystem.py) 的 `OperationTool` 投影 | filesystem |
+| 12 | `shell-run` | [tlon_server/runtime/operations/shell.py](../../src/tlon_server/runtime/operations/shell.py) 的 `OperationTool` 投影 | shell |
+| 13 | `shell-check` | [tlon_server/runtime/operations/shell.py](../../src/tlon_server/runtime/operations/shell.py) 的 `OperationTool` 投影 | shell |
+| 14 | `time-now` | [tlon_server/runtime/operations/time.py](../../src/tlon_server/runtime/operations/time.py) 的 `OperationTool` 投影 | time |
+| 15 | `run-read` | [tlon_members/operations/runs.py](../../src/tlon_members/operations/runs.py) 的 `OperationTool` 投影 | run |
+| 16 | `run-previous` | [tlon_members/operations/runs.py](../../src/tlon_members/operations/runs.py) 的 `OperationTool` 投影 | run |
+| 17 | `task-create` | [tlon_members/operations/tasks.py](../../src/tlon_members/operations/tasks.py) 的 `OperationTool` 投影 | tasks |
+| 18 | `task-list` | [tlon_members/operations/tasks.py](../../src/tlon_members/operations/tasks.py) 的 `OperationTool` 投影 | tasks |
+| 19 | `task-start` | [tlon_members/operations/tasks.py](../../src/tlon_members/operations/tasks.py) 的 `OperationTool` 投影 | tasks |
+| 20 | `task-pause` | [tlon_members/operations/tasks.py](../../src/tlon_members/operations/tasks.py) 的 `OperationTool` 投影 | tasks |
+| 21 | `task-complete` | [tlon_members/operations/tasks.py](../../src/tlon_members/operations/tasks.py) 的 `OperationTool` 投影 | tasks |
+| 22 | `task-remove` | [tlon_members/operations/tasks.py](../../src/tlon_members/operations/tasks.py) 的 `OperationTool` 投影 | tasks |
+| 23 | `task-current` | [tlon_members/operations/tasks.py](../../src/tlon_members/operations/tasks.py) 的 `OperationTool` 投影 | tasks |
+| 24 | `persona-update` | [tlon_members/operations/identity.py](../../src/tlon_members/operations/identity.py) 的 `OperationTool` 投影 | identity |
+| 25 | `metrics-read` | [tlon_members/operations/observability.py](../../src/tlon_members/operations/observability.py) 的 `OperationTool` 投影 | observability |
+| 26 | `mail-stats` | [tlon_members/operations/observability.py](../../src/tlon_members/operations/observability.py) 的 `OperationTool` 投影 | observability |
+| 27 | `reputation-read` | [tlon_members/operations/observability.py](../../src/tlon_members/operations/observability.py) 的 `OperationTool` 投影 | observability |
+| 28 | `social-health` | [tlon_members/operations/observability.py](../../src/tlon_members/operations/observability.py) 的 `OperationTool` 投影 | observability |
+| 29 | `traces-list` | [tlon_members/operations/observability.py](../../src/tlon_members/operations/observability.py) 的 `OperationTool` 投影 | observability |
+| 30 | `trace-read` | [tlon_members/operations/observability.py](../../src/tlon_members/operations/observability.py) 的 `OperationTool` 投影 | observability |
+| 31 | `state-get` | [tlon_members/operations/state.py](../../src/tlon_members/operations/state.py) 的 `OperationTool` 投影 | state |
+| 32 | `state-put` | [tlon_members/operations/state.py](../../src/tlon_members/operations/state.py) 的 `OperationTool` 投影 | state |
+| 33 | `member-spawn` | [tlon_members/operations/lifecycle.py](../../src/tlon_members/operations/lifecycle.py) 的 `OperationTool` 投影 | lifecycle |
+| 34 | `member-list` | [tlon_members/operations/lifecycle.py](../../src/tlon_members/operations/lifecycle.py) 的 `OperationTool` 投影 | lifecycle |
+| 35 | `member-self-state` | [tlon_members/operations/lifecycle.py](../../src/tlon_members/operations/lifecycle.py) 的 `OperationTool` 投影 | lifecycle |
+| 36 | `member-start` | [tlon_members/operations/lifecycle.py](../../src/tlon_members/operations/lifecycle.py) 的 `OperationTool` 投影 | lifecycle |
+| 37 | `member-stop` | [tlon_members/operations/lifecycle.py](../../src/tlon_members/operations/lifecycle.py) 的 `OperationTool` 投影 | lifecycle |
+| 38 | `member-start-all` | [tlon_members/operations/lifecycle.py](../../src/tlon_members/operations/lifecycle.py) 的 `OperationTool` 投影 | lifecycle |
+| 39 | `finish-turn` | [tlon_members/operations/lifecycle.py](../../src/tlon_members/operations/lifecycle.py) 的 `OperationTool` 投影 | lifecycle |
+| 40 | `member-sleeping` | [tlon_members/operations/registry.py](../../src/tlon_members/operations/registry.py) 的 `OperationTool` 投影 | registry |
+| 41 | `member-running` | [tlon_members/operations/registry.py](../../src/tlon_members/operations/registry.py) 的 `OperationTool` 投影 | registry |
+| 42 | `member-lazy` | [tlon_members/operations/registry.py](../../src/tlon_members/operations/registry.py) 的 `OperationTool` 投影 | registry |
+| 43 | `member-roster` | [tlon_members/operations/registry.py](../../src/tlon_members/operations/registry.py) 的 `OperationTool` 投影 | registry |
+| 44 | `program-check` | [tlon_server/runtime/operations/program.py](../../src/tlon_server/runtime/operations/program.py) 的 `OperationTool` 投影 | evolution |
+| 45 | `prototype-write` | [tlon_server/runtime/operations/evolution.py](../../src/tlon_server/runtime/operations/evolution.py) 的 `OperationTool` 投影 | evolution |
+| 46 | `prototype-list` | [tlon_server/runtime/operations/evolution.py](../../src/tlon_server/runtime/operations/evolution.py) 的 `OperationTool` 投影 | evolution |
+| 47 | `prototype-staging-list` | [tlon_server/runtime/operations/evolution.py](../../src/tlon_server/runtime/operations/evolution.py) 的 `OperationTool` 投影 | evolution |
+| 48 | `prototype-lineage` | [tlon_server/runtime/operations/evolution.py](../../src/tlon_server/runtime/operations/evolution.py) 的 `OperationTool` 投影 | evolution |
+| 49 | `prototype-read` | [tlon_server/runtime/operations/evolution.py](../../src/tlon_server/runtime/operations/evolution.py) 的 `OperationTool` 投影 | evolution |
+| 50 | `prototype-review-submit` | [tlon_server/runtime/operations/evolution.py](../../src/tlon_server/runtime/operations/evolution.py) 的 `OperationTool` 投影 | evolution |
+| 51 | `model-call` | [tlon_members/model/operations.py](../../src/tlon_members/model/operations.py) 的 `OperationTool` 投影 | model |
+| 52 | `model-context` | [tlon_members/model/context.py](../../src/tlon_members/model/context.py) 的 `OperationTool` 投影 | model |
 <!-- END GENERATED: tool-registry -->
 
 上表列出完整工具目录；所有成员均注册 member-spawn、prototype-write，实际调用仍受资源硬限制和原型审批约束。所有成员均可使用绑定自身的四个调度工具。所有成员均注册五个文件操作，自己的 workspace 无需 Docker，内置作者资料只读；两个 Shell 工具仅在启用 Docker 且成员装配时 Docker 初始化成功后注册。
 
-依赖倒置：`tlon.tools` 不许反向依赖 `tlon.agents`/`tlon_prototypes.builtin`，agents 域与 prototypes 域工具的端口（`AgentLifecycle` Protocol、`SpawnRejectedError`、`StopRejectedError`）声明在 [lifecycle/ports.py](../../src/tlon_members/lifecycle_service/ports.py)，原型端口（`PrototypeError`、`PrototypeSummary`）声明在 [evolution/ports.py](../../src/tlon_prototypes/ports.py)；装配时由 `AgentRegistry` 注入成员作用域领域服务，OperationTool 只将对应操作转换成工具协议。
+依赖倒置：`tlon.tools` 不许反向依赖 `tlon_server.runtime`/`tlon_prototypes.builtin`，agents 域与 prototypes 域工具的端口（`AgentLifecycle` Protocol、`SpawnRejectedError`、`StopRejectedError`）声明在 [lifecycle/ports.py](../../src/tlon_members/lifecycle_service/ports.py)，原型端口（`PrototypeError`、`PrototypeSummary`）声明在 [evolution/ports.py](../../src/tlon_prototypes/ports.py)；装配时由 `AgentRegistry` 注入成员作用域领域服务，OperationTool 只将对应操作转换成工具协议。
 
 workspace 的五个文件操作直接访问成员自己的持久目录，无需 Docker；文档与标准库映射只读。workspace 外的 filesystem 访问和 shell 工具共享同一个 `DockerRuntime` 实例（[sandbox/docker_runtime.py](../../src/tlon_sandbox/docker_runtime.py)）。文件柜容器创建后**从不启动**（issue #25），到首次文件读写时才创建，或者按名称重新挂接；装置通道经 get_archive/put_archive 读写（list/search 把目录 tar 拉回 host 侧解包，write 把缺失父目录作为 tar 目录条目带入），容器内不执行任何命令。启用 Docker 的成员装配时 Docker daemon 不可用则不注册 Shell 工具；依赖装置的文件调用返回 `error="Docker runtime not initialized"`，agent 本体照常启动。`docker.enabled: false` 的成员没有 Docker 装置，不能通过装置访问 workspace 外文件，但仍可通过普通文件工具访问自己的 workspace 和只读作者资料。
 
 ## mail
 
-五个邮件操作通过 `OperationTool` 向模型暴露，通过 `DSLAdapter` 向程序暴露，共享 [Operation 定义](../../src/tlon/operations/mail.py) 与成员作用域 [MemberMailService](../../src/tlon_mail/member_mail.py)。只有实际投递提交后才返回成功回执，LoopDriver 不再按工具名二次提交。
+五个邮件操作通过 `OperationTool` 向模型暴露，通过 `DSLAdapter` 向程序暴露，共享 [Operation 定义](../../src/tlon_server/runtime/operations/mail.py) 与成员作用域 [MemberMailService](../../src/tlon_mail/member_mail.py)。只有实际投递提交后才返回成功回执，LoopDriver 不再按工具名二次提交。
 
 - 所有邮箱读取、标读、回复与转发引用都限定为调用成员自己的邮箱；发件身份由宿主绑定。
 - 回复显式传 `in_reply_to`，线程从本成员邮箱中的引用推导；不从触发邮件隐式补收件人。

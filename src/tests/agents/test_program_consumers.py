@@ -1,8 +1,8 @@
 from pathlib import Path
 
-from tlon.operations.runs import make_run_read_operations
 from tlon_foundation.paths import TlonPaths
 from tlon_members.context_builder import _render_thread_recap
+from tlon_members.operations.runs import make_run_read_operations
 from tlon_members.program_store import ProgramStore
 from tlon_members.run_journal import RunJournal
 from tlon_operations.core import CallContext
@@ -36,7 +36,7 @@ async def test_run_read_and_recap_include_original_program(tmp_path: Path) -> No
 
 
 async def test_arena_export_preserves_source_ids_and_resolvable_evidence(tmp_path: Path) -> None:
-    from tlon.arena.report import _load_runs, _summarize_run
+    from tlon_arena.report import _load_runs, _summarize_run
 
     paths = TlonPaths(home=tmp_path)
     _completed(paths)

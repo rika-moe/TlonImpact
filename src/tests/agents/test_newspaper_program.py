@@ -3,9 +3,9 @@ from typing import Any
 
 import pytest
 
-from tlon.agents.program_package import program_builtins, validate_program_sources
 from tlon_members.program_package import program_module_sources
 from tlon_prototypes.sources import read_module_sources
+from tlon_server.runtime.program_package import program_builtins, validate_program_sources
 from tlosure.edn import dumps, loads
 from tlosure.eval import eval_form
 from tlosure.modules import ModulePackage
@@ -58,7 +58,7 @@ def test_publishing_is_explicitly_authorized_for_both_commands() -> None:
 
 @pytest.mark.parametrize("example", ["newspaper", "social-newspaper"])
 def test_shipped_program_links_shared_newspaper_module(example: str) -> None:
-    root = Path(__file__).parents[2] / "tlon/resources/examples" / example
+    root = Path(__file__).parents[2] / "tlon_prototypes/resources/examples" / example
     spec = validate_program_sources(
         (root / "behavior.tlon").read_text(), read_module_sources(root / "modules")
     )

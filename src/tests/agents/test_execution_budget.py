@@ -6,7 +6,6 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from tlon.base.llm_client import ContextWindowExceededError, LLMClient, LLMResponse
 from tlon_foundation.execution import (
     BudgetExceededError,
     ExecutionDeadlineError,
@@ -16,6 +15,7 @@ from tlon_foundation.execution import (
     bind_execution,
 )
 from tlon_members.config import LLMConfig
+from tlon_members.model.client import ContextWindowExceededError, LLMClient, LLMResponse
 from tlon_members.program_store import ProgramStore
 from tlon_operations.schema import RecoveryMismatchError
 
@@ -252,7 +252,7 @@ async def test_scoped_provider_timeout_is_not_automatically_retried(
 
     monkeypatch.setenv("OPENAI_API_KEY", "test-only")
     provider = AsyncMock(side_effect=Timeout("lost", model="test", llm_provider="openai"))
-    monkeypatch.setattr("tlon.base.llm_client.litellm.acompletion", provider)
+    monkeypatch.setattr("tlon_members.model.client.litellm.acompletion", provider)
     client = LLMClient(
         LLMConfig(
             model_name="openai/test", max_output_tokens=5, context_window=128000, max_retries=3
@@ -362,13 +362,13 @@ async def test_real_assembled_tool_schemas_with_boolean_values_are_counted_as_te
     store: ProgramStore, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from tests.program_helpers import make_program
-    from tlon.agents.assembly import assemble_member_services
-    from tlon.agents.create_member import create_member
-    from tlon.agents.vocabulary import make_member_builtins
     from tlon_foundation.docker_config import DockerRuntimeConfig
     from tlon_foundation.events.event_bus import EventBus
     from tlon_foundation.paths import TlonPaths
     from tlon_members.config import AgentConfig
+    from tlon_server.runtime.assembly import assemble_member_services
+    from tlon_server.runtime.create_member import create_member
+    from tlon_server.runtime.vocabulary import make_member_builtins
 
     config = AgentConfig(
         id="counter",
@@ -395,8 +395,8 @@ async def test_real_assembled_tool_schemas_with_boolean_values_are_counted_as_te
     state_put = next(tool for tool in tools if tool["function"]["name"] == "state-put")
     assert state_put["function"]["parameters"]["properties"]["value"] is True
     assert len(tools) > 30
-    from tlon.operations.model_context import context_operation
-    from tlon.operations.model_service import ModelService
+    from tlon_members.model.context import context_operation
+    from tlon_members.model.service import ModelService
     from tlon_operations.core import CallContext
 
     context_scope = ExecutionScope(store, "estimate", 100000, "output")

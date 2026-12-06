@@ -5,14 +5,14 @@ from typing import Any
 import pytest
 
 from tests.history_helpers import append_history
-from tlon.operations.run_digest import (
+from tlon_foundation.paths import TlonPaths
+from tlon_members.operations.run_digest import (
     _RESPONSE_MAX,
     _RESPONSES_LIMIT,
     _TOTAL_MAX,
     render_run_digest,
 )
-from tlon.operations.runs import make_run_read_operations
-from tlon_foundation.paths import TlonPaths
+from tlon_members.operations.runs import make_run_read_operations
 from tlon_members.run_journal import RunJournal
 from tlon_operations.adapters import OperationTool
 from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry

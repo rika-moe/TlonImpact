@@ -152,10 +152,10 @@ async def test_output_failure_propagates_instead_of_becoming_model_feedback(
 async def test_nested_program_dispatch_has_only_leaf_receipts_and_keeps_root_budget(
     store: ProgramStore,
 ) -> None:
-    from tlon.agents.vocabulary import make_member_builtins
     from tlon_foundation.execution import current_execution
     from tlon_members.program_driver import ProgramDriver
     from tlon_operations.dsl import DSLAdapter
+    from tlon_server.runtime.vocabulary import make_member_builtins
     from tlosure.modules import ModulePackage
 
     calls: list[tuple[str, tuple[str, ...], str]] = []
@@ -225,9 +225,9 @@ async def test_mail_commit_failure_reports_actual_request_id_without_repeating_e
     store: ProgramStore, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from tests.unit.test_post_office import office_at
-    from tlon.operations.mail import make_mail_operations
     from tlon_mail.mailbox import Mailbox
     from tlon_mail.member_mail import MemberMailService
+    from tlon_server.runtime.operations.mail import make_mail_operations
 
     office = office_at(tmp_path)
     sender = Mailbox(office._paths.mail_database_file(), "a")

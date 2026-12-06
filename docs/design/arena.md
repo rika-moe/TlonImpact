@@ -29,7 +29,7 @@ staging 原型加载时经过静态校验，由人类阅读 spec 后审批。同
 ```
 
 - **拷入即可信**：staging 原型复制到独立 runtime 的 trusted 库后，`instantiate`（只读 trusted 库）和 spawn 照常执行准入规则——生产环境仍然禁止直接实例化 staging 原型
-- **`build_runtime(arena_paths)`**（[api/bootstrap.py](../../src/tlon/api/bootstrap.py) 的 `build_runtime`）装配隔离 runtime：独立 EventBus、不开 REST、不挂通道适配器（GitHub 无法接入这个 runtime）。邮件只在演武场的独立 runtime 中投递
+- **`build_runtime(arena_paths)`**（[api/bootstrap.py](../../src/tlon_server/bootstrap.py) 的 `build_runtime`）装配隔离 runtime：独立 EventBus、不开 REST、不挂通道适配器（GitHub 无法接入这个 runtime）。邮件只在演武场的独立 runtime 中投递
 - **临时成员**：id 为 `arena-<run-id>`，经 `instantiate` 正常装配。Docker 开关用 spec 自己声明的 `:execution {:enabled ...}`——**这正是被测对象**（禁用 Docker 的原型试图 bash 会被拒绝，拒绝本身进报告）；network 沿用实例化配置（当前默认 gitea，runner 不另设强制断网）；mem/cpu 收紧
 - **临时数据生命周期**：演武场成员不进入生产社会，用完拆除其隔离数据和容器。生产成员自动停止不隐式删除档案的规则，不要求保留试验家园；评审证据另行归档
 
@@ -87,9 +87,9 @@ staging 原型加载时经过静态校验，由人类阅读 spec 后审批。同
 
 ## 当前实现与故障边界
 
-- [arena/runner.py](../../src/tlon/arena/runner.py) 的 `ArenaRunner` 管理 preparing → running → collecting → done/timed_out/failed；`_feed` 经隔离邮局投信，`_wait_runs` 连续两次观测 drained。
-- [arena/report.py](../../src/tlon/arena/report.py) 的 `generate_report` 读取归档证据生成报告，不依赖已经拆除的试验家园。生成失败只记录日志及 `run.json` 的 `report_error`，保留证据并继续拆除。
-- [api/arena.py](../../src/tlon/api/arena.py) 的 `ArenaFacade` 提供启动演武、查询状态和读取归档报告的接口；[rest/admin_arena.py](../../src/tlon_server/api/rest/admin_arena.py) 提供 admin 端点，遵守统一的本地浏览器来源边界。精确路径与字段见 [API reference](../reference/api-reference.md)。
+- [arena/runner.py](../../src/tlon_arena/runner.py) 的 `ArenaRunner` 管理 preparing → running → collecting → done/timed_out/failed；`_feed` 经隔离邮局投信，`_wait_runs` 连续两次观测 drained。
+- [arena/report.py](../../src/tlon_arena/report.py) 的 `generate_report` 读取归档证据生成报告，不依赖已经拆除的试验家园。生成失败只记录日志及 `run.json` 的 `report_error`，保留证据并继续拆除。
+- [api/arena.py](../../src/tlon_server/application/arena.py) 的 `ArenaFacade` 提供启动演武、查询状态和读取归档报告的接口；[rest/admin_arena.py](../../src/tlon_server/api/rest/admin_arena.py) 提供 admin 端点，遵守统一的本地浏览器来源边界。精确路径与字段见 [API reference](../reference/api-reference.md)。
 - WebUI staging 详情提供演武入口、模型输入、状态轮询、报告与红旗。报告摘要位于 staging detail 的 `arena` 字段，与 execution level 的 `red_flags` 分开。
 - 活跃 run 状态保存在进程内；重启后不恢复进行中的 run 记录，已归档证据仍在磁盘。
 

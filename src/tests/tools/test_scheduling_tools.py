@@ -1,8 +1,8 @@
 from unittest.mock import AsyncMock, MagicMock
 
-from tlon.operations.lifecycle import make_lifecycle_operations
 from tlon_members.lifecycle_service.ports import SelfStateReader
 from tlon_members.lifecycle_service.service import LifecycleService
+from tlon_members.operations.lifecycle import make_lifecycle_operations
 from tlon_operations.adapters import OperationTool
 from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 

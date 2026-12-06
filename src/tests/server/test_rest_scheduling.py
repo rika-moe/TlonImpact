@@ -7,8 +7,6 @@ import pytest
 
 from tests.identity_helpers import make_identity
 from tests.program_helpers import write_program
-from tlon.agents.create_registry import create_registry
-from tlon.api.members import MembersFacade
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.paths import TlonPaths
 from tlon_mail.store import MailStore
@@ -16,6 +14,8 @@ from tlon_members.agent_registry import AgentRegistry
 from tlon_members.config import AgentConfig, AgentInfoProvider, LLMConfig
 from tlon_members.runtime import MemberRuntime
 from tlon_server.api.rest import RESTAPIHandler
+from tlon_server.application.members import MembersFacade
+from tlon_server.runtime.create_registry import create_registry
 
 
 class Configs(AgentInfoProvider):

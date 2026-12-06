@@ -9,27 +9,27 @@ from unittest.mock import AsyncMock, patch
 
 from tests.mail_helpers import TestMembers as MemberDirectory
 from tests.mail_helpers import make_office
-from tlon.agents.create_member import create_member
-from tlon.agents.program_package import validate_program_sources
-from tlon.agents.vocabulary import make_member_builtins
-from tlon.evolution.list_staging import StagingCatalog
-from tlon.operations.evolution import make_evolution_operations
-from tlon.operations.model import make_model_operations
-from tlon.operations.observability import make_observability_operations
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.paths import TlonPaths
 from tlon_mail.mail import POSTMASTER_ADDRESS, Mail
 from tlon_mail.mailbox import Mailbox
 from tlon_mail.store import StoredPost
 from tlon_members.cron import CronScheduler
+from tlon_members.model.operations import make_model_operations
+from tlon_members.operations.observability import make_observability_operations
 from tlon_members.runtime import MemberRuntime
 from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 from tlon_operations.dsl import DSLAdapter
 from tlon_prototypes.ports import PrototypeSummary
 from tlon_prototypes.sources import read_module_sources
+from tlon_server.runtime.create_member import create_member
+from tlon_server.runtime.operations.evolution import make_evolution_operations
+from tlon_server.runtime.operations.prototypes.list_staging import StagingCatalog
+from tlon_server.runtime.program_package import validate_program_sources
+from tlon_server.runtime.vocabulary import make_member_builtins
 from tlosure.edn import Keyword
 
-EXAMPLE = Path(__file__).parents[2] / "tlon/resources/examples/social-newspaper/behavior.tlon"
+EXAMPLE = Path(__file__).parents[2] / "tlon_prototypes/resources/examples/social-newspaper/behavior.tlon"
 ADDRESS = "newspaper@tlon.internal"
 
 

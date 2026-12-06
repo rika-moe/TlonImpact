@@ -4,10 +4,10 @@ import json
 from typing import Any
 
 from tests.identity_helpers import make_identity
-from tlon.api.events import EventsFacade
 from tlon_foundation.events.event_bus import EventBus
 from tlon_mail.mail import Mail
 from tlon_server.api.rest import RESTAPIHandler
+from tlon_server.application.events import EventsFacade
 
 SECRET = "test-secret"
 

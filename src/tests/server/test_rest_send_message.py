@@ -8,8 +8,6 @@ from unittest.mock import MagicMock
 import pytest
 
 from tests.identity_helpers import make_identity
-from tlon.api.mail import MailFacade
-from tlon.organization.messaging.human_adapter import AdapterManager
 from tlon_foundation.events.event import Event, EventType
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.paths import TlonPaths
@@ -19,6 +17,8 @@ from tlon_mail.resolver import RecipientResolver
 from tlon_mail.store import MailStore
 from tlon_members.config import AgentConfig
 from tlon_server.api.rest import RESTAPIHandler
+from tlon_server.application.mail import MailFacade
+from tlon_server.integrations.human_adapter import AdapterManager
 
 
 class StubRequest:

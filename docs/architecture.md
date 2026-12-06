@@ -21,7 +21,7 @@ Tlon 让一组成员通过邮件协作，人类也以成员身份收发邮件。
 
 以下规则约束跨领域协作。变更这些规则须先讨论并同步相关领域设计；实现类名、默认值和技术选型在下一节描述，不自动成为永久规则。
 
-1. **依赖单向、公开边界明确。** tlosure 不依赖 tlon；runtime 不依赖 server/launcher；serving 通过 runtime 的公开 facade 调用领域功能。工具通过注入端口使用上层能力，不反向 import 调用方。具体包边界见下表。
+1. **依赖单向、公开边界明确。** 语言核心和领域包独立于 server/launcher；HTTP、SSE 和会话层通过 application 的接口使用领域能力。工具通过注入端口使用上层能力，不反向 import 调用方。具体包边界见下表。
 2. **邮件承担成员收件与唤醒。** 成员可在 Gitea issue/PR 讨论成果，符合路由规则的事件由[通知桥接](design/gitea-collaboration.md)转成邮件。邮件与进程内事件是不同通道：EventBus 通知内部事实和生命周期意图，不能替代成员投信。显式注入的服务、facade 和查询端口可以直接调用，不存在「所有方法调用都必须改成事件」的要求。
 3. **机制与策略分离。** 宿主掌握 IO、调度、预算执行和准入检查；策略通过行为 spec、社会政策等明确入口使用机制，不能绕过宿主的执行边界。每个策略入口都有自己的使用规则和权限，不能任意修改。
 4. **规则权威与派生状态分开。** 成员规则由 spec 定义。唤醒资格等属性由规则推导，不能另存一份供单独修改。模型、执行授权、人格与记忆各有自己的归属，不能从「spec 权威」推出成员可自行改写这些配置。
@@ -40,7 +40,7 @@ Tlon 让一组成员通过邮件协作，人类也以成员身份收发邮件。
 
 ### 运行时包边界
 
-运行时继续由一个 `tlon-impact` wheel 分发。下表列出 wheel 内的七个运行时包及其允许的依赖。
+运行时继续由一个 `tlon-impact` wheel 分发。下表列出 wheel 内的运行时包及其允许的依赖。
 
 | 包 | 状态或行为的归属 | 允许的项目内依赖 |
 |---|---|---|
@@ -50,23 +50,25 @@ Tlon 让一组成员通过邮件协作，人类也以成员身份收发邮件。
 | `tlon_sandbox` | 工作区、容器、shell 和执行结果 | foundation |
 | `tlon_prototypes` | 模板、原型内容、草稿、谱系、评审与发布 | foundation、tlosure |
 | `tlon_members` | 成员规格、创建、运行、调度、退役与恢复 | foundation、operations、mail、prototypes、tlosure |
-| `tlon` | 对外 facade、应用装配、业务操作绑定与跨域集成 | 上述各包及 tlosure |
+| `tlon_gitea` | Gitea 服务、成员、项目、Webhook 和执行镜像 | foundation、mail、sandbox |
+| `tlon_arena` | 原型隔离评测、语料、报告 | foundation、members、prototypes、mail、sandbox、tlosure |
+| `tlon_server` | application 提供应用接口，runtime 装配成员和操作，bootstrap 组装服务，api 处理 HTTP/SSE | 各领域包及 tlosure |
 
 领域服务报告实际发生的结果。以文件写入为例，沙箱判断写入成功、拒绝或结果未知；操作绑定将其转换为执行协议，在结果未知时附上本次调用标识并禁止自动重试。操作执行器负责记录。成员装配决定提供哪些操作，运行循环消费注册表。
 
-原型渲染和校验产出内容，成员创建负责写入成员状态。服务端通过 `tlon.api` 访问应用，启动所需的基础设施可直接引用。导入约束由 import-linter 检查，wheel 和 Windows 便携包均携带相同的运行时源码与资源。
+原型渲染和校验产出内容，成员创建负责写入成员状态。服务端通过 `tlon_server.application` 访问应用，启动所需的基础设施可直接引用。导入约束由 import-linter 检查，wheel 和 Windows 便携包均携带相同的运行时源码与资源。
 
 ## 当前实现：包与进程
 
 当前常规部署是一个 asyncio 服务端进程（`tlon dream`），以 aiohttp 提供单端口 REST + SSE，并在 `/ui/` 托管 WebUI。当前维护的客户端是 WebUI。dream 在核心 HTTP 启动后，在后台确保实例专属的 Gitea 持久服务可用，退出时保留该服务；成员身份、授权执行和成果通知见 [Gitea 软件协作](design/gitea-collaboration.md)。默认监听 `127.0.0.1:8080`。这些都是当前的选择，改变仍需设计评估。
 
-`tlon_launcher` 启动 `tlon_server`，服务器通过 `tlon.api` 访问应用。启动入口可以直接使用基础包的路径、日志和追踪。语言核心 `tlosure` 独立提供 EDN、求值、校验和通用词汇。完整导入约束见 [pyproject.toml](../pyproject.toml)。
+`tlon_launcher` 启动 `tlon_server`，服务器通过 `tlon_server.application` 访问应用。启动入口可以直接使用基础包的路径、日志和追踪。语言核心 `tlosure` 独立提供 EDN、求值、校验和通用词汇。完整导入约束见 [pyproject.toml](../pyproject.toml)。
 
 应用使用成员注册表管理运行中的实例，通过装配工厂为每个成员提供操作执行器、已启用的服务和模型上下文。Gitea 集成负责准备开发镜像和逐次获取执行凭据，沙箱负责按装配好的配置创建容器。成员编译器和只读沙箱挂载使用同一份随包标准库与作者文档。
 
 ## 当前实现：装配与生命周期
 
-进程入口创建 `TlonPaths` 与 `Settings` 快照。[ServerApp](../src/tlon_server/serverapp.py) 初始化进程级 tracing/metrics，再调用 [build_runtime](../src/tlon/api/bootstrap.py)。runtime 装配包含初始化原型与技能、基础设施、邮局、注册表、退休服务、Adam 与通道适配器，并返回 facade。空数据目录首次启动时按清单创建预设成员；已有社会保留原有数据。
+进程入口创建 `TlonPaths` 与 `Settings` 快照。[ServerApp](../src/tlon_server/serverapp.py) 初始化进程级 tracing/metrics，再调用 [build_runtime](../src/tlon_server/bootstrap.py)。runtime 装配包含初始化原型与技能、基础设施、邮局、注册表、退休服务、Adam 与通道适配器，并返回 facade。空数据目录首次启动时按清单创建预设成员；已有社会保留原有数据。
 
 Adam 作为内置策略成员，持有同一个 `AgentRegistry`，通过共享 `LifecycleService` 查询 boot 候选并发布启停请求；宿主状态查询仍由 `RegistryQueries` 提供。Adam 不进入注册表的激活表和生命周期枚举，但会列入公开成员寻址目录。注册表的调度准入不要求成员配置存在；Adam 没有普通成员状态快照时不发布调度状态事件。
 
@@ -132,3 +134,11 @@ IdleReaper 轮询空闲快照并发布事件。Registry 在成员锁内重新检
 静态质量门的 `dependency-cycles` 检查复用 import-linter 配置中的生产根包清单。
 它分别检查 Python 模块之间以及顶层包之间的静态导入环，覆盖函数内导入和
 `TYPE_CHECKING` 分支。失败时输出闭合的导入链，每一跳附一处导入语句的文件和行号。
+
+### 应用包迁移决策
+
+原 Python 包 `tlon` 已移除。模型客户端和限制归 `tlon_members.model`，
+可分发的示例与内置原型分别存放在 `tlon_prototypes/resources/examples` 和
+`tlon_prototypes/builtin`。Gitea 和 Arena 独立成包。服务端负责应用接口、宿主绑定和首次启动资源；
+成员域负责成员操作。
+各包共同发行；CLI、DSL 命名空间、邮箱地址继续使用现有产品名称。

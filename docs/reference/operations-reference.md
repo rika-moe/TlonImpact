@@ -38,7 +38,7 @@ Tool 协议的根参数必须是键为字符串的 JSON object。OperationTool �
 
 ## 邮件
 
-五个操作 `mail-send`、`mail-forward`、`mail-check-inbox`、`mail-search`、`mail-mark-read` 共用 [权威定义](../../src/tlon/operations/mail.py)，输入与输出均为 snake_case；DSL 也使用 `:mail_id`、`:request_id` 等原拼写键。schema 与参数表见 [工具参考](tools-reference.md#mail)。所有服务绑定成员身份，不接收可伪造的 owner/from 参数。
+五个操作 `mail-send`、`mail-forward`、`mail-check-inbox`、`mail-search`、`mail-mark-read` 共用 [权威定义](../../src/tlon_server/runtime/operations/mail.py)，输入与输出均为 snake_case；DSL 也使用 `:mail_id`、`:request_id` 等原拼写键。schema 与参数表见 [工具参考](tools-reference.md#mail)。所有服务绑定成员身份，不接收可伪造的 owner/from 参数。
 
 程序使用冻结 run 和调用位置，模型工具使用所属 run 的调用路径与 tool call ID 生成稳定 call_id。默认 request_id 来自该 ID，显式重试可以提交原 request_id。输入或输出错误不代表效果一定未发生；超时、中断和无法确认提交必须保留 unknown 及原 request_id。复用邮局回执不会重复入箱；会话恢复会先查统一调用记录：未写 intent 的 dispatch 可以重新执行，已提交回执直接还原；只有不安全 intent 时才报告 unknown，安全的写按同键对账。
 
@@ -46,7 +46,7 @@ Tool 协议的根参数必须是键为字符串的 JSON object。OperationTool �
 
 ## 文件、Shell 与时间
 
-[file Operation](../../src/tlon/operations/filesystem.py)、[Shell Operation](../../src/tlon/operations/shell.py) 和[时间 Operation](../../src/tlon/operations/time.py) 各自保有唯一 schema，参数与结果由两入口共同使用。名称及完整字段见[工具参考](tools-reference.md#filesystem)。旧 Tool 类和旧名字已删除，无别名、迁移或 fallback。
+[file Operation](../../src/tlon_server/runtime/operations/filesystem.py)、[Shell Operation](../../src/tlon_server/runtime/operations/shell.py) 和[时间 Operation](../../src/tlon_server/runtime/operations/time.py) 各自保有唯一 schema，参数与结果由两入口共同使用。名称及完整字段见[工具参考](tools-reference.md#filesystem)。旧 Tool 类和旧名字已删除，无别名、迁移或 fallback。
 
 `file-read`、`file-list`、`file-search`、`shell-check`、`time-now` 属于 read。`file-write`、`file-edit`、`shell-run` 属于 write。时间为外部读取，不能进入纯条件。本域中所有成员均装配时间及五个文件操作，自己的 workspace 无需装置；启用 Docker 且装置可用时再有 Shell；workspace 外访问仍受开关及装置可用性约束；其他非装置域保持各自既有约束。即使工具出现在目录中，领域服务执行时也会重新检查开关及所需装置。
 
@@ -70,7 +70,7 @@ state-put 将状态与该次调用结果放在 ProgramStore 的同一事务；�
 
 ## 生命周期、演化与模型
 
-[lifecycle](../../src/tlon/operations/lifecycle.py)、[evolution](../../src/tlon/operations/evolution.py)、[model](../../src/tlon/operations/model.py) 共用成员注册表。旧 camelCase 名称已删除；模型调用为 `(model-call {:messages [{:role "user" :content "任务"}] :tools [] :max_tokens 256})`，输出使用 snake_case。
+[lifecycle](../../src/tlon_members/operations/lifecycle.py)、[evolution](../../src/tlon_server/runtime/operations/evolution.py)、[model](../../src/tlon_members/model/operations.py) 共用成员注册表。旧 camelCase 名称已删除；模型调用为 `(model-call {:messages [{:role "user" :content "任务"}] :tools [] :max_tokens 256})`，输出使用 snake_case。
 
 Operation 没有 control 分类或 sole/direct/literal 嵌套限制。`finish-turn` 返回普通局部信号，调度由根入口结果及宿主生命周期决定。
 

@@ -2,7 +2,7 @@ from typing import Any
 
 from aiohttp import web
 
-from tlon.api.arena import ArenaError
+from tlon_server.application.arena import ArenaError
 
 from .common import RestHandlerBase
 

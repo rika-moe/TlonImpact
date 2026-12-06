@@ -9,11 +9,11 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from tlon.api.gitea_webhooks import GiteaWebhookCoordinator, GiteaWebhookError
-from tlon.gitea.members import member_username
-from tlon.gitea.service import GiteaService
-from tlon.gitea.webhook_remote import WebhookRepositoryError
 from tlon_foundation.paths import TlonPaths
+from tlon_gitea.members import member_username
+from tlon_gitea.service import GiteaService
+from tlon_gitea.webhook_remote import WebhookRepositoryError
+from tlon_gitea.webhooks_coordinator import GiteaWebhookCoordinator, GiteaWebhookError
 from tlon_mail.mail import Mail, address_for_member
 from tlon_mail.post_office import PostOffice
 
@@ -249,7 +249,7 @@ async def test_wrong_repository_rejected_without_queueing(tmp_path: Path) -> Non
 
 
 async def test_startup_cancel_signals_worker_before_waiting(tmp_path: Path) -> None:
-    from tlon.gitea.control import StartupControl
+    from tlon_gitea.control import StartupControl
 
     coordinator, _, _ = setup(tmp_path)
     entered = threading.Event()

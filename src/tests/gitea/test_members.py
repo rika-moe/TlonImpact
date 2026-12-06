@@ -4,9 +4,9 @@ from typing import Any
 
 import pytest
 
-from tlon.gitea.members import TOKEN_NAME, MemberManager, member_username
-from tlon.gitea.storage import GiteaError
 from tlon_foundation.paths import TlonPaths
+from tlon_gitea.members import TOKEN_NAME, MemberManager, member_username
+from tlon_gitea.storage import GiteaError
 
 
 class FakeAPI:
@@ -88,7 +88,7 @@ def manager(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> tuple[MemberManager, FakeAPI, TlonPaths]:
     api = FakeAPI()
-    monkeypatch.setattr("tlon.gitea.members.request", api)
+    monkeypatch.setattr("tlon_gitea.members.request", api)
     paths = TlonPaths(tmp_path)
     return MemberManager(paths, "http://test/", "admin-secret"), api, paths
 
@@ -193,7 +193,7 @@ def test_steady_state_does_not_rewrite_secrets(
     def unexpected_write(path: Path, value: dict[str, str | int]) -> None:
         pytest.fail("unchanged reconciliation rewrote credentials")
 
-    monkeypatch.setattr("tlon.gitea.members.write_private", unexpected_write)
+    monkeypatch.setattr("tlon_gitea.members.write_private", unexpected_write)
     assert m.reconcile({"id": "Alice"}) == {}
 
 
@@ -215,10 +215,10 @@ def test_retirement_runs_before_active_provisioning(
 def test_reconcile_deadline_clears_cached_access(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from tlon.gitea.control import StartupControl
+    from tlon_gitea.control import StartupControl
 
     api = FakeAPI()
-    monkeypatch.setattr("tlon.gitea.members.request", api)
+    monkeypatch.setattr("tlon_gitea.members.request", api)
     manager = MemberManager(TlonPaths(tmp_path), "http://localhost/", "host-secret")
     assert manager.reconcile({"member": "Name"}) == {}
     assert manager.credentials("member").token

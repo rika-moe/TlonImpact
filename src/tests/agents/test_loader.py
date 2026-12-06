@@ -3,11 +3,11 @@ from pathlib import Path
 
 import pytest
 
-from tlon.agents.vocabulary import make_member_builtins
 from tlon_foundation.paths import TlonPaths
 from tlon_members.frozen_work import has_frozen_work
 from tlon_members.loader import load_member_spec
 from tlon_prototypes.member_spec import MemberSpecValidationError
+from tlon_server.runtime.vocabulary import make_member_builtins
 from tlosure.edn import EDNParseError
 
 BEHAVIOR = "{:version 2 :handlers {:mail-delivered work.main/handle}}\n"

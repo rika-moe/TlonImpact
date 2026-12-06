@@ -7,9 +7,9 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from aiohttp.test_utils import TestClient, TestServer
 
-from tlon.api.gitea import GiteaFacade
-from tlon.api.gitea_projects import GiteaProjectError
+from tlon_gitea.projects_coordinator import GiteaProjectError
 from tlon_server.api.rest import RESTAPIHandler
+from tlon_server.application.gitea import GiteaFacade
 from tlon_server.core.local_identity import LocalIdentity
 
 WEBUI = {"X-Tlon-WebUI": "1"}

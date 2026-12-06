@@ -4,8 +4,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from tlon.gitea.storage import GiteaError
-from tlon.gitea.webhook_transport import _configure, _secret, callback_address
+from tlon_gitea.storage import GiteaError
+from tlon_gitea.webhook_transport import _configure, _secret, callback_address
 
 
 def test_configure_preserves_global_values_and_is_idempotent(tmp_path: Path) -> None:
@@ -47,7 +47,7 @@ def test_secret_persists_and_corruption_never_rotates(tmp_path: Path) -> None:
 
 
 def test_desktop_resolves_host_from_container(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("tlon.gitea.webhook_transport.platform.system", lambda: "Darwin")
+    monkeypatch.setattr("tlon_gitea.webhook_transport.platform.system", lambda: "Darwin")
     client = MagicMock()
     client.info.return_value = {"OperatingSystem": "Ubuntu"}
     container = MagicMock()
@@ -61,7 +61,7 @@ def test_desktop_resolves_host_from_container(monkeypatch: pytest.MonkeyPatch) -
 
 
 def test_linux_uses_owned_bridge_gateway(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("tlon.gitea.webhook_transport.platform.system", lambda: "Linux")
+    monkeypatch.setattr("tlon_gitea.webhook_transport.platform.system", lambda: "Linux")
     client = MagicMock()
     client.info.return_value = {"OperatingSystem": "Ubuntu"}
     container = MagicMock()
@@ -71,9 +71,9 @@ def test_linux_uses_owned_bridge_gateway(monkeypatch: pytest.MonkeyPatch) -> Non
 
 
 def test_transport_rejects_environment_override_before_mutation(tmp_path: Path) -> None:
-    from tlon.gitea.control import StartupControl
-    from tlon.gitea.webhook_transport import prepare_transport
     from tlon_foundation.paths import TlonPaths
+    from tlon_gitea.control import StartupControl
+    from tlon_gitea.webhook_transport import prepare_transport
 
     container = MagicMock()
     container.attrs = {"Config": {"Env": ["GITEA__security__ALLOWED_HOST_LIST=private"]}}
@@ -94,15 +94,15 @@ def test_transport_rejects_environment_override_before_mutation(tmp_path: Path) 
 def test_transport_restarts_once_and_retains_secret(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from tlon.gitea.control import StartupControl
-    from tlon.gitea.webhook_transport import prepare_transport
     from tlon_foundation.paths import TlonPaths
+    from tlon_gitea.control import StartupControl
+    from tlon_gitea.webhook_transport import prepare_transport
 
     paths = TlonPaths(tmp_path)
     paths.gitea_config_dir().mkdir(parents=True)
     (paths.gitea_config_dir() / "app.ini").write_text("[security]\nINSTALL_LOCK=true\n")
-    monkeypatch.setattr("tlon.gitea.webhook_transport.callback_address", lambda *_: "192.168.5.2")
-    monkeypatch.setattr("tlon.gitea.webhook_transport.health_ready", lambda _: True)
+    monkeypatch.setattr("tlon_gitea.webhook_transport.callback_address", lambda *_: "192.168.5.2")
+    monkeypatch.setattr("tlon_gitea.webhook_transport.health_ready", lambda _: True)
     container = MagicMock()
     container.attrs = {"Config": {"Env": []}}
     first = prepare_transport(
@@ -120,8 +120,8 @@ def test_probe_signs_exact_body_and_requires_ack() -> None:
     import hashlib
     import hmac
 
-    from tlon.gitea.control import StartupControl
-    from tlon.gitea.webhook_transport import probe_transport
+    from tlon_gitea.control import StartupControl
+    from tlon_gitea.webhook_transport import probe_transport
 
     container = MagicMock()
     container.exec_run.return_value = SimpleNamespace(exit_code=0, output=b'{"probe":true}')
@@ -144,15 +144,15 @@ def test_probe_signs_exact_body_and_requires_ack() -> None:
 def test_failed_restart_is_retried_even_when_disk_setting_matches(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from tlon.gitea.control import StartupControl
-    from tlon.gitea.webhook_transport import prepare_transport
     from tlon_foundation.paths import TlonPaths
+    from tlon_gitea.control import StartupControl
+    from tlon_gitea.webhook_transport import prepare_transport
 
     paths = TlonPaths(tmp_path)
     paths.gitea_config_dir().mkdir(parents=True)
     (paths.gitea_config_dir() / "app.ini").write_text("[security]\nINSTALL_LOCK=true\n")
-    monkeypatch.setattr("tlon.gitea.webhook_transport.callback_address", lambda *_: "192.168.5.2")
-    monkeypatch.setattr("tlon.gitea.webhook_transport.health_ready", lambda _: True)
+    monkeypatch.setattr("tlon_gitea.webhook_transport.callback_address", lambda *_: "192.168.5.2")
+    monkeypatch.setattr("tlon_gitea.webhook_transport.health_ready", lambda _: True)
     container = MagicMock()
     container.attrs = {"Config": {"Env": []}}
     container.restart.side_effect = RuntimeError("restart failed")

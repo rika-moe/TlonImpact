@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-_RESOURCE_ROOT = files("tlon.initial_society")
+_RESOURCE_ROOT = files("tlon_server.runtime.initial_society")
 _MANIFEST: dict[str, Any] = json.loads(
     _RESOURCE_ROOT.joinpath("manifest.json").read_text(encoding="utf-8")
 )

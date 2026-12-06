@@ -40,13 +40,13 @@ check() {
     fi
 }
 
-for pkg in tlon tlon_foundation tlon_operations tlon_mail tlon_sandbox tlon_prototypes tlon_members tlosure tlon_server tlon_launcher; do
+for pkg in tlon_arena tlon_gitea tlon_foundation tlon_operations tlon_mail tlon_sandbox tlon_prototypes tlon_members tlosure tlon_server tlon_launcher; do
     check "$pkg/__init__.py" "wheel 含 $pkg 包"
 done
 check "tlon_operations/_locked_dependencies.py" "wheel 含锁定依赖指纹"
 check "tlon_operations/runtime_identity.py" "wheel 含恢复构建身份实现"
-check "tlon/gitea/execution_assets/Dockerfile" "wheel 含 Gitea 执行镜像配方"
-check "tlon/gitea/execution_assets/git-credential-tlon" "wheel 含 Git 凭据适配器"
+check "tlon_gitea/execution_assets/Dockerfile" "wheel 含 Gitea 执行镜像配方"
+check "tlon_gitea/execution_assets/git-credential-tlon" "wheel 含 Git 凭据适配器"
 check "behavior.tlon" "wheel 含原型 DSL 数据文件"
 check "tlon_members/skill_library/review-prototype/SKILL.md" "wheel 含显式原型评审指导"
 check "tlon_foundation/resources/docs/README.md" "wheel 含作者文档目录"
@@ -59,17 +59,18 @@ check "tlon_foundation/resources/stdlib/context.tlon" "wheel 含连续上下文�
 check "tlon_foundation/resources/stdlib/agent.tlon" "wheel 含普通成员通信程序"
 check "tlon_foundation/resources/stdlib/workflows.tlon" "wheel 含标准工作方式模块"
 check "tlon_foundation/resources/stdlib/newspaper.tlon" "wheel 含普通报社刊期与分发模块"
-check "tlon/resources/examples/newspaper/modules/newspaper/main.tlon" "wheel 含来信报示例"
-check "tlon/resources/examples/social-newspaper/modules/social-newspaper/main.tlon" "wheel 含社会文摘报示例"
-check "tlon/resources/examples/standard-work/modules/work/methods.tlon" "wheel 含可组合标准工作示例"
-check "tlon/resources/examples/tool-reviewed-reply/modules/work/writing.tlon" "wheel 含工具核验回信示例"
-check "tlon/resources/examples/reviewed-reply/modules/work/writing.tlon" "wheel 含生成核验修订示例"
+check "tlon_prototypes/resources/examples/newspaper/modules/newspaper/main.tlon" "wheel 含来信报示例"
+check "tlon_prototypes/resources/examples/social-newspaper/modules/social-newspaper/main.tlon" "wheel 含社会文摘报示例"
+check "tlon_prototypes/resources/examples/standard-work/modules/work/methods.tlon" "wheel 含可组合标准工作示例"
+check "tlon_prototypes/resources/examples/tool-reviewed-reply/modules/work/writing.tlon" "wheel 含工具核验回信示例"
+check "tlon_prototypes/resources/examples/reviewed-reply/modules/work/writing.tlon" "wheel 含生成核验修订示例"
 if uv run python - "$wheel" <<'PYCODE'
 import json
 import sys
 from zipfile import ZipFile
 
 with ZipFile(sys.argv[1]) as archive:
+    assert not any(name.startswith("tlon/") for name in archive.namelist()), "obsolete tlon package in wheel"
     prototype_roots = {name.rsplit("/", 1)[0] for name in archive.namelist()
                        if name.startswith("tlon_prototypes/builtin/p-") and name.endswith("/behavior.tlon")}
     assert prototype_roots == {
@@ -80,7 +81,7 @@ with ZipFile(sys.argv[1]) as archive:
     for prototype in prototype_roots:
         assert prototype + "/modules/work/main.tlon" in archive.namelist(), prototype
         assert b":version 2" in archive.read(prototype + "/behavior.tlon"), prototype
-    root = "tlon/initial_society/"
+    root = "tlon_server/runtime/initial_society/"
     manifest = json.loads(archive.read(root + "manifest.json"))
     members = manifest["members"]
     expected_keys = {"confucius", "leonardo-da-vinci", "michael-faraday",

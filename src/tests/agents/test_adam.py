@@ -2,7 +2,6 @@ import asyncio
 
 import pytest
 
-from tlon.agents.adam import make_adam
 from tlon_foundation.events.event import Event, EventType
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.paths import TlonPaths
@@ -11,6 +10,7 @@ from tlon_mail.mailbox import Mailbox
 from tlon_mail.post_office import PostOffice
 from tlon_mail.resolver import RecipientResolver
 from tlon_members.config import AgentConfig
+from tlon_server.runtime.adam import make_adam
 
 
 class _RegistryStub:

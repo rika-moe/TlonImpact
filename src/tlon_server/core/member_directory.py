@@ -1,6 +1,6 @@
-from tlon.api.events import EventsFacade
-from tlon.api.members import MemberInfo, MembersFacade
 from tlon_foundation.logger import get_logger
+from tlon_server.application.events import EventsFacade
+from tlon_server.application.members import MemberInfo, MembersFacade
 
 logger = get_logger(__name__)
 

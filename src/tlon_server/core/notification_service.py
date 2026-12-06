@@ -2,10 +2,10 @@ import asyncio
 from collections.abc import Awaitable, Callable
 from typing import Any
 
-from tlon.api.events import EventsFacade
 from tlon_foundation.component import Component
 from tlon_foundation.events.event import Event, EventType
 from tlon_foundation.logger import get_logger
+from tlon_server.application.events import EventsFacade
 
 from .session_manager import ClientSession, SessionManager
 

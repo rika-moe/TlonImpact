@@ -4,7 +4,6 @@ from unittest.mock import Mock
 
 import pytest
 
-from tlon.operations.observability import LIST_TRACES_MAX_LIMIT, make_observability_operations
 from tlon_foundation.paths import TlonPaths
 from tlon_foundation.tracing.trace_store import SpanRecord, TraceRecord, TraceStore
 from tlon_mail.mail import Mail
@@ -12,6 +11,10 @@ from tlon_mail.mailbox import Mailbox
 from tlon_members.config import AgentConfig, AgentInfoProvider
 from tlon_members.health import orphan_mail_provider
 from tlon_members.mail_stats import collect_mail_stats, mail_stats_provider
+from tlon_members.operations.observability import (
+    LIST_TRACES_MAX_LIMIT,
+    make_observability_operations,
+)
 from tlon_operations.adapters import OperationTool
 from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 

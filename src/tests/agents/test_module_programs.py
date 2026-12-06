@@ -6,8 +6,6 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from tests.mail_helpers import make_office
-from tlon.agents.create_member import create_member
-from tlon.agents.program_package import validate_program_sources
 from tlon_foundation.events.event import Event, EventType
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.paths import TlonPaths
@@ -16,6 +14,8 @@ from tlon_mail.mailbox import Mailbox
 from tlon_members.runtime import MemberRuntime
 from tlon_prototypes.member_spec import MemberSpecValidationError
 from tlon_prototypes.sources import read_module_sources
+from tlon_server.runtime.create_member import create_member
+from tlon_server.runtime.program_package import validate_program_sources
 from tlosure.edn import loads
 
 BEHAVIOR = "{:version 2 :handlers {:mail-delivered work.reply/handle} :fuel 1000}"
@@ -39,7 +39,7 @@ MODULES = {
 def _member(
     home: Path, modules: dict[str, str] | None = None, registry: Any = None
 ) -> MemberRuntime:
-    from tlon.agents.vocabulary import make_member_builtins
+    from tlon_server.runtime.vocabulary import make_member_builtins
 
     bus = EventBus()
     return create_member(
@@ -231,11 +231,11 @@ async def test_invalid_entry_return_is_failed_without_stage_fallback(
 
 
 async def test_member_completes_mail_without_reading_or_maintaining_memory(tmp_path: Path) -> None:
-    from tlon.agents.create_member import MemberServices
-    from tlon.agents.vocabulary import make_member_builtins
     from tlon_foundation.execution import MemberWriteGate
     from tlon_members.config import AgentConfig, LLMConfig
     from tlon_members.tool_executor import ToolExecutor
+    from tlon_server.runtime.create_member import MemberServices
+    from tlon_server.runtime.vocabulary import make_member_builtins
 
     paths = TlonPaths(home=tmp_path)
     archived_memory = paths.agent_dir("member") / "memory" / "claims.jsonl"
@@ -288,7 +288,7 @@ async def test_member_completes_mail_without_reading_or_maintaining_memory(tmp_p
 async def test_missing_frozen_operation_is_quarantined_without_blocking_new_events(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from tlon.agents.vocabulary import make_member_builtins
+    from tlon_server.runtime.vocabulary import make_member_builtins
 
     original = _member(tmp_path)
     event = _event()
@@ -345,8 +345,8 @@ def test_entry_sleep_preserves_future_timezone_constraint(at: str) -> None:
 
 
 def test_host_messages_library_is_linked_without_becoming_author_source() -> None:
-    from tlon.agents.program_package import program_builtins
     from tlon_members.program_package import program_module_sources
+    from tlon_server.runtime.program_package import program_builtins
     from tlosure.eval import eval_form
     from tlosure.modules import ModulePackage
 

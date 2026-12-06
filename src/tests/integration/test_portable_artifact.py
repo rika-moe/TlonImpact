@@ -9,6 +9,7 @@ import subprocess
 import sys
 import threading
 import time
+import tomllib
 import uuid
 from collections.abc import Iterator
 from contextlib import closing, suppress
@@ -189,9 +190,17 @@ def test_shipped_executable_mail_and_relocation(
     folder = tmp_path / "中文 空格/Tlon"
     executable = folder / "Tlon.exe"
     assert executable.is_file() and (folder / "runtime/python313.dll").is_file()
-    sources = list((folder / "runtime/tlon").rglob("*.py"))
-    assert sources and sum(path.stat().st_size for path in sources) > 100_000
-    assert (folder / "runtime/tlosure").is_dir()
+    project_root = Path(__file__).resolve().parents[3]
+    with (project_root / "pyproject.toml").open("rb") as config:
+        packages = tomllib.load(config)["tool"]["hatch"]["build"]["targets"]["wheel"]["packages"]
+    runtime = folder / "runtime"
+    assert not (runtime / "tlon").exists()
+    for package in packages:
+        source_dir = project_root / package
+        assert (runtime / source_dir.name / "__init__.py").is_file()
+        for source in source_dir.rglob("*.py"):
+            packaged = runtime / source_dir.name / source.relative_to(source_dir)
+            assert packaged.read_bytes() == source.read_bytes(), packaged
     expected_prototypes = {
         entry.name
         for entry in files("tlon_prototypes.builtin").iterdir()

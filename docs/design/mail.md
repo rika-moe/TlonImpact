@@ -2,7 +2,7 @@
 
 邮件是 Tlon 的统一收件与唤醒入口。软件成果讨论保留在 Gitea issue/PR，由事件通知引导成员读取原文；路由、投递和平台验证边界见 [Gitea 软件协作](gitea-collaboration.md)。不做评论与邮件的双向正文同步，通知邮件仍以邮局保存的记录为准。
 
-当前邮件实现位于 [src/tlon_mail/](../../src/tlon_mail) 与 [src/tlon/organization/messaging/](../../src/tlon/organization/messaging)。原始选择及其历史理由见 [原 ADR 0002](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0002-mail-as-only-channel.md)。
+当前邮件实现位于 [src/tlon_mail/](../../src/tlon_mail) 与 [src/tlon_server/integrations/](../../src/tlon_server/integrations)。原始选择及其历史理由见 [原 ADR 0002](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0002-mail-as-only-channel.md)。
 
 ## 定位：书信共和国的实现形态
 
@@ -91,7 +91,7 @@ Gitea 评审依赖差异和版本上下文，所以讨论留在成果旁，事�
 
 完整地址通过 `resolve_address` 只代表格式可用，仍必须经 `resolve_member` 和退休检查，不能把解析成地址等同于投信有效。
 
-守护者信箱：Adam 是内置成员，没有 `~/.tlon/adam/config/agent.yaml`，裸的 ConfigService 解析不出 `adam@tlon.internal`。runtime 侧（[organization/mail/guardian_provider.py](../../src/tlon_members/guardian_provider.py) 的 `GuardianAgentInfoProvider`）把 ConfigService 包一层：唯一差异是 `get_config("adam")` 返回一份合成的 AgentConfig，`get_all_ids()` 原样委托——Adam 因此可投递（SQLite 中登记邮箱归属），但不进入 agent 注册表的生命周期枚举（trust/ledger/spawn 面保持原样）；统一成员寻址黄页独立加入 Adam。`build_runtime()`包一层，AdapterManager 与 PostOffice 共享同一实例，发言侧与投递侧同时生效。按显示名 "Adam" 寻址不支持（显示名查表枚举 `get_all_ids`），写信请用 `adam@tlon.internal`。Adam 收到信后由 spec 里的 guardian-inbox 规则回一封固定确认信（见 [agents/adam.py](../../src/tlon/agents/adam.py)），postmaster 发来的系统信不回——邮差不与邮差通信。
+守护者信箱：Adam 是内置成员，没有 `~/.tlon/adam/config/agent.yaml`，裸的 ConfigService 解析不出 `adam@tlon.internal`。runtime 侧（[organization/mail/guardian_provider.py](../../src/tlon_members/guardian_provider.py) 的 `GuardianAgentInfoProvider`）把 ConfigService 包一层：唯一差异是 `get_config("adam")` 返回一份合成的 AgentConfig，`get_all_ids()` 原样委托——Adam 因此可投递（SQLite 中登记邮箱归属），但不进入 agent 注册表的生命周期枚举（trust/ledger/spawn 面保持原样）；统一成员寻址黄页独立加入 Adam。`build_runtime()`包一层，AdapterManager 与 PostOffice 共享同一实例，发言侧与投递侧同时生效。按显示名 "Adam" 寻址不支持（显示名查表枚举 `get_all_ids`），写信请用 `adam@tlon.internal`。Adam 收到信后由 spec 里的 guardian-inbox 规则回一封固定确认信（见 [agents/adam.py](../../src/tlon_server/runtime/adam.py)），postmaster 发来的系统信不回——邮差不与邮差通信。
 
 ## 外部来信与信任面
 
@@ -105,7 +105,7 @@ Gitea 评审依赖差异和版本上下文，所以讨论留在成果旁，事�
 
 与噪音治理的关系：标记防的是「内容欺骗」，不防「数量冲刷」。外部源失控刷信时由既有公共健康机制接管——同一发件人的邮件突发超过阈值，`PublicHealthMonitor` 发布 `AGENT_NOISY` 事实，噪音治理覆盖外部源与内部成员一视同仁。
 
-第一个外部源：GitHub webhook（入站方向）。入站链路是：GitHub 投递 webhook 到 `POST /webhooks/github`（配置 `GITHUB_WEBHOOK_SECRET` 才注册该端点）→ REST 层对原始 body 做 HMAC-SHA256 验签（`X-Hub-Signature-256`，`hmac.compare_digest` 比较）→ [organization/messaging/github_adapter.py](../../src/tlon/organization/messaging/github_adapter.py) 的 `GitHubAdapter` 把受支持的事件（issue 开立/指派、issue/PR 评论、PR review、CI 失败）映射成 `notifications@github.com` 的外部来信并调用 `PostOffice.post`——之后按统一流程提交到邮箱并标记不可信。subject 携带 `[owner/repo]` 上下文，是出站邮件匹配 thread 的依据；不支持的事件与动作直接跳过（200 ignored），不进入系统。
+第一个外部源：GitHub webhook（入站方向）。入站链路是：GitHub 投递 webhook 到 `POST /webhooks/github`（配置 `GITHUB_WEBHOOK_SECRET` 才注册该端点）→ REST 层对原始 body 做 HMAC-SHA256 验签（`X-Hub-Signature-256`，`hmac.compare_digest` 比较）→ [organization/messaging/github_adapter.py](../../src/tlon_server/integrations/github_adapter.py) 的 `GitHubAdapter` 把受支持的事件（issue 开立/指派、issue/PR 评论、PR review、CI 失败）映射成 `notifications@github.com` 的外部来信并调用 `PostOffice.post`——之后按统一流程提交到邮箱并标记不可信。subject 携带 `[owner/repo]` 上下文，是出站邮件匹配 thread 的依据；不支持的事件与动作直接跳过（200 ignored），不进入系统。
 
 ### 外部收件人与出口方向
 
@@ -171,11 +171,11 @@ stage 继续声明数据，外部效果由引擎执行；区别在于工具回�
   interval_seconds: 21600
 ```
 
-调度器不生成动态业务正文，不识别报社、文摘或订阅者；动态内容由收件成员显式查询工具并处理。社会文摘作为普通 Lisp 报社示例随包提供，启用和契约见下文“通用 cron 与普通报社的职责边界”及 [社会文摘报示例](../../src/tlon/resources/examples/social-newspaper/README.md)。
+调度器不生成动态业务正文，不识别报社、文摘或订阅者；动态内容由收件成员显式查询工具并处理。社会文摘作为普通 Lisp 报社示例随包提供，启用和契约见下文“通用 cron 与普通报社的职责边界”及 [社会文摘报示例](../../src/tlon_prototypes/resources/examples/social-newspaper/README.md)。
 
 周期任务同样调用统一邮局：周期信号不需要专用通道，tick 与正常通信同构——它先落盘（有投递幂等和未读语义保底）、可唤醒睡眠中的收件人、在 trace 树上可见。postmaster 没有自己的邮箱，系统发件不留 sent 副本，通道干净。
 
-配套的两个只读工具把「待人类处置」可查询化：`social-health`（[operations/observability.py](../../src/tlon/operations/observability.py)）按需实时返回孤儿邮件清单（与 `PublicHealthMonitor` 的 MAIL_ORPHAN_SCAN 共用同一个采集器，派生不存储）；`prototype-staging-list`（[evolution/list_staging.py](../../src/tlon/evolution/list_staging.py)）列出原型暂存区里待人类信任批准的提案。人类由此从「读全部邮件」退为「读摘要 + 处置例外」。
+配套的两个只读工具把「待人类处置」可查询化：`social-health`（[operations/observability.py](../../src/tlon_members/operations/observability.py)）按需实时返回孤儿邮件清单（与 `PublicHealthMonitor` 的 MAIL_ORPHAN_SCAN 共用同一个采集器，派生不存储）；`prototype-staging-list`（[evolution/list_staging.py](../../src/tlon_server/runtime/operations/prototypes/list_staging.py)）列出原型暂存区里待人类信任批准的提案。人类由此从「读全部邮件」退为「读摘要 + 处置例外」。
 
 ### 通用 cron 与普通报社的职责边界
 
@@ -200,7 +200,7 @@ cron 的触发时间计算沿用本地时区，报社默认按 UTC 日期划分�
 
 WebUI 采用本地单人实例身份（[本地身份与浏览器来源](server-protocol.md#身份与安全边界)）：首次填写 username 后保存在服务端，后续自动进入，不设账号密码或 admin token。REST 发信、个人邮箱、标读和 SSE session 都从实例身份派生，客户端不能自报 username；来源校验隔离非同源网页，不提供本机进程隔离。邮件本身不增加认证徽章、人类等级或管理员标签，agents 仍把该地址当作普通通信成员。历史 guest 保留为另一成员，不迁移或关联；死亡归档不向 guest 或其他地址自动发信。
 
-人类不是协议层的特殊存在，而是总线上的一个普通成员。[organization/messaging/human_adapter.py](../../src/tlon/organization/messaging/human_adapter.py) 的 `HumanAdapter` 是人类的总线化身：携带身份（成员 id `human:<username>`，地址 `alice@tlon.internal`）、生命周期和发言能力，客户端会话是它的 attachment（`attach_session` / `detach_session`，同一用户名多个会话共享一个 adapter，引用计数语义）。它刻意不携带任何 LLM、记忆、沙箱机器——那些由成员程序所需的 runtime 服务提供；人类只有「说」和「收」，与任何成员的最低公分母一致。
+人类不是协议层的特殊存在，而是总线上的一个普通成员。[organization/messaging/human_adapter.py](../../src/tlon_server/integrations/human_adapter.py) 的 `HumanAdapter` 是人类的总线化身：携带身份（成员 id `human:<username>`，地址 `alice@tlon.internal`）、生命周期和发言能力，客户端会话是它的 attachment（`attach_session` / `detach_session`，同一用户名多个会话共享一个 adapter，引用计数语义）。它刻意不携带任何 LLM、记忆、沙箱机器——那些由成员程序所需的 runtime 服务提供；人类只有「说」和「收」，与任何成员的最低公分母一致。
 
 adapter 与客户端会话的关系是「成员 vs 附着物」：会话可以来可以走（断线、重连、多端），成员身份与邮箱恒定。WebUI 断开 SSE 只是 detach 了一个 attachment，社会里的 `alice@tlon.internal` 依然存在、依然可达——这就是为什么「SSE 断开等于离线」在协议层成立而邮件不丢（见 [docs/design/server-protocol.md](./server-protocol.md)）。
 

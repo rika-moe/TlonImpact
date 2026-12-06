@@ -5,9 +5,6 @@ import pytest
 
 from tests.mail_helpers import make_office
 from tests.program_helpers import write_program
-from tlon.agents.create_registry import create_registry
-from tlon.agents.registry_queries import RegistryQueries
-from tlon.agents.vocabulary import make_member_builtins
 from tlon_foundation.docker_config import DockerRuntimeConfig
 from tlon_foundation.events.event import Event, EventType
 from tlon_foundation.events.event_bus import EventBus
@@ -19,7 +16,10 @@ from tlon_members.config import AgentConfig, AgentInfoProvider, LLMConfig
 from tlon_members.lifecycle import StartRequest
 from tlon_members.lifecycle_service.ports import StopRejectedError
 from tlon_members.loader import load_member_spec
+from tlon_members.operations.registry_queries import RegistryQueries
 from tlon_members.runtime import MemberRuntime
+from tlon_server.runtime.create_registry import create_registry
+from tlon_server.runtime.vocabulary import make_member_builtins
 
 RELAY_EDN = "{:version 2 :handlers {:mail-delivered work/handle}}"
 BOOTY_EDN = "{:version 2 :handlers {:mail-delivered work/handle :boot work/boot}}"

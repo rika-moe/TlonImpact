@@ -1,9 +1,9 @@
 import pytest
 
-from tlon.agents.vocabulary import (
+from tlon_mail.mail import Mail
+from tlon_server.runtime.vocabulary import (
     make_member_builtins,
 )
-from tlon_mail.mail import Mail
 from tlosure.edn import loads
 from tlosure.eval import EvalError, eval_form
 

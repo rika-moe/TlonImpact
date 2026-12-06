@@ -2,11 +2,11 @@ from pathlib import Path
 
 import pytest
 
-from tlon.operations.filesystem import make_filesystem_operations
 from tlon_foundation.docker_config import DockerRuntimeConfig
 from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 from tlon_operations.schema import RejectedError, UnknownOutcomeError
 from tlon_sandbox.filesystem import MemberFilesystemService
+from tlon_server.runtime.operations.filesystem import make_filesystem_operations
 
 
 def _executor(workspace: Path, member: str) -> OperationExecutor:

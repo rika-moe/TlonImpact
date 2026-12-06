@@ -19,12 +19,17 @@ def verify_distribution(folder: Path) -> None:
         "runtime/tlon_server/webui_dist/index.html",
         "runtime/tlon_foundation/resources/docs/README.md",
         "runtime/tlon_foundation/resources/stdlib/messages.tlon",
-        "runtime/tlon/initial_society/manifest.json",
+        "runtime/tlon_server/runtime/initial_society/manifest.json",
         "runtime/tlon_operations/runtime_identity.py",
+        "runtime/tlon_gitea/execution_assets/Dockerfile",
+        "runtime/tlon_gitea/execution_assets/git-credential-tlon",
+        "runtime/tlon_prototypes/resources/examples/standard-work/behavior.tlon",
     )
     for name in required:
         if not (folder / name).is_file():
             raise RuntimeError(f"Portable distribution missing {name}")
+    if (folder / "runtime" / "tlon").exists():
+        raise RuntimeError("Obsolete tlon package in portable distribution")
     if (folder / "data").exists():
         raise RuntimeError("Never include user data in a portable release")
     if {item.name for item in folder.iterdir()} != {"Tlon.exe", "runtime"}:

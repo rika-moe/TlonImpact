@@ -8,9 +8,9 @@
 
 ## 托管服务
 
-`build_runtime()` 只装配 [GiteaFacade](../../src/tlon/api/gitea.py)，不创建容器或打开端口。`ServerApp.start()` 在核心 HTTP 就绪后在后台初始化 Gitea，因此拉取镜像、Docker 不可用或端口冲突不会阻断邮件。启动终端输出地址与结果，`GET /admin/gitea` 经原有 WebUI 请求边界返回 `not_started` / `starting` / `ready` / `unavailable`；公共 `/health` 不返回 Gitea 身份或路径。
+`build_runtime()` 只装配 [GiteaFacade](../../src/tlon_server/application/gitea.py)，不创建容器或打开端口。`ServerApp.start()` 在核心 HTTP 就绪后在后台初始化 Gitea，因此拉取镜像、Docker 不可用或端口冲突不会阻断邮件。启动终端输出地址与结果，`GET /admin/gitea` 经原有 WebUI 请求边界返回 `not_started` / `starting` / `ready` / `unavailable`；公共 `/health` 不返回 Gitea 身份或路径。
 
-实现分为 [service](../../src/tlon/gitea/service.py)（异步生命周期）、[storage](../../src/tlon/gitea/storage.py)（私有记录）、[docker_service](../../src/tlon/gitea/docker_service.py)（容器与挂载）、[initialize](../../src/tlon/gitea/initialize.py)（HTTP/账号/组织）及 [control](../../src/tlon/gitea/control.py)（截止与取消）。包依赖由 import-linter 约束，serving 只通过 facade 使用服务。
+实现分为 [service](../../src/tlon_gitea/service.py)（异步生命周期）、[storage](../../src/tlon_gitea/storage.py)（私有记录）、[docker_service](../../src/tlon_gitea/docker_service.py)（容器与挂载）、[initialize](../../src/tlon_gitea/initialize.py)（HTTP/账号/组织）及 [control](../../src/tlon_gitea/control.py)（截止与取消）。包依赖由 import-linter 约束，serving 只通过 facade 使用服务。
 
 - 固定镜像 `docker.gitea.com/gitea:28.2.0-rootless`；SQLite；`TLON_GITEA_PORT` 默认 3000，范围 1–65535，发布到 `127.0.0.1`。不自动升级，不支持远程 Gitea 模式。
 - 数据位于 `{TLON_HOME}/infrastructure/gitea/`：`state.json` 保存实例 UUID、规范路径和端口；`data/` 与 `config/` 是 Gitea 持久挂载。端口或路径变更、状态损坏以及容器归属/配置冲突均拒绝，不静默接管或重建。
@@ -48,7 +48,7 @@ docker:
 
 WebUI 设置页提供私有组织项目的创建、已有仓库纳管、保护规则替换及 reviewer 合并授权；fork、提交 PR 和评审使用 Gitea 原生界面或 Git/tea，不新增 Tlon 开发工作流按钮。管理接口继续使用现有浏览器来源边界，只接受稳定 member ID，宿主解析为绑定账号；成员执行 token 不用于调用这些管理接口。
 
-[ProjectManager](../../src/tlon/gitea/projects.py) 直接查询 Gitea 的仓库、团队、成员和保护规则，不保存另一份本地授权表。每个项目以仓库 ID 命名一个 reviewer 团队，只绑定该仓库，授予 code/PR write；默认 `members` 团队仍为 read。普通成员没有上游写权，在自己的私有 fork 中开发，不需要额外开发授权。
+[ProjectManager](../../src/tlon_gitea/projects.py) 直接查询 Gitea 的仓库、团队、成员和保护规则，不保存另一份本地授权表。每个项目以仓库 ID 命名一个 reviewer 团队，只绑定该仓库，授予 code/PR write；默认 `members` 团队仍为 read。普通成员没有上游写权，在自己的私有 fork 中开发，不需要额外开发授权。
 
 新项目自动初始化默认分支，默认名称为 `main`；将已有项目纳入管理时，沿用该项目当前的默认分支。默认分支始终受保护，设置页预填额外规则 `develop, release/**`，人类可显式替换。保存时先建立所需的分支保护，再删除已经由 Tlon 管理、但不再需要的规则；未知权限、跨项目团队、直接协作者或冲突的外部规则均报告问题，不静默接管。项目状态和授权变更都读取实际配置，校验失败会报告失败；多次 Gitea API 请求可能只完成其中一部分，部分失败应检查实际状态后重试。
 

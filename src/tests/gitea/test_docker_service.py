@@ -4,9 +4,9 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from tlon.gitea.docker_service import ensure_container
-from tlon.gitea.storage import GiteaError
 from tlon_foundation.paths import TlonPaths
+from tlon_gitea.docker_service import ensure_container
+from tlon_gitea.storage import GiteaError
 
 
 def first_container(paths: TlonPaths) -> tuple[MagicMock, MagicMock]:
@@ -39,7 +39,7 @@ def first_container(paths: TlonPaths) -> tuple[MagicMock, MagicMock]:
         return container
 
     client.containers.create.side_effect = create
-    with patch("tlon.gitea.docker_service.verify_mounts"):
+    with patch("tlon_gitea.docker_service.verify_mounts"):
         ensure_container(client, paths, "example", 3000)
     client.networks.get.side_effect = None
     client.networks.get.return_value.attrs = {
@@ -61,11 +61,11 @@ def test_created_stopped_and_running_reuse(tmp_path: Path) -> None:
     client, container = first_container(paths)
     assert container.start.call_count == 1
     container.status = "exited"
-    with patch("tlon.gitea.docker_service.verify_mounts"):
+    with patch("tlon_gitea.docker_service.verify_mounts"):
         ensure_container(client, paths, "example", 3000)
     assert container.start.call_count == 2
     container.status = "running"
-    with patch("tlon.gitea.docker_service.verify_mounts"):
+    with patch("tlon_gitea.docker_service.verify_mounts"):
         ensure_container(client, paths, "example", 3000)
     assert container.start.call_count == 2
     assert client.containers.create.call_count == 1
@@ -97,7 +97,7 @@ def test_conflicts_do_not_repair(tmp_path: Path, field: str) -> None:
 
 
 def test_unshared_mount_rejected_and_probe_cleaned(tmp_path: Path) -> None:
-    from tlon.gitea.docker_service import verify_mounts
+    from tlon_gitea.docker_service import verify_mounts
 
     paths = TlonPaths(tmp_path)
     paths.gitea_data_dir().mkdir(parents=True)
@@ -112,7 +112,7 @@ def test_unshared_mount_rejected_and_probe_cleaned(tmp_path: Path) -> None:
 
 
 def test_shared_mount_probe_roundtrip(tmp_path: Path) -> None:
-    from tlon.gitea.docker_service import verify_mounts
+    from tlon_gitea.docker_service import verify_mounts
 
     paths = TlonPaths(tmp_path)
     paths.gitea_data_dir().mkdir(parents=True)
@@ -138,7 +138,7 @@ def test_shared_mount_probe_roundtrip(tmp_path: Path) -> None:
 
 
 def test_cancelled_startup_never_creates_resources(tmp_path: Path) -> None:
-    from tlon.gitea.control import StartupControl
+    from tlon_gitea.control import StartupControl
 
     control = StartupControl()
     control.stop.set()
@@ -152,7 +152,7 @@ def test_cancelled_startup_never_creates_resources(tmp_path: Path) -> None:
 def test_image_pull_stream_deadline_closes_stream(tmp_path: Path) -> None:
     import docker
 
-    from tlon.gitea.control import StartupControl
+    from tlon_gitea.control import StartupControl
 
     paths = TlonPaths(tmp_path)
     paths.gitea_dir().mkdir(parents=True)

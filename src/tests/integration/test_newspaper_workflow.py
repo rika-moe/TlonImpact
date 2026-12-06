@@ -7,15 +7,12 @@ from unittest.mock import AsyncMock
 import pytest
 
 from tests.mail_helpers import make_office
-from tlon.agents.program_package import program_builtins, validate_program_sources
-from tlon.agents.vocabulary import make_member_builtins
-from tlon.operations.mail import make_mail_operations
-from tlon.operations.model import make_model_operations
-from tlon.operations.state import make_state_operations
 from tlon_foundation.events.event_bus import EventBus
 from tlon_mail.mail import Mail
 from tlon_mail.mailbox import Mailbox
 from tlon_mail.member_mail import MemberMailService
+from tlon_members.model.operations import make_model_operations
+from tlon_members.operations.state import make_state_operations
 from tlon_members.program_driver import ProgramDriver
 from tlon_members.program_package import program_module_sources
 from tlon_members.program_store import ProgramStore
@@ -24,10 +21,13 @@ from tlon_operations.dsl import DSLAdapter
 from tlon_operations.invocation import Invocation, registry_identity
 from tlon_operations.schema import UnknownOutcomeError
 from tlon_prototypes.sources import read_module_sources
+from tlon_server.runtime.operations.mail import make_mail_operations
+from tlon_server.runtime.program_package import program_builtins, validate_program_sources
+from tlon_server.runtime.vocabulary import make_member_builtins
 from tlosure.edn import Keyword, dumps
 from tlosure.modules import ModulePackage
 
-EXAMPLE = Path(__file__).parents[2] / "tlon/resources/examples/newspaper/behavior.tlon"
+EXAMPLE = Path(__file__).parents[2] / "tlon_prototypes/resources/examples/newspaper/behavior.tlon"
 ADDRESS = "newspaper@tlon.internal"
 ADMIN = "operator@tlon.internal"
 
@@ -237,9 +237,9 @@ async def test_member_runtime_recovers_a_read_publication_before_program_complet
 ) -> None:
     import asyncio
 
-    from tlon.agents.create_member import create_member
     from tlon_foundation.paths import TlonPaths
     from tlon_members.runtime import MemberRuntime
+    from tlon_server.runtime.create_member import create_member
 
     paper = NewspaperHarness(tmp_path)
     bus = EventBus()
@@ -354,10 +354,10 @@ async def test_runtime_recovers_later_program_effect_after_first_effect_interrup
 ) -> None:
     import asyncio
 
-    from tlon.agents.create_member import create_member
     from tlon_foundation.events.event import Event, EventType
     from tlon_foundation.paths import TlonPaths
     from tlon_members.runtime import MemberRuntime
+    from tlon_server.runtime.create_member import create_member
 
     on = "mail-delivered" if mail_event else "agent-idle"
     mark_read = "(mail-mark-read {:mail_ids [(get (get event :mail) :id)]})" if mail_event else ""
@@ -436,8 +436,8 @@ async def test_terminal_expression_error_preserves_effects_and_does_not_block_ne
 ) -> None:
     import asyncio
 
-    from tlon.agents.create_member import create_member
     from tlon_foundation.paths import TlonPaths
+    from tlon_server.runtime.create_member import create_member
 
     spec = validate_program_sources(
         "{:version 2 :handlers {:mail-delivered work.main/handle}}",

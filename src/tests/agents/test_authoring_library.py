@@ -3,8 +3,8 @@ from typing import Any
 
 import pytest
 
-from tlon.agents.program_package import program_builtins
 from tlon_members.program_package import program_module_sources
+from tlon_server.runtime.program_package import program_builtins
 from tlosure.builtins import Builtin, EvalError
 from tlosure.edn import Keyword, loads
 from tlosure.eval import eval_form
@@ -109,12 +109,10 @@ async def test_draft_recovers_model_receipt_and_keeps_repair_budget(
     import asyncio
     from unittest.mock import AsyncMock
 
-    from tlon.agents.program_package import check_program_sources
-    from tlon.base.llm_client import LLMClient, LLMResponse, ToolCall
-    from tlon.operations.model import make_model_operations
-    from tlon.operations.program import program_check_operation
     from tlon_foundation.paths import TlonPaths
     from tlon_members.config import LLMConfig
+    from tlon_members.model.client import LLMClient, LLMResponse, ToolCall
+    from tlon_members.model.operations import make_model_operations
     from tlon_members.program_driver import ProgramDriver
     from tlon_members.program_store import ProgramStore
     from tlon_operations.adapters import OperationTool
@@ -123,6 +121,8 @@ async def test_draft_recovers_model_receipt_and_keeps_repair_budget(
     from tlon_operations.invocation import Invocation, InvocationOutcome
     from tlon_operations.schema import json_value
     from tlon_operations.tool_dispatch import ToolDispatch
+    from tlon_server.runtime.operations.program import program_check_operation
+    from tlon_server.runtime.program_package import check_program_sources
 
     store = ProgramStore(tmp_path / "authoring.sqlite", build_id="test")
     client = LLMClient(
@@ -170,7 +170,7 @@ async def test_draft_recovers_model_receipt_and_keeps_repair_budget(
     catalog.append(OperationTool(executor, "program-check").to_openai_definition())
     adapter = DSLAdapter(executor, ToolDispatch(executor, lambda: catalog))
     builtins = {**program_builtins(), **adapter.builtins()}
-    monkeypatch.setattr("tlon.base.model_limits.litellm.token_counter", lambda **kwargs: 2)
+    monkeypatch.setattr("tlon_members.model.limits.litellm.token_counter", lambda **kwargs: 2)
     store.freeze_model_context(
         "root",
         "config",

@@ -12,17 +12,17 @@ from aiohttp.test_utils import TestClient, TestServer
 from dotenv import dotenv_values
 from structlog.testing import capture_logs
 
-from tlon.agents.bootstrap import bootstrap_society
-from tlon.api.config import ConfigFacade
-from tlon.api.members import MembersFacade
-from tlon.api.model_setup import ModelSetupFacade, SetupError
-from tlon.base.llm_client import LLMClient
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.paths import TlonPaths
 from tlon_foundation.settings import load_process_env
 from tlon_members.config import ConfigService, LLMConfig, yaml_save
+from tlon_members.model.client import LLMClient
 from tlon_server.api.rest import RESTAPIHandler
+from tlon_server.application.config import ConfigFacade
+from tlon_server.application.members import MembersFacade
+from tlon_server.application.model_setup import ModelSetupFacade, SetupError
 from tlon_server.core.local_identity import LocalIdentity
+from tlon_server.runtime.bootstrap import bootstrap_society
 
 KEY = "test-private-key-not-in-responses"
 BODY: dict[str, Any] = {

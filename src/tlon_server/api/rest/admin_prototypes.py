@@ -2,7 +2,11 @@ from typing import Any
 
 from aiohttp import web
 
-from tlon.api.prototypes import PrototypeError, PrototypeInfo, parse_execution_enabled
+from tlon_server.application.prototypes import (
+    PrototypeError,
+    PrototypeInfo,
+    parse_execution_enabled,
+)
 
 from .common import RestHandlerBase
 

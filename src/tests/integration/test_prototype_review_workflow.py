@@ -5,12 +5,8 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from tlon.agents.program_package import program_builtins
-from tlon.agents.prototype_admission import approve_prototype, write_staging_prototype
-from tlon.agents.vocabulary import make_member_builtins
-from tlon.operations.evolution import make_evolution_operations
-from tlon.operations.model import make_model_operations
 from tlon_foundation.paths import TlonPaths
+from tlon_members.model.operations import make_model_operations
 from tlon_members.program_driver import ProgramDriver
 from tlon_members.program_package import program_module_sources
 from tlon_members.program_store import ProgramStore
@@ -23,6 +19,10 @@ from tlon_prototypes.reviews import (
     recover_prototype_review,
     submit_prototype_review,
 )
+from tlon_server.runtime.operations.evolution import make_evolution_operations
+from tlon_server.runtime.program_package import program_builtins
+from tlon_server.runtime.prototype_admission import approve_prototype, write_staging_prototype
+from tlon_server.runtime.vocabulary import make_member_builtins
 from tlosure.modules import ModulePackage
 
 RUN_ID = "mail:review-request:handler:mail-delivered"

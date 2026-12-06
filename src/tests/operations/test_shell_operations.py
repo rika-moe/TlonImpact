@@ -4,8 +4,6 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from tlon.operations.shell import make_shell_operations
-from tlon.operations.time import time_operation_definitions
 from tlon_foundation.docker_config import DockerRuntimeConfig
 from tlon_members.program_driver import ProgramDriver
 from tlon_members.program_store import ProgramStore
@@ -15,6 +13,8 @@ from tlon_operations.dsl import DSLAdapter
 from tlon_operations.schema import InputError, OperationError, RejectedError, UnknownOutcomeError
 from tlon_sandbox.device import ExecutionResult
 from tlon_sandbox.shell import MemberShellService
+from tlon_server.runtime.operations.shell import make_shell_operations
+from tlon_server.runtime.operations.time import time_operation_definitions
 from tlosure.builtins import Closure
 from tlosure.edn import Keyword, loads
 from tlosure.eval import Evaluator

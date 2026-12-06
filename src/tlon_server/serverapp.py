@@ -4,8 +4,6 @@ import signal
 import sys
 from types import FrameType
 
-from tlon.api.bootstrap import Runtime, build_runtime
-from tlon.api.model_setup import ModelSetupFacade
 from tlon_foundation.events.event import Event, EventType
 from tlon_foundation.logger import configure_logging, get_logger
 from tlon_foundation.metrics import init_metrics, shutdown_metrics
@@ -13,6 +11,8 @@ from tlon_foundation.paths import TlonPaths
 from tlon_foundation.settings import Settings, load_process_env
 from tlon_foundation.tracing.otel import init_tracing, shutdown_tracing
 from tlon_server.api.rest import WEBUI_DIST_DIR, RESTServer
+from tlon_server.application.model_setup import ModelSetupFacade
+from tlon_server.bootstrap import Runtime, build_runtime
 from tlon_server.core.client_gateway import ClientGateway
 from tlon_server.core.local_identity import LocalIdentity
 from tlon_server.core.member_directory import MemberDirectory

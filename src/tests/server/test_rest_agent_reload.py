@@ -5,9 +5,9 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from tests.identity_helpers import make_identity
-from tlon.api.members import MembersFacade
 from tlon_foundation.paths import TlonPaths
 from tlon_server.api.rest import RESTAPIHandler
+from tlon_server.application.members import MembersFacade
 
 
 class StubRequest:

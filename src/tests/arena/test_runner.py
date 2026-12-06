@@ -9,7 +9,7 @@ import pytest
 
 from tests.history_helpers import append_history
 from tests.program_helpers import MINIMAL_MODULES, write_program
-from tlon.arena.runner import (
+from tlon_arena.runner import (
     ArenaError,
     ArenaRun,
     ArenaRunner,
@@ -17,7 +17,6 @@ from tlon.arena.runner import (
     RunStatus,
     docker_container_gc,
 )
-from tlon.base.llm_client import LLMResponse
 from tlon_foundation.events.event import Event, EventType
 from tlon_foundation.paths import TlonPaths
 from tlon_foundation.settings import Settings
@@ -25,8 +24,10 @@ from tlon_mail.mail import Mail, address_for_member
 from tlon_mail.mailbox import Mailbox
 from tlon_mail.store import StoredPost
 from tlon_members.config import AgentConfig, yaml_load_file
+from tlon_members.model.client import LLMResponse
 from tlon_members.run_journal import RunJournal
 from tlon_prototypes.sources import program_digest
+from tlon_server.runtime.prototype_admission import instantiate
 
 _RELAY_SPEC = "{:version 2 :handlers {:mail-delivered work/handle}}"
 
@@ -227,6 +228,7 @@ class _Harness:
             runner_kwargs["report_generator"] = report_generator
 
         self.runner = ArenaRunner(
+            instantiate_member=instantiate,
             tlon_paths=self.paths,
             runtime_factory=runtime_factory,
             settings=settings or _settings(),
@@ -426,7 +428,7 @@ async def test_teardown_order(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
 
     h.runner._container_gc = recording_gc
 
-    import tlon.arena.runner as runner_mod
+    import tlon_arena.runner as runner_mod
 
     original_rmtree = runner_mod.shutil.rmtree
 
@@ -519,7 +521,7 @@ async def test_docker_container_gc_removes_only_the_runs_containers(
     unrelated = _FakeContainer("tlon-agent-other")
     containers = [cabinets, exec_unit, lookalike, unrelated]
     client = _FakeDockerClient(containers)
-    monkeypatch.setattr("tlon.arena.runner.create_docker_client", lambda: cast(Any, client))
+    monkeypatch.setattr("tlon_arena.runner.create_docker_client", lambda: cast(Any, client))
 
     removed = await docker_container_gc("arena-r1")
     assert removed == ["tlon-agent-arena-r1", "tlon-agent-arena-r1-exec-ab12cd34"]
@@ -536,7 +538,7 @@ async def test_docker_container_gc_daemon_unreachable_fail_soft(
     def boom() -> Any:
         raise RuntimeError("no docker socket")
 
-    monkeypatch.setattr("tlon.arena.runner.create_docker_client", boom)
+    monkeypatch.setattr("tlon_arena.runner.create_docker_client", boom)
     assert await docker_container_gc("arena-r1") == []
 
 
