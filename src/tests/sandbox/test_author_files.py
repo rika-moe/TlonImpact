@@ -7,13 +7,9 @@ from unittest.mock import MagicMock
 import pytest
 
 from tlon.base.config import DockerRuntimeConfig
-from tlon.operations.core import CallContext
-from tlon.operations.schema import RejectedError
 from tlon.sandbox.author_files import author_mounts
 from tlon.sandbox.docker_runtime import DockerRuntime
-from tlon.sandbox.filesystem import MemberFilesystemService
-
-CONTEXT = CallContext("author", "run", "read")
+from tlon.sandbox.filesystem import FilesystemRejectedError, MemberFilesystemService
 
 
 def filesystem(enabled: bool = False, working_dir: str = "/workspace") -> MemberFilesystemService:
@@ -28,13 +24,13 @@ def filesystem(enabled: bool = False, working_dir: str = "/workspace") -> Member
 @pytest.mark.parametrize("working_dir", ["/workspace", "/custom"])
 async def test_reads_actual_docs_and_standard_library_without_docker(working_dir: str) -> None:
     service = filesystem(working_dir=working_dir)
-    result = await service.read({"file_path": "tlon/docs/README.md"}, CONTEXT)
+    result = await service.read({"file_path": "tlon/docs/README.md"})
     assert result["content"] and result["total_lines"] > 0
-    result = await service.read({"file_path": "tlon/stdlib/messages.tlon"}, CONTEXT)
+    result = await service.read({"file_path": "tlon/stdlib/messages.tlon"})
     assert "(ns tlon.messages" in result["content"]
-    listing = await service.list_directory({"path": "tlon/stdlib"}, CONTEXT)
+    listing = await service.list_directory({"path": "tlon/stdlib"})
     assert "messages.tlon" in {entry["name"] for entry in listing["entries"]}
-    search = await service.search({"path": "tlon/stdlib", "pattern": "tlon.messages"}, CONTEXT)
+    search = await service.search({"path": "tlon/stdlib", "pattern": "tlon.messages"})
     assert search["count"] > 0
     assert search["matches"][0]["file"].startswith(working_dir + "/tlon/stdlib/")
 
@@ -43,8 +39,8 @@ async def test_reads_actual_docs_and_standard_library_without_docker(working_dir
     "path", ["/etc/passwd", "/workspace/private", "/workspace/tlon/docs/../../private"]
 )
 async def test_reference_access_does_not_grant_general_host_reads(path: str) -> None:
-    with pytest.raises(RejectedError):
-        await filesystem().read({"file_path": path}, CONTEXT)
+    with pytest.raises(FilesystemRejectedError):
+        await filesystem().read({"file_path": path})
 
 
 @pytest.mark.parametrize("enabled", [False, True])
@@ -58,10 +54,10 @@ async def test_reference_access_does_not_grant_general_host_reads(path: str) -> 
 )
 async def test_references_cannot_be_written_even_without_device(enabled: bool, path: str) -> None:
     service = filesystem(enabled, "/custom")
-    with pytest.raises(RejectedError, match="read-only"):
-        await service.write({"file_path": path, "content": "corrupt"}, CONTEXT)
-    with pytest.raises(RejectedError, match="read-only"):
-        await service.edit({"file_path": path, "old_string": "x", "new_string": "y"}, CONTEXT)
+    with pytest.raises(FilesystemRejectedError, match="read-only"):
+        await service.write({"file_path": path, "content": "corrupt"})
+    with pytest.raises(FilesystemRejectedError, match="read-only"):
+        await service.edit({"file_path": path, "old_string": "x", "new_string": "y"})
 
 
 async def test_reference_symlink_rejected(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -73,10 +69,10 @@ async def test_reference_symlink_rejected(tmp_path: Path, monkeypatch: pytest.Mo
         "tlon.sandbox.author_files.author_mounts",
         lambda working_dir: {"/workspace/tlon/docs": docs},
     )
-    with pytest.raises(RejectedError, match="Symbolic"):
-        await filesystem().read({"file_path": "/workspace/tlon/docs/escape"}, CONTEXT)
-    with pytest.raises(RejectedError, match="Symbolic"):
-        await filesystem().search({"path": "/workspace/tlon/docs", "pattern": "private"}, CONTEXT)
+    with pytest.raises(FilesystemRejectedError, match="Symbolic"):
+        await filesystem().read({"file_path": "/workspace/tlon/docs/escape"})
+    with pytest.raises(FilesystemRejectedError, match="Symbolic"):
+        await filesystem().search({"path": "/workspace/tlon/docs", "pattern": "private"})
 
 
 def test_docker_mounts_same_actual_sources_readonly() -> None:
@@ -90,9 +86,9 @@ def test_docker_mounts_same_actual_sources_readonly() -> None:
 
 
 async def test_custom_workspace_does_not_keep_default_reference_alias() -> None:
-    with pytest.raises(RejectedError):
+    with pytest.raises(FilesystemRejectedError):
         await filesystem(working_dir="/custom").read(
-            {"file_path": "/workspace/tlon/docs/README.md"}, CONTEXT
+            {"file_path": "/workspace/tlon/docs/README.md"}
         )
 
 
@@ -126,8 +122,8 @@ async def test_windows_author_components_rejected_before_host_join(
         (filesystem().read, "file_path"),
         (filesystem().list_directory, "path"),
     ]:
-        with pytest.raises(RejectedError):
-            await operation({argument: f"/workspace/tlon/docs/{suffix}"}, CONTEXT)
+        with pytest.raises(FilesystemRejectedError):
+            await operation({argument: f"/workspace/tlon/docs/{suffix}"})
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows junction semantics")
@@ -151,9 +147,9 @@ async def test_windows_author_junctions_are_rejected(
     )
     logical = "tlon/docs/secret" if mount_root else "tlon/docs/escape/secret"
     try:
-        with pytest.raises(RejectedError, match="reparse"):
-            await filesystem().read({"file_path": logical}, CONTEXT)
-        with pytest.raises(RejectedError, match="reparse"):
-            await filesystem().search({"path": "tlon/docs", "pattern": "private"}, CONTEXT)
+        with pytest.raises(FilesystemRejectedError, match="reparse"):
+            await filesystem().read({"file_path": logical})
+        with pytest.raises(FilesystemRejectedError, match="reparse"):
+            await filesystem().search({"path": "tlon/docs", "pattern": "private"})
     finally:
         junction.rmdir()

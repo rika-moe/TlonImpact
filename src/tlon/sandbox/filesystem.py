@@ -11,8 +11,6 @@ from typing import Any
 
 from tlon.base.config import DockerRuntimeConfig
 from tlon.base.logger import get_logger
-from tlon.operations.core import CallContext
-from tlon.operations.schema import OperationError, RejectedError, UnknownOutcomeError
 from tlon.sandbox.archive import DirectoryArchive
 from tlon.sandbox.author_files import author_archive, author_path, author_root, is_author_path
 from tlon.sandbox.device import ExecutionDevice
@@ -20,6 +18,18 @@ from tlon.sandbox.path_guard import normalize_container_path, resolve_container_
 from tlon.sandbox.workspace_files import WorkspaceFiles
 
 logger = get_logger(__name__)
+
+
+class FilesystemError(Exception):
+    pass
+
+
+class FilesystemRejectedError(FilesystemError):
+    pass
+
+
+class WriteOutcomeUnknownError(FilesystemError):
+    pass
 
 
 def _format_mtime(mtime: float) -> str:
@@ -31,7 +41,6 @@ def _under_dot_git(rel: str) -> bool:
 
 
 class MemberFilesystemService:
-
     _MAX_LIMIT = 500
     _DEFAULT_MAX_ENTRIES = 200
     _MAX_ENTRIES = 1000
@@ -58,52 +67,52 @@ class MemberFilesystemService:
         normalized = normalize_container_path(posixpath.join(self._docker_config.working_dir, path))
         if is_author_path(normalized, self._docker_config.working_dir):
             if write:
-                raise RejectedError(
-                    f"{author_root(self._docker_config.working_dir)} is read-only", {}
+                raise FilesystemRejectedError(
+                    f"{author_root(self._docker_config.working_dir)} is read-only"
                 )
             return None
         if normalized == "/tlon-home" or normalized.startswith("/tlon-home/"):
             if write:
-                raise RejectedError("/tlon-home is read-only", {})
+                raise FilesystemRejectedError("/tlon-home is read-only")
             return None
         root = normalize_container_path(self._docker_config.working_dir).rstrip("/")
         if normalized == root or normalized.startswith(root + "/"):
             if self._workspace is None:
-                raise RejectedError("Member workspace is not bound", {})
+                raise FilesystemRejectedError("Member workspace is not bound")
             return normalized, normalized.removeprefix(root).lstrip("/")
         return None
 
     @staticmethod
-    def _host_error(exc: OSError | ValueError) -> RejectedError:
-        return RejectedError(f"Workspace access rejected: {exc}", {})
+    def _host_error(exc: OSError | ValueError) -> FilesystemRejectedError:
+        return FilesystemRejectedError(f"Workspace access rejected: {exc}")
 
     async def _path(self, path: str, *, write: bool = False) -> str:
         normalized = normalize_container_path(posixpath.join(self._docker_config.working_dir, path))
         if write and is_author_path(normalized, self._docker_config.working_dir):
-            raise RejectedError(f"{author_root(self._docker_config.working_dir)} is read-only", {})
+            raise FilesystemRejectedError(f"{author_root(self._docker_config.working_dir)} is read-only")
         if not self._docker_config.enabled:
-            raise RejectedError(
-                "Members with Docker disabled cannot access files outside their workspace", {}
+            raise FilesystemRejectedError(
+                "Members with Docker disabled cannot access files outside their workspace"
             )
         if self._docker_runtime is None:
-            raise OperationError("Execution device not initialized")
+            raise FilesystemError("Execution device not initialized")
         roots = self._write_allowed_paths if write else self._read_allowed_paths
         if write and (path == "/tlon-home" or path.startswith("/tlon-home/")):
-            raise RejectedError("/tlon-home is read-only", {})
+            raise FilesystemRejectedError("/tlon-home is read-only")
         try:
             resolved = resolve_container_path(path, self._docker_config.working_dir, roots)
             if write and (resolved == "/tlon-home" or resolved.startswith("/tlon-home/")):
                 raise ValueError("/tlon-home is read-only")
             await self._docker_runtime.check_path(resolved, roots, write=write)
         except (ValueError, FileNotFoundError) as exc:
-            raise RejectedError(str(exc), {}) from exc
+            raise FilesystemRejectedError(str(exc)) from exc
         return resolved
 
     def _author_file(self, path: str) -> tuple[str, Path] | None:
         try:
             return author_path(path, self._docker_config.working_dir)
         except (ValueError, FileNotFoundError) as exc:
-            raise RejectedError(str(exc), {}) from exc
+            raise FilesystemRejectedError(str(exc)) from exc
 
     async def _read_archive(self, path: str) -> tuple[str, bytes]:
         mapped = self._author_file(path)
@@ -112,7 +121,7 @@ class MemberFilesystemService:
             try:
                 return container_path, author_archive(local)
             except ValueError as exc:
-                raise RejectedError(str(exc), {}) from exc
+                raise FilesystemRejectedError(str(exc)) from exc
         workspace_path = self._workspace_path(path)
         if workspace_path is not None:
             assert self._workspace is not None
@@ -128,16 +137,15 @@ class MemberFilesystemService:
         assert self._docker_runtime is not None
         return container_path, await self._docker_runtime.fetch_archive(container_path)
 
-    async def _write(self, path: str, content: bytes, context: CallContext) -> None:
+    async def _write(self, path: str, content: bytes) -> None:
         assert self._docker_runtime is not None
         try:
             accepted = await self._docker_runtime.write_file(path, content)
             if not accepted:
                 raise RuntimeError("device did not confirm file write")
         except Exception as exc:
-            raise UnknownOutcomeError(
+            raise WriteOutcomeUnknownError(
                 f"File write outcome unknown: {exc}",
-                {"outcome": "unknown", "call_id": context.call_id, "retry_safe": False},
             ) from exc
 
     @staticmethod
@@ -145,9 +153,9 @@ class MemberFilesystemService:
         try:
             return DirectoryArchive(tar_bytes, path)
         except (tarfile.TarError, ValueError, EOFError) as exc:
-            raise OperationError(f"Invalid sandbox archive: {exc}") from exc
+            raise FilesystemError(f"Invalid sandbox archive: {exc}") from exc
 
-    async def read(self, arguments: dict[str, Any], context: CallContext) -> dict[str, Any]:
+    async def read(self, arguments: dict[str, Any]) -> dict[str, Any]:
         file_path: str = arguments["file_path"]
         offset: int = arguments.get("offset", 1)
         limit: int = arguments.get("limit", 100)
@@ -173,14 +181,14 @@ class MemberFilesystemService:
                 assert self._docker_runtime is not None
                 raw = await self._docker_runtime.read_file(container_path)
         except (FileNotFoundError, IsADirectoryError):
-            raise RejectedError(f"File not found: {file_path}", {}) from None
+            raise FilesystemRejectedError(f"File not found: {file_path}") from None
         except RuntimeError as e:
             logger.error("file_read_failed", file_path=file_path, error=str(e), exc_info=True)
-            raise OperationError(f"Failed to read file: {e}") from e
+            raise FilesystemError(f"Failed to read file: {e}") from e
         try:
             text = raw.decode("utf-8")
         except UnicodeDecodeError:
-            raise RejectedError(f"File is not UTF-8 text: {file_path}", {}) from None
+            raise FilesystemRejectedError(f"File is not UTF-8 text: {file_path}") from None
         lines = text.splitlines()
         total_lines = len(lines)
         start = max(0, offset - 1)
@@ -199,7 +207,7 @@ class MemberFilesystemService:
             "message": f"📄 Read {len(selected)}/{total_lines} lines from {file_path}",
         }
 
-    async def write(self, arguments: dict[str, Any], context: CallContext) -> dict[str, Any]:
+    async def write(self, arguments: dict[str, Any]) -> dict[str, Any]:
         file_path: str = arguments["file_path"]
         content: str = arguments["content"]
         workspace_path = self._workspace_path(file_path, write=True)
@@ -212,9 +220,8 @@ class MemberFilesystemService:
             except ValueError as exc:
                 raise self._host_error(exc) from exc
             except OSError as exc:
-                raise UnknownOutcomeError(
+                raise WriteOutcomeUnknownError(
                     f"File write outcome unknown: {exc}",
-                    {"outcome": "unknown", "call_id": context.call_id, "retry_safe": False},
                 ) from exc
         else:
             container_path = await self._path(file_path, write=True)
@@ -222,8 +229,8 @@ class MemberFilesystemService:
             try:
                 existed = await self._docker_runtime.file_exists(container_path)
             except RuntimeError as exc:
-                raise OperationError(str(exc)) from exc
-            await self._write(container_path, content.encode("utf-8"), context)
+                raise FilesystemError(str(exc)) from exc
+            await self._write(container_path, content.encode("utf-8"))
         bytes_written = len(content.encode("utf-8"))
         return {
             "file_path": file_path,
@@ -232,7 +239,7 @@ class MemberFilesystemService:
             "message": f"{('📝 Overwritten' if existed else '✅ Created')} {file_path} ({bytes_written} bytes)",
         }
 
-    async def edit(self, arguments: dict[str, Any], context: CallContext) -> dict[str, Any]:
+    async def edit(self, arguments: dict[str, Any]) -> dict[str, Any]:
         file_path: str = arguments["file_path"]
         old_string: str = arguments["old_string"]
         new_string: str = arguments["new_string"]
@@ -250,21 +257,19 @@ class MemberFilesystemService:
         except (OSError, ValueError) as exc:
             raise self._host_error(exc) from exc
         except RuntimeError as e:
-            raise OperationError(f"Failed to read file: {e}") from e
+            raise FilesystemError(f"Failed to read file: {e}") from e
         try:
             content = raw.decode("utf-8")
         except UnicodeDecodeError:
-            raise RejectedError(f"File is not UTF-8 text: {file_path}", {}) from None
+            raise FilesystemRejectedError(f"File is not UTF-8 text: {file_path}") from None
         occurrences = content.count(old_string)
         if occurrences == 0:
-            raise RejectedError(
+            raise FilesystemRejectedError(
                 f"old_string not found in {file_path}. The text you provided does not appear in the file.",
-                {},
             )
         if occurrences > 1:
-            raise RejectedError(
+            raise FilesystemRejectedError(
                 f"old_string is ambiguous ({occurrences} matches in {file_path}). Please provide a more specific string with more context.",
-                {},
             )
         new_content = content.replace(old_string, new_string, 1)
         if workspace_path is not None:
@@ -276,12 +281,11 @@ class MemberFilesystemService:
             except ValueError as exc:
                 raise self._host_error(exc) from exc
             except OSError as exc:
-                raise UnknownOutcomeError(
+                raise WriteOutcomeUnknownError(
                     f"File write outcome unknown: {exc}",
-                    {"outcome": "unknown", "call_id": context.call_id, "retry_safe": False},
                 ) from exc
         else:
-            await self._write(container_path, new_content.encode("utf-8"), context)
+            await self._write(container_path, new_content.encode("utf-8"))
         return {
             "file_path": file_path,
             "replaced": True,
@@ -290,22 +294,20 @@ class MemberFilesystemService:
             "message": f"✏️ Edited {file_path} ({len(old_string)} → {len(new_string)} chars)",
         }
 
-    async def list_directory(
-        self, arguments: dict[str, Any], context: CallContext
-    ) -> dict[str, Any]:
+    async def list_directory(self, arguments: dict[str, Any]) -> dict[str, Any]:
         path: str = arguments.get("path", ".")
         max_entries: int = arguments.get("max_entries", self._DEFAULT_MAX_ENTRIES)
         limit = min(max(1, max_entries), self._MAX_ENTRIES)
         try:
             container_path, tar_bytes = await self._read_archive(path)
         except FileNotFoundError:
-            raise RejectedError(f"Directory not found: {path}", {}) from None
+            raise FilesystemRejectedError(f"Directory not found: {path}") from None
         except RuntimeError as e:
             logger.error("dir_list_failed", path=path, error=str(e))
-            raise OperationError(f"Failed to list directory: {e}") from e
+            raise FilesystemError(f"Failed to list directory: {e}") from e
         archive = self._archive(tar_bytes, container_path)
         if not archive.root_is_dir:
-            raise RejectedError(f"Not a directory: {path}", {})
+            raise FilesystemRejectedError(f"Not a directory: {path}")
         children = sorted(
             [e for e in archive.entries if "/" not in e.rel], key=lambda e: (not e.is_dir, e.name)
         )
@@ -334,30 +336,30 @@ class MemberFilesystemService:
             + (f" (truncated at {limit})" if truncated else ""),
         }
 
-    async def search(self, arguments: dict[str, Any], context: CallContext) -> dict[str, Any]:
+    async def search(self, arguments: dict[str, Any]) -> dict[str, Any]:
         pattern: str = arguments["pattern"]
         path: str = arguments.get("path", ".")
         mode: str = arguments.get("mode", "content")
         max_results: int = arguments.get("max_results", self._DEFAULT_MAX_RESULTS)
         if mode not in ("content", "filename"):
-            raise RejectedError(f"Invalid mode: {mode!r} (expected 'content' or 'filename')", {})
+            raise FilesystemRejectedError(f"Invalid mode: {mode!r} (expected 'content' or 'filename')")
         regex: re.Pattern[str] | None = None
         if mode == "content":
             try:
                 regex = re.compile(pattern)
             except re.error as e:
-                raise RejectedError(f"Search failed: {e}", {}) from e
+                raise FilesystemRejectedError(f"Search failed: {e}") from e
         limit = min(max(1, max_results), self._MAX_RESULTS)
         try:
             container_path, tar_bytes = await self._read_archive(path)
         except FileNotFoundError:
-            raise RejectedError(f"Path not found: {path}", {}) from None
+            raise FilesystemRejectedError(f"Path not found: {path}") from None
         except RuntimeError as e:
             logger.error("search_failed", pattern=pattern, path=path, error=str(e))
-            raise OperationError(f"Search failed: {e}") from e
+            raise FilesystemError(f"Search failed: {e}") from e
         archive = self._archive(tar_bytes, container_path)
         if mode == "filename" and (not archive.root_is_dir):
-            raise RejectedError(f"Path not found: {path}", {})
+            raise FilesystemRejectedError(f"Path not found: {path}")
         matches: list[Any]
         truncated: bool
         if mode == "filename":

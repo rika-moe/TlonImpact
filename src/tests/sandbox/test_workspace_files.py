@@ -4,11 +4,11 @@ from pathlib import Path
 import pytest
 
 from tlon.base.config import DockerRuntimeConfig
-from tlon.operations.core import CallContext
-from tlon.operations.schema import RejectedError, UnknownOutcomeError
-from tlon.sandbox.filesystem import MemberFilesystemService
-
-CONTEXT = CallContext("alice", "run", "call")
+from tlon.sandbox.filesystem import (
+    FilesystemRejectedError,
+    MemberFilesystemService,
+    WriteOutcomeUnknownError,
+)
 
 
 def service(
@@ -29,23 +29,18 @@ async def test_all_five_operations_without_docker(
     tmp_path: Path, enabled: bool, working_dir: str
 ) -> None:
     files = service(tmp_path, enabled, working_dir)
-    created = await files.write(
-        {"file_path": "notes/CONTACTS.md", "content": "Alice: friend"}, CONTEXT
-    )
+    created = await files.write({"file_path": "notes/CONTACTS.md", "content": "Alice: friend"})
     assert not created["existed_before"]
     assert (tmp_path / "notes/CONTACTS.md").read_text() == "Alice: friend"
-    assert (
-        await files.read({"file_path": f"{working_dir.rstrip('/')}/notes/CONTACTS.md"}, CONTEXT)
-    )["content"] == "Alice: friend"
+    assert (await files.read({"file_path": f"{working_dir.rstrip('/')}/notes/CONTACTS.md"}))[
+        "content"
+    ] == "Alice: friend"
     await files.edit(
         {"file_path": "notes/CONTACTS.md", "old_string": "friend", "new_string": "colleague"},
-        CONTEXT,
     )
-    assert (await files.search({"pattern": "colleague"}, CONTEXT))["count"] == 1
-    assert (await files.list_directory({"path": "notes"}, CONTEXT))["entries"][0][
-        "name"
-    ] == "CONTACTS.md"
-    assert (await files.search({"pattern": "*.md", "mode": "filename"}, CONTEXT))["matches"] == [
+    assert (await files.search({"pattern": "colleague"}))["count"] == 1
+    assert (await files.list_directory({"path": "notes"}))["entries"][0]["name"] == "CONTACTS.md"
+    assert (await files.search({"pattern": "*.md", "mode": "filename"}))["matches"] == [
         f"{working_dir.rstrip('/')}/notes/CONTACTS.md"
     ]
 
@@ -63,8 +58,8 @@ async def test_all_five_operations_without_docker(
 async def test_cannot_write_outside_workspace_or_author_materials(
     tmp_path: Path, path: str
 ) -> None:
-    with pytest.raises(RejectedError):
-        await service(tmp_path).write({"file_path": path, "content": "bad"}, CONTEXT)
+    with pytest.raises(FilesystemRejectedError):
+        await service(tmp_path).write({"file_path": path, "content": "bad"})
 
 
 @pytest.mark.parametrize("kind", ["file-symlink", "directory-symlink", "hardlink"])
@@ -85,21 +80,21 @@ async def test_links_never_expose_or_modify_other_member(tmp_path: Path, kind: s
         os.link(secret, own / "link")
         path = "link"
     files = service(own)
-    with pytest.raises(RejectedError):
-        await files.read({"file_path": path}, CONTEXT)
-    with pytest.raises((RejectedError, UnknownOutcomeError)):
-        await files.write({"file_path": path, "content": "bad"}, CONTEXT)
+    with pytest.raises(FilesystemRejectedError):
+        await files.read({"file_path": path})
+    with pytest.raises((FilesystemRejectedError, WriteOutcomeUnknownError)):
+        await files.write({"file_path": path, "content": "bad"})
     assert secret.read_text() == "private"
-    with pytest.raises(RejectedError):
-        await files.search({"pattern": "private"}, CONTEXT)
+    with pytest.raises(FilesystemRejectedError):
+        await files.search({"pattern": "private"})
 
 
 async def test_missing_workspace_binding_does_not_fall_back_to_device() -> None:
     files = MemberFilesystemService(
         DockerRuntimeConfig(enabled=True), None, ["/workspace"], ["/workspace"]
     )
-    with pytest.raises(RejectedError, match="not bound"):
-        await files.read({"file_path": "CONTACTS.md"}, CONTEXT)
+    with pytest.raises(FilesystemRejectedError, match="not bound"):
+        await files.read({"file_path": "CONTACTS.md"})
 
 
 @pytest.mark.skipif(os.name == "nt", reason="POSIX dir_fd replacement hook")
@@ -122,7 +117,7 @@ async def test_target_swap_during_write_never_truncates_outside_inode(
         original_replace(source, destination, src_dir_fd=src_dir_fd, dst_dir_fd=dst_dir_fd)
 
     monkeypatch.setattr(os, "replace", swap_then_replace)
-    await service(own).write({"file_path": "note", "content": "new"}, CONTEXT)
+    await service(own).write({"file_path": "note", "content": "new"})
     assert target.read_text() == "new"
     assert not target.is_symlink()
     assert outside.read_text() == "private"
@@ -134,11 +129,10 @@ async def test_root_workspace_cannot_shadow_readonly_member_home(
     tmp_path: Path, enabled: bool
 ) -> None:
     files = service(tmp_path, enabled, "/")
-    with pytest.raises(RejectedError, match="read-only"):
-        await files.write({"file_path": "/tlon-home/config/RULES.md", "content": "bad"}, CONTEXT)
-    with pytest.raises(RejectedError, match="read-only"):
+    with pytest.raises(FilesystemRejectedError, match="read-only"):
+        await files.write({"file_path": "/tlon-home/config/RULES.md", "content": "bad"})
+    with pytest.raises(FilesystemRejectedError, match="read-only"):
         await files.edit(
             {"file_path": "/tlon-home/config/RULES.md", "old_string": "x", "new_string": "bad"},
-            CONTEXT,
         )
     assert not (tmp_path / "tlon-home").exists()

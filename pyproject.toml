@@ -255,3 +255,9 @@ name = "gitea 不依赖业务与装配层"
 type = "forbidden"
 source_modules = "tlon.gitea"
 forbidden_modules = ["tlon.agents", "tlon.organization", "tlon.tools", "tlon.api", "tlon_server", "tlon_launcher"]
+
+[[tool.importlinter.contracts]]
+name = "沙箱文件服务独立于操作协议"
+type = "forbidden"
+source_modules = "tlon.sandbox.filesystem"
+forbidden_modules = ["tlon.operations"]

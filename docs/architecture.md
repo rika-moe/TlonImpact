@@ -38,6 +38,24 @@ Tlon 让一组成员通过邮件协作，人类也以成员身份收发邮件。
 
 历史来源：[语言核心拆分](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0018-dsl-extraction-tlosure.md)、[运行时与服务端拆分](https://github.com/rika-moe/TlonImpact/blob/7d13e690e06e6b2378091b663d6b809e41db4f53/docs/decisions/0019-runtime-server-client-split.md)。
 
+### 已采纳的运行时拆包边界
+
+运行时继续由一个 `tlon-impact` wheel 分发。下表是分阶段实施的目标，当前可导入的包见下一节。
+
+| 目标包 | 状态或行为的归属 | 允许的项目内依赖 |
+|---|---|---|
+| `tlon_foundation` | 路径、锁、事件总线、执行作用域、日志与追踪 | 无 |
+| `tlon_operations` | 操作定义、执行、调用记录、恢复及通用 DSL 与工具适配 | foundation、tlosure |
+| `tlon_mail` | 地址、邮箱、持久化、投递与收件人解析 | foundation |
+| `tlon_sandbox` | 工作区、容器、shell 和执行结果 | foundation |
+| `tlon_prototypes` | 模板、原型内容、草稿、谱系、评审与发布 | foundation、tlosure |
+| `tlon_members` | 成员规格、创建、运行、调度、退役与恢复 | foundation、operations、mail、prototypes、tlosure |
+| `tlon` | 对外 facade、应用装配、业务操作绑定与跨域集成 | 上述各包及 tlosure |
+
+领域服务报告实际发生的结果。以文件写入为例，沙箱判断写入成功、拒绝或结果未知；操作绑定将其转换为执行协议，在结果未知时附上本次调用标识并禁止自动重试。操作执行器负责记录。成员装配决定提供哪些操作，运行循环消费注册表。
+
+原型渲染和校验产出内容，成员创建负责写入成员状态。服务端通过 `tlon.api` 访问应用，启动所需的基础设施可直接引用。随各包迁移同步加入导入约束、wheel 和便携包验证。
+
 ## 当前实现：包与进程
 
 当前常规部署是一个 asyncio 服务端进程（`tlon dream`），以 aiohttp 提供单端口 REST + SSE，并在 `/ui/` 托管 WebUI。当前维护的客户端是 WebUI。dream 在核心 HTTP 启动后，在后台确保实例专属的 Gitea 持久服务可用，退出时保留该服务；成员身份、授权执行和成果通知见 [Gitea 软件协作](design/gitea-collaboration.md)。默认监听 `127.0.0.1:8080`。这些都是当前的选择，改变仍需设计评估。
