@@ -8,21 +8,21 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from tlon.operations.context import member_context_operation
-from tlon_operations.core import Operation
 from tlon.operations.evolution import evolution_operation_definitions
 from tlon.operations.filesystem import filesystem_operation_definitions
-from tlon.operations.identity import identity_operation_definitions
-from tlon.operations.lifecycle import lifecycle_operation_definitions
 from tlon.operations.mail import mail_operation_definitions
-from tlon.operations.model import model_operation_definitions
-from tlon.operations.observability import observability_operation_definitions
-from tlon.operations.registry import make_registry_query_operations
-from tlon.operations.runs import run_operation_definitions, run_read_operation_definitions
 from tlon.operations.shell import shell_operation_definitions
-from tlon.operations.state import state_operation_definitions
-from tlon.operations.tasks import task_operation_definitions
 from tlon.operations.time import time_operation_definitions
+from tlon_members.model.operations import model_operation_definitions
+from tlon_members.operations.context import member_context_operation
+from tlon_members.operations.identity import identity_operation_definitions
+from tlon_members.operations.lifecycle import lifecycle_operation_definitions
+from tlon_members.operations.observability import observability_operation_definitions
+from tlon_members.operations.registry import make_registry_query_operations
+from tlon_members.operations.runs import run_operation_definitions, run_read_operation_definitions
+from tlon_members.operations.state import state_operation_definitions
+from tlon_members.operations.tasks import task_operation_definitions
+from tlon_operations.core import Operation
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SRC = REPO_ROOT / "src" / "tlon"
@@ -451,11 +451,11 @@ def env_vars() -> list[EnvVarInfo]:
 def render_tool_registry() -> str:
     rows: list[str] = []
     for domain, definitions in operation_domains().items():
-        module = "runs" if domain == "run" else domain
         for operation in definitions:
+            source = operation.handler.__module__.replace(".", "/") + ".py"
             rows.append(
                 f"| {len(rows) + 1} | `{operation.name}` | "
-                f"[operations/{module}.py](../../src/tlon/operations/{module}.py) "
+                f"[{source}](../../src/{source}) "
                 f"的 `OperationTool` 投影 | {domain} |"
             )
     count = len(rows)

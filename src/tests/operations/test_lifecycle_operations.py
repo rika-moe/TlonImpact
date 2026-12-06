@@ -5,10 +5,10 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from structlog.contextvars import bound_contextvars
 
-from tlon.operations.lifecycle import make_lifecycle_operations
 from tlon_members.config import AgentConfig
 from tlon_members.lifecycle_service.ports import SpawnRejectedError
 from tlon_members.lifecycle_service.service import LifecycleService
+from tlon_members.operations.lifecycle import make_lifecycle_operations
 from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 from tlon_operations.schema import InputError, OperationError, RejectedError
 

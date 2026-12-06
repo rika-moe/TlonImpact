@@ -1,7 +1,7 @@
 import asyncio
 from typing import Any, Protocol
 
-from tlon.operations.run_digest import render_run_digest
+from tlon_members.operations.run_digest import render_run_digest
 from tlon_operations.core import CallContext, Operation
 from tlon_operations.schema import OperationError, RejectedError
 

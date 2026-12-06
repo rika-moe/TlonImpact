@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from tlon.operations.state import make_state_operations
+from tlon_members.operations.state import make_state_operations
 from tlon_members.program_driver import ProgramDriver
 from tlon_members.program_store import ProgramStore
 from tlon_members.tool_executor import ToolExecutor

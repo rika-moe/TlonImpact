@@ -6,9 +6,9 @@ from typing import Any
 import pytest
 
 from tlon.agents.vocabulary import make_member_builtins
-from tlon.operations.model import model_operation_definitions
-from tlon.operations.state import make_state_operations
 from tlon_foundation.execution import ExecutionDeadlineError, ExecutionScope, current_execution
+from tlon_members.model.operations import model_operation_definitions
+from tlon_members.operations.state import make_state_operations
 from tlon_members.program_driver import ProgramDriver
 from tlon_members.program_store import ProgramStore
 from tlon_operations.core import CallContext, Operation, OperationExecutor, OperationRegistry

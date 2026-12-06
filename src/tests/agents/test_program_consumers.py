@@ -1,8 +1,8 @@
 from pathlib import Path
 
-from tlon.operations.runs import make_run_read_operations
 from tlon_foundation.paths import TlonPaths
 from tlon_members.context_builder import _render_thread_recap
+from tlon_members.operations.runs import make_run_read_operations
 from tlon_members.program_store import ProgramStore
 from tlon_members.run_journal import RunJournal
 from tlon_operations.core import CallContext

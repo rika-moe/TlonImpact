@@ -1,6 +1,5 @@
 from typing import Any
 
-from tlon.observability.metrics import _member_snapshot
 from tlon_foundation.tracing.trace_store import TraceRecord, TraceStore
 from tlon_members.observation_ports import (
     MailStatsProvider,
@@ -8,6 +7,7 @@ from tlon_members.observation_ports import (
     OrphanMailProvider,
     ReputationProvider,
 )
+from tlon_members.operations.metrics import _member_snapshot
 from tlon_operations.core import CallContext, Operation
 from tlon_operations.schema import InputError, OperationError
 

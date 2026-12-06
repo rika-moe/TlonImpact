@@ -175,7 +175,7 @@ stage 继续声明数据，外部效果由引擎执行；区别在于工具回�
 
 周期任务同样调用统一邮局：周期信号不需要专用通道，tick 与正常通信同构——它先落盘（有投递幂等和未读语义保底）、可唤醒睡眠中的收件人、在 trace 树上可见。postmaster 没有自己的邮箱，系统发件不留 sent 副本，通道干净。
 
-配套的两个只读工具把「待人类处置」可查询化：`social-health`（[operations/observability.py](../../src/tlon/operations/observability.py)）按需实时返回孤儿邮件清单（与 `PublicHealthMonitor` 的 MAIL_ORPHAN_SCAN 共用同一个采集器，派生不存储）；`prototype-staging-list`（[evolution/list_staging.py](../../src/tlon/evolution/list_staging.py)）列出原型暂存区里待人类信任批准的提案。人类由此从「读全部邮件」退为「读摘要 + 处置例外」。
+配套的两个只读工具把「待人类处置」可查询化：`social-health`（[operations/observability.py](../../src/tlon_members/operations/observability.py)）按需实时返回孤儿邮件清单（与 `PublicHealthMonitor` 的 MAIL_ORPHAN_SCAN 共用同一个采集器，派生不存储）；`prototype-staging-list`（[evolution/list_staging.py](../../src/tlon/evolution/list_staging.py)）列出原型暂存区里待人类信任批准的提案。人类由此从「读全部邮件」退为「读摘要 + 处置例外」。
 
 ### 通用 cron 与普通报社的职责边界
 

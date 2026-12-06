@@ -10,14 +10,9 @@ from tlon.evolution.get_lineage import PrototypeLineage
 from tlon.evolution.list_prototypes import PrototypeCatalog
 from tlon.evolution.list_staging import StagingCatalog
 from tlon.evolution.write_prototype import PrototypeWriter
-from tlon.operations.context import member_context_operation
 from tlon.operations.evolution import make_evolution_operations
 from tlon.operations.filesystem import make_filesystem_operations
-from tlon.operations.identity import make_identity_operations
-from tlon.operations.observability import make_observability_operations
-from tlon.operations.runs import make_run_read_operations
 from tlon.operations.shell import make_shell_operations
-from tlon.operations.tasks import make_task_operations
 from tlon.operations.time import time_operation_definitions
 from tlon_foundation.execution import MemberWriteGate
 from tlon_foundation.logger import get_logger
@@ -35,6 +30,11 @@ from tlon_members.health import orphan_mail_provider
 from tlon_members.mail_stats import mail_stats_provider
 from tlon_members.model.client import LLMClient
 from tlon_members.model.limits import resolve_model_limits
+from tlon_members.operations.context import member_context_operation
+from tlon_members.operations.identity import make_identity_operations
+from tlon_members.operations.observability import make_observability_operations
+from tlon_members.operations.runs import make_run_read_operations
+from tlon_members.operations.tasks import make_task_operations
 from tlon_members.reputation import reputation_provider
 from tlon_members.run_journal import RunJournal
 from tlon_members.tasks.manager import TaskManager

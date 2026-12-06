@@ -1,10 +1,10 @@
 import asyncio
 from typing import Any
 
-from tlon.operations.model_service import ModelService
 from tlon_foundation.execution import current_execution
 from tlon_members.config import LLMConfig
 from tlon_members.model.limits import estimate_model_input, model_output_limit
+from tlon_members.model.service import ModelService
 from tlon_operations.core import CallContext, Operation
 from tlon_operations.schema import OperationError, RecoveryMismatchError
 

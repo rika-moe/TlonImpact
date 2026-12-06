@@ -7,8 +7,8 @@ import pytest
 
 from tests.agents.test_module_programs import BEHAVIOR, _event, _member
 from tlon.agents.program_package import validate_program_sources
-from tlon.operations.model import make_model_operations
 from tlon_foundation.execution import UnknownModelOutcomeError
+from tlon_members.model.operations import make_model_operations
 from tlon_members.runtime import MemberRuntime
 from tlon_operations.core import Operation, OperationExecutor, OperationRegistry
 from tlon_operations.dsl import DSLAdapter

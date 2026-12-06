@@ -395,8 +395,8 @@ async def test_real_assembled_tool_schemas_with_boolean_values_are_counted_as_te
     state_put = next(tool for tool in tools if tool["function"]["name"] == "state-put")
     assert state_put["function"]["parameters"]["properties"]["value"] is True
     assert len(tools) > 30
-    from tlon.operations.model_context import context_operation
-    from tlon.operations.model_service import ModelService
+    from tlon_members.model.context import context_operation
+    from tlon_members.model.service import ModelService
     from tlon_operations.core import CallContext
 
     context_scope = ExecutionScope(store, "estimate", 100000, "output")

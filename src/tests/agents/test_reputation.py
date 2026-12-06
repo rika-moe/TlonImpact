@@ -147,7 +147,7 @@ class TestReputationProvider:
 
 
 async def test_public_member_query_resolves_internal_mailbox(tlon_paths: TlonPaths) -> None:
-    from tlon.operations.observability import make_observability_operations
+    from tlon_members.operations.observability import make_observability_operations
     from tlon_operations.adapters import OperationTool
     from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 

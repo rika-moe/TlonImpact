@@ -1,14 +1,8 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from tlon.agents.registry_queries import RegistryQueries
 from tlon.operations.definitions import host_operation_definitions
-from tlon.operations.lifecycle import make_lifecycle_operations
 from tlon.operations.mail import make_mail_operations
-from tlon.operations.model import make_model_operations
-from tlon.operations.registry import make_registry_query_operations
-from tlon.operations.runs import make_run_operations
-from tlon.operations.state import make_state_operations
 from tlon.operations.time import time_operation_definitions
 from tlon_foundation.events.event_bus import EventBus
 from tlon_foundation.execution import MemberWriteGate
@@ -20,6 +14,12 @@ from tlon_mail.post_office import PostOffice
 from tlon_members.config import AgentConfig
 from tlon_members.lifecycle_service.service import LifecycleService
 from tlon_members.model.client import LLMClient
+from tlon_members.model.operations import make_model_operations
+from tlon_members.operations.lifecycle import make_lifecycle_operations
+from tlon_members.operations.registry import make_registry_query_operations
+from tlon_members.operations.registry_queries import RegistryQueries
+from tlon_members.operations.runs import make_run_operations
+from tlon_members.operations.state import make_state_operations
 from tlon_members.program_store import ProgramStore
 from tlon_members.runtime import MemberRuntime
 from tlon_members.tasks.manager import TaskManager

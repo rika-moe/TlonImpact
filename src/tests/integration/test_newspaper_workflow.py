@@ -10,12 +10,12 @@ from tests.mail_helpers import make_office
 from tlon.agents.program_package import program_builtins, validate_program_sources
 from tlon.agents.vocabulary import make_member_builtins
 from tlon.operations.mail import make_mail_operations
-from tlon.operations.model import make_model_operations
-from tlon.operations.state import make_state_operations
 from tlon_foundation.events.event_bus import EventBus
 from tlon_mail.mail import Mail
 from tlon_mail.mailbox import Mailbox
 from tlon_mail.member_mail import MemberMailService
+from tlon_members.model.operations import make_model_operations
+from tlon_members.operations.state import make_state_operations
 from tlon_members.program_driver import ProgramDriver
 from tlon_members.program_package import program_module_sources
 from tlon_members.program_store import ProgramStore

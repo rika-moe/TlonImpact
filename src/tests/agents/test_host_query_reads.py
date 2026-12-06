@@ -8,7 +8,7 @@ from tlon.agents.vocabulary import (
     SCRIPT_BUILTINS,
     make_member_builtins,
 )
-from tlon.operations.registry import make_registry_query_operations
+from tlon_members.operations.registry import make_registry_query_operations
 from tlon_members.program_driver import ProgramDriver
 from tlon_members.program_store import ProgramStore
 from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry

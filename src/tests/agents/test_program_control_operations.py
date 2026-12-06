@@ -1,4 +1,4 @@
-from tlon.operations.lifecycle import make_lifecycle_operations
+from tlon_members.operations.lifecycle import make_lifecycle_operations
 from tlon_members.program_driver import ProgramDriver
 from tlon_members.program_store import ProgramStore
 from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry

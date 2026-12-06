@@ -527,11 +527,11 @@ async def _flush_metrics_bus(bus: EventBus) -> None:
 async def test_model_service_publishes_real_usage_once_across_replay(
     metric_setup: tuple[InMemoryMetricReader, MetricsService], tmp_path: Path
 ) -> None:
-    from tlon.operations.model_service import ModelService
     from tlon_foundation.execution import ExecutionScope, bind_execution
     from tlon_foundation.paths import TlonPaths
     from tlon_members.config import LLMConfig
     from tlon_members.model.client import LLMClient, LLMResponse
+    from tlon_members.model.service import ModelService
     from tlon_members.program_store import ProgramStore
 
     _, metrics_service = metric_setup

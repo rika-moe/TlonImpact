@@ -6,10 +6,10 @@ from unittest.mock import AsyncMock
 import pytest
 
 from tlon.agents.vocabulary import make_member_builtins
-from tlon.operations.model import make_model_operations
 from tlon_mail.mail import Mail
 from tlon_members.config import LLMConfig
 from tlon_members.model.client import LLMClient
+from tlon_members.model.operations import make_model_operations
 from tlon_members.program_store import ProgramStore
 from tlon_operations.core import CallContext, OperationExecutor, OperationRegistry
 from tlon_operations.invocation import Invocation, InvocationOutcome

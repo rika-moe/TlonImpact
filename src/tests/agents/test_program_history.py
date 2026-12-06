@@ -122,7 +122,7 @@ async def test_partial_failure_keeps_committed_and_pending_facts(tmp_path: Path)
     projection = build_run_projection(events, "interrupted")
     assert "未决调用：shell unresolved" in projection.errors
     assert "unsafe invocation outcome unknown" in projection.errors
-    from tlon.operations.run_digest import render_run_digest
+    from tlon_members.operations.run_digest import render_run_digest
 
     digest = render_run_digest(events)
     assert "未决调用" in digest and "unsafe invocation outcome unknown" in digest

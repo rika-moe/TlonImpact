@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING, Any
 
-from tlon.operations.registry import RegistryQueryPort
+from tlon_members.operations.registry import RegistryQueryPort
 
 if TYPE_CHECKING:
     from tlon_members.agent_registry import AgentRegistry
